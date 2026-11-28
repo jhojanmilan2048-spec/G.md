@@ -1,5 +1,19 @@
 # Registro de cambios
 
+## 1.36.2 — A14.2: El enlace de las manos se recupera solo
+
+- **Reintento del enlace**: el primer enganche al proceso «manos» de Shizuku
+  puede fallar justo después de instalar la app o reiniciar Shizuku (Shizuku
+  está (re)montando su proceso de usuario). `ejecutarComando` reintenta **una
+  vez** —releyendo antes por si la conexión tardía ya llegó— antes de avisar.
+- **La ejecución jamás se repite**: si el servicio murió en medio de un
+  comando, no se vuelve a pulsar nada (un toque duplicado no es aceptable); se
+  informa con la causa exacta.
+- **Aviso con causa**: el mensaje de fallo distingue «sin conexión (2
+  intentos)» de «el proceso murió al ejecutar (…)» y da los pasos concretos
+  (esperar y repetir; si insiste, Shizuku → Detener → Iniciar).
+- `versionCode` 46. Sin cambios en `ManosPolicy` ni en las 13 pruebas.
+
 ## 1.36.1 — A14.1: Las manos comprueban su efecto
 
 - **Verificación de efecto**: el `OK:` del shell solo acreditaba que el proceso

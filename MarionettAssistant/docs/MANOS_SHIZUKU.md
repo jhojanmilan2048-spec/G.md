@@ -1,6 +1,6 @@
 # A14 — Las manos de Marionett (Shizuku)
 
-**Versión:** 1.36.1 (A14.1) · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
+**Versión:** 1.36.2 (A14.2) · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
 
 ## Qué es
 
@@ -54,6 +54,19 @@ y la respuesta distingue tres casos honestos:
   confirmación de siempre — no se adivina, no se inventa un veredicto.
 - El pantallazo pide además a la galería que indexe el archivo
   (`MEDIA_SCANNER_SCAN_FILE … || :`) y la confirmación indica la ruta por si tarda.
+
+## A14.2 — El enlace se recupera solo (1.36.2)
+
+El primer enganche al proceso «manos» puede fallar la primera vez: justo después
+de instalar la app o reiniciar Shizuku, Shizuku está (re)montando ese proceso.
+Antes de avisar, `ejecutarComando` reintenta **una vez** (releyendo la conexión
+tardía; segundo intento con tope de 5 s).
+
+- **La ejecución jamás se repite.** Si el servicio murió en medio de un
+  comando, no se vuelve a ejecutar: un toque duplicado no es aceptable.
+- El aviso distingue la causa: «sin conexión (2 intentos)» o «el proceso murió
+  al ejecutar (…)». Si insiste: reiniciar Shizuku (Detener → Iniciar) y
+  repetir la orden.
 
 ## Seguridad (reglas que no deben romperse)
 

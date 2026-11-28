@@ -1,6 +1,6 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.36.0)  
+**Última actualización:** 2026-11-28 (1.36.2)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
@@ -45,6 +45,16 @@ prompts (bloque completo en Groq, corto <600 chars en Gemma, anexados en Tsunder
 Reglas: no añadir capacidades que no existan en el código (anti-fabulación con prueba);
 no recitar el bloque; cualquier capacidad nueva (p. ej. A16) debe añadirse a CUERPO.
 
+
+**Actualización 1.36.2 (A14.2 — enlace recuperable):** en `ManosShizuku`,
+`ejecutarComando` devuelve ahora `ResultadoShell` (Ok/Fallo con causa) y
+reintenta **una vez** el enganche al proceso «manos» —releyendo la conexión
+tardía; segundo intento con tope de 5 s— antes de avisar. **La ejecución no se
+repite jamás**: si el servicio murió en medio de un comando, se informa con la
+excepción, no se vuelve a pulsar. El aviso al chat incluye la causa concreta y
+los pasos (esperar/repetir; Shizuku Detener → Iniciar). Deriva de un informe
+real en el POCO: «No pude engancharme…» con Shizuku en LISTO tras instalar
+1.36.1. `versionCode` 46. Sin cambios en `ManosPolicy` ni en las 13 pruebas.
 
 **Actualización 1.36.1 (A14.1 — verificación de efecto):** el `OK:` del shell solo
 acreditaba que el proceso terminó, no que el teléfono cambió. Tras cada orden,

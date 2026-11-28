@@ -68,8 +68,13 @@ object ManosShizuku {
         } catch (e: IllegalArgumentException) {
             return "Esa orden no pasó mi lista blanca (${e.message}). No ejecuto nada fuera de ella."
         }
-        val respuesta = ejecutarComando(comando)
-            ?: return "No pude engancharme al proceso de Shizuku (¿lo reiniciaste hace nada?). Intenta de nuevo."
+        val respuesta = when (val resultado = ejecutarComando(comando)) {
+            is ResultadoShell.Fallo -> return "No pude engancharme al proceso de Shizuku: " +
+                "${resultado.causa}. ¿Lo reiniciaste hace nada o acabas de instalar la app? " +
+                "Espera unos segundos y repítela; si vuelve a fallar, reinicia Shizuku " +
+                "(Detener → Iniciar) y repite la orden."
+            is ResultadoShell.Ok -> resultado.salida
+        }
         if (!respuesta.startsWith("OK:")) {
             return "El teléfono rechazó la orden (${respuesta.take(160)}). " +
                 if (ManosPolicy.usaInput(orden.accion)) GUIA_CANDADO_XIAOMI.trim() else "Dime qué estabas intentando y lo vemos."
@@ -93,7 +98,7 @@ object ManosShizuku {
         var veredicto = ManosPolicy.Veredicto.SIN_DATO
         var valor = ""
         for (intento in 0 until 4) {
-            val salida = ejecutarComando(lectura) ?: break
+            val salida = (ejecutarComando(lectura) as? ResultadoShell.Ok)?.salida ?: break
             veredicto = ManosPolicy.evaluarVerificacion(orden, salida)
             valor = salida.removePrefix("OK:").trim()
             if (veredicto == ManosPolicy.Veredicto.CONFIRMADO) break
@@ -147,18 +152,37 @@ object ManosShizuku {
         return "/sdcard/Pictures/Marionett/manos-$sello.png"
     }
 
-    private suspend fun ejecutarComando(comando: String): String? = candado.withLock {
-        val servicio = shell?.takeIf { it.asBinder().isBinderAlive } ?: enlazar() ?: return null
+    /** Resultado de un intento: o hay salida del shell, o la causa exacta del fallo. */
+    private sealed interface ResultadoShell {
+        data class Ok(val salida: String) : ResultadoShell
+        data class Fallo(val causa: String) : ResultadoShell
+    }
+
+    private suspend fun ejecutarComando(comando: String): ResultadoShell = candado.withLock {
+        // A14.2 — El enlace puede fallar la primera vez: justo tras instalar la
+        // app o reiniciar Shizuku, Shizuku está (re)montando su proceso de
+        // usuario. Se reintenta UNA vez —releyendo antes por si la conexión
+        // tardía ya llegó—; la ejecución jamás se repite: si el servicio murió
+        // en medio, no se vuelve a pulsar nada.
+        var servicio = shell?.takeIf { it.asBinder().isBinderAlive }
+        if (servicio == null) {
+            servicio = enlazar()
+            if (servicio == null) {
+                kotlinx.coroutines.delay(400)
+                servicio = shell?.takeIf { it.asBinder().isBinderAlive } ?: enlazar(5_000L)
+            }
+        }
+        val brazo = servicio ?: return ResultadoShell.Fallo("sin conexión (2 intentos)")
         try {
-            servicio.ejecutar(comando)
+            ResultadoShell.Ok(brazo.ejecutar(comando))
         } catch (e: Exception) {
             Log.w(TAG, "Fallo al ejecutar vía Shizuku: ${e.message}")
             shell = null
-            null
+            ResultadoShell.Fallo("el proceso murió al ejecutar (${e.javaClass.simpleName})")
         }
     }
 
-    private suspend fun enlazar(): IShizukuShell? {
+    private suspend fun enlazar(topeMs: Long = 8_000L): IShizukuShell? {
         val args = Shizuku.UserServiceArgs(
             ComponentName(BuildConfig.APPLICATION_ID, ShizukuShellService::class.java.name)
         )
@@ -167,7 +191,7 @@ object ManosShizuku {
             .debuggable(false)
             .version(BuildConfig.VERSION_CODE)
 
-        return withTimeoutOrNull(8_000L) {
+        return withTimeoutOrNull(topeMs) {
             suspendCancellableCoroutine { cont ->
                 val conexion = object : ServiceConnection {
                     override fun onServiceConnected(nombre: ComponentName?, binder: IBinder?) {
