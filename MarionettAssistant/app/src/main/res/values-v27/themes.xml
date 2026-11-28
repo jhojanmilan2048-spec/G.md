@@ -1,0 +1,6 @@
+<resources>
+    <!-- windowLightNavigationBar existe desde API 27; minSdk es 26. -->
+    <style name="Theme.MarionettAssistant" parent="Base.Theme.MarionettAssistant">
+        <item name="android:windowLightNavigationBar">false</item>
+    </style>
+</resources>

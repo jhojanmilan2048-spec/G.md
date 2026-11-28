@@ -1,0 +1,361 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/marionett_bg"
+    android:clipToPadding="false"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true"
+    android:paddingTop="14dp"
+    android:paddingBottom="24dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="18dp">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/engineeringBackButton"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="42dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="14dp"
+            android:text="@string/study_back_to_chat"
+            android:textAllCaps="false"
+            android:textColor="@color/marionett_text"
+            android:textSize="12sp"
+            app:cornerRadius="21dp"
+            app:icon="@drawable/ic_arrow_back"
+            app:iconGravity="textStart"
+            app:iconPadding="6dp"
+            app:iconTint="@color/marionett_gold"
+            app:strokeColor="@color/marionett_border" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            app:cardBackgroundColor="@color/marionett_surface_glass"
+            app:cardCornerRadius="26dp"
+            app:cardElevation="8dp"
+            app:strokeColor="@color/marionett_border"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="22dp"
+                        android:layout_height="22dp"
+                        android:contentDescription="@null"
+                        android:src="@drawable/ic_math_graph"
+                        app:tint="@color/marionett_gold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_welcome_badge"
+                        android:letterSpacing="0.04"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="6dp"
+                        android:text="@string/engineering_math_badge"
+                        android:textColor="@color/marionett_gold_soft"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:fontFamily="serif"
+                    android:text="@string/engineering_math_title"
+                    android:textColor="@color/marionett_text"
+                    android:textSize="25sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:lineSpacingExtra="2dp"
+                    android:text="@string/engineering_math_intro"
+                    android:textColor="@color/marionett_muted"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            app:cardBackgroundColor="@color/marionett_surface_glass"
+            app:cardCornerRadius="24dp"
+            app:cardElevation="5dp"
+            app:strokeColor="@color/marionett_border"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/engineering_function_label"
+                    android:textColor="@color/marionett_gold_soft"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <EditText
+                    android:id="@+id/engineeringFunctionInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:layout_marginTop="7dp"
+                    android:background="@drawable/bg_graph_input"
+                    android:hint="@string/engineering_function_hint"
+                    android:imeOptions="actionDone"
+                    android:inputType="textNoSuggestions"
+                    android:maxLength="180"
+                    android:paddingHorizontal="14dp"
+                    android:singleLine="true"
+                    android:textColor="@color/marionett_text"
+                    android:textColorHint="@color/marionett_muted"
+                    android:textSize="15sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/engineering_examples_heading"
+                    android:textColor="@color/marionett_muted"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:overScrollMode="never"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/engineeringPresetParabolaButton"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="7dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="11dp"
+                            android:text="@string/engineering_example_parabola"
+                            android:textAllCaps="false"
+                            android:textColor="@color/marionett_text"
+                            android:textSize="11sp"
+                            app:cornerRadius="18dp"
+                            app:strokeColor="@color/marionett_border" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/engineeringPresetSineButton"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:layout_marginEnd="7dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="11dp"
+                            android:text="@string/engineering_example_sine"
+                            android:textAllCaps="false"
+                            android:textColor="@color/marionett_text"
+                            android:textSize="11sp"
+                            app:cornerRadius="18dp"
+                            app:strokeColor="@color/marionett_border" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/engineeringPresetGaussianButton"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:minWidth="0dp"
+                            android:paddingHorizontal="11dp"
+                            android:text="@string/engineering_example_gaussian"
+                            android:textAllCaps="false"
+                            android:textColor="@color/marionett_text"
+                            android:textSize="11sp"
+                            app:cornerRadius="18dp"
+                            app:strokeColor="@color/marionett_border" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/engineering_range_label"
+                    android:textColor="@color/marionett_gold_soft"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="horizontal">
+
+                    <EditText
+                        android:id="@+id/engineeringMinInput"
+                        android:layout_width="0dp"
+                        android:layout_height="50dp"
+                        android:layout_marginEnd="5dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_graph_input"
+                        android:hint="@string/engineering_min_hint"
+                        android:inputType="numberDecimal|numberSigned"
+                        android:paddingHorizontal="12dp"
+                        android:singleLine="true"
+                        android:text="@string/graph_axis_min_label"
+                        android:textColor="@color/marionett_text"
+                        android:textColorHint="@color/marionett_muted"
+                        android:textSize="14sp" />
+
+                    <EditText
+                        android:id="@+id/engineeringMaxInput"
+                        android:layout_width="0dp"
+                        android:layout_height="50dp"
+                        android:layout_marginStart="5dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_graph_input"
+                        android:hint="@string/engineering_max_hint"
+                        android:inputType="numberDecimal|numberSigned"
+                        android:paddingHorizontal="12dp"
+                        android:singleLine="true"
+                        android:text="@string/graph_axis_max_label"
+                        android:textColor="@color/marionett_text"
+                        android:textColorHint="@color/marionett_muted"
+                        android:textSize="14sp" />
+                </LinearLayout>
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/engineeringCalculateButton"
+                    style="@style/Widget.Material3.Button"
+                    android:layout_width="match_parent"
+                    android:layout_height="54dp"
+                    android:layout_marginTop="14dp"
+                    android:text="@string/engineering_graph_calculate"
+                    android:textAllCaps="false"
+                    android:textColor="@color/marionett_bg"
+                    android:textSize="14sp"
+                    android:textStyle="bold"
+                    app:backgroundTint="@color/marionett_gold"
+                    app:cornerRadius="18dp"
+                    app:icon="@drawable/ic_math_graph"
+                    app:iconGravity="textStart"
+                    app:iconPadding="8dp"
+                    app:iconTint="@color/marionett_bg" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            app:cardBackgroundColor="@color/marionett_surface_glass"
+            app:cardCornerRadius="24dp"
+            app:cardElevation="4dp"
+            app:strokeColor="@color/marionett_border"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="4dp"
+                    android:text="@string/engineering_graph_card_title"
+                    android:textColor="@color/marionett_gold_soft"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <com.example.marionettassistant.ui.study.FunctionPlotView
+                    android:id="@+id/functionPlotView"
+                    android:layout_width="match_parent"
+                    android:layout_height="280dp"
+                    android:layout_marginTop="7dp"
+                    android:contentDescription="@string/function_graph_canvas_description" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:cardBackgroundColor="@color/marionett_surface_glass"
+            app:cardCornerRadius="22dp"
+            app:cardElevation="3dp"
+            app:strokeColor="@color/marionett_border"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="15dp">
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/engineering_result_card_title"
+                    android:textColor="@color/marionett_gold_soft"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/engineeringResultText"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_live_status"
+                    android:lineSpacingExtra="3dp"
+                    android:padding="13dp"
+                    android:text="@string/engineering_result_waiting"
+                    android:textColor="@color/marionett_text"
+                    android:textIsSelectable="true"
+                    android:textSize="14sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_live_status"
+            android:lineSpacingExtra="2dp"
+            android:padding="13dp"
+            android:text="@string/engineering_supported_functions"
+            android:textColor="@color/marionett_muted"
+            android:textSize="11sp" />
+
+    </LinearLayout>
+</ScrollView>

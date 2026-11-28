@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="black">#FF000000</color>
+    <color name="white">#FFFFFFFF</color>
+
+    <!-- Paleta 1.27 (dirección aprobada): fondo casi negro, superficies ciruela
+         oscuras y OPACAS (las burbujas translúcidas no se leían sobre el avatar),
+         dorado un punto más cálido y vino para lo propio de la persona. -->
+    <color name="marionett_bg">#0D0A11</color>
+    <color name="marionett_surface">#1E1726</color>
+    <color name="marionett_surface_raised">#272032</color>
+    <color name="marionett_surface_glass">#F2140F1B</color>
+    <color name="marionett_plum">#5E2B44</color>
+    <color name="marionett_plum_light">#7C4466</color>
+    <color name="marionett_gold">#E3C077</color>
+    <color name="marionett_gold_soft">#F3DCA4</color>
+    <color name="marionett_rose">#CC8FAA</color>
+    <color name="marionett_text">#F8F2F6</color>
+    <color name="marionett_muted">#B9ACBF</color>
+    <color name="marionett_border">#453853</color>
+    <color name="marionett_success">#8ED9B1</color>
+    <color name="marionett_error">#F08B91</color>
+</resources>

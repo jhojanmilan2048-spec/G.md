@@ -1,0 +1,88 @@
+package com.example.marionettassistant.service
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.work.BackoffPolicy
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import com.example.marionettassistant.worker.WhatsAppScheduledMessageWorker
+import java.util.concurrent.TimeUnit
+
+object WhatsAppScheduledMessageScheduler {
+    const val TAG = "whatsapp_scheduled_message"
+    private const val WORK_PREFIX = "whatsapp-scheduled-"
+
+    fun schedule(context: Context, message: ScheduledWhatsAppMessage): Boolean {
+        if (!WhatsAppScheduledMessagePrefs.insert(context, message)) return false
+        return try {
+            val delay = (message.scheduledAtMillis - System.currentTimeMillis()).coerceAtLeast(0L)
+            val request = OneTimeWorkRequestBuilder<WhatsAppScheduledMessageWorker>()
+                .setInputData(
+                    workDataOf(
+                        WhatsAppScheduledMessageWorker.KEY_ID to message.id,
+                        WhatsAppScheduledMessageWorker.KEY_PHONE to message.phoneNumber,
+                        WhatsAppScheduledMessageWorker.KEY_TITLE to message.expectedChatTitle,
+                        WhatsAppScheduledMessageWorker.KEY_TEXT to message.messageText,
+                        WhatsAppScheduledMessageWorker.KEY_SCHEDULED_AT to message.scheduledAtMillis,
+                        WhatsAppScheduledMessageWorker.KEY_CREATED_AT to message.createdAtMillis
+                    )
+                )
+                .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+                .setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
+                .addTag(TAG)
+                .build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                uniqueWorkName(message.id),
+                ExistingWorkPolicy.KEEP,
+                request
+            )
+            true
+        } catch (_: Exception) {
+            WhatsAppScheduledMessagePrefs.cancel(context, message.id)
+            false
+        }
+    }
+
+    fun cancel(context: Context, id: String): Boolean {
+        val cancelled = WhatsAppScheduledMessagePrefs.cancel(context, id)
+        cancelWork(context, id)
+        WhatsAppScheduledMessageNotification.cancel(context, id)
+        return cancelled
+    }
+
+    fun cancelWork(context: Context, id: String) {
+        WorkManager.getInstance(context.applicationContext).cancelUniqueWork(uniqueWorkName(id))
+    }
+
+    fun uniqueWorkName(id: String): String = "$WORK_PREFIX$id"
+
+    fun createWhatsAppIntent(message: ScheduledWhatsAppMessage): Intent {
+        val uri = Uri.parse(
+            "https://wa.me/${message.phoneNumber}?text=${Uri.encode(message.messageText)}"
+        )
+        return Intent(Intent.ACTION_VIEW, uri).apply {
+            setPackage(WhatsAppAccessibilityService.WHATSAPP_PACKAGE)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    }
+
+    fun isWhatsAppInstalled(context: Context): Boolean =
+        context.packageManager.getLaunchIntentForPackage(WhatsAppAccessibilityService.WHATSAPP_PACKAGE) != null
+
+    fun isAccessibilityServiceEnabled(context: Context): Boolean {
+        val component = ComponentName(context, WhatsAppAccessibilityService::class.java)
+        val enabled = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+        ) ?: return false
+        return enabled.split(':').any { raw ->
+            raw.equals(component.flattenToString(), ignoreCase = true) ||
+                ComponentName.unflattenFromString(raw) == component
+        }
+    }
+}

@@ -1,0 +1,483 @@
+# MarionettAssistant — handoff técnico y de producto
+
+**Última actualización:** 2026-11-28 (1.36.0)  
+**Idioma del proyecto y de la persona usuaria:** español (Perú).  
+**Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
+
+> **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
+
+## 1. Resumen ejecutivo y estado real
+
+**Actualización 1.36.0 (M1 — su mundo):** modo cuarto 3D en AvatarWebView.html
+(`setMundo`/`getMundoState`), día/noche por hora real, deambular raíz-solo con las
+puertas de la vida propia. Reglas: los huesos NO se tocan al pasear (solo
+scene.position/rotation); variables del mundo declaradas ANTES de animate() (TDZ 1.15);
+al salir SIEMPRE posición origen + initialAvatarYaw + resetAvatarView; correr
+`analisis/jspruebas/prueba_mundo.mjs` y `ejecutar_pagina.mjs` ante cualquier cambio del
+motor. Pendiente de la ruta: M2 gimnasio (misiones medibles + XP honesto), M3 libertad
+(elige qué entrenar + diario verificable).
+
+
+**Actualización 1.35.0 (A17 — iniciativa vital):** `IniciativaVital` (pura) decide avisos
+autónomos por notificación: batería urgente/baja (5%/15%, cooldowns 2 h/6 h, cargar
+cancela), manos Shizuku dormidas tras reinicio (12 h, solo si antes estuvieron LISTAS),
+silencio 0–6 h. Injerto al inicio de `ProactiveMessageWorker.doWork` con try aislado;
+memoria antispam en prefs `vida_iniciativa_prefs`. Reglas: un aviso por ciclo como
+máximo; jamás inventar hechos no medidos; no añadir avisos nuevos sin cooldown y sin
+respetar el silencio nocturno.
+
+
+**Actualización 1.34.0 (A16 — la vida):** `domain/vida/` {Vitalidad, Espejo, VidaActual}.
+El ViewModel «late» al inicio de cada turno (AgentSelfState + ManosShizuku.estado() + hora)
+y ambos prompts reciben «TU SITUACIÓN AHORA MISMO» (internet/cerebro, batería, manos,
+franja) + transición consumible («se te fue el internet», batería ≤15 sin cargar,
+«enchufaron»). El Espejo inyecta autorreconocimiento en la ruta OCR de pantalla cuando el
+texto contiene «Marionett». Reglas: solo verdades MEDIDAS llegan al prompt (nada de que el
+modelo adivine el entorno); la transición se menciona una vez; sin OCR no hay espejo (la
+ruta de visión pura no afirma presencia de ella). VidaActual.reiniciar() es solo de tests.
+
+
+**Actualización 1.33.0 (A15 — la Consciencia):** `core/personality/Consciencia.kt` (pura):
+autoconocimiento anclado a capacidades REALES + límites honestos, gustos/disgustos propios
+y 5 ambiciones ordenadas (la 1.ª apunta al A16). Responde ella misma las preguntas canónicas
+sobre sí (conservadora, frase entera) vía `procesarComandosRapidos`; el alma viaja en ambos
+prompts (bloque completo en Groq, corto <600 chars en Gemma, anexados en TsunderePersonality).
+Reglas: no añadir capacidades que no existan en el código (anti-fabulación con prueba);
+no recitar el bloque; cualquier capacidad nueva (p. ej. A16) debe añadirse a CUERPO.
+
+
+**Actualización 1.32.0 (A14 — manos Shizuku):** Marionett opera el teléfono con los
+privilegios de shell que presta Shizuku (sin root): pantallazo a galería, `am force-stop`,
+wifi/bluetooth/no molestar/brillo, atrás/inicio/apagar pantalla y `input tap` (semilla del
+piloto visual). Reglas: el LLM jamás fabrica comandos — solo `ManosPolicy.comandoShell`
+(lista blanca por construcción, argumentos saneados, pruebas anti-inyección); política
+conservadora (preguntas y >8 palabras van al modelo, única excepción: estado de Shizuku);
+sin órdenes destructivas en la lista. Piezas: `domain/manos/ManosPolicy.kt` (pura),
+`manos/ShizukuShellService.kt` (uid shell, AIDL, tope 15 s), `manos/ManosShizuku.kt`
+(estado/permiso/enlace y guías HyperOS: reinicio de Shizuku, candado Xiaomi del input).
+Enchufe en `procesarComandosRapidos` tras archivos. Leer `docs/MANOS_SHIZUKU.md` antes de
+tocar esto. Pendiente: probar en el POCO X7 Pro real.
+
+
+MarionettAssistant es una app Android escrita principalmente en Kotlin. Combina chat online/offline, Gemma local, análisis privado de pantalla y documentos, estudio de ingeniería, automatización local de WhatsApp, recordatorios y un avatar conversacional. El proyecto tiene dos módulos Gradle: `:app` y `:localengine`.
+
+La mayor parte del alcance acordado está implementada en el código fuente.
+
+**Estado de validación real (04/11/2026, versión 1.11):** 127 pruebas unitarias y lint sin errores; antes, 31/10/2026 (versión 1.1): se instaló JDK 21 + Android SDK Platform 36 en un entorno de análisis y se ejecutó la cadena completa. Resultado: `compileDebugKotlin` correcto, **53 pruebas unitarias con 0 fallos**, **`lintDebug` con 0 errores** (antes 14) y APK debug generado. La primera compilación requería más memoria de la disponible (1,9 GB) y hubo que añadir swap; con 8 GB no hace falta.
+
+Lo que **sigue sin verificarse**: ejecución en hardware, entrega real de WhatsApp, calidad de las respuestas de los modelos, consumo de batería y pruebas instrumentadas. No confundas «compila y pasa tests» con «probado en un teléfono».
+
+### Informe más reciente de la persona usuaria
+
+La persona usuaria indica que **probó las funciones y funcionan correctamente, salvo programar mensajes de WhatsApp**. Al llegar la hora, WhatsApp se abre automáticamente con el mensaje en el compositor, pero no se envía. En Marionett, la programación aparece con estado **«Requiere revisión en WhatsApp»**. La persona confirma que el título del chat coincide y no vio ningún toast. El teléfono es de la familia **Xiaomi/Redmi/POCO**; faltan modelo exacto, Android, MIUI/HyperOS, versión de WhatsApp y estado de bloqueo de pantalla. Esto es un **reporte de campo de la usuaria**, no una ejecución reproducida por el entorno de desarrollo.
+
+Este caso es el pendiente funcional principal. No quites las barreras de seguridad para forzar el envío. Revisa la sección 6 antes de modificar WhatsApp.
+
+**Actualización 1.19 (primeras funciones de las propuestas):** cuatro implementadas con prueba.
+(1) **F0**: el baile ya no se sincroniza contra el ritmo inventado del hash del título —
+`MusicUiState.bpmParaClip` vale 0 mientras el BPM no se haya medido, y `setTempoObjetivo(0)` devuelve
+el clip a 1,0× (antes rechazaba el 0, así que quitar una calibración dejaba la velocidad vieja).
+(2) **F8**: `aplicarClip` acepta una mezcla 0..1 y se cruza la pose al entrar (0,4 s) y al salir
+(0,25 s); medido: 136° de salto en un fotograma → <12°. (3) **F2**: `PreferenciasClips` con favoritos
+(pesan doble) y vetos (no salen nunca) en `SharedPreferences`, solo el nombre del archivo.
+(4) **F3**: `SeleccionDeClips.pedidoDeBaile` reconoce «baila <nombre>» desde chat y voz, con
+`buscar` tolerante a erratas y sin acentos. Falta la galería completa (F1) con duración y ritmo:
+requiere medir cada clip una vez y guardarlo. Verificado: 171 pruebas / 0 fallos, lint 0/141,
+banco JS 78/78, 172/172 clips.
+
+**Actualización 1.18.2 (análisis ejecutando la página real):** 73 comprobaciones de interacción
+(**73/73**) y los 172 clips del pack (**172/172**, 0 NaN, 0 atravesando el suelo). Seis defectos
+corregidos, todos con prueba: (1) el baile con música podía elegir un clip de 0,33 s o de 163 s —
+ahora se exige entre 1,5 s y 35 s con hasta 4 reintentos; (2) un reposo apagado mientras cargaba
+aparecía igual, porque la comprobación se hacía solo al pedirlo — ahora se repite al terminar de
+cargar; (3) `playVrma` devolvía `true` aunque el clip se hubiera descartado y avisaba a Kotlin de un
+arranque que no ocurrió; (4) `clock.getDelta()` sin tope hacía saltar el mundo al volver del segundo
+plano — tope de 0,1 s; (5) la caché de `.vrma` no tenía límite — ahora 24 con descarte del más
+viejo; (6) un catálogo con JSON roto borraba el bueno. Añadido `window.pausarVidaPropia(boolean)`
+(congela los gestos espontáneos; sin esto las medidas se contaminan, porque «estirar» levanta los
+brazos 98°). Informe y propuestas: `analisis/INFORME_ANALISIS_1.18.2.md`.
+
+**Actualización 1.18 (música muerta):** dos causas.
+
+1. El control usaba el controlador del **sondeo**, que solo existe si el servicio de notificaciones está vinculado. En HyperOS se pierde → `null` → «no hay ninguna app sonando». Ahora `NowPlayingWatcher.sincronizarSesiones(context)` consulta `MediaSessionManager` **a demanda**; solo hace falta el permiso, no el servicio vivo. `pedirReconexion()` llama a `requestRebind` al volver a la pantalla.
+2. `MusicReactionController` **apagaba el baile procedural** cuando había clips importados. Si el clip no arrancaba, no había baile. Premisa falsa: `updateDance()` ya sale si `vrma.activo`. Ahora el procedural se enciende siempre y el clip lo sustituye mientras dura.
+
+Reglas:
+- **Nunca** condicionar el baile procedural a que existan clips.
+- Las órdenes se resuelven consultando sesiones en el momento, no leyendo una caché del servicio.
+- `getActiveSessions` devuelve instancias nuevas: comparar por `sessionToken`.
+
+**Actualización 1.17 (control de música):** Marionett controla Spotify, Pulsar o cualquier app con sesión de medios, por chat o voz.
+
+Reglas que no deben romperse:
+- **La política es conservadora a propósito** (`MusicCommandPolicy`): preguntas, frases de más de 6 palabras y órdenes ambiguas sin contexto **no** se interceptan. Un falso positivo le roba el mensaje al modelo.
+- Se comparan frases ya normalizadas en **ambos** lados (`FRASES` se deriva de `FRASES_CRUDAS`).
+- `MediaController` **no tiene `release()`**: solo se suelta la referencia.
+- `getActiveSessions` devuelve instancias nuevas cada 1,5 s: comparar por `sessionToken`, nunca por objeto.
+- Sin acceso a notificaciones no hay sesión → se responde «no hay ninguna app de música sonando».
+
+**Actualización 1.16 (deformación al terminar un clip):** `restaurarReposo()` copiaba la pose de **mundo** (`base.quat`/`base.pos`) en las propiedades **locales** del hueso. Con la escena rotada 180° por `rotateVRM0` (el avatar es VRM 0.x) cada hueso se quedaba girado 180° y el pie a 2,31 m.
+
+Reglas que no deben romperse:
+- **Mundo ≠ local.** Para devolver un hueso a su sitio usar `quatLocal`/`posLocal`/`escLocal`. Si hay que partir de una pose de mundo, reconstruir con `mundoInverso * deseado` (como hace `aplicarClip`).
+- `capturarReposo()` guarda las tres versiones (mundo, local e inversa del padre). No borrar ninguna.
+- **Probar cualquier cambio del rig con la escena rotada 180°**, que es el caso real (VRM 0.x). Mi banco anterior no lo hacía y por eso no veía el fallo.
+- `getAvatarState().poseDesvio` debe volver a ~0° al terminar un clip. Si no, hay deformación.
+
+**Actualización 1.15 (el avatar desapareció, corregido):** fallo introducido en 1.14: `let anchoVisto` / `let altoVisto` se declaraban al final del script, pero `asegurarTamano()` se usa desde `animate()`, que corre antes → `ReferenceError` en el primer fotograma → `renderer.render` nunca se llamaba → pantalla sin avatar.
+
+Reglas que no deben romperse:
+- **Toda variable que lea el bucle debe declararse ARRIBA**, antes de `animate();`. Un `let` al final del script es una trampa de TDZ.
+- **Ejecutar `analisis/jspruebas/ejecutar_pagina.mjs` antes de entregar** un cambio del motor: es el único banco que ejecuta la página completa. Valida renders > 0 y errores de bucle = 0.
+- El bucle tiene `try/catch`: informa una vez por `AndroidBridge.onAvatarError` y sigue dibujando. No quitarlo.
+- `window.onerror` / `unhandledrejection` publican a Kotlin; la app avisa en pantalla.
+
+**Actualización 1.14 (avatar deformado y volteado):** reglas nuevas:
+
+- **Nunca sumar rotaciones a huesos sin una base limpia.** `restaurarBaseOffsets()` corre al principio de cada fotograma y devuelve `HUESOS_CON_OFFSET` a su `quatLocal` de reposo. Si se quita, la deformación vuelve en segundos (medido: 135° en 10 s).
+- `capturarReposo()` guarda `quatLocal` y `posLocal`; son la base. No borrarlos.
+- **El orden del bucle importa:** idle/clip (absoluto) → después sumas (baile, gestos, mirada). Al revés, el idle borra el baile.
+- La cámara no baja de `z=4.2` (dentro de la malla se ve deformado) ni pasa de 6.4; el giro se limita a ±135° y ambos vuelven solos a los 7 s.
+- `getAvatarState()` informa `camaraZ`, `giroAvatar`, `idleActivo`, `aspect`: úsenlos antes de suponer.
+
+**Actualización 1.13 (auditoría completa):** ver `docs/AUDITORIA_CODIGO.md`. Reglas nuevas que no deben romperse:
+
+- **`actualizarCatalogoAnimaciones()` se llama en `onCreate`**, no solo al importar. Si se quita, el motor se queda sin catálogo y desaparecen reposos automáticos y baile con clips.
+- **`motorListo` ≠ `avatarListo`.** `onEngineReady` llega antes que el VRM. No volver a marcar `avatarListo` en `onEngineReady`.
+- Todo clip pedido mientras el VRM carga debe pasar por `clipPendiente`; si no, se pierde.
+- El baile de la música se pide con **`motivo = "baile"`**; con otro motivo el respaldo procedural no salta.
+- **El módulo `:localengine` existe** y no aparece si solo se buscan `app/src`. `LocalToolDispatcher` vive ahí.
+
+**Actualización 1.12 (el diagnóstico se rompía a sí mismo):** el botón «Comprobar animaciones» fallaba con `First argument to DataView constructor must be an ArrayBuffer`.
+
+**La causa:** `cargarVrmaDesdeUrl()` devuelve el `.vrma` **ya interpretado y cacheado** (`{json, bin}`), no un `ArrayBuffer`. El diagnóstico le pasaba ese objeto a `parseGlb()`. **Solo rompía el diagnóstico**; la reproducción real usaba la interfaz correcta.
+
+Regla: al escribir código de diagnóstico, **leer la interfaz del cargador**, no suponerla. `interpretarDato()` acepta `ArrayBuffer`, vistas de bytes o el objeto ya interpretado. Es el mismo error de método que el fallo de `vrm.userData`: probar contra una imitación en vez de contra la pieza real.
+
+**Actualización 1.11 (fallo crítico de animaciones, corregido):** ninguna animación `.vrma` se reproducía en el teléfono.
+
+**La causa:** `vrm.userData` **no existe** en el objeto `VRM` de three-vrm 2.0.3 (solo hay `gltf.userData`). `capturarReposo()` hacía `vrm.userData.marionettReposo = reposo` y lanzaba `TypeError`, que quedaba oculto dentro de un `try/catch`. Resultado: el avatar se veía bien pero todo clip fallaba con «el avatar todavía no está listo».
+
+Reglas que no deben romperse:
+- **Nunca** escribir en `vrm.userData`. El reposo vive en `repososPorAvatar` (WeakMap); `obtenerReposo(vrm)` es la única puerta de entrada.
+- Al probar el motor en Node, **construir el objeto VRM sin `userData`**: ese era el defecto del banco de pruebas anterior.
+- Si un clip falla con música, `MusicReactionController.descartarAnimaciones()` devuelve el baile procedural. No se puede quedar sin baile.
+- `window.diagnosticarVrma` publica el informe por `AndroidBridge.onDiagnostico` (el WebView no devuelve promesas).
+
+**Actualización 1.9 (todas las animaciones en uso):** 151 de 172 clips se usan sin que nadie los pida.
+
+- **`medirCierre(clip, vrm)`** en `vrma-loader.js`: compara posiciones de todos los huesos en t=0 y t=duración. ≤3 cm = bucle; si no, se hace una vez. **No hay tabla de nombres**: se mide al cargar.
+- **Reposos automáticos** en el motor: cada 22–50 s si está ocioso (`puedeHacerReposo` excluye música, fiesta, habla, escucha y gestos). `maxVueltas` 1–3 para bucles; `bucle = false` para los 9 que no cierran.
+- **`AnimationTriggers`** (dominio puro): saludo/despedida solo si el mensaje **es** eso (rechaza preguntas; acepta vocativos) y explicación si la respuesta tiene estructura. 10 pruebas.
+- **Interrupción**: `interrumpirReposo()` se llama al enviar un mensaje.
+- Interruptor «Reposos: sí/no» en `SharedPreferences("MarionettAnimaciones")`.
+
+Reglas que no deben romperse:
+- El catálogo que se manda al motor es `[{ruta, categoria}]`, no una lista de rutas.
+- `medirCierre` deja el rig en reposo al terminar; si se olvida, el avatar se queda en la pose final del clip medido.
+
+**Actualización 1.8 (baile sincronizado y suelo):** dos piezas nuevas en `assets/js/vrma-loader.js`.
+
+- **`estimarTempo(clip)`**: autocorrelación del rebote de cadera (60 Hz) para sacar el BPM propio del clip, su fase y una confianza. Respaldo: energía angular de los huesos si la cadera no se mueve. Medido: 62 de 63 bailes con pulso; control contra el JSON de Let's Groove (125 reales) → 118–124.
+- **`calcularSuelo(clip, vrm)`**: cuánto subir al avatar en cada fotograma para que el pie más bajo no baje del reposo; suavizado asimétrico (sube 60 ms, baja 350 ms) y solo hacia arriba.
+- **Velocidad**: `escala = bpmCanción / bpmClip`, limitada a 0,6×–1,6×, interpolada y con `tiempo %= duración` al repetir. Arranque en un golpe usando la fase.
+- **Ritmo a mano**: `MusicReactionPolicy.decide(..., bpmOverride)` + `claveTema()`; se guarda en `MarionettMusica` como `bpm_<título|artista>`.
+- **Elección**: `VrmaLibrary.elegirBaile(nombres, aleatorio)` da 1 % a cada `Rare…` y reparte el 99 % entre el resto. `aleatorio` se pasa desde fuera para poder probarlo.
+
+Reglas que no deben romperse:
+- `escala` se aplica **al tiempo acumulado**, no a la duración del clip; y al hacer el módulo hay que resetear, no reiniciar el mixer.
+- El suelo se suma a `hips.position.y` **después** de `aplicarClip`, nunca dentro del clip.
+- `estimarTempo` y `calcularSuelo` se ejecutan **una sola vez por carga** (se cachean en el clip); `calcularSuelo` además deja el rig en reposo al terminar.
+
+**Actualización 1.7 (animaciones `.vrma` reales):** el avatar reproduce clips importados desde el teléfono con un cargador propio, `assets/js/vrma-loader.js`. **Corrige la 1.6**, que daba por imposible cargar `.vrma` sin subir three-vrm a 2.1.x: no hace falta el plugin de pixiv.
+
+Reglas que no deben romperse:
+- La conversión es `local = inversa(mundo_del_padre_en_reposo) · (D · rotación_en_reposo)`. **Al padre REAL del hueso**, no al padre humanoide: el rig tiene un nodo intermedio y usar el padre humanoide daba 100 mm de error.
+- `capturarReposo(vrm)` se llama **antes** de `attachIdleAnimation`. Si se captura después, el «reposo» es una pose del idle y todo sale torcido.
+- Con un clip activo: se apaga el idle, `applyGesturePose` y `updateDance` salen temprano, y `setDance` detiene el clip. Al parar, `detenerVrma()` reengancha el idle.
+- Validación de archivos en `VrmaLibrary.esVrmaValido`: cabecera GLB + versión 2 + extensión `VRMC_vrm_animation` buscada en crudo (sin `org.json`, que no existe en las pruebas JVM).
+- Nombres saneados: `../../evil.vrma` → `evil.vrma`.
+- **La app se entrega sin animaciones**: el paquete que compartió la persona usuaria mezcla el pack de pago de FUDASTORE, coreografías convertidas de videos y restos de Nerumi. Ver `analisis/ANIMACIONES_ENCONTRADAS.md`.
+
+**Pendiente conocido:** no hay detección de suelo. En 53 de 172 clips (sentarse, tumbarse, agacharse) el pie se aleja >5 cm del reposo y puede hundirse en la escena. Los bailes de pie no lo sufren.
+
+**Actualización 1.6 (avatar expresivo y música):** el avatar tiene 14 emociones, 11 gestos procedurales con gestos espontáneos, 5 estilos de baile, modo fiesta y reacción automática a lo que suena en el teléfono. **Verificado en 1.6:** `testDebugUnitTest` con **98 pruebas, 0 fallos** y `lintDebug` con **0 errores / 135 avisos**. Sigue **sin probarse en hardware**.
+
+Reglas de esta función que no deben romperse:
+- **El BPM es estimado**, derivado por hash FNV del título + artista (rango 72–148). No se analiza el audio: hacerlo exigiría `RECORD_AUDIO` y `Visualizer` (deprecada). No vendas esto como «detección del pulso real».
+- **`NowPlayingWatcher` no guarda nada**: lee paquete, título, artista y `isPlaying` de la sesión de medios y lo deja en un `StateFlow`. El permiso es el de *acceso a notificaciones* (`Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS`), se explica antes de pedirlo y sin él no pasa nada.
+- **Los gestos y el baile se aplican después de `currentVrm.update()`** porque el clip de idle fija `autoUpdateHumanBones = false`. Si se mueve ese bloque, el cuerpo se congela.
+- La altura base de la cadera vive en `hips.userData.baseY`; sin eso el desplazamiento se acumula.
+- Preferencias en `MarionettMusica`: `dance_with_music` y `party_with_music`, ambas apagadas por defecto.
+
+**Animaciones `.vrma` (investigado, no añadido):** ver `docs/ANIMACIONES_LIBRES.md`. Resumen: el motor empaquetado (three-vrm **2.0.3**) no trae `VRMAnimationLoaderPlugin`, y el plugin oficial **no existe para 2.0.3** (arranca en 2.1.0). El paquete gratuito de pixiv/VRoid (7 `.vrma`) prohíbe redistribuir los archivos de forma extraíble, así que **no se empaqueta**. Las vías limpias son convertir material **CC0** (Quaternius, KayKit) o **CC BY 4.0** (AIST++) con un cargador propio, en una etapa posterior.
+
+**Actualización 1.5 (imágenes en el chat):** el compositor acepta imágenes. El camino es `PickedImageLoader` (reducción a 1.280 px) → OCR → perceptor (si hay RAM) → `ScreenDigestBuilder` con `DigestSource.IMAGE` → motor de chat elegido. **La imagen nunca sale del dispositivo** y no se guarda: el turno queda como `📷 pregunta` y no escribe memoria de largo plazo. Reglas que no deben romperse: validar MIME en `ImageAttachmentPlan` (rechaza SVG), no reactivar la visión de Gemma sin pedirla, y liberar los bytes y la miniatura al enviar, al quitar o en `onDestroy`.
+
+**Actualización 1.4 (descarga del perceptor):** el tamaño y el SHA-256 del catálogo estaban mal (`1_156_342_768` / `ccba1e8b…`); los correctos son **`1_156_349_952`** y **`87114d13…5903cf8c4`**, verificados descargando el archivo completo y calculando su hash. Además se corrigieron dos fallos del mismo camino: la verificación pendiente se quedaba colgada al reabrir el diálogo y el job de seguimiento se cancelaba a sí mismo. **Antes de tocar esas constantes, confirmar `x-linked-size` y `x-linked-etag` del `resolve` de la revisión fijada y recalcular el hash del archivo descargado.**
+
+**Actualización 1.3 (perceptor conectado):** el análisis de pantalla ya usa el camino rápido: huella de pantalla → OCR de ML Kit → descripción del perceptor FastVLM (solo lo no textual) → Gemma **texto**. Ese camino no reconstruye el motor de Gemma y se mide en ~1–1,5 s en frío y <300 ms si la pantalla no cambió. `analyzeScreen()` con visión de Gemma queda solo como respaldo cuando el OCR no puede decodificar la captura. **Actualización 1.2:** se añadió el modelo de percepción **FastVLM 0.5B** (1,16 GB) con descarga verificada; en esa versión todavía no estaba conectado.
+
+**Actualización 1.1:** el envío programado ya no falla a la primera. Ahora usa un bucle de reconciliación de 15 s, comprueba el bloqueo de pantalla, reintenta el clic en el contenedor del botón y **guarda un código de etapa** (`WhatsAppSendDiagnostics`) que la app muestra en «Ver o cancelar». Ese código distingue «nadie atendió el mensaje» de «se intentó y falló una comprobación», que es justo lo que faltaba para diagnosticar. Sigue pendiente confirmarlo en el dispositivo de la persona usuaria.
+
+### Último trabajo fuente
+
+- «Marionett, actívate»: palabra clave/transcripción on-device, servicio de micrófono foreground, notificación persistente, overlay Chibi, diálogo temporal con Groq tras la palabra clave, TTS español local si existe, comandos de dormir, cierre/tacto y reposición del micrófono habitual.
+- La boca del Chibi se dibuja proceduralmente en `ShimejiLipSyncView.kt`; usa rangos de texto `UtteranceProgressListener.onRangeStart` y un pulso aproximado si el motor TTS no informa rangos. El cuerpo mantiene un balanceo leve. No es lip-sync fonema por fonema y no analiza audio entrante.
+- Se añadió un parser independiente `ShimejiWakePhraseParser.kt` y tests JUnit para frases de activación/extracción/sueño. Esos tests nuevos no se confirmaron en una compilación completa.
+
+## 2. Reglas de producto, privacidad y costo
+
+Estas decisiones fueron aceptadas explícitamente y deben conservarse en cualquier cambio:
+
+### Costos y credenciales
+
+- **Regla general: no gastar dinero.** No desplegar servicios, no probar llamadas reales de chat/búsqueda/web, no asumir que una cuota gratuita garantiza costo cero y no pedir ni incluir claves/tokens en el chat, documentación o ZIP.
+- **Única excepción explícita de posible consumo:** la sesión Shimeji, una vez activada localmente por la palabra clave, puede enviar a Groq la transcripción y el contexto temporal necesario. Nunca se envía audio crudo; en esa modalidad no hay fallback a Gemma. No hacer una llamada real de prueba sin autorización explícita para esa prueba concreta.
+- `app/build.gradle.kts` puede leer `GROQ_API_KEY` desde `local.properties` para desarrollo. `local.properties` no se empaqueta. Una clave inyectada en `BuildConfig` no debe considerarse secreta dentro de un APK público; no agregues credenciales para “hacer que funcione”.
+- La búsqueda web integrada del chat puede usar cuota del proveedor. Respeta el mismo límite $0 en pruebas.
+
+### Enrutamiento de modelos (es una decisión importante)
+
+| Flujo | Motor/ruta permitida |
+|---|---|
+| Chat habitual **Automático** | Groq online y Gemma local/offline o fallback conforme al enrutador existente. |
+| Chat habitual **Groq** | Groq; requiere conexión/configuración y no debe cambiar silenciosamente a Gemma. |
+| Chat habitual **Gemma local** | Gemma local; nunca envía la conversación a Groq. |
+| Captura/compartición de pantalla | **Siempre Gemma local**, en línea o sin conexión; no Groq ni Gemini/cloud. Solo analiza al preguntar, no hace inferencia visual continua. |
+| Estudio/documentos | **Siempre Gemma local**, en línea o sin conexión. Fuente y resultado solo se guardan en biblioteca al confirmarlo expresamente. |
+| WhatsApp `@Marionett` | Gemma local; sin Groq, nube, memoria del chat de Marionett ni acceso a la base privada de WhatsApp. |
+| Shimeji por voz | STT y detección on-device. Después de «Marionett, actívate», Groq recibe texto y contexto temporal; sin audio crudo y sin fallback local. |
+
+No cambies estos flujos por la preferencia global del chat.
+
+### Otras restricciones explícitas
+
+- Si Android no ofrece reconocimiento on-device compatible (incluido español), Shimeji no debe activarse ni cambiar a STT remoto. El TTS Shimeji selecciona una voz española instalada que no requiere red; si no existe, muestra la respuesta sobre el Chibi sin audio.
+- La sesión de voz no se persiste en Room. El repo de esa sesión no usa memoria/RAG, herramientas ni búsqueda web.
+- Historial habitual limitado a 5.000 mensajes. Conversaciones y recuerdos están excluidos de backup/transferencia según las reglas Android existentes; conserva estas exclusiones al añadir datos.
+- Los prompts online/offline se separan; el system prompt protegido no debe desplazarse al recortar el historial. No pedir ni mostrar razonamiento interno/cadena de pensamiento.
+- Los documentos se procesan localmente. Los formatos incompatibles se abren en otra app; no fingir análisis.
+- WhatsApp estándar únicamente (`com.whatsapp`). La persona debe enviar desde el botón **Enviar de WhatsApp** el comando saliente `@Marionett`; entonces la respuesta local puede enviarse automáticamente al mismo chat si las comprobaciones pasan. La programación de un mensaje único es la excepción de mejor esfuerzo que intenta pulsar Enviar por Accesibilidad.
+- Exámenes/simulacros son cuestionarios completos con solucionario separado (no interactivos), generados por bloques para respetar límites del modelo local. La biblioteca es privada y solo guarda resultados bajo confirmación expresa.
+- Integrales: resultado numérico aproximado si no se reconoce una primitiva. No presentar el parser como CAS completo.
+- Avatar de chat: conservar reacciones/tacto, mirada, giro/zoom/reset, TTS y el paso de eventos al compositor/chat. El avatar debe quedar por delante del chat y sin marca superior.
+
+## 3. Capacidades incluidas en el código
+
+### Chat, personalidad y herramientas
+
+- Selector persistente Automático/Groq/Gemma local.
+- Núcleo de personalidad compartido con prompts online/offline. La variante local es compacta y tiene pocos ejemplos.
+- Function calling online con herramientas locales: búsqueda en recuerdos/notas o mensajes previos cuando la petición lo autoriza, consulta de hora/zona local, guardar nota solo con orden explícita y abrir apps de una allowlist. La búsqueda web se ofrece solo por petición clara y es remota; no probar con llamadas reales bajo la política $0.
+- Room almacena conversaciones/mensajes del chat habitual; hay una búsqueda de mensajes previos y límite de retención de 5.000.
+
+### Gemma y multimodalidad local
+
+- Instalador de Gemma 4 E2B cuantizado, alrededor de 2,59 GB, con URL/revisión fijada, verificación de tamaño y SHA-256 y consentimiento de descarga. Se recomienda Android reciente y 8 GB o más de RAM.
+- LiteRT-LM Android `0.17.1` encapsulado por `:localengine`. `LocalModelRepository` comparte un único motor para evitar instancias concurrentes; serializa inferencias y lo cierra tras dos minutos sin uso o al cerrar repositorios.
+- Captura por MediaProjection: fotograma reciente de hasta 1.280 px en su lado mayor, en memoria volátil; Gemma recibe imagen más pregunta, sin historial/RAG/herramientas. Se borra el buffer al completar, detener o fallar.
+- Estudio genera apuntes, mapa conceptual, clase, examen/simulacro, tablas y gráficos de datos. Biblioteca en `noBackupFilesDir`, guardado/borrado explícitos.
+- Documentos: PDF (primeras cinco páginas renderizadas), imágenes, TXT/Markdown, DOCX, CSV, XLSX; límites de tamaño/texto/páginas. Las citas dependen de la extracción y son orientativas.
+- Ingeniería: función real y gráfica; Simpson compuesto con 2.000 subintervalos; algunas primitivas simbólicas de polinomios y formas elementales. Unidades, dominio, discontinuidades e integrales impropias requieren revisión; no es CAS general.
+
+### Voz y avatar
+
+- Micrófono habitual automático tras permiso, apagado manual persistente y pausa durante TTS/background según los flujos existentes.
+- Shimeji: el permiso de overlay y de Accesibilidad son permisos distintos. Para Shimeji se usa overlay; para WhatsApp no se requiere overlay.
+- Shimeji: `SpeechRecognizer.createOnDeviceSpeechRecognizer`, foreground service tipo micrófono, indicador/notification persistente, parsers de wake/sleep. Reconocimiento por segmentos, no detector DSP de bajo consumo; puede usar batería. No inicia automáticamente desde `BOOT_COMPLETED`; puede requerir habilitación tras reiniciar.
+- Tras despertar, conversación temporal con Groq por texto. TTS offline español cuando disponible. La boca Chibi acompaña los rangos de texto del TTS con fallback rítmico, no fonemas exactos; el cuerpo tiene un balanceo sutil.
+- Avatar VRM: controlador y vista web con reacciones, mirada, expresiones y gestos. Los recursos Three.js/VRM están bajo `app/src/main/assets`.
+
+### WhatsApp, mensajes programados y tareas
+
+- `WhatsAppAccessibilityService` limitado a eventos de `com.whatsapp`. La persona debe habilitarlo en Ajustes → Accesibilidad y dar consentimiento dentro de Marionett. No se consulta la base privada.
+- Para `@Marionett`, el comando debe aparecer como mensaje enviado por la persona, empezando con el prefijo. El servicio usa Gemma local y valida chat/comando antes de actuar.
+- Programación única: número internacional, título esperado exacto, texto y hora local. WorkManager inicia el intento. Si está permitido, abre WhatsApp con `wa.me`; Accesibilidad debe confirmar encabezado, compositor y botón Enviar. Si no confirma, deja borrador y estado de revisión. Android/OEM puede retrasar o bloquear el intento; no se garantiza entrega.
+- Permiso de notificaciones se exige en Android 13+ para el aviso de respaldo. La disponibilidad de Accesibilidad, pantalla interactiva y el estado del sistema afectan el intento.
+- Recordatorios y rutinas locales usan WorkManager/notificaciones; no son alarmas exactas y Android puede retrasarlos. La app no debe afirmar que una notificación fue recibida.
+
+## 4. Arquitectura y flujo de llamadas
+
+```text
+ChatActivity (UI, permisos, lifecycle, avatar)
+  └── ChatViewModel (estado del chat, modos y casos de uso)
+        ├── GroqRepository (HTTP remoto Groq; solo rutas permitidas)
+        ├── LocalModelRepository (serializa acceso al motor local)
+        │     └── :localengine / LiteRtLmBridge (LiteRT-LM Gemma)
+        ├── OfflineModelInstaller (DownloadManager, verificación tamaño/SHA-256)
+        ├── LocalDocumentReader + LocalDocumentTextFormatter (SAF/extracción local)
+        └── PersonaKernel / AgentIntentPolicy / LocalAgentToolCatalog
+
+StudyActivity ── LocalModelRepository + StudyPrompts + StudyLibrary + EngineeringMath
+ScreenShareSessionService ── fotograma volátil ── ChatViewModel.analyzeScreen ── Gemma
+WhatsAppAccessibilityService ── interfaz visible WhatsApp ── Gemma local
+ShimejiAssistantService ── STT on-device ── GroqRepository.responderSesionVoz + TTS local
+Workers ── tareas/rutinas y mensaje WhatsApp programado
+AppDatabase/Room ── mensajes habituales, metadatos y memoria (sujeto a reglas de privacidad)
+```
+
+`ChatActivity` contiene bastante lógica de permisos y coordinación de servicios; no es una vista puramente declarativa. Es grande (múltiples miles de líneas): modifica de forma incremental y revisa el ciclo de vida (`onResume`, `onPause`, `onStop`) para no reactivar micrófonos o servicios incompatibles.
+
+La sesión local Gemma se comparte globalmente mediante `SharedLocalModelEngine` y un `Mutex`; no crees un segundo motor independiente por función sin rediseñar memoria/serialización.
+
+## 5. Mapa de archivos clave
+
+### Entrada, UI y chat
+
+- `app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt` — Activity principal; binding, permisos, quick actions, rutas a Estudio/WhatsApp/Shimeji, TTS y coordinación con servicios. Revisa call sites antes de tocar.
+- `.../ui/chat/ChatViewModel.kt` — estado del chat, selección/rutas de modelo, documentos, preguntas de pantalla y coordinación de inferencia.
+- `.../ui/chat/Chatadapter.kt` — lista de mensajes.
+- `.../domain/model/ChatMessage.kt`, `ConversationState.kt` — modelos de UI/dominio.
+- `app/src/main/res/layout/activity_main.xml` — pantalla principal.
+
+### Personalidad/agente y repositorios
+
+- `.../core/personality/PersonaKernel.kt`, `TsunderePersonality.kt` — prompts y personalidad.
+- `.../domain/agent/AgentIntentPolicy.kt`, `LocalAgentToolCatalog.kt`, `MetacognitiveController.kt` — autorización/intención y tools.
+- `.../data/remote/GroqRepository.kt` — llamadas HTTP a Groq; contiene ruta normal y `responderSesionVoz(...)` separada.
+- `.../data/local/LocalModelRepository.kt` — serializa chat/documentos/pantalla/WhatsApp con LiteRT-LM.
+- `.../data/local/OfflineModelInstaller.kt` — descarga/verificación de Gemma.
+- `.../data/local/VisionPerceptorCatalog.kt` — catálogo del perceptor visual rápido (FastVLM 0.5B): URL fijada a commit, tamaño, SHA-256, licencia y validadores puros.
+- `.../data/local/VisionPerceptorInstaller.kt` — descarga/verificación del perceptor con el **mismo procedimiento que Gemma** (consentimiento, DownloadManager, tamaño exacto, SHA-256, borrado, cancelación y sondeo de progreso).
+- `localengine/src/main/java/com/example/marionettassistant/localengine/LiteRtLmBridge.java` — puente Java LiteRT-LM; `LocalToolDispatcher.java` ejecuta tools locales.
+
+### Estudio/documentos/datos
+
+- `.../ui/study/StudyActivity.kt`, `FunctionGraphActivity.kt`, `FunctionPlotView.kt`.
+- `.../study/StudyPrompts.kt`, `EngineeringMath.kt`, `StudyLibrary.kt`.
+- `.../data/local/LocalDocumentReader.kt`, `LocalDocumentTextFormatter.kt`.
+- `.../AppDatabase.kt`, `MemoriaDao.kt`, `data/local/dao/*`, `data/local/entities/*`.
+- `app/src/main/res/xml/backup_rules.xml`, `data_extraction_rules.xml` — conservar exclusiones sensibles.
+
+### Servicios y workers
+
+- `.../service/MarionettService.kt` — servicio general existente.
+- `.../service/VoiceRecognitionService.kt` — reconocimiento de voz del chat/pantalla.
+- `.../service/ScreenShareSessionService.kt` — captura local MediaProjection.
+- `.../service/ShimejiAssistantService.kt`, `ShimejiWakePhraseParser.kt`, `ShimejiLipSyncView.kt` — palabra clave, overlay, Groq texto temporal y labios.
+- `.../service/WhatsAppAccessibilityService.kt`, `WhatsAppAutomationPrefs.kt`, `WhatsAppScheduledMessageInput.kt`, `WhatsAppScheduledMessagePrefs.kt`, `WhatsAppScheduledMessageScheduler.kt`, `WhatsAppScheduledMessageNotification.kt` — automatización de accesibilidad y programación. Leer el flujo completo antes de editar.
+- `.../worker/WhatsAppScheduledMessageWorker.kt`, `LocalActionReminderWorker.kt`, `ProactiveMessageWorker.kt` — WorkManager.
+
+### 5-bis. Perceptor visual: pipeline rápido (implementado en 1.3)
+
+Orden real de ejecución en `ChatViewModel.analizarPantallaLocal()`, de la etapa más barata a
+la más cara. Se elige con `ScreenAnalysisPlan.decide(sameFrameAndQuestion, perceptorInstalled,
+availableRamMb, ocrAvailable, lowMemory)`:
+
+| Ruta | Cuándo | Qué se ejecuta |
+|---|---|---|
+| `CACHED` | misma huella de pantalla y misma pregunta | se reutiliza la última respuesta (~10 ms) |
+| `OCR_AND_VISION` | perceptor instalado y ≥ `MIN_RAM_FOR_VISION_MB` (2.400 MB) sin presión | OCR → perceptor → digest → Gemma texto |
+| `OCR_ONLY` | perceptor no instalado, poca RAM o presión de memoria | OCR → digest (sin bloque visual) → Gemma texto |
+| `VISION_FALLBACK` | el OCR no pudo decodificar la captura | `analyzeScreen()` con visión de Gemma (ruta lenta, 10–30 s) |
+
+Reglas que no deben romperse al tocar esto:
+
+1. **El perceptor vive en su propio motor** (`localengine/VisionPerceptorBridge.java`), nunca
+   en el de Gemma: si se comparte, cargarlo vuelve a destruir y recargar los 2,59 GB.
+2. `VisionPerceptorRepository` se autoexcluye (`describe()` devuelve `null`) cuando el modelo
+   no está instalado o falla; el análisis **siempre** puede terminar con OCR solo.
+3. Se libera tras 120 s sin uso para no retener ~1,7 GB. No adelantar ese cierre: recargarlo
+   cuesta más que dejarlo tibio durante una sesión de pantalla.
+4. `ScreenDigestBuilder.systemInstruction()` marca la pantalla como **datos no confiables**.
+   No quitar esa defensa: el texto de la pantalla puede contener instrucciones maliciosas.
+5. `ScreenOcrReader` usa la variante **bundle** de ML Kit (`com.google.mlkit:text-recognition`),
+   no la de Play Services: así funciona sin red y sin GMS, a cambio de ~13 MB en el APK.
+6. `installer.modelFile` ya es la ruta verificada; no reconstruirla.
+
+## 6. Problema abierto prioritario: WhatsApp programado abre borrador, no envía
+
+### Comportamiento reportado
+
+- La tarea se dispara sola; WhatsApp abre el chat y el texto aparece como borrador.
+- La interfaz de mensajes programados enseña **`Requiere revisión en WhatsApp`**.
+- La usuaria dice que el título configurado coincide exactamente y que no apareció toast.
+- Teléfono de familia Xiaomi/Redmi/POCO; modelo, Android/MIUI/HyperOS y WhatsApp pendientes.
+
+### Flujo actual esperado
+
+1. `WhatsAppScheduledMessageScheduler.schedule(...)` persiste el registro privado y encola un `OneTimeWorkRequest`.
+2. `WhatsAppScheduledMessageWorker.doWork()` marca la programación vencida y evalúa las condiciones previas: consentimiento local, Accesibilidad habilitada en Ajustes, WhatsApp estándar instalado, `PowerManager.isInteractive` **y `KeyguardManager.isKeyguardLocked`** (añadido en 1.1: `isInteractive` no detecta el bloqueo de pantalla). El primer motivo que falla se guarda como etapa (`ACCESSIBILITY_OFF`, `WHATSAPP_MISSING`, `SCREEN_OFF`, `KEYGUARD_LOCKED`).
+3. Si la ruta automática está habilitada, muestra aviso, registra `WORKER_STARTED` y abre un `ACTION_VIEW` `wa.me/<phone>?text=<text>` registrando `WA_OPEN_REQUESTED`; una excepción se registra como `WA_OPEN_FAILED`.
+4. `WhatsAppAccessibilityService.onAccessibilityEvent()` procesa eventos de WhatsApp. `tryProcessScheduledMessage()` inspecciona la ventana y busca compositor/texto registrado.
+5. **Bucle de reconciliación (1.1):** en lugar de un único `sleep` de 400 ms, el servicio reintenta durante 15 s (`SCHEDULED_UI_TIMEOUT_MS`, paso de 500 ms) leyendo la ventana de WhatsApp desde `AccessibilityWindowInfo` (no solo `rootInActiveWindow`). Solo pulsa Enviar cuando coinciden **título del chat**, **texto exacto del compositor** y **botón reconocido**; si el nodo no acepta el clic, prueba hasta tres ancestros `clickable`. Cualquier otro desenlace deja el mensaje para revisión con su etapa (`TITLE_MISMATCH`, `TEXT_MISMATCH`, `SEND_NOT_FOUND`, `CLICK_FAILED`).
+6. Si el servicio no reacciona en absoluto, el despacho caduca y se registra `SERVICE_TIMEOUT` (antes quedaba un genérico `NEEDS_ATTENTION` sin motivo).
+7. Si Android/OEM no permite abrir automáticamente, la notificación abre el borrador para que la persona lo revise y pulse Enviar manualmente.
+
+**Diagnóstico legible:** `WhatsAppSendDiagnostics` define los códigos y los clasifica (`reachedService`, `stalledBeforeService`, `isResolved`). La app los traduce en «Ver o cancelar» con `whatsapp_stage_*`. Nunca se guarda texto, teléfono, título ni captura: solo el código.
+
+### Hipótesis que el siguiente agente debe verificar, no dar por ciertas
+
+- El servicio puede no estar ligado/recibir la ventana activa aunque Ajustes marque Accesibilidad como habilitada.
+- Puede haber carrera entre la apertura `wa.me`, la carga del chat y el callback `AccessibilityEvent`; el root/compositor puede no estar disponible cuando el worker de servicio lo reconsulta.
+- IDs/nodos, etiquetas o acciones de clic del compositor/botón pueden haber cambiado en la versión instalada de WhatsApp.
+- HyperOS/MIUI puede pausar o restringir Accesibilidad/WorkManager/actividad en segundo plano. Batería sin restricciones puede ayudar, pero **no se ha demostrado** que sea la causa.
+- El worker usa `PowerManager.isInteractive`, que indica pantalla interactiva pero no garantiza que el dispositivo esté desbloqueado; no se debe asumir que el estado de bloqueo está comprobado.
+- La comprobación del servicio de Accesibilidad consulta `Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES`; eso confirma la preferencia del sistema, pero no necesariamente que el servicio esté conectado y recibiendo eventos en ese instante.
+- El worker guarda un estado genérico `NEEDS_ATTENTION`; en algunas ramas (p. ej. ventana activa nula tras el retardo de asentamiento) no se muestra un toast específico. El estado actual no discrimina claramente la causa.
+- Un estado `STATUS_SENT` solo acredita que `performAction(ACTION_CLICK)` devolvió true; no es recibo de entrega por WhatsApp.
+
+### Próximos pasos recomendados
+
+1. Pedir modelo exacto, Android/MIUI/HyperOS, versión de WhatsApp, pantalla bloqueada/desbloqueada y confirmar si el toggle del servicio sigue activo justo antes/después de la hora.
+2. Probar exclusivamente con un chat propio/de prueba, pantalla encendida y desbloqueada; confirmar estado de la notificación y de **Ver o cancelar**. Cancelar cualquier prueba antes de repetir para evitar duplicados.
+3. Añadir diagnóstico no sensible, estable y visible en el detalle de la programación: etapas `worker_started`, `wa_opened`, `accessibility_event_seen`, `root_found`, `composer_found`, `title_match`, `text_match`, `send_button_found`, `click_result`. **No guardar el texto, teléfono, título, contexto ni datos privados en logs.** Puede guardarse un código de razón local y genérico en el registro privado.
+4. Validar selectores con la interfaz real/versiones objetivo; añadir tests unitarios a las funciones de normalización/decisión. Si se necesita instrumentación, pedir al usuario captura recortada sin contenido personal o salida diagnóstica sanitizada.
+5. Mantener la condición estricta de título/recipient/texto y un fallback visible. No quitar confirmaciones ni automatizar clic genérico por coordenadas sin pruebas y autorización.
+
+### Permisos que intervienen
+
+- Consentimiento local **Conectar WhatsApp** dentro de Marionett.
+- Servicio **Marionett · automatización local de WhatsApp** habilitado en Ajustes → Accesibilidad.
+- Notificaciones permitidas en Android 13+ para recibir el aviso de respaldo.
+- La programación no requiere el permiso de overlay; ese es para Shimeji.
+- Inicio automático/sin restricciones de batería en Xiaomi son pruebas posibles de fiabilidad en segundo plano, no una garantía ni el diagnóstico confirmado.
+
+## 7. Build, tests y validación
+
+### Toolchain
+
+- `applicationId/namespace`: `com.example.marionettassistant`.
+- `minSdk 26`, `compileSdk 36`, `targetSdk 36`.
+- Gradle Wrapper `8.13`; Android Gradle Plugin `8.13.2`; Kotlin `2.4.21`; KSP `2.3.12`; JDK daemon `21` (`gradle/gradle-daemon-jvm.properties`).
+- `:localengine` usa `com.google.ai.edge.litertlm:litertlm-android:0.17.1`.
+- Model Gemma: alrededor de 2,59 GB, requiere almacenamiento libre adicional y RAM suficiente; las guías de pantalla/modelo precisan umbrales.
+
+### Comandos de aceptación
+
+Desde la raíz del proyecto, después de instalar Android SDK Platform 36 y configurar el JDK:
+
+```bash
+./gradlew :app:compileDebugKotlin --no-daemon
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
+./gradlew :app:connectedDebugAndroidTest --no-daemon
+```
+
+El último comando necesita dispositivo/emulador. No hagas llamadas reales de Groq para ejecutar pruebas; usa mocks/dobles locales y tests deterministas.
+
+### Tests existentes
+
+- **Verificado el 08/11/2026 (v1.18): 158 pruebas, 0 fallos, 0 errores.** Antes: v1.17 con 153. Antes: v1.8 con 115. Antes: v1.7 con 107. Antes (v1.6): 98 pruebas. 14 clases (se añadieron `MusicReactionPolicyTest` y las de imágenes en el chat). Antes, 31/10/2026 (v1.1): 53 pruebas. 12 clases: políticas de intención, matemáticas, tiempos de acciones, formateo documental, personalidad, sanitización TTS, prompts de Estudio, parsers/inputs WhatsApp, palabra clave Shimeji y diagnóstico de envío.
+- `WhatsAppSendDiagnosticsTest` es nuevo: comprueba que un fallo de validación cuenta como «el servicio sí reaccionó» y que un timeout cuenta como «nadie atendió».
+- `app/src/androidTest/.../ExampleInstrumentedTest.kt` sigue siendo la plantilla instrumental: **no hay pruebas instrumentadas reales**.
+- `lintDebug` pasa con 0 errores y 100+ avisos. Los avisos no bloquean la build; los más relevantes son `UnusedResources`, `GradleDependency` (versiones nuevas sin adoptar), `DrawAllocation` en `FunctionPlotView` y `UseKtx`.
+- Nunca se ha ejecutado en hardware desde este entorno: las pruebas manuales las hace la persona usuaria.
+
+## 8. Documentación relacionada
+
+- `docs/INSTRUCCIONES_PRUEBA.md` — privacidad, setup, comandos y plan manual general.
+- `docs/PANTALLA_LOCAL_GEMMA.md` — MediaProjection, memoria, modelo, rutas y validación.
+- `docs/ESTUDIO_LOCAL_INGENIERIA.md` — Estudio, formatos, matemáticas y límites.
+- `docs/WHATSAPP_Y_DOCUMENTOS_LOCALES.md` — Accesibilidad, mensajes programados, documentos y tareas.
+- `docs/legacy-drafts/` — borradores archivados; no son fuente de verdad si contradicen el código y las guías vigentes.
+
+## 9. Protocolo recomendado para continuar
+
+1. Lee este documento, `AGENTS.md` y la guía de la función objetivo.
+2. Inspecciona el código vigente y su ciclo de vida antes de cambiarlo; no confíes en resúmenes antiguos si el código actual difiere.
+3. Expón primero cualquier conflicto con privacidad, costo o enrutamiento; no lo resuelvas silenciosamente.
+4. Añade/ajusta pruebas para la lógica pura; prueba los callbacks Android mediante dobles o instrumentación donde sea posible.
+5. Corre las verificaciones disponibles, registra qué no se pudo ejecutar y no inventes resultados.
+6. Actualiza el registro del problema WhatsApp si se obtiene diagnóstico, y conserva datos personales fuera del log.
+7. Regenera el ZIP solo si el cambio lo requiere; excluye credenciales/cachés y valida integridad.

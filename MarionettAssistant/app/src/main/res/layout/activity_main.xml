@@ -1,0 +1,672 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/rootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/marionett_bg">
+
+    <View
+        android:id="@+id/chatGradient"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:background="@drawable/gradient_chat_overlay"
+        android:importantForAccessibility="no"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <!-- 1.27: el avatar vive DEBAJO de la conversación. Su opacidad y su
+         altura de dibujo las pone ChatActivity segun el modo de vista
+         (chat limpio / avatar grande); por eso aqui no llevan valor fijo. -->
+    <com.example.marionettassistant.ui.avatar.AvatarView
+        android:id="@+id/avatarView"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clickable="false"
+        android:focusable="false"
+        android:focusableInTouchMode="false"
+        android:importantForAccessibility="no"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/headerCard"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="10dp"
+        android:layout_marginTop="6dp"
+        app:cardBackgroundColor="@color/marionett_surface_glass"
+        app:cardCornerRadius="20dp"
+        app:cardElevation="6dp"
+        app:strokeColor="@color/marionett_border"
+        app:strokeWidth="1dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="14dp"
+            android:paddingTop="6dp"
+            android:paddingBottom="8dp">
+
+            <!-- Fila 1: nombre, estado del modelo local y herramientas. -->
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:layout_width="match_parent"
+                android:layout_height="42dp">
+
+                <TextView
+                    android:id="@+id/appTitleText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="serif"
+                    android:letterSpacing="0.03"
+                    android:text="@string/app_title_corto"
+                    android:textColor="@color/marionett_gold"
+                    android:textSize="20sp"
+                    android:textStyle="bold"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+
+                <View
+                    android:id="@+id/statusDot"
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:layout_marginStart="12dp"
+                    android:background="@drawable/bg_status_dot"
+                    android:importantForAccessibility="no"
+                    app:layout_constraintStart_toEndOf="@id/appTitleText"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+
+                <TextView
+                    android:id="@+id/offlineModelStatusText"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_marginEnd="6dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/offline_model_not_installed"
+                    android:textColor="@color/marionett_muted"
+                    android:textSize="11sp"
+                    app:layout_constraintStart_toEndOf="@id/statusDot"
+                    app:layout_constraintEnd_toStartOf="@id/toolsButton"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+
+                <ImageButton
+                    android:id="@+id/toolsButton"
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/tools_button_description"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_more_vertical"
+                    app:tint="@color/marionett_gold_soft"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent" />
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
+
+            <!-- Fila 2: motor en uso y modelo local, como pildoras discretas. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/chatModeButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="@string/chat_mode_normal"
+                    android:textAllCaps="false"
+                    android:textColor="@color/marionett_gold_soft"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    app:cornerRadius="18dp"
+                    app:icon="@drawable/ic_route"
+                    app:iconGravity="textStart"
+                    app:iconPadding="6dp"
+                    app:iconSize="15dp"
+                    app:iconTint="@color/marionett_gold"
+                    app:strokeColor="@color/marionett_border" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/offlineModelButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="8dp"
+                    android:ellipsize="end"
+                    android:maxWidth="124dp"
+                    android:maxLines="1"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="10dp"
+                    android:text="@string/offline_model_button"
+                    android:textAllCaps="false"
+                    android:textColor="@color/marionett_gold_soft"
+                    android:textSize="11sp"
+                    app:cornerRadius="18dp"
+                    app:strokeColor="@color/marionett_border" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/offlineModelProgress"
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:layout_marginTop="6dp"
+                android:max="100"
+                android:progress="0"
+                android:progressTint="@color/marionett_gold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/agentDeviceStateText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/marionett_muted"
+                android:textSize="11sp"
+                android:visibility="gone" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <HorizontalScrollView
+        android:id="@+id/quickActionsScroll"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="7dp"
+        android:elevation="16dp"
+        android:clipToPadding="false"
+        android:fillViewport="false"
+        android:overScrollMode="never"
+        android:scrollbars="none"
+        app:layout_constraintTop_toBottomOf="@id/headerCard"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/shimejiVoiceButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="14dp"
+                android:text="@string/shimeji_voice_enable"
+                android:textAllCaps="false"
+                android:textColor="@color/marionett_text"
+                android:textSize="12sp"
+                android:contentDescription="@string/shimeji_voice_button_description"
+                app:cornerRadius="21dp"
+                app:icon="@drawable/ic_mic_on"
+                app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:iconTint="@color/marionett_rose"
+                app:strokeColor="@color/marionett_border" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/importDocumentButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="14dp"
+                android:text="@string/documents_button"
+                android:textAllCaps="false"
+                android:textColor="@color/marionett_text"
+                android:textSize="12sp"
+                app:cornerRadius="21dp"
+                app:icon="@drawable/ic_document"
+                app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:iconTint="@color/marionett_gold"
+                app:strokeColor="@color/marionett_border" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/studyButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="14dp"
+                android:text="@string/study_button"
+                android:textAllCaps="false"
+                android:textColor="@color/marionett_text"
+                android:textSize="12sp"
+                app:cornerRadius="21dp"
+                app:icon="@drawable/ic_study"
+                app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:iconTint="@color/marionett_gold"
+                app:strokeColor="@color/marionett_border" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/whatsappAutomationButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:layout_marginEnd="8dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="14dp"
+                android:text="@string/whatsapp_automation_button"
+                android:textAllCaps="false"
+                android:textColor="@color/marionett_text"
+                android:textSize="12sp"
+                app:cornerRadius="21dp"
+                app:icon="@drawable/ic_whatsapp"
+                app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:iconTint="@color/marionett_success"
+                app:strokeColor="@color/marionett_border" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/scheduleWhatsAppButton"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="wrap_content"
+                android:layout_height="42dp"
+                android:minWidth="0dp"
+                android:paddingHorizontal="14dp"
+                android:text="@string/whatsapp_schedule_button"
+                android:textAllCaps="false"
+                android:textColor="@color/marionett_text"
+                android:textSize="12sp"
+                app:cornerRadius="21dp"
+                app:icon="@drawable/ic_schedule"
+                app:iconGravity="textStart"
+                app:iconPadding="6dp"
+                app:iconTint="@color/marionett_rose"
+                app:strokeColor="@color/marionett_border" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <TextView
+        android:id="@+id/avatarGestureHint"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="14dp"
+        android:layout_marginTop="5dp"
+        android:background="@drawable/bg_welcome_badge"
+        android:clickable="false"
+        android:ellipsize="end"
+        android:elevation="16dp"
+        android:focusable="false"
+        android:gravity="center"
+        android:maxLines="1"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="4dp"
+        android:text="@string/avatar_gesture_hint"
+        android:textColor="@color/marionett_gold_soft"
+        android:textSize="11sp"
+        app:layout_constraintTop_toBottomOf="@id/quickActionsScroll"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerChat"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="12dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:scrollbars="none"
+        android:visibility="gone"
+        app:layout_constraintTop_toBottomOf="@id/avatarGestureHint"
+        app:layout_constraintBottom_toTopOf="@id/liveShareStatusText"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/welcomePanel"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="24dp"
+        android:layout_marginVertical="16dp"
+        app:cardBackgroundColor="@color/marionett_surface_glass"
+        app:cardCornerRadius="28dp"
+        app:cardElevation="10dp"
+        app:strokeColor="@color/marionett_border"
+        app:strokeWidth="1dp"
+        app:layout_constraintTop_toBottomOf="@id/avatarGestureHint"
+        app:layout_constraintBottom_toTopOf="@id/inputContainer"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintVertical_bias="0.52">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_welcome_badge"
+                android:letterSpacing="0.06"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="5dp"
+                android:text="@string/welcome_badge"
+                android:textColor="@color/marionett_gold_soft"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/welcome_title"
+                android:textColor="@color/marionett_text"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/welcome_description"
+                android:textColor="@color/marionett_muted"
+                android:textSize="13sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="@string/welcome_shortcuts"
+                android:textColor="@color/marionett_gold"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/quickExplainButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="@string/quick_explain"
+                    android:textAllCaps="false"
+                    android:textSize="11sp"
+                    app:cornerRadius="16dp"
+                    app:icon="@drawable/ic_sparkles"
+                    app:iconGravity="textStart"
+                    app:iconPadding="4dp"
+                    app:iconTint="@color/marionett_gold"
+                    app:strokeColor="@color/marionett_border" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/quickIdeasButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="@string/quick_ideas"
+                    android:textAllCaps="false"
+                    android:textSize="11sp"
+                    app:cornerRadius="16dp"
+                    app:icon="@drawable/ic_bulb"
+                    app:iconGravity="textStart"
+                    app:iconPadding="4dp"
+                    app:iconTint="@color/marionett_gold"
+                    app:strokeColor="@color/marionett_border" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:orientation="horizontal">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/quickTaskButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="5dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="@string/quick_task"
+                    android:textAllCaps="false"
+                    android:textSize="11sp"
+                    app:cornerRadius="16dp"
+                    app:icon="@drawable/ic_schedule"
+                    app:iconGravity="textStart"
+                    app:iconPadding="4dp"
+                    app:iconTint="@color/marionett_rose"
+                    app:strokeColor="@color/marionett_border" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/quickStudyButton"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="5dp"
+                    android:layout_weight="1"
+                    android:minWidth="0dp"
+                    android:paddingHorizontal="6dp"
+                    android:text="@string/quick_study"
+                    android:textAllCaps="false"
+                    android:textSize="11sp"
+                    app:cornerRadius="16dp"
+                    app:icon="@drawable/ic_study"
+                    app:iconGravity="textStart"
+                    app:iconPadding="4dp"
+                    app:iconTint="@color/marionett_gold"
+                    app:strokeColor="@color/marionett_border" />
+            </LinearLayout>
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <ProgressBar
+        android:id="@+id/loadingIndicator"
+        style="?android:attr/progressBarStyleSmall"
+        android:layout_width="32dp"
+        android:layout_height="32dp"
+        android:contentDescription="@string/loading_description"
+        android:elevation="16dp"
+        android:indeterminateTint="@color/marionett_gold"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/inputContainer"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <TextView
+        android:id="@+id/liveShareStatusText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="8dp"
+        android:elevation="16dp"
+        android:background="@drawable/bg_live_status"
+        android:ellipsize="end"
+        android:maxLines="5"
+        android:paddingHorizontal="12dp"
+        android:paddingVertical="10dp"
+        android:textColor="@color/marionett_text"
+        android:textSize="12sp"
+        android:visibility="gone"
+        app:layout_constraintBottom_toTopOf="@id/inputContainer"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent" />
+
+    <LinearLayout
+        android:id="@+id/inputContainer"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="12dp"
+        android:layout_marginBottom="10dp"
+        android:elevation="16dp"
+        android:background="@drawable/bg_input_container"
+        android:gravity="center_vertical"
+        android:orientation="vertical"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="6dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <LinearLayout
+            android:id="@+id/attachmentPreview"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="4dp"
+            android:paddingVertical="6dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/attachmentThumbnail"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:contentDescription="@string/image_attached"
+                android:scaleType="centerCrop"
+                android:background="@drawable/bg_live_status"
+                android:clipToOutline="true" />
+
+            <TextView
+                android:id="@+id/attachmentName"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:ellipsize="middle"
+                android:maxLines="2"
+                android:text="@string/image_attached"
+                android:textColor="@color/marionett_text"
+                android:textSize="13sp" />
+
+            <ImageButton
+                android:id="@+id/attachmentRemoveButton"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/image_remove"
+                android:padding="10dp"
+                android:src="@drawable/ic_arrow_back"
+                app:tint="@color/marionett_muted" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/micButton"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/mic_button_description"
+            android:padding="9dp"
+            android:src="@drawable/ic_mic_on"
+            app:tint="@color/marionett_gold_soft" />
+
+        <ImageButton
+            android:id="@+id/shareScreenButton"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/live_share_button_description"
+            android:padding="9dp"
+            android:src="@drawable/ic_screen_share"
+            app:tint="@color/marionett_rose" />
+
+        <ImageButton
+            android:id="@+id/attachImageButton"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/image_attach_description"
+            android:padding="9dp"
+            android:src="@drawable/ic_image"
+            app:tint="@color/marionett_gold_soft" />
+
+        <EditText
+            android:id="@+id/userInput"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="7dp"
+            android:layout_weight="1"
+            android:background="@null"
+            android:hint="@string/chat_input_hint"
+            android:imeOptions="actionSend"
+            android:inputType="textMultiLine|textCapSentences"
+            android:maxLines="4"
+            android:minHeight="42dp"
+            android:paddingVertical="8dp"
+            android:textColor="@color/marionett_text"
+            android:textColorHint="@color/marionett_muted"
+            android:textSize="15sp" />
+
+        <ImageButton
+            android:id="@+id/sendButton"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/bg_send_button"
+            android:contentDescription="@string/send_button_description"
+            android:padding="11dp"
+            android:src="@drawable/ic_send"
+            app:tint="@color/marionett_bg" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/vistaToggleButton"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginEnd="10dp"
+        android:background="@drawable/bg_fab_vista"
+        android:contentDescription="@string/vista_toggle_desc"
+        android:elevation="20dp"
+        android:padding="11dp"
+        android:src="@drawable/ic_avatar_vista"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintVertical_bias="0.42" />
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Notificaciones -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <!-- Red: permiso para decidir si se puede usar la ruta remota y descargar el modelo. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+
+    <!-- Voz y ventana flotante tipo Shimeji -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+    <!-- Ordenador de archivos (1.29): acceso total al almacenamiento. La app
+         se instala por ZIP (no Play Store), así que el permiso se concede en
+         Ajustes → «Acceso a todos los archivos». tools:ignore porque es un
+         uso legítimo elegido por el usuario, no distribución en tienda. -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+
+    <!-- Foreground Service -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+
+    <!-- Apps que puede abrir -->
+    <queries>
+        <package android:name="com.google.android.youtube" />
+        <package android:name="com.mojang.minecraftpe" />
+        <package android:name="com.google.android.apps.docs" />
+        <package android:name="com.whatsapp" />
+        <package android:name="com.albiononline" />
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.MarionettAssistant">
+
+        <!-- LiteRT-LM puede probar GPU y volver a CPU si el dispositivo no la soporta. -->
+        <uses-native-library android:name="libvndksupport.so" android:required="false" />
+        <uses-native-library android:name="libOpenCL.so" android:required="false" />
+
+        <!-- Activity principal -->
+        <activity
+            android:name=".ui.chat.ChatActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".ui.study.StudyActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".ui.study.FunctionGraphActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Foreground Service de Marionett -->
+        <service
+            android:name=".service.MarionettService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Marionett asistente virtual activa en segundo plano"/>
+        </service>
+
+        <!-- MediaProjection captura la pantalla localmente; el STT on-device usa un servicio separado. -->
+        <service
+            android:name=".service.ScreenShareSessionService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="mediaProjection" />
+
+        <!--
+            Lectura de la reproducción musical de otras apps (Spotify, YouTube Music…).
+            No lee el contenido de las notificaciones: solo la sesión de medios activa.
+            Requiere que la persona conceda acceso a notificaciones en Ajustes del sistema.
+        -->
+        <service
+            android:name=".service.NowPlayingWatcher"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/music_watcher_label"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
+
+        <!-- Servicio de reconocimiento de voz continuo del chat habitual -->
+        <service
+            android:name=".service.VoiceRecognitionService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!-- Palabra clave local y overlay Chibi: la app debe activarlo desde primer plano. -->
+        <service
+            android:name=".service.ShimejiAssistantService"
+            android:enabled="true"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+
+        <!--
+            Automatización voluntaria y restringida a WhatsApp estándar.
+            El usuario debe activarla manualmente en los ajustes de Accesibilidad.
+        -->
+        <service
+            android:name=".service.WhatsAppAccessibilityService"
+            android:enabled="true"
+            android:exported="true"
+            android:label="@string/whatsapp_accessibility_label"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/whatsapp_accessibility_service" />
+        </service>
+
+        <!-- Worker de notificaciones proactivas -->
+        <receiver
+            android:name="androidx.work.impl.background.systemalarm.ConstraintProxy$BatteryChargingProxy"
+            android:enabled="false"
+            android:exported="false"
+            tools:replace="android:enabled" />
+
+        <!-- A14: puente obligatorio de Shizuku (las manos). No exporta datos
+             propios; es el mecanismo estándar por el que la app Shizuku
+             descubre a sus clientes. -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:multiprocess="false"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+    </application>
+
+</manifest>

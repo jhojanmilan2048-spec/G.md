@@ -1,0 +1,110 @@
+<resources>
+    <style name="Base.Theme.MarionettAssistant" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/marionett_gold</item>
+        <item name="colorOnPrimary">@color/marionett_bg</item>
+        <item name="colorPrimaryContainer">@color/marionett_plum</item>
+        <item name="colorOnPrimaryContainer">@color/marionett_text</item>
+        <item name="colorSecondary">@color/marionett_rose</item>
+        <item name="colorOnSecondary">@color/marionett_bg</item>
+        <item name="colorSecondaryContainer">@color/marionett_surface_raised</item>
+        <item name="colorOnSecondaryContainer">@color/marionett_text</item>
+        <item name="colorTertiary">@color/marionett_gold_soft</item>
+        <item name="colorOnTertiary">@color/marionett_bg</item>
+        <item name="colorSurface">@color/marionett_surface</item>
+        <item name="colorOnSurface">@color/marionett_text</item>
+        <item name="colorSurfaceVariant">@color/marionett_surface_raised</item>
+        <item name="colorOnSurfaceVariant">@color/marionett_muted</item>
+        <item name="colorOutline">@color/marionett_border</item>
+        <item name="android:windowBackground">@color/marionett_bg</item>
+        <item name="android:statusBarColor">@color/marionett_bg</item>
+        <item name="android:navigationBarColor">@color/marionett_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">@color/marionett_gold</item>
+
+        <!-- 1.28: TODOS los diálogos (los ~80 de la app) heredan de aquí:
+             superficie ciruela, esquinas 22dp, título serif dorado y
+             botones dorados, sin tocar cada diálogo uno por uno. -->
+        <item name="materialAlertDialogTheme">@style/ThemeOverlay.Marionett.Dialogo</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.Marionett.HojaInferior</item>
+        <item name="android:datePickerDialogTheme">@style/Marionett.PickerSistema</item>
+        <item name="android:timePickerDialogTheme">@style/Marionett.PickerSistema</item>
+    </style>
+
+    <style name="Theme.MarionettAssistant" parent="Base.Theme.MarionettAssistant" />
+
+    <!-- ── Diálogos (1.28) ──────────────────────────────────────────── -->
+    <style name="ThemeOverlay.Marionett.Dialogo" parent="ThemeOverlay.Material3.MaterialAlertDialog">
+        <item name="colorSurface">@color/marionett_surface</item>
+        <item name="colorSurfaceContainerHigh">@color/marionett_surface</item>
+        <item name="colorPrimary">@color/marionett_gold</item>
+        <item name="colorOnSurface">@color/marionett_text</item>
+        <item name="colorOnSurfaceVariant">@color/marionett_muted</item>
+        <item name="alertDialogStyle">@style/Marionett.Dialogo.Estilo</item>
+        <item name="materialAlertDialogTitleTextStyle">@style/Marionett.Dialogo.Titulo</item>
+        <item name="materialAlertDialogBodyTextStyle">@style/Marionett.Dialogo.Cuerpo</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Marionett.Dialogo.Boton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Marionett.Dialogo.BotonSecundario</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Marionett.Dialogo.BotonSecundario</item>
+    </style>
+
+    <style name="Marionett.Dialogo.Estilo" parent="MaterialAlertDialog.Material3">
+        <item name="backgroundTint">@color/marionett_surface</item>
+        <item name="shapeAppearanceOverlay">@style/Marionett.Dialogo.Forma</item>
+    </style>
+
+    <style name="Marionett.Dialogo.Forma" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">22dp</item>
+    </style>
+
+    <style name="Marionett.Dialogo.Titulo" parent="MaterialAlertDialog.Material3.Title.Text">
+        <item name="android:fontFamily">serif</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/marionett_gold_soft</item>
+        <item name="android:textSize">19sp</item>
+    </style>
+
+    <style name="Marionett.Dialogo.Cuerpo" parent="MaterialAlertDialog.Material3.Body.Text">
+        <item name="android:textColor">@color/marionett_text</item>
+        <item name="android:lineSpacingExtra">2dp</item>
+    </style>
+
+    <style name="Marionett.Dialogo.Boton" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/marionett_gold</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <style name="Marionett.Dialogo.BotonSecundario" parent="Widget.Material3.Button.TextButton.Dialog">
+        <item name="android:textColor">@color/marionett_muted</item>
+    </style>
+
+    <!-- ── Pickers de fecha/hora del sistema (WhatsApp programado, tareas) ── -->
+    <style name="Marionett.PickerSistema" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:colorAccent">@color/marionett_gold</item>
+        <item name="android:colorPrimary">@color/marionett_plum</item>
+        <item name="android:colorControlActivated">@color/marionett_gold</item>
+        <item name="android:textColorPrimary">@color/marionett_text</item>
+        <item name="android:textColorSecondary">@color/marionett_muted</item>
+        <item name="android:windowBackground">@color/marionett_surface</item>
+        <item name="android:colorBackground">@color/marionett_surface</item>
+    </style>
+
+    <!-- ── Hojas inferiores (menú de herramientas y futuras) ────────── -->
+    <style name="ThemeOverlay.Marionett.HojaInferior" parent="ThemeOverlay.Material3.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Marionett.HojaInferior.Estilo</item>
+    </style>
+
+    <style name="Marionett.HojaInferior.Estilo" parent="Widget.Material3.BottomSheet.Modal">
+        <item name="backgroundTint">@color/marionett_surface</item>
+        <item name="shapeAppearanceOverlay">@style/Marionett.HojaInferior.Forma</item>
+    </style>
+
+    <style name="Marionett.HojaInferior.Forma" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSizeTopLeft">26dp</item>
+        <item name="cornerSizeTopRight">26dp</item>
+        <item name="cornerSizeBottomLeft">0dp</item>
+        <item name="cornerSizeBottomRight">0dp</item>
+    </style>
+</resources>

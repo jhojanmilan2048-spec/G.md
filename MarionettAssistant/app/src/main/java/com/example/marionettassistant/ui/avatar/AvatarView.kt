@@ -1,0 +1,600 @@
+package com.example.marionettassistant.ui.avatar
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.net.Uri
+import android.util.AttributeSet
+import android.util.Log
+import android.view.MotionEvent
+import android.view.ViewGroup
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
+import android.webkit.ConsoleMessage
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.webkit.WebViewAssetLoader
+import java.io.ByteArrayInputStream
+import java.io.File
+import org.json.JSONObject
+
+/**
+ * AvatarView.kt
+ * ─────────────────────────────────────────────────────────────────────────────
+ * WebView personalizado que renderiza el avatar VRM de Marionett
+ * usando Three.js + @pixiv/three-vrm dentro de AvatarWebView.html
+ *
+ * Comunicación bidireccional:
+ *   Kotlin → JS : evaluateJavascript con expresión validada y valor JSON
+ *   JS → Kotlin : AndroidBridge.onAvatarLoaded()
+ */
+@SuppressLint("SetJavaScriptEnabled")
+class AvatarView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : WebView(context, attrs) {
+
+    companion object {
+        private const val TAG = "AvatarView"
+        private const val ASSET_HOST = "appassets.androidplatform.net"
+        private const val HTML_PATH =
+            "https://appassets.androidplatform.net/assets/AvatarWebView.html"
+        private val VALID_EMOTIONS = setOf(
+            "NEUTRAL", "HAPPY", "TSUNDERE", "ANGRY", "EMBARRASSED",
+            "WORRIED", "SARCASTIC", "IMPATIENT", "SURPRISED",
+            "SHY", "CONFUSED", "THINKING", "SLEEPY", "EXCITED"
+        )
+
+        /** Gestos que el motor del avatar sabe reproducir. */
+        val VALID_GESTURES = setOf(
+            "saludar", "pensar", "avergonzar", "aburrirse", "dormir",
+            "reir", "negar", "asentir", "encogerse", "estirar", "confundida"
+        )
+
+        /** Estilos de baile procedurales del motor. */
+        val VALID_DANCES = setOf("groove", "rebote", "balanceo", "giro", "fiesta")
+    }
+
+    private val assetLoader by lazy {
+        WebViewAssetLoader.Builder()
+            .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
+            // Las animaciones importadas viven en filesDir/anim y se sirven en
+            // /anim/: mismo origen que la página, así `fetch` funciona sin CORS.
+            .addPathHandler(
+                "/anim/",
+                WebViewAssetLoader.InternalStoragePathHandler(context, VrmaLibrary.carpeta(context))
+            )
+            .build()
+    }
+
+    @Volatile
+    private var released = false
+
+    // ─── Callbacks hacia AvatarController ────────────────────────────
+    var onAvatarLoaded   : (() -> Unit)?       = null
+    var onLoadProgress   : ((Int) -> Unit)?    = null
+    var onAvatarError    : ((String) -> Unit)? = null
+    var onEngineReady    : (() -> Unit)?       = null
+    var onAnimacionIniciada: ((String) -> Unit)? = null
+    var onAnimacionError   : ((String) -> Unit)? = null
+    var onDiagnosticoListo : ((String) -> Unit)? = null
+    var onClipsMedidos     : ((String) -> Unit)? = null
+    /** F4: llega la foto del avatar como data URL PNG. */
+    var onFotoLista        : ((String) -> Unit)? = null
+
+    init {
+        configurarWebView()
+        cargarHTML()
+    }
+
+    // ─── Configuración ────────────────────────────────────────────────
+
+    private fun configurarWebView() {
+        settings.apply {
+            javaScriptEnabled                = true
+            domStorageEnabled                = true
+            allowFileAccess                  = false
+            allowContentAccess               = false
+            mixedContentMode                 = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            cacheMode                        = WebSettings.LOAD_NO_CACHE
+            mediaPlaybackRequiresUserGesture = false
+        }
+
+        setBackgroundColor(0x00000000)
+
+        webChromeClient = object : WebChromeClient() {
+            override fun onConsoleMessage(
+                consoleMessage: ConsoleMessage
+            ): Boolean {
+                Log.d(TAG, "JS: ${consoleMessage.message()} " +
+                        "[${consoleMessage.sourceId()}:" +
+                        "${consoleMessage.lineNumber()}]")
+                return true
+            }
+        }
+
+        webViewClient = object : WebViewClient() {
+            override fun shouldInterceptRequest(
+                view: WebView?,
+                request: WebResourceRequest
+            ): WebResourceResponse? {
+                return if (esAssetConfiable(request.url)) {
+                    assetLoader.shouldInterceptRequest(request.url)
+                } else {
+                    respuestaBloqueada()
+                }
+            }
+
+            override fun shouldOverrideUrlLoading(
+                view: WebView?,
+                request: WebResourceRequest
+            ): Boolean {
+                // El puente JavaScript queda expuesto solo al documento local principal;
+                // no permitimos navegación externa ni iframes.
+                return !request.isForMainFrame || !esDocumentoPrincipalConfiable(request.url)
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                Log.d(TAG, "HTML cargado correctamente")
+            }
+        }
+
+        addJavascriptInterface(AndroidBridge(), "AndroidBridge")
+    }
+
+    private fun esAssetConfiable(uri: Uri): Boolean =
+        uri.scheme == "https" &&
+                uri.host == ASSET_HOST &&
+                (uri.path?.startsWith("/assets/") == true ||
+                        uri.path?.startsWith("/anim/") == true)
+
+    private fun esDocumentoPrincipalConfiable(uri: Uri): Boolean =
+        uri.scheme == "https" &&
+                uri.host == ASSET_HOST &&
+                uri.path == "/assets/AvatarWebView.html"
+
+    private fun respuestaBloqueada() = WebResourceResponse(
+        "text/plain",
+        "UTF-8",
+        403,
+        "Forbidden",
+        emptyMap(),
+        ByteArrayInputStream(ByteArray(0))
+    )
+
+    private fun cargarHTML() {
+        loadUrl(HTML_PATH)
+    }
+
+    // ─── Control desde Kotlin ─────────────────────────────────────────
+
+    /**
+     * Cambia la expresión del avatar según Emotion
+     */
+    fun setEmotion(emotion: String) {
+        if (released) return
+        if (emotion !in VALID_EMOTIONS) {
+            Log.w(TAG, "Emoción rechazada: valor no permitido")
+            return
+        }
+        val emotionJson = JSONObject.quote(emotion)
+        post {
+            if (released) return@post
+            evaluateJavascript(
+                "if(window.setEmotion) window.setEmotion($emotionJson)",
+                null
+            )
+        }
+    }
+
+    fun startSpeaking() {
+        if (released) return
+        post {
+            if (released) return@post
+            evaluateJavascript(
+                "if(window.setSpeaking) window.setSpeaking(true)",
+                null
+            )
+        }
+    }
+
+    fun stopSpeaking() {
+        if (released) return
+        post {
+            if (released) return@post
+            evaluateJavascript(
+                "if(window.setSpeaking) window.setSpeaking(false)",
+                null
+            )
+        }
+    }
+
+    fun reactToTap(normalizedX: Float = 0.5f, normalizedY: Float = 0.5f) {
+        if (!normalizedX.isFinite() || !normalizedY.isFinite()) return
+        val x = normalizedX.coerceIn(0f, 1f)
+        val y = normalizedY.coerceIn(0f, 1f)
+        ejecutarComandoVisual("if(window.reactToTap) window.reactToTap($x, $y)")
+    }
+
+    fun updateInteractionFocus(normalizedX: Float, normalizedY: Float) {
+        if (!normalizedX.isFinite() || !normalizedY.isFinite()) return
+        val x = normalizedX.coerceIn(0f, 1f)
+        val y = normalizedY.coerceIn(0f, 1f)
+        ejecutarComandoVisual("if(window.setInteractionFocus) window.setInteractionFocus($x, $y)")
+    }
+
+    fun clearInteractionFocus() =
+        ejecutarComandoVisual("if(window.clearInteractionFocus) window.clearInteractionFocus()")
+
+    fun setListening(listening: Boolean) {
+        ejecutarComandoVisual("if(window.setListening) window.setListening($listening)")
+    }
+
+    fun rotateBy(radians: Float) {
+        if (!radians.isFinite()) return
+        ejecutarComandoVisual("if(window.rotateAvatarBy) window.rotateAvatarBy($radians)")
+    }
+
+    fun zoomAvatarBy(scale: Float) {
+        if (!scale.isFinite() || scale <= 0f) return
+        ejecutarComandoVisual("if(window.zoomAvatarBy) window.zoomAvatarBy($scale)")
+    }
+
+    fun resetView() = ejecutarComandoVisual("if(window.resetAvatarView) window.resetAvatarView()")
+
+    /** M1: entra o sale de su mundo (el cuarto 3D con día/noche y paseo). */
+    fun setMundo(encender: Boolean) =
+        ejecutarComandoVisual("if(window.setMundo) window.setMundo($encender)")
+
+    /** Reproduce un gesto concreto (saludar, pensar, avergonzarse…). */
+    fun playGesture(gesture: String) {
+        if (gesture !in VALID_GESTURES) {
+            Log.w(TAG, "Gesto rechazado: valor no permitido")
+            return
+        }
+        ejecutarComandoVisual(
+            "if(window.playGesture) window.playGesture(${JSONObject.quote(gesture)})"
+        )
+    }
+
+    /** Empieza un baile procedural; el ritmo es estimado, no detectado del audio. */
+    fun startDance(style: String, bpm: Int) {
+        val elegido = if (style in VALID_DANCES) style else "groove"
+        val ritmo = bpm.coerceIn(60, 180)
+        ejecutarComandoVisual(
+            "if(window.setDance) window.setDance(${JSONObject.quote(elegido)}, $ritmo)"
+        )
+    }
+
+    fun stopDance() = ejecutarComandoVisual("if(window.stopDance) window.stopDance()")
+
+    /** Luces y partículas sincronizadas con el baile. */
+    fun setPartyMode(enabled: Boolean) =
+        ejecutarComandoVisual("if(window.setPartyMode) window.setPartyMode($enabled)")
+
+    /** Informa al motor si hay música: sin música, el baile automático se detiene. */
+    fun setMusicState(playing: Boolean, bpm: Int) =
+        ejecutarComandoVisual(
+            "if(window.setMusicState) window.setMusicState($playing, ${bpm.coerceIn(60, 180)})"
+        )
+
+    private fun ejecutarComandoVisual(script: String) {
+        if (released) return
+        post {
+            if (released) return@post
+            evaluateJavascript(script, null)
+        }
+    }
+
+    /** El avatar es una capa visual; los toques deben llegar a los controles de debajo. */
+    @SuppressLint("ClickableViewAccessibility")
+    @Suppress("UNUSED_PARAMETER")
+    override fun onTouchEvent(event: MotionEvent): Boolean = false
+
+    // ─── JavascriptInterface (JS → Kotlin) ────────────────────────────
+
+    @Suppress("unused") // Invocado desde el documento local mediante @JavascriptInterface.
+    // ─── Animaciones .vrma ───────────────────────────────────────────
+
+    /**
+     * Reproduce un clip. `ruta` viene de `VrmaLibrary.Clip.ruta`:
+     * `anim/archivo.vrma` (importado) o `assets/anim/archivo.vrma` (incluido).
+     */
+    fun reproducirAnimacion(
+        ruta: String,
+        bucle: Boolean = true,
+        bpm: Int = 0,
+        motivo: String = "manual"
+    ) {
+        if (released) return
+        val limpio = ruta.replace("..", "").trimStart('/')
+        val permitida = limpio.startsWith("anim/") || limpio.startsWith("assets/anim/")
+        if (!permitida || !limpio.endsWith(".vrma", ignoreCase = true)) {
+            Log.w(TAG, "Ruta de animación rechazada")
+            return
+        }
+        val url = "https://$ASSET_HOST/$limpio"
+        val nombreJson = JSONObject.quote(File(limpio).nameWithoutExtension.replace('-', ' '))
+        post {
+            if (released) return@post
+            evaluateJavascript(
+                "if(window.playVrma) window.playVrma(${JSONObject.quote(url)}, $nombreJson, $bucle, $bpm, ${JSONObject.quote(motivo)})",
+                null
+            )
+        }
+    }
+
+    /** Ajusta el ritmo del clip en curso sin reiniciarlo. */
+    fun ajustarRitmo(bpm: Int) {
+        // 0 es válido: significa «no estirar el clip» (vuelve a 1,0×).
+        if (released || bpm < 0) return
+        post { if (!released) evaluateJavascript("if(window.setTempoObjetivo) window.setTempoObjetivo($bpm)", null) }
+    }
+
+    /** F4: pide la foto; el resultado vuelve por `onFotoLista` (el puente). */
+    fun tomarFoto() {
+        if (released) return
+        post { if (!released) evaluateJavascript("if(window.tomarFoto) window.tomarFoto()", null) }
+    }
+
+    /** F5: una reacción pequeña a un aviso del sistema. Solo viaja el tipo. */
+    fun reaccionarAviso(tipo: String) {
+        if (released) return
+        val literal = org.json.JSONObject.quote(tipo)
+        post {
+            if (!released) {
+                evaluateJavascript("if(window.reaccionarAviso) window.reaccionarAviso($literal)", null)
+            }
+        }
+    }
+
+    /** F9: ensayo de un clip — unos segundos y de vuelta a reposo. */
+    fun ensayarClip(ruta: String, ms: Int) {
+        if (released) return
+        val literal = org.json.JSONObject.quote(ruta)
+        val msSeguro = ms.coerceIn(1000, 10000)
+        post {
+            if (!released) {
+                evaluateJavascript("if(window.ensayarClip) window.ensayarClip($literal, $msSeguro)", null)
+            }
+        }
+    }
+
+    /**
+     * M6: la palabra que el TTS pronuncia ahora, convertida en visemas (JSON).
+     * Llega una vez por palabra; mandarla por `post` mantiene el orden con el resto.
+     */
+    fun hablarVisemas(visemasJson: String) {
+        if (released || visemasJson.isEmpty()) return
+        val literal = org.json.JSONObject.quote(visemasJson)
+        post {
+            if (!released) {
+                evaluateJavascript("if(window.hablarVisemas) window.hablarVisemas($literal)", null)
+            }
+        }
+    }
+
+    /**
+     * Fija el ánimo del avatar (M3): un valor de 0 a 1 que tiñe emoción, reposo y
+     * cada cuánto hace algo por su cuenta. `activo = false` lo apaga del todo.
+     */
+    fun animo(valor: Float, activo: Boolean) {
+        if (released) return
+        val v = valor.coerceIn(0f, 1f)
+        post {
+            if (!released) {
+                evaluateJavascript("if(window.setAnimo) window.setAnimo($v, $activo)", null)
+            }
+        }
+    }
+
+    /** Baila una coreografía (M1): piezas encadenadas sin volver a reposo. */
+    fun bailarCoreografia(piezasJson: String, bpm: Int, bucle: Boolean) {
+        if (released) return
+        val literal = org.json.JSONObject.quote(piezasJson)
+        val bpmSeguro = if (bpm > 0) bpm else 0
+        post {
+            if (!released) {
+                evaluateJavascript(
+                    "if(window.bailarCoreografia) window.bailarCoreografia($literal, $bpmSeguro, $bucle)",
+                    null
+                )
+            }
+        }
+    }
+
+    /** Ejecuta una rutina (M4): una lista de pasos que el motor encadena solo. */
+    fun ejecutarRutina(pasosJson: String) {
+        if (released) return
+        val literal = org.json.JSONObject.quote(pasosJson)
+        post {
+            if (!released) {
+                evaluateJavascript(
+                    "if(window.ejecutarRutina) window.ejecutarRutina($literal)",
+                    null
+                )
+            }
+        }
+    }
+
+    /** Corta la rutina en curso, si la hay. */
+    fun cancelarRutina() {
+        if (released) return
+        post { if (!released) evaluateJavascript("if(window.cancelarRutina) window.cancelarRutina()", null) }
+    }
+
+    /**
+     * Lanza el autodiagnóstico dentro de la propia página (F7). El informe llega
+     * por `onDiagnosticoListo`, el mismo camino que ya usa el diagnóstico de un
+     * clip concreto.
+     */
+    fun ejecutarAutodiagnostico(urlClip: String?) {
+        if (released) return
+        val arg = if (urlClip == null) "null" else org.json.JSONObject.quote(urlClip)
+        post {
+            if (!released) {
+                evaluateJavascript(
+                    "if(window.ejecutarDiagnostico) window.ejecutarDiagnostico($arg)",
+                    null
+                )
+            }
+        }
+    }
+
+    /**
+     * Pide al motor que mida una lista de clips sin ponerlos (F1). El resultado
+     * llega por `onClipsMedidos`.
+     */
+    fun medirClips(rutas: List<String>) {
+        if (released || rutas.isEmpty()) return
+        val json = org.json.JSONArray(rutas).toString()
+        val jsonLiteral = org.json.JSONObject.quote(json)
+        post {
+            if (!released) {
+                evaluateJavascript(
+                    "if(window.medirClips) window.medirClips($jsonLiteral)",
+                    null
+                )
+            }
+        }
+    }
+
+    /** Corta un reposo espontáneo si la persona empieza a escribir o a hablar. */
+    fun interrumpirReposo() {
+        if (released) return
+        post { if (!released) evaluateJavascript("if(window.interrumpirReposo) window.interrumpirReposo()", null) }
+    }
+
+    fun repososAutomaticos(activo: Boolean) {
+        if (released) return
+        post { if (!released) evaluateJavascript("if(window.setRepososAutomaticos) window.setRepososAutomaticos($activo)", null) }
+    }
+
+    /** Recorre todo el camino de un clip y devuelve el informe al callback. */
+    fun diagnosticarAnimacion(ruta: String) {
+        if (released) return
+        val limpio = ruta.replace("..", "").trimStart('/')
+        val permitida = limpio.startsWith("anim/") || limpio.startsWith("assets/anim/")
+        if (!permitida || !limpio.endsWith(".vrma", ignoreCase = true)) {
+            onDiagnosticoListo?.invoke("{\"ok\":false,\"pasos\":[{\"paso\":\"ruta\",\"ok\":false,\"detalle\":\"ruta rechazada\"}]}")
+            return
+        }
+        post {
+            if (released) return@post
+            evaluateJavascript(
+                "if(window.diagnosticarVrma) window.diagnosticarVrma(${JSONObject.quote("https://$ASSET_HOST/$limpio")})",
+                null
+            )
+        }
+    }
+
+    fun detenerAnimacion() {
+        if (released) return
+        post { if (!released) evaluateJavascript("if(window.stopVrma) window.stopVrma()", null) }
+    }
+
+    /** Manda al motor la lista de clips con su categoría para que la recuerde. */
+    fun sincronizarCatalogo(clips: List<Pair<String, String>>) {
+        if (released) return
+        val json = clips.joinToString(prefix = "[", postfix = "]") { (ruta, categoria) ->
+            "{\"ruta\":${JSONObject.quote(ruta)},\"categoria\":${JSONObject.quote(categoria)}}"
+        }
+        post {
+            if (released) return@post
+            evaluateJavascript("if(window.setCatalogoAnimaciones) window.setCatalogoAnimaciones(${JSONObject.quote(json)})", null)
+        }
+    }
+
+    /** Pregunta al motor por el clip en curso (asíncrono, por el puente). */
+    fun consultarAnimacion() {
+        if (released) return
+        post {
+            if (released) return@post
+            evaluateJavascript("JSON.stringify(window.getVrmaState ? window.getVrmaState() : {})") { valor ->
+                Log.d(TAG, "Estado del clip: $valor")
+            }
+        }
+    }
+
+    inner class AndroidBridge {
+        @JavascriptInterface
+        fun onVrmaStarted(info: String) {
+            Log.i(TAG, "Clip iniciado: $info")
+            post { onAnimacionIniciada?.invoke(info) }
+        }
+
+        @JavascriptInterface
+        fun onClipsMedidos(json: String) {
+            if (released) return
+            post { if (!released) onClipsMedidos?.invoke(json) }
+        }
+
+        @JavascriptInterface
+        fun onDiagnostico(info: String) {
+            // Llega de `window.diagnosticarVrma` mediante un segundo paso:
+            // el WebView no devuelve promesas a Kotlin, así que se publica aquí.
+            post { onDiagnosticoListo?.invoke(info) }
+        }
+
+        @JavascriptInterface
+        fun onFoto(dataUrl: String) {
+            if (released) return
+            post { if (!released) onFotoLista?.invoke(dataUrl) }
+        }
+
+        @JavascriptInterface
+        fun onVrmaError(mensaje: String) {
+            Log.w(TAG, "Clip rechazado: $mensaje")
+            post { onAnimacionError?.invoke(mensaje) }
+        }
+
+
+        @JavascriptInterface
+        fun onEngineReady() {
+            if (released) return
+            Log.d(TAG, "Motor Three.js listo")
+            post { if (!released) onEngineReady?.invoke() }
+        }
+
+        @JavascriptInterface
+        fun onAvatarLoaded() {
+            if (released) return
+            Log.d(TAG, "Avatar VRM cargado")
+            post { if (!released) onAvatarLoaded?.invoke() }
+        }
+
+        @JavascriptInterface
+        fun onLoadProgress(progress: Int) {
+            if (released) return
+            Log.d(TAG, "Carga VRM: $progress%")
+            post { if (!released) onLoadProgress?.invoke(progress) }
+        }
+
+        @JavascriptInterface
+        fun onAvatarError(error: String) {
+            if (released) return
+            Log.e(TAG, "Error VRM: $error")
+            post { if (!released) onAvatarError?.invoke(error) }
+        }
+    }
+
+    // ─── Lifecycle ────────────────────────────────────────────────────
+
+    /** Destruye el WebView solo cuando la Activity termina, no en un detach temporal. */
+    fun release() {
+        if (released) return
+        released = true
+        stopLoading()
+        removeJavascriptInterface("AndroidBridge")
+        onAvatarLoaded = null
+        onLoadProgress = null
+        onAvatarError = null
+        onEngineReady = null
+        (parent as? ViewGroup)?.removeView(this)
+        destroy()
+    }
+
+}

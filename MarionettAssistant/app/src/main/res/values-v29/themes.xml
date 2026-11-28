@@ -1,0 +1,7 @@
+<resources>
+    <!-- API 29 añade forceDarkAllowed; se mantiene el tema oscuro propio de la app. -->
+    <style name="Theme.MarionettAssistant" parent="Base.Theme.MarionettAssistant">
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:forceDarkAllowed">false</item>
+    </style>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- No incluir el historial ni la memoria personal de Room en Android Backup. -->
+    <exclude domain="database" path="." />
+    <!-- No respaldar el modelo de IA local (puede ocupar varios GB). -->
+    <exclude domain="external" path="." />
+    <!-- Exigir consentimiento nuevo para automatizar WhatsApp en otro dispositivo. -->
+    <exclude domain="sharedpref" path="marionett_whatsapp_automation.xml" />
+    <!-- Los destinos y textos de mensajes programados son datos temporales y privados. -->
+    <exclude domain="sharedpref" path="marionett_scheduled_whatsapp_messages.xml" />
+    <!-- No respaldar tareas, rutinas ni recordatorios personales locales. -->
+    <exclude domain="sharedpref" path="marionett_local_actions.xml" />
+    <!-- No migrar la activación del micrófono ni coordenadas del overlay a otro equipo. -->
+    <exclude domain="sharedpref" path="MarionettShimeji.xml" />
+    <!-- El ritmo guardado por canción y las preferencias de animación no viajan a la nube. -->
+    <exclude domain="sharedpref" path="MarionettMusica.xml" />
+    <exclude domain="sharedpref" path="MarionettAnimaciones.xml" />
+</full-backup-content>

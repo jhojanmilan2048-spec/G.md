@@ -1,0 +1,59 @@
+# A14 — Las manos de Marionett (Shizuku)
+
+**Versión:** 1.32.0 · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
+
+## Qué es
+
+Shizuku presta a Marionett los privilegios del shell de ADB (sin root). Con eso, Marionett
+gana «manos» sobre el teléfono: pantallazos, matar apps, interruptores del sistema y toques
+en pantalla. Consumo de batería ~cero: Shizuku es un enchufe dormido que solo actúa cuando
+Marionett le pide algo.
+
+## Instalación (una sola vez, en el POCO X7 Pro)
+
+1. Instala **Shizuku** desde Play Store (gratis, de Rikka).
+2. Activa **Opciones de desarrollador** (Ajustes → Sobre el teléfono → tocar 7 veces «Versión de HyperOS»).
+3. En Opciones de desarrollador: activa **Depuración inalámbrica**.
+4. Abre Shizuku → **Iniciar** (vía depuración inalámbrica). Listo.
+5. **Candado Xiaomi (solo para los toques):** para que `input tap/keyevent` funcione,
+   activa también **«Depuración USB (ajustes de seguridad)»** — pide SIM y cuenta Mi. Una vez.
+6. Pídele a Marionett «toma un pantallazo»: saldrá el cartel de permiso de Shizuku → **Permitir siempre**.
+
+**Tras cada reinicio del teléfono**, Shizuku hay que volver a iniciarlo (paso 4). Marionett
+lo detecta apagado y te lo recuerda.
+
+## Órdenes (frases anchas; la política es conservadora)
+
+| Orden | Hace |
+|---|---|
+| «toma un pantallazo / captura la pantalla» | `screencap` → galería, Imágenes/Marionett |
+| «mata/cierra whatsapp» (o un paquete `a.b.c`) | `am force-stop` |
+| «enciende/apaga el wifi / bluetooth» | `svc wifi` / `cmd bluetooth_manager` |
+| «pon/quita el no molestar» | `cmd notification set_dnd` |
+| «pon el brillo al 40%» | `settings put system screen_brightness` (apaga el automático) |
+| «vuelve atrás» / «ve al inicio» / «apaga la pantalla» | `input keyevent` 4 / 3 / 26 |
+| «toca en 540, 1200» | `input tap` (semilla del piloto visual A16) |
+| «¿está shizuku?» / «tienes manos?» | estado honesto con guía |
+
+## Seguridad (reglas que no deben romperse)
+
+- **El LLM jamás fabrica comandos.** `ManosPolicy.interpretar` (frases → Orden) y
+  `ManosPolicy.comandoShell` (Orden → comando) son los únicos caminos; argumentos saneados
+  (paquetes `^[a-z][a-z0-9_]*(\.[a-z0-9_]+){2,}$`, brillo 0..100, coordenadas 0..10000,
+  ruta de pantallazo sin metacaracteres). `ManosPolicyTest.laListaBlancaRechazaInyecciones`
+  lo vigila.
+- **Conservadora:** preguntas y frases de más de 8 palabras no se interceptan (salvo el
+  estado de Shizuku). Un falso positivo le roba el mensaje al modelo.
+- El servicio `ShizukuShellService` corre con uid shell, tope de 15 s por comando, salida
+  acotada a 4000 caracteres, y muere con `destroy()`.
+- No hay órdenes destructivas (desinstalar, borrar datos, reboot) en la lista blanca. Si un
+  día se añaden, exigirán confirmación explícita.
+
+## Arquitectura
+
+- `domain/manos/ManosPolicy.kt` — política pura (testeable en JVM).
+- `app/src/main/aidl/.../IShizukuShell.aidl` — contrato del UserService.
+- `manos/ShizukuShellService.kt` — ejecutor bajo uid shell (proceso de Shizuku).
+- `manos/ManosShizuku.kt` — estado/permiso/enlace (bindUserService, timeout 8 s) + respuestas.
+- Enchufe: `ChatViewModel.procesarComandosRapidos` (tras archivos, antes del resto), igual
+  que la música: acciones cortas jamás llegan al modelo.

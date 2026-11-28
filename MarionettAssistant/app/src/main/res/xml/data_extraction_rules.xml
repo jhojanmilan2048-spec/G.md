@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <!-- La base Room contiene conversaciones y recuerdos personales. -->
+        <exclude domain="database" path="." />
+        <!-- No respaldar el modelo LiteRT-LM, que puede ocupar varios GB. -->
+        <exclude domain="external" path="." />
+        <!-- Exigir consentimiento nuevo para automatizar WhatsApp en otro dispositivo. -->
+        <exclude domain="sharedpref" path="marionett_whatsapp_automation.xml" />
+        <!-- No copiar destinatarios ni mensajes programados a la nube. -->
+        <exclude domain="sharedpref" path="marionett_scheduled_whatsapp_messages.xml" />
+        <!-- No respaldar tareas, rutinas ni recordatorios personales locales. -->
+        <exclude domain="sharedpref" path="marionett_local_actions.xml" />
+        <!-- No restaurar consentimiento/estado de micrófono ni posición del overlay. -->
+        <exclude domain="sharedpref" path="MarionettShimeji.xml" />
+        <!-- El ritmo por canción y las preferencias de animación no viajan a la nube. -->
+        <exclude domain="sharedpref" path="MarionettMusica.xml" />
+        <exclude domain="sharedpref" path="MarionettAnimaciones.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <!-- No transferir conversaciones ni memoria durante la configuración del dispositivo. -->
+        <exclude domain="database" path="." />
+        <!-- El modelo puede descargarse de nuevo bajo demanda en el dispositivo destino. -->
+        <exclude domain="external" path="." />
+        <!-- No migrar la activación de Accesibilidad ni sus preferencias de automatización. -->
+        <exclude domain="sharedpref" path="marionett_whatsapp_automation.xml" />
+        <!-- No transferir mensajes pendientes a otro dispositivo. -->
+        <exclude domain="sharedpref" path="marionett_scheduled_whatsapp_messages.xml" />
+        <!-- No transferir tareas, rutinas ni recordatorios personales locales. -->
+        <exclude domain="sharedpref" path="marionett_local_actions.xml" />
+        <!-- El consentimiento de micrófono/overlay no viaja a otro equipo. -->
+        <exclude domain="sharedpref" path="MarionettShimeji.xml" />
+        <exclude domain="sharedpref" path="MarionettMusica.xml" />
+        <exclude domain="sharedpref" path="MarionettAnimaciones.xml" />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,145 @@
+# Instrucciones para probar MarionettAssistant
+
+## Estado del paquete
+
+- Se entrega el código fuente actualizado; **no incluye APK**.
+- **Versión 1.1 verificada el 31/10/2026:** con JDK 21 + Android SDK Platform 36, `testDebugUnitTest` ejecuta **53 pruebas (0 fallos)**, `lintDebug` termina con **0 errores** y `assembleDebug` genera el APK. Esto confirma compilación y pruebas en JVM; **no** sustituye una prueba en el teléfono.
+- **Reporte de campo de la persona usuaria (2026-10-31):** informa que probó las funciones y que todas funcionan salvo la programación automática de WhatsApp. A la hora programada, WhatsApp se abrió sola y dejó el mensaje en borrador; Marionett muestra «Requiere revisión en WhatsApp», el título configurado coincide y no apareció toast. El dispositivo es Xiaomi/Redmi/POCO; faltan modelo exacto, Android/MIUI/HyperOS y versión de WhatsApp. Es un reporte de usuaria, no una prueba reproducida por este entorno ni evidencia de una compilación reproducible.
+- `compileSdk` y `targetSdk` están configurados en API 36. El selector Groq/Gemma, Estudio, el rediseño del avatar y la nueva palabra clave «Marionett, actívate» con servicio on-device, overlay Shimeji Chibi y conversación Groq se añadieron después de la última compilación confirmada. **Este entorno no produjo una compilación completa de la fuente actual.** La persona usuaria reporta una prueba manual de su instalación con todas las funciones correctas salvo el envío programado de WhatsApp; no se proporcionó hash ni identificación del APK probado. Las comprobaciones estáticas de XML/referencias no sustituyen una compilación ni pruebas instrumentales.
+- La suite creció a 53 pruebas (incluye `WhatsAppSendDiagnosticsTest`). Se ejecutó completa y en verde. Si Gradle agota memoria en un equipo con poca RAM, añadir `-Dorg.gradle.jvmargs="-Xmx1500m -XX:MaxMetaspaceSize=512m" -Dkotlin.compiler.execution.strategy=in-process` y swap; con 8 GB no hace falta.
+- El entorno de trabajo no tiene Android SDK en `/tmp/marionett-android-sdk`; por eso no se pudo completar aquí una compilación de la fuente actual. Sigue pendiente una validación independiente/reproducible con Android SDK, especialmente el diagnóstico del envío programado de WhatsApp. Consulta `docs/ESTUDIO_LOCAL_INGENIERIA.md`, `docs/PANTALLA_LOCAL_GEMMA.md`, `docs/WHATSAPP_Y_DOCUMENTOS_LOCALES.md` y `docs/AI_HANDOFF.md`.
+- El ZIP omite `local.properties`, directorios de build/caché y credenciales. El SDK de prueba usado localmente no se incluye.
+
+## Preparación
+
+1. Descomprime el ZIP y abre en Android Studio la carpeta raíz que contiene `settings.gradle.kts` y `app/`. Para compartir pantalla, prepara Gemma local y sigue `docs/PANTALLA_LOCAL_GEMMA.md`. No configures una API key de Gemini ni despliegues Cloud Run para esta función.
+2. Instala **Android SDK Platform 36** desde SDK Manager. El proyecto solicita Java 21 para Gradle; usa el JDK 21 de Android Studio o deja activo el aprovisionamiento automático configurado en el wrapper.
+3. Deja que Android Studio cree `local.properties`, o agrega allí la ruta local del SDK, por ejemplo:
+
+   ```properties
+   sdk.dir=/ruta/absoluta/a/Android/Sdk
+   ```
+
+4. La regla general es **no gastar ni un dólar**: no introduzcas claves ni tokens, no hagas llamadas reales para el chat/estudio habitual y no despliegues servicios. **Única excepción aceptada por la persona usuaria:** la modalidad Shimeji puede enviar a Groq la transcripción y hasta seis turnos temporales de esa sesión después de la palabra clave; una prueba real puede consumir cuota o generar costo. No ejecutes una prueba real de voz salvo que se acepte expresamente ese posible costo en ese momento. Nunca se envía audio crudo ni hay fallback local. Las pruebas restantes deben usar dobles/mocks locales. No se incluyen ni se solicitan credenciales en el ZIP.
+
+## Shimeji por voz: activación y privacidad
+
+La función se habilita una vez desde el botón **Shimeji por voz** de la app. Requiere permiso de micrófono, permiso del sistema **Mostrar sobre otras apps**, notificaciones habilitadas y reconocimiento on-device compatible. Android 12/API 31 o posterior es requisito para la API de reconocimiento local; además, el reconocedor debe tener disponible español. Si no, se avisa y la activación permanece apagada: nunca se cambia a reconocimiento remoto.
+
+Con la función habilitada, un servicio de micrófono en primer plano escucha repetidamente con `SpeechRecognizer.createOnDeviceSpeechRecognizer`, muestra la notificación persistente/indicador de Android y detecta «Marionett, actívate». No abre `ChatActivity`. El reconocimiento se reinicia por segmentos; no es un detector DSP de bajo consumo, así que puede usar batería y el reconocimiento del sistema puede variar por dispositivo. Al despertar aparece un overlay Chibi arrastrable, con botón ×; tocarlo interrumpe la voz y vuelve a escuchar. «Marionett, duerme» o × cierra el Chibi y conserva solo la palabra clave. La acción **Desactivar** de la notificación detiene también la palabra clave.
+
+Solo después de activarse, se envían a Groq el texto transcrito, las instrucciones de Marionett y hasta seis turnos de la sesión temporal. No se graba ni se envía audio crudo, no se adjuntan el historial normal ni la memoria RAG, esa sesión no se guarda en Room y Groq no disponible no provoca respuesta de Gemma. El TTS selecciona solo una voz española instalada que no requiere red; la boca del Chibi se anima con los rangos de texto que reporta el TTS local y usa un pulso aproximado si el motor no los proporciona. No es sincronización fonema por fonema ni análisis de audio; si no existe voz local, la respuesta queda visible sin audio. Por acuerdo explícito, esta modalidad puede consumir cuota o generar costo. Si Android detiene el servicio o se reinicia el teléfono, puede ser necesario abrir la app y volver a habilitarlo; Android puede restringir servicios de micrófono en segundo plano y no se garantiza disponibilidad permanente en todos los equipos.
+
+## Estado actual del Agente
+
+El botón del chat permite elegir **Automático**, **Groq** o **Gemma local** para la conversación habitual; la preferencia queda guardada. Groq fijo requiere internet y API configurada, y un error no cambia silenciosamente a Gemma. Gemma fijo no manda mensajes a Groq y rechaza búsquedas web. Automático conserva el enrutado Groq online y Gemma local/offline o fallback. Esta preferencia no modifica las rutas locales de pantalla y WhatsApp ni la modalidad de voz Shimeji, que siempre usa Groq tras activarse.
+
+`GroqRepository` implementa function calling local con `openai/gpt-oss-20b` y cinco herramientas locales: buscar recuerdos/notas/TXT (últimos 200 registros), buscar mensajes previos del chat (historial retenido de hasta 5.000 mensajes), consultar fecha/hora/zona del dispositivo, guardar una nota local (máximo 500 caracteres) y abrir una app de una allowlist (YouTube, Minecraft, Albion Online o Drive). La sexta herramienta, `search_web`, solo se ofrece cuando el mensaje pide una búsqueda web o datos claramente actuales. Usa `browser_search` integrado de Groq en una solicitud separada, con hasta tres fuentes HTTPS; esa petición lleva un prompt fijo y solo la consulta web, sin adjuntar el historial/RAG local. Groq documenta Exa como proveedor del buscador; no se requiere una clave Exa aparte, pero sí conexión y disponibilidad/cuotas/precios de Groq. Se limita a una invocación a `search_web` por turno. No incluyas datos personales en la consulta si no quieres compartirlos. Los enlaces de fuente se pueden pulsar en el chat; la voz omite URLs, marcadores de cita y la sección de fuentes. Las consultas web no se agregan a la memoria RAG automática; el mensaje y la respuesta sí quedan en el historial retenido de 5.000 mensajes, y los turnos recientes pueden incluirse en futuras solicitudes de chat normales.
+
+El agente solo puede buscar datos locales si la petición alude a recuerdos, historial, TXT o un archivo/documento propio o importado; una orden genérica «busca X» no autoriza la búsqueda local. Solo puede guardar si hay una orden explícita y solo abrir una app si el usuario lo pidió de forma afirmativa. Las consultas de nota se separan del comando para guardarla. Los comandos simples de guardar/abrir siguen siendo locales; los compuestos pueden usar tools.
+
+El ciclo limita cada turno a dos llamadas de herramienta (incluida la web), una invocación a `search_web` y cuatro peticiones HTTP a Groq como máximo; argumentos/resultados están acotados y los nombres se validan localmente. No hay tools de alarma, recordatorio ni evento. Los comandos deterministas de alarma/calendario requieren una acción explícita y abren la interfaz del sistema; no guardan nada silenciosamente. En turnos normales, Groq puede recibir hasta 20 turnos recientes y fragmentos RAG locales; al habilitar web se omiten esos adjuntos automáticos. Si el mismo pedido también solicita datos locales, la herramienta local puede devolver a Groq únicamente los fragmentos consultados. No importes documentos sensibles.
+
+## Compilación y pruebas
+
+Ejecuta los comandos en serie, desde la raíz del proyecto:
+
+```bash
+./gradlew :app:compileDebugKotlin --no-daemon
+```
+
+Si compila, continúa con:
+
+```bash
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon
+```
+
+Con un emulador o dispositivo conectado, ejecuta también:
+
+```bash
+./gradlew :app:connectedDebugAndroidTest --no-daemon
+```
+
+## Comprobaciones manuales recomendadas
+
+- Interfaz rediseñada: confirma que ya no aparece el rótulo «MARIONETT» arriba. El avatar VRM transparente debe quedar en primer plano sobre la conversación. Usa la indicación bajo las acciones rápidas: la mirada debe seguir brevemente el dedo; tocar cabeza y torso provoca reacciones distintas (expresión, parpadeo y movimiento sutil); arrastrar horizontal gira, pellizcar acerca/aleja y doble toque centra/restablece la vista. Durante reconocimiento de voz, revisa la pose de escucha; durante TTS, labios, pequeños asentimientos y balanceo deben animarse, y volver a reposo al terminar. El movimiento de labios es procedural y acompaña el inicio/fin del TTS; no es sincronización fonema por fonema. Confirma que el giro/zoom no aparecen durante el desplazamiento vertical del chat y que el observador no consume toques: selector, acciones rápidas, mensajes y compositor deben seguir utilizables. El botón superior **Modelo: Automático / Groq / Gemma local** debe abrir las tres opciones; valida cambio y persistencia. Revisa acciones rápidas, estado de Gemma, insets y teclado. En el chat vacío prueba explicación, ideas, recordatorio y Estudio; abre ⋮, busca una frase localmente, cambia el tamaño del texto y mantén pulsado un mensaje para copiarlo. Comprueba que la búsqueda sigue al mensaje correcto si llegan mensajes nuevos mientras está abierto el diálogo.
+- Shimeji por voz: intenta habilitarlo con permisos completos y confirma la notificación persistente y el punto/indicador de micrófono de Android. Con el servicio activo y la app cerrada, prueba «Marionett, actívate» y luego «Marionett, duerme»; verifica que el overlay pueda arrastrarse, que la boca se mueva mientras habla el TTS y vuelva a reposo al terminar, que tocar la imagen interrumpa el TTS y que × lo oculte sin detener la palabra clave. Usa **Desactivar** en la notificación y confirma que desaparezcan overlay e indicador. Revoca por separado permiso de overlay, micrófono, notificaciones o modelo de español: la función debe quedar apagada con aviso y jamás recurrir a reconocimiento remoto. Revisa que el botón de micrófono apague también Shimeji y que iniciar pantalla local detenga la palabra clave. La escucha usa reconocimiento on-device por segmentos y puede gastar batería; el resultado depende del teléfono. El servicio no se configura para iniciar desde `BOOT_COMPLETED`; tras reiniciar el teléfono, abre la app para reanudarlo. Para probar la respuesta por Groq, recuerda que solo se envían transcripción/contexto después de la palabra clave, pero se aceptó que esa modalidad pueda consumir cuota/costo: no hagas una llamada real a menos que aceptes ese costo en ese momento. No inspecciones ni compartas audio/logs con datos personales.
+- Estudio e ingeniería: revisa tarjetas, textos extensos, botones accesibles y desplazamiento vertical. Usa los presets Parábola, Seno y Gaussiana; verifica que recalculen la gráfica, que el estado de expresión/límites sobreviva a una rotación y que las funciones no compatibles mantengan el último gráfico mientras muestran el error.
+- Android 15–16: insets con navegación gestual y de tres botones, teclado, recorte de pantalla, rotación y ventanas grandes.
+- Micrófono: permiso, apagado manual persistente, pausa durante TTS y en segundo plano.
+- Pantalla local con Gemma (sin nube): sigue `docs/PANTALLA_LOCAL_GEMMA.md`; valida que la captura ocurre solo tras consentimiento de Android, que Gemma se ejecuta únicamente al preguntar y que ni pantalla, preguntas ni respuestas pasan al historial. Prueba reconocimiento estrictamente on-device cuando Android lo ofrezca; si no está disponible, escribe. Revisa detención desde botón/notificación/indicador, rotación, segundo plano, uso de RAM y limpieza de buffers. Aún no está validada en hardware.
+- Avatar e Idle: el usuario confirmó que funciona; la captura de Android del 2-oct-2026 a las 20:55 muestra la pose Idle con los brazos abajo. Para completar la validación, comprueba que el ciclo de 5 s se repite, que siguen funcionando parpadeo, expresiones y lip sync, y prueba callbacks, cierre y rotación. Logcat esperado: `[Avatar] Idle activo: 125 pistas óseas, 5.0 s.`. Si reaparece la pose T, comparte el primer error de `chromium`/`WebView`, sin claves ni datos personales.
+- Importación TXT por SAF, retención de los últimos 5.000 mensajes y exclusión de la base de datos de backups/transferencias.
+- Selector del chat habitual: cambia entre Automático, Groq y Gemma y reinicia la app para comprobar que la elección persiste. Valida el enrutado con pruebas unitarias/dobles locales, **sin clave ni llamadas reales**: Groq fijado no debe hacer fallback silencioso a Gemma; Gemma fijado no usa Groq y rechaza búsqueda web; Automático conserva la ruta existente. La pantalla, WhatsApp y Estudio deben seguir usando Gemma local independientemente del selector. Comprueba localmente «resume el TXT y guarda el resumen», una apertura de app pedida explícitamente y que una mención casual, negación o pregunta hipotética no guarde nota ni abra app. Verifica hora local, búsqueda local no autorizada, límite de llamadas y que alarmas/calendario no se abran sin orden explícita.
+- Búsqueda web: bajo la regla de $0, **no hagas una consulta real ni pongas credenciales**. Revisa con mocks/pruebas unitarias que `search_web` solo se habilite con una petición explícita, como máximo una vez por turno, que la construcción de fuentes use HTTPS y que negaciones como «No busques en la web» no la activen. No prometas que la API o sus cuotas sean gratuitas.
+- Notificaciones WorkManager: intervalos sujetos a las restricciones y aplazamientos de Android. Revisa el icono pequeño monocromo de Marionett en la barra de estado y la ilustración de marca en el icono grande del panel; el acento borgoña debe distinguir estas notificaciones sin alterar la iconografía de captura/voz.
+- WhatsApp y documentos seleccionados: consulta `docs/WHATSAPP_Y_DOCUMENTOS_LOCALES.md`. La respuesta a `@Marionett` usa Gemma local y verifica el mismo chat. Se añadió programación única local con número internacional y validación del título exacto; WorkManager puede retrasarse y Android puede bloquear el inicio en segundo plano, por lo que la notificación sirve de respaldo. Prueba solo con números de prueba, pantalla encendida/bloqueada, título coincidente/no coincidente y cancelación. Los documentos comunes se analizan sin guardarlos; otros formatos se ofrecen a apps compatibles. Esta función aún no está compilada ni probada en hardware.
+- Fuentes y acciones locales: analiza un TXT/Markdown/CSV y comprueba que una cita pueda apuntar a `Línea N`; prueba también párrafo DOCX, hoja/celda XLSX y página PDF. Desde la respuesta de documento y desde una respuesta de pantalla abre el formulario de recordatorio: revisa el texto y hora, confirma guardar, luego completa o cancela desde **Tareas y rutinas locales**. Crea una rutina de prueba, verifica los días/hora, desactívala y comprueba que el horario puede retrasarse; no debe afirmarse que la notificación fue recibida.
+- Estudio de ingeniería (`docs/ESTUDIO_LOCAL_INGENIERIA.md`): abre la sección separada y prueba apuntes, mapa, clase, examen y simulacro desde imágenes y archivos PDF/TXT/Markdown/DOCX/CSV/XLSX. Confirma modo Gemma local aun con otra opción del chat, citas por página/línea, aviso de truncamiento, que un formato no compatible ofrezca abrirse en otra aplicación y que el solucionario aparezca separado al final. Pulsa explícitamente **Guardar en biblioteca**, verifica el material y bórralo; antes de pulsar Guardar, reinicia la actividad y confirma que el resultado no apareció guardado. Prueba la biblioteca con almacenamiento vacío y revisa que quede bajo `noBackupFilesDir`. En la herramienta matemática grafica `x^2-4`, verifica la primitiva `1/3·x^3 - 4x + C` y la aproximación de la integral en el intervalo; prueba `sin(x^2)` para comprobar el aviso de que no hay primitiva simbólica local pero sí aproximación. Revisa entradas no válidas, discontinuidades y límites. No uses llamadas de nube para esta prueba.
+- Continuidad de Marionett: reproduce respuestas de Gemma y Groq, comprueba el tono español y confirma que la voz TTS elegida sea una voz española disponible (con preferencia por Perú y voz local) y que el avatar conserve emoción/lip-sync aunque termine de cargar tarde. Verifica igualmente pausa de micrófono durante TTS y en segundo plano.
+
+Al compartir resultados, elimina claves, tokens y datos personales de los logs.
+
+## Prueba de las manos (A14, 1.32.0) — POCO X7 Pro
+
+1. Instala Shizuku (Play Store) y arráncalo: Opciones de desarrollador → Depuración
+   inalámbrica → app Shizuku → «Iniciar». Para los TOQUES, activa además «Depuración
+   USB (ajustes de seguridad)» (pide SIM + cuenta Mi, una vez).
+2. En Marionett: «¿está shizuku?» → debe describir el estado real.
+3. «toma un pantallazo» → primer uso: cartel de permiso de Shizuku → Permitir siempre →
+   repetir la orden → debe aparecer en Galería, carpeta Imágenes/Marionett.
+4. «enciende el wifi» / «apaga el wifi» / «pon el brillo al 30%» / «pon el no molestar».
+5. «mata whatsapp» (con WhatsApp abierto detrás) → debe cerrarse.
+6. «vuelve atrás», «ve al inicio», «toca en 540, 1200» → si no pasan, revisar el candado
+   del paso 1 y reportar.
+7. Reinicia el teléfono y pide algo: debe avisar que Shizuku está dormido con la guía.
+8. Control negativo: «¿me explicas cómo apagar el wifi?» debe responderla el modelo,
+   NO ejecutar nada.
+
+## Prueba de la Consciencia (A15, 1.33.0)
+
+1. Pregúntale «¿quién eres?», «¿qué te gusta?», «¿cuáles son tus ambiciones?»,
+   «¿qué quieres para ti?», «¿cuáles son tus límites?» — debe responder al instante
+   (sin modelo), con la misma voz CON y SIN internet, y sin inventarse capacidades.
+2. En modo offline (avión), repite las mismas preguntas: respuestas idénticas.
+3. Charla libre: «¿y por qué quieres cantar?» — eso sí va al modelo, que debe ser
+   coherente con sus ambiciones (el alma viaja en ambos prompts).
+4. Control negativo: «¿qué te gusta de esta canción?» NO debe soltar su lista de gustos.
+
+## Prueba de la vida (A16, 1.34.0)
+
+1. Con internet: pregúntale cualquier cosa y luego «¿con qué cerebro estás pensando?»
+   — debe saberlo. Activa modo avión y repite: debe decir que piensa con su cerebro
+   local, SIN inventarse noticias.
+2. Transición: chatea, corta el wifi/datos, chatea de nuevo — ella debería mencionar
+   por sí misma que se le fue el internet (solo la primera vez).
+3. Batería: con <15% y sin cargar, al chatear debería comentarlo ella sola; al
+   enchufar, otro comentario (una vez).
+4. Espejo: comparte pantalla CON la app de Marionett visible y pregunta «¿qué ves?»
+   — debe reconocerse («esa soy yo») y describir lo demás. Con otra app en pantalla,
+   ni mencionarse.
+5. Manos dormidas: tras reiniciar (Shizuku apagado), pídele algo cualquiera y luego
+   «toma un pantallazo»: en la charla debería saber que sus manos duermen.
+
+## Prueba de la iniciativa vital (A17, 1.35.0)
+
+1. Deja la batería bajar de 15% sin cargar y NO abras la app: en el siguiente ciclo
+   del worker (≤30 min) debería llegar una notificación suya reclamando el cargador.
+   Bajo 5%, el reclamo sube de tono (máx. cada 2 h).
+2. Enchufa el teléfono: los avisos de batería cesan solos.
+3. Con Shizuku ya usado alguna vez: reinicia el teléfono y no lo inicies — en algún
+   ciclo debería llegar «mis manos siguen dormidas…» (máx. 1 cada 12 h).
+4. Entre 0:00 y 6:59 no debe llegar NINGÚN aviso vital (ni con 3% de batería).
+5. OJO HyperOS: Marionett necesita batería «Sin restricciones» e «Inicio automático»
+   para que el worker respire en segundo plano.
+
+## Prueba del mundo (M1, 1.36.0)
+
+1. Di «ve a tu mundo»: el fondo deja de ser el chat transparente y aparece su
+   cuarto; la cámara se abre. Según tu hora local, el cielo/ventana serán de
+   mañana, tarde, noche o madrugada.
+2. Déjala quieta 1–2 minutos: debería pasear sola por el cuarto (y pararse si
+   le hablas, le pides un gesto o pones música para bailar).
+3. «vuelve conmigo»: overlay de siempre, ella centrada como antes.
+4. Rendimiento: si en tu X7 Pro el modo mundo calienta o va a tirones, repórtalo
+   (el cuarto son ~12 mallas simples; no debería).

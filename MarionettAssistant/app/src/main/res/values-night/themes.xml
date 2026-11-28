@@ -1,0 +1,27 @@
+<resources>
+    <style name="Base.Theme.MarionettAssistant" parent="Theme.Material3.Dark.NoActionBar">
+        <item name="colorPrimary">@color/marionett_gold</item>
+        <item name="colorOnPrimary">@color/marionett_bg</item>
+        <item name="colorPrimaryContainer">@color/marionett_plum</item>
+        <item name="colorOnPrimaryContainer">@color/marionett_text</item>
+        <item name="colorSecondary">@color/marionett_rose</item>
+        <item name="colorOnSecondary">@color/marionett_bg</item>
+        <item name="colorSecondaryContainer">@color/marionett_surface_raised</item>
+        <item name="colorOnSecondaryContainer">@color/marionett_text</item>
+        <item name="colorTertiary">@color/marionett_gold_soft</item>
+        <item name="colorOnTertiary">@color/marionett_bg</item>
+        <item name="colorSurface">@color/marionett_surface</item>
+        <item name="colorOnSurface">@color/marionett_text</item>
+        <item name="colorSurfaceVariant">@color/marionett_surface_raised</item>
+        <item name="colorOnSurfaceVariant">@color/marionett_muted</item>
+        <item name="colorOutline">@color/marionett_border</item>
+        <item name="android:windowBackground">@color/marionett_bg</item>
+        <item name="android:statusBarColor">@color/marionett_bg</item>
+        <item name="android:navigationBarColor">@color/marionett_bg</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">@color/marionett_gold</item>
+    </style>
+
+    <style name="Theme.MarionettAssistant" parent="Base.Theme.MarionettAssistant" />
+</resources>

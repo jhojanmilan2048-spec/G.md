@@ -1,0 +1,2892 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Marionett Avatar</title>
+    <style>
+        * { margin:0; padding:0; box-sizing:border-box; }
+        html, body {
+            background: transparent;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+        }
+        #canvas-container {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+        }
+        canvas {
+            display: block;
+            background: transparent;
+        }
+    </style>
+</head>
+<body>
+
+<div id="canvas-container"></div>
+
+<script type="module">
+
+    import * as THREE     from './js/three.module.js';
+    import { GLTFLoader } from './js/GLTFLoader.js';
+    import * as THREE_VRM from './js/three-vrm.module.js';
+    import { parseGlb, capturarReposo, prepararClip, aplicarClip, restaurarReposo,
+             inspeccionar, estimarTempo, calcularSuelo, sueloEn,
+             medirCierre, esBucle, diagnosticar, obtenerReposo,
+             energiaDeClip } from './js/vrma-loader.js';
+
+    // three-vrm 2.0.3 usa este nombre desde Three.js r154. El Three.js
+    // incluido en la app es r150, donde el mismo paso se llama
+    // encodings_fragment. El alias conserva compatibilidad con ambos.
+    if (
+        !THREE.ShaderChunk.colorspace_fragment &&
+        THREE.ShaderChunk.encodings_fragment
+    ) {
+        THREE.ShaderChunk.colorspace_fragment =
+            THREE.ShaderChunk.encodings_fragment;
+        console.info(
+            '[Avatar] Three.js r150: encodings_fragment -> colorspace_fragment'
+        );
+    } else if (!THREE.ShaderChunk.colorspace_fragment) {
+        console.error(
+            '[Avatar] Falta ShaderChunk.colorspace_fragment y no existe encodings_fragment.'
+        );
+    }
+
+    const { VRMLoaderPlugin, VRMUtils } = THREE_VRM;
+
+    // Red de seguridad: si el motor falla en cualquier punto, Kotlin se entera
+    // y puede avisar en pantalla. Antes un error aquí dejaba el avatar en blanco
+    // sin decir nada.
+    function avisarErrorAlApp(origen, mensaje) {
+        try {
+            console.error('[Avatar] ' + origen + ': ' + mensaje);
+            if (window.AndroidBridge && window.AndroidBridge.onAvatarError) {
+                window.AndroidBridge.onAvatarError(origen + ': ' + mensaje);
+            }
+        } catch (e) { /* nunca fallar dentro del manejador de errores */ }
+    }
+
+    window.addEventListener('error', (evento) => {
+        avisarErrorAlApp('motor', (evento && evento.message) || 'error desconocido');
+    });
+    window.addEventListener('unhandledrejection', (evento) => {
+        const motivo = evento && evento.reason;
+        avisarErrorAlApp('promesa', (motivo && motivo.message) || String(motivo));
+    });
+
+    // ── Verificar imports ─────────────────────────────────────────────
+    console.log('THREE cargado: ' + (THREE ? 'SI' : 'NO'));
+    console.log('GLTFLoader cargado: ' + (GLTFLoader ? 'SI' : 'NO'));
+    console.log('VRMLoaderPlugin cargado: ' + (VRMLoaderPlugin ? 'SI' : 'NO'));
+
+    // ── Renderer ──────────────────────────────────────────────────────
+    const container = document.getElementById('canvas-container');
+    const renderer  = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+    renderer.setClearColor(0x000000, 0);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    container.appendChild(renderer.domElement);
+
+    // ── Escena + Cámara ───────────────────────────────────────────────
+    const scene  = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(
+        30, window.innerWidth / window.innerHeight, 0.1, 20
+    );
+    // En primer plano, pero centrada algo por encima del compositor para
+    // que el personaje atraviese la conversación sin tapar los controles.
+    camera.position.set(0, 1.1, 4.8);
+    camera.lookAt(0, 0.9, 0);
+
+    // ── Iluminación ───────────────────────────────────────────────────
+    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+    const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
+    dirLight.position.set(1, 2, 2);
+    scene.add(dirLight);
+    const fillLight = new THREE.PointLight(0xff69b4, 0.4, 10);
+    fillLight.position.set(-2, 1, 1);
+    scene.add(fillLight);
+
+    // Luces del modo fiesta: apagadas hasta que se enciende, para no alterar
+    // la iluminación normal cuando no se usan.
+    const partyLightA = new THREE.PointLight(0xff4fd8, 0, 9);
+    partyLightA.position.set(2, 2, 2);
+    scene.add(partyLightA);
+    const partyLightB = new THREE.PointLight(0x4fd8ff, 0, 9);
+    partyLightB.position.set(-2, 1.5, 1.5);
+    scene.add(partyLightB);
+
+    // ── Partículas ────────────────────────────────────────────────────
+    const particleGeo = new THREE.BufferGeometry();
+    const positions   = new Float32Array(150 * 3);
+    for (let i = 0; i < 450; i++) positions[i] = (Math.random() - 0.5) * 10;
+    particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const particles = new THREE.Points(
+        particleGeo,
+        new THREE.PointsMaterial({ color:0xdcc078, size:0.018, transparent:true, opacity:0.18 })
+    );
+    scene.add(particles);
+
+    // ── M1: EL MUNDO (su cuarto) ──────────────────────────────────────
+    // Modo opcional: «ve a tu mundo» muestra el cuarto (fondo opaco, la
+    // cámara se abre) y ella DEAMBULA con vida propia; «vuelve» restaura
+    // el overlay transparente de siempre. Día/noche con la hora REAL del
+    // teléfono (la misma verdad que su pulso). Todo declarado ANTES de
+    // animate() — regla TDZ de la 1.15.
+    let mundoOn = false;
+    let mundoGrupo = null;
+    let mundoLuzVentana = null;
+    let mundoFranjaActual = '';
+    let mundoChequeo = 0;
+    // Caminata: quieta → gira → camina → quieta. Sin tocar huesos (regla
+    // del rig 1.16): solo la raíz (scene.position/rotation) + su idle.
+    const caminata = { estado: 'quieta', espera: 4, destX: 0, destZ: 0, yawObjetivo: 0 };
+    const MUNDO_LIMITE_X = 1.6, MUNDO_LIMITE_Z = 0.7, MUNDO_PASO = 0.32;
+
+    const MUNDO_PALETAS = {
+        madrugada: { cielo: 0x0b1026, ambiente: 0.25, ventana: 0x223055 },
+        manana:    { cielo: 0xbfe3ff, ambiente: 0.85, ventana: 0xfff3c0 },
+        tarde:     { cielo: 0xffd9a0, ambiente: 0.75, ventana: 0xffc078 },
+        noche:     { cielo: 0x1a2140, ambiente: 0.38, ventana: 0x5a6bb0 }
+    };
+    function franjaDeHora(h) {
+        if (h <= 5) return 'madrugada';
+        if (h <= 11) return 'manana';
+        if (h <= 18) return 'tarde';
+        return 'noche';
+    }
+
+    function construirMundo() {
+        const g = new THREE.Group();
+        const mat = (color) => new THREE.MeshLambertMaterial({ color });
+        // Suelo y alfombra.
+        const suelo = new THREE.Mesh(new THREE.CircleGeometry(4.2, 36), mat(0x8a6f55));
+        suelo.rotation.x = -Math.PI / 2;
+        g.add(suelo);
+        const alfombra = new THREE.Mesh(new THREE.CircleGeometry(1.5, 28), mat(0xc96f8a));
+        alfombra.rotation.x = -Math.PI / 2;
+        alfombra.position.y = 0.005;
+        g.add(alfombra);
+        // Pared del fondo con ventana (la ventana ES la luz del día/noche).
+        const pared = new THREE.Mesh(new THREE.PlaneGeometry(8, 3.2), mat(0xf2e4d8));
+        pared.position.set(0, 1.6, -2.2);
+        g.add(pared);
+        mundoLuzVentana = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.5, 1.1),
+            new THREE.MeshBasicMaterial({ color: 0xfff3c0 })
+        );
+        mundoLuzVentana.position.set(-1.6, 1.7, -2.19);
+        g.add(mundoLuzVentana);
+        const marco = new THREE.Mesh(new THREE.PlaneGeometry(1.64, 1.24), mat(0x7a5c3e));
+        marco.position.set(-1.6, 1.7, -2.195);
+        g.add(marco);
+        // Cama, escritorio y lámpara (volúmenes simples con cariño).
+        const cama = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.4, 0.9), mat(0xd9a7c7));
+        cama.position.set(1.9, 0.2, -1.5);
+        g.add(cama);
+        const almohada = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.6), mat(0xfff6fa));
+        almohada.position.set(2.5, 0.47, -1.5);
+        g.add(almohada);
+        const escritorio = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.6), mat(0x9a7b5f));
+        escritorio.position.set(-2.1, 0.72, -1.6);
+        g.add(escritorio);
+        for (const lado of [-1, 1]) {
+            const pata = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.72, 0.07), mat(0x7a5c3e));
+            pata.position.set(-2.1 + lado * 0.5, 0.36, -1.6);
+            g.add(pata);
+        }
+        const lampara = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.25, 12), mat(0xffe9a8));
+        lampara.position.set(-2.4, 0.97, -1.7);
+        g.add(lampara);
+        g.visible = false;
+        scene.add(g);
+        return g;
+    }
+
+    function aplicarFranja(franja) {
+        const p = MUNDO_PALETAS[franja] || MUNDO_PALETAS.tarde;
+        scene.background = new THREE.Color(p.cielo);
+        if (mundoLuzVentana) mundoLuzVentana.material.color.setHex(p.ventana);
+        mundoFranjaActual = franja;
+    }
+
+    function actualizarMundo(delta) {
+        if (!mundoOn || !currentVrm) return;
+        // El día/noche se re-mide cada 30 s (hora REAL del teléfono).
+        mundoChequeo -= delta;
+        if (mundoChequeo <= 0) {
+            mundoChequeo = 30;
+            const franja = franjaDeHora(new Date().getHours());
+            if (franja !== mundoFranjaActual) aplicarFranja(franja);
+        }
+        // Deambular solo cuando ELLA está libre (mismas puertas que la vida propia).
+        if (vidaPropiaPausada || gestureName || danceStyle || isSpeaking || isListening ||
+            partyMode || (typeof vrma === 'object' && vrma && vrma.activo)) return;
+        const raiz = currentVrm.scene;
+        if (caminata.estado === 'quieta') {
+            caminata.espera -= delta;
+            if (caminata.espera <= 0) {
+                caminata.destX = (Math.random() * 2 - 1) * MUNDO_LIMITE_X;
+                caminata.destZ = (Math.random() * 2 - 1) * MUNDO_LIMITE_Z;
+                const dx = caminata.destX - raiz.position.x;
+                const dz = caminata.destZ - raiz.position.z;
+                caminata.yawObjetivo = initialAvatarYaw + Math.atan2(dx, dz);
+                caminata.estado = 'gira';
+            }
+        } else if (caminata.estado === 'gira') {
+            const dif = caminata.yawObjetivo - raiz.rotation.y;
+            const paso = Math.sign(dif) * Math.min(Math.abs(dif), delta * 2.4);
+            raiz.rotation.y += paso;
+            if (Math.abs(dif) < 0.05) caminata.estado = 'camina';
+        } else if (caminata.estado === 'camina') {
+            const dx = caminata.destX - raiz.position.x;
+            const dz = caminata.destZ - raiz.position.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 0.06) {
+                // Llegó: respira un rato y vuelve a mirar al frente a veces.
+                caminata.estado = 'quieta';
+                caminata.espera = 3 + Math.random() * 7;
+                if (Math.random() < 0.5) caminata.yawObjetivo = initialAvatarYaw;
+            } else {
+                const avance = Math.min(dist, MUNDO_PASO * delta);
+                raiz.position.x += (dx / dist) * avance;
+                raiz.position.z += (dz / dist) * avance;
+            }
+        }
+    }
+
+    // ── Estado ────────────────────────────────────────────────────────
+    let currentVrm       = null;
+    let idleAnimationClip = null;
+    let idleMixer        = null;
+    let idleAnimationActive = false;
+    let isSpeaking       = false;
+    let lipSyncValue     = 0;
+    let blinkTimer       = 0;
+    let breathTimer      = 0;
+    let idleSwayTimer    = 0;
+    let idleSwayX        = 0;
+    let idleSwayTarget   = 0;
+    let emotionTimer     = 0;
+    let baseExpression   = 'neutral';
+    let targetExpression = 'neutral';
+    let currentEmotion   = 'NEUTRAL';
+    // Qué emoción se pidió, antes de que el ánimo la tiña (M3).
+    let emocionPedida    = 'NEUTRAL';
+    let tapExpression    = null;
+    let tapExpressionTimer = 0;
+    let tapReactionIndex = 0;
+    let initialAvatarYaw = 0;
+    let initialAvatarRoll = 0;
+
+    // Vista: cuánto hace que la persona no toca el avatar. Si deja de tocarlo,
+    // la vista vuelve sola al encuadre por defecto. Sin esto, un pellizco o un
+    // arrastre dejaban el avatar gigante (cámara dentro del modelo) o de espaldas,
+    // y no había forma evidente de recuperarlo.
+    const CAMARA_Z_DEFECTO = 4.8;
+    const CAMARA_Z_MIN = 4.2;   // más cerca: la cámara entra en la malla y se ve deformado
+    const CAMARA_Z_MAX = 6.4;
+    const YAW_MAXIMO = Math.PI * 0.75;  // no se puede girar más de 135°
+    const SEGUNDOS_PARA_RECENTRAR = 7;
+    let vistaOciosa = 0;
+
+    // Tamaño ya aplicado al lienzo. Debe declararse AQUÍ, arriba: el bucle lo
+    // lee desde el primer fotograma y, si se declara más abajo, el motor lanza
+    // «Cannot access before initialization» y no se dibuja nada.
+    let anchoVisto = 0;
+    let altoVisto = 0;
+    let gazeTargetX = 0;
+    let gazeTargetY = 0;
+    let gazeCurrentX = 0;
+    let gazeCurrentY = 0;
+    let interactionFocusTimer = 0;
+    let isListening = false;
+    let idleGazeTargetX = 0;
+    let idleGazeTargetY = 0;
+    let idleGazeHold = 0;
+    let idleGazeWait = 1.8 + Math.random() * 2.2;
+    let reactionAge = 10;
+    let reactionStrength = 0;
+    let reactionSide = 0;
+    let currentReactionPitch = 0;
+    let currentReactionRoll = 0;
+    let speechClock = 0;
+    let listeningClock = 0;
+    // (el fundido de expresiones lleva ahora sus pesos en `expresionesActivas`,
+    //  declarado junto a updateEmotion)
+    let vocalIndex       = 0;
+    // M6: labios que siguen el texto. Kotlin manda la palabra que el TTS está
+    // pronunciando convertida en visemas; mientras haya cola, manda ella y el
+    // seno genérico se calla. Si el motor de voz no avisa (hay TTS sin
+    // onRangeStart), nunca llega nada y el seno sigue como siempre.
+    const labios = {
+        cola: [],          // [{v:'aa', d:segundos, p:peso}]
+        actual: null,      // visema sonando
+        tiempo: 0,         // segundos dentro del visema actual
+        usado: false,      // llegó al menos una palabra en esta locución
+        recibidos: 0,      // visemas recibidos en total (diagnóstico)
+        valor: 0           // apertura actual, para soltarla suave al callar
+    };
+    const LABIOS_COLA_MAX = 40;
+    let vocalTimer       = 0;
+    let nextVisemeDelay  = 0.11;
+    let blinkState       = 'open';
+    let blinkProgress    = 0;
+    let nextBlinkTime    = 2 + Math.random() * 3;
+
+    // ── Gestos, baile y fiesta ────────────────────────────────────────
+    let gestureName      = null;
+    let gestureTime      = 0;
+    let gestureDuration  = 1.6;
+    let gesturePose      = {};      // pose calculada para el gesto activo
+    let danceStyle       = null;
+    let dancePhase       = 0;
+    let danceEnergy      = 0;       // 0..1, entra y sale suave
+    let danceBpm         = 104;
+    let partyMode        = false;
+    let partyEnergy      = 0;
+    let beatClock        = 0;
+    let musicPlaying     = false;
+    let hipsOffsetY      = 0;
+    let gestureIdleClock = 0;
+    let lastIdleGesture  = 0;
+    // Vida propia (gestos espontáneos). Se puede congelar para una foto, para
+    // una captura de pantalla o para medir sin que el avatar se mueva solo.
+    let vidaPropiaPausada = false;
+    let gestosEspontaneos = 0;
+
+    const EMOTION_MAP = {
+        NEUTRAL    : 'neutral',
+        HAPPY      : 'happy',
+        ANGRY      : 'angry',
+        EMBARRASSED: 'happy',
+        WORRIED    : 'sad',
+        TSUNDERE   : 'angry',
+        SARCASTIC  : 'relaxed',
+        IMPATIENT  : 'angry',
+        SURPRISED  : 'surprised',
+        SHY        : 'happy',
+        CONFUSED   : 'relaxed',
+        THINKING   : 'relaxed',
+        SLEEPY     : 'sad',
+        EXCITED    : 'happy',
+    };
+
+    // Rasgos que acompañan a la expresión: una inclinación de cabeza y una mirada
+    // hacen que dos emociones con la misma expresión VRM no se vean iguales.
+    const EMOTION_PROFILE = {
+        NEUTRAL   : { tilt: 0.00, gazeY:  0.00, gazeX:  0.00 },
+        HAPPY     : { tilt: 0.03, gazeY:  0.02, gazeX:  0.00 },
+        EXCITED   : { tilt: 0.06, gazeY:  0.05, gazeX:  0.00 },
+        ANGRY     : { tilt:-0.03, gazeY: -0.02, gazeX:  0.00 },
+        TSUNDERE  : { tilt:-0.05, gazeY: -0.03, gazeX:  0.10 },
+        EMBARRASSED:{ tilt: 0.07, gazeY: -0.06, gazeX: -0.12 },
+        SHY       : { tilt: 0.09, gazeY: -0.08, gazeX: -0.16 },
+        WORRIED   : { tilt: 0.04, gazeY: -0.05, gazeX:  0.00 },
+        SARCASTIC : { tilt:-0.02, gazeY:  0.03, gazeX:  0.06 },
+        IMPATIENT : { tilt: 0.00, gazeY:  0.00, gazeX:  0.14 },
+        SURPRISED : { tilt:-0.02, gazeY:  0.06, gazeX:  0.00 },
+        CONFUSED  : { tilt: 0.12, gazeY:  0.04, gazeX:  0.10 },
+        THINKING  : { tilt: 0.05, gazeY:  0.10, gazeX: -0.08 },
+        SLEEPY    : { tilt: 0.10, gazeY: -0.10, gazeX:  0.00 },
+    };
+
+    // ── Catálogo de gestos ────────────────────────────────────────────
+    // Cada gesto devuelve, según el progreso (0..1), cuánto mover cada parte.
+    // Se aplican como rotaciones aditivas después del clip idle, así que no
+    // pelean con la animación de respiración.
+    const GESTURES = {
+        saludar:   { duration: 2.2, parts: ['rightUpperArm','rightLowerArm','head'] },
+        pensar:    { duration: 2.8, parts: ['rightUpperArm','rightLowerArm','head','chest'] },
+        avergonzar:{ duration: 2.4, parts: ['head','chest','leftUpperArm','rightUpperArm'] },
+        aburrirse: { duration: 3.0, parts: ['head','chest','hips'] },
+        dormir:    { duration: 3.2, parts: ['head','chest'] },
+        reir:      { duration: 1.8, parts: ['chest','head','spine'] },
+        negar:     { duration: 1.6, parts: ['head'] },
+        asentir:   { duration: 1.4, parts: ['head'] },
+        encogerse: { duration: 1.9, parts: ['leftUpperArm','rightUpperArm','head','chest'] },
+        estirar:   { duration: 2.4, parts: ['leftUpperArm','rightUpperArm','chest','head'] },
+        confundida:{ duration: 2.6, parts: ['head','chest'] }
+    };
+
+    const DANCES = {
+        groove:  { swing: 0.13, arm: 0.55, step: 0.10, spin: 0.00 },
+        rebote:  { swing: 0.07, arm: 0.30, step: 0.05, spin: 0.00 },
+        balanceo:{ swing: 0.20, arm: 0.35, step: 0.02, spin: 0.00 },
+        giro:    { swing: 0.12, arm: 0.70, step: 0.04, spin: 0.85 },
+        fiesta:  { swing: 0.22, arm: 0.95, step: 0.14, spin: 0.20 }
+    };
+
+    const VOCALES = ['aa','ih','ou','ee','oh','aa','ou'];
+
+    function stopIdleAnimation() {
+        if (!idleMixer) {
+            idleAnimationActive = false;
+            return;
+        }
+        idleMixer.stopAllAction();
+        if (currentVrm?.scene) idleMixer.uncacheRoot(currentVrm.scene);
+        idleMixer = null;
+        idleAnimationActive = false;
+    }
+
+    function attachIdleAnimation(vrm) {
+        if (!idleAnimationClip || !vrm?.scene || !vrm?.humanoid) return;
+        stopIdleAnimation();
+
+        // El clip fue creado para el mismo rig: anima los huesos originales
+        // y evita que la copia del rig normalizado los vuelva a poner en T.
+        vrm.humanoid.autoUpdateHumanBones = false;
+        vrm.scene.position.y = 0;
+        idleMixer = new THREE.AnimationMixer(vrm.scene);
+        const action = idleMixer.clipAction(idleAnimationClip);
+        action.setLoop(THREE.LoopRepeat, Infinity);
+        action.play();
+        idleAnimationActive = true;
+        console.info(
+            '[Avatar] Idle activo: ' + idleAnimationClip.tracks.length +
+            ' pistas óseas, ' + idleAnimationClip.duration.toFixed(1) + ' s.'
+        );
+    }
+
+    // Cargar aparte el clip para no añadir su malla auxiliar a la escena.
+    const idleLoader = new GLTFLoader();
+    idleLoader.load(
+        './anim_01_idle_breath.glb',
+        (gltf) => {
+            const sourceClip = gltf.animations?.find(
+                animation => animation.name === 'anim_01_idle_breath'
+            ) || gltf.animations?.[0];
+            if (!sourceClip) {
+                console.warn('[Avatar] El asset Idle no contiene animación.');
+                if (gltf.scene) VRMUtils.deepDispose(gltf.scene);
+                return;
+            }
+
+            // El clip tiene un track de morphs faciales; se conserva el control
+            // actual de parpadeo, emociones y lip sync mediante expressionManager.
+            const rigTracks = sourceClip.tracks.filter(
+                track => !track.name.endsWith('.morphTargetInfluences')
+            );
+            if (!rigTracks.length) {
+                console.warn('[Avatar] El clip Idle no contiene pistas de huesos.');
+                if (gltf.scene) VRMUtils.deepDispose(gltf.scene);
+                return;
+            }
+
+            idleAnimationClip = new THREE.AnimationClip(
+                sourceClip.name,
+                sourceClip.duration,
+                rigTracks
+            );
+            if (gltf.scene) VRMUtils.deepDispose(gltf.scene);
+            console.info('[Avatar] Clip Idle cargado: ' + rigTracks.length + ' pistas.');
+            if (currentVrm) attachIdleAnimation(currentVrm);
+        },
+        undefined,
+        (error) => {
+            console.warn(
+                '[Avatar] No se pudo cargar Idle; se mantiene el movimiento básico.',
+                error
+            );
+        }
+    );
+
+    // ── Cargar VRM ────────────────────────────────────────────────────
+    console.log('Iniciando carga de VRM...');
+
+    const loader = new GLTFLoader();
+    loader.register(parser => new VRMLoaderPlugin(parser));
+
+    loader.load(
+        './Marionett.vrm',
+        (gltf) => {
+            console.log('GLTF cargado, buscando VRM...');
+            const vrm = gltf.userData.vrm;
+            if (!vrm) {
+                console.error('VRM no encontrado en userData');
+                if (window.AndroidBridge)
+                    window.AndroidBridge.onAvatarError('VRM no encontrado');
+                return;
+            }
+            console.log('VRM encontrado correctamente');
+            if (currentVrm) {
+                stopIdleAnimation();
+                scene.remove(currentVrm.scene);
+                VRMUtils.deepDispose(currentVrm.scene);
+            }
+            VRMUtils.rotateVRM0(vrm);
+            initialAvatarYaw = vrm.scene.rotation.y;
+            initialAvatarRoll = vrm.scene.rotation.z;
+            if (vrm.lookAt) {
+                vrm.lookAt.autoUpdate = false;
+                vrm.lookAt.reset();
+            }
+            scene.add(vrm.scene);
+            currentVrm = vrm;
+            generacionAvatar++;
+            vrma.clips.clear();
+            // El reposo debe capturarse antes de que el idle mueva un solo hueso.
+            try {
+                capturarReposo(vrm);
+            } catch (e) {
+                console.warn('[Avatar] No se pudo capturar la pose de reposo: ' + e.message);
+            }
+            attachIdleAnimation(vrm);
+            if (window.AndroidBridge)
+                window.AndroidBridge.onAvatarLoaded();
+        },
+        (progress) => {
+            if (progress.total > 0) {
+                const pct = Math.round((progress.loaded / progress.total) * 100);
+                console.log('Progreso VRM: ' + pct + '%');
+                if (window.AndroidBridge)
+                    window.AndroidBridge.onLoadProgress(pct);
+            }
+        },
+        (error) => {
+            console.error('ERROR cargando VRM: ' + error.message);
+            if (window.AndroidBridge)
+                window.AndroidBridge.onAvatarError(error.message);
+        }
+    );
+
+    // ── Expresiones ───────────────────────────────────────────────────
+    function setExpr(name, value) {
+        if (!currentVrm?.expressionManager) return;
+        try { currentVrm.expressionManager.setValue(name, value); } catch(e) {}
+    }
+
+    // ── Lip Sync ──────────────────────────────────────────────────────
+    function updateLipSync(delta) {
+        if (!currentVrm) return;
+        const mouthExpressions = ['aa','ih','ou','ee','oh'];
+        mouthExpressions.forEach(name => setExpr(name, 0));
+
+        if (isSpeaking && labios.usado) {
+            // M6: la boca sigue el texto. Cada visema sube y baja con una campana
+            // (seno de 0 a π): ataque, pico y cierre, como una sílaba de verdad.
+            speechClock += delta;
+            if (!labios.actual && labios.cola.length) {
+                labios.actual = labios.cola.shift();
+                labios.tiempo = 0;
+            }
+            if (labios.actual) {
+                labios.tiempo += delta;
+                const v = labios.actual;
+                const progreso = Math.min(1, labios.tiempo / Math.max(0.02, v.d));
+                if (v.v === '_') {
+                    // Cierre de labios: la boca va a cero deprisa.
+                    labios.valor = Math.max(0, labios.valor - delta * 16);
+                } else {
+                    const campana = Math.pow(Math.sin(progreso * Math.PI), 0.6);
+                    labios.valor = campana * 0.85 * v.p;
+                    setExpr(v.v, labios.valor);
+                }
+                if (progreso >= 1) { labios.actual = null; labios.tiempo = 0; }
+            } else {
+                // Entre palabra y palabra: la boca se relaja sin cerrarse en seco.
+                labios.valor = Math.max(0, labios.valor - delta * 6);
+                if (labios.valor > 0.01) setExpr('aa', labios.valor * 0.4);
+            }
+        } else if (isSpeaking) {
+            // Respaldo de siempre: el TTS no avisa qué dice, y la boca al menos se mueve.
+            speechClock += delta;
+            vocalTimer += delta;
+            if (vocalTimer >= nextVisemeDelay) {
+                vocalTimer = 0;
+                vocalIndex = (vocalIndex + (Math.random() < 0.18 ? 2 : 1)) % VOCALES.length;
+                nextVisemeDelay = 0.095 + Math.random() * 0.085;
+            }
+            const syllablePulse = Math.max(
+                0,
+                Math.sin(speechClock * 17 + Math.sin(speechClock * 1.7) * 0.45)
+            );
+            const mouthTarget = 0.04 + 0.84 * Math.pow(syllablePulse, 0.72);
+            lipSyncValue += (mouthTarget - lipSyncValue) * Math.min(1, delta * 13);
+            setExpr(VOCALES[vocalIndex], lipSyncValue * 0.82);
+        } else {
+            lipSyncValue = Math.max(0, lipSyncValue - delta * 7);
+            if (lipSyncValue > 0.01) {
+                setExpr(VOCALES[vocalIndex], lipSyncValue * 0.55);
+            }
+        }
+    }
+
+    // ── Parpadeo ──────────────────────────────────────────────────────
+    function updateBlink(delta) {
+        if (!currentVrm) return;
+        blinkTimer += delta;
+        if (blinkState === 'open' && blinkTimer >= nextBlinkTime) {
+            blinkState = 'closing'; blinkProgress = 0; blinkTimer = 0;
+            nextBlinkTime = 2 + Math.random() * 3;
+        }
+        if (blinkState === 'closing') {
+            blinkProgress += delta * 12;
+            setExpr('blink', Math.min(1, blinkProgress));
+            if (blinkProgress >= 1) { blinkState = 'opening'; blinkProgress = 0; }
+        } else if (blinkState === 'opening') {
+            blinkProgress += delta * 10;
+            setExpr('blink', Math.max(0, 1 - blinkProgress));
+            if (blinkProgress >= 1) { blinkState = 'open'; setExpr('blink', 0); }
+        }
+    }
+
+    // ── Base limpia para las sumas ────────────────────────────────────
+    // Gestos, baile, fiesta y mirada SUMAN rotaciones sobre los huesos. Si nada
+    // las devuelve a su sitio antes de sumar, cada fotograma se acumula sobre el
+    // anterior y el avatar acaba retorcido o mirando al revés. Estos son los
+    // huesos que reciben sumas; se restauran a su pose local de reposo al
+    // empezar cada fotograma, y después el idle o el clip escriben encima.
+    const HUESOS_CON_OFFSET = [
+        'hips', 'spine', 'chest', 'upperChest', 'neck', 'head',
+        'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm'
+    ];
+
+    function restaurarBaseOffsets() {
+        if (!currentVrm?.humanoid) return;
+        const reposo = obtenerReposo(currentVrm);
+        if (!reposo) return;
+        for (let i = 0; i < HUESOS_CON_OFFSET.length; i++) {
+            const info = reposo.huesos[HUESOS_CON_OFFSET[i]];
+            if (!info || !info.quatLocal) continue;
+            info.nodo.quaternion.copy(info.quatLocal);
+            if (HUESOS_CON_OFFSET[i] === 'hips' && info.posLocal) {
+                info.nodo.position.copy(info.posLocal);
+            }
+        }
+    }
+
+    // ── Idle ──────────────────────────────────────────────────────────
+    function updateIdle(delta) {
+        if (!currentVrm) return;
+        if (!idleAnimationActive) {
+            breathTimer   += delta;
+            idleSwayTimer += delta;
+            if (currentVrm.scene)
+                currentVrm.scene.position.y = Math.sin(breathTimer * 0.8) * 0.008;
+            if (idleSwayTimer >= 3.0) {
+                idleSwayTimer = 0;
+                idleSwayTarget = (Math.random() - 0.5) * 0.06;
+            }
+            idleSwayX += (idleSwayTarget - idleSwayX) * delta * 1.5;
+            try {
+                const head = currentVrm.humanoid?.getNormalizedBoneNode('head');
+                if (head) {
+                    head.rotation.z += (idleSwayX - head.rotation.z) * delta * 2;
+                    head.rotation.x += (Math.sin(breathTimer * 0.4) * 0.01
+                        - head.rotation.x) * delta * 1.5;
+                }
+            } catch(e) {}
+        }
+        particles.rotation.y += delta * 0.02;
+        particles.rotation.x += delta * 0.01;
+    }
+
+    function updateTapReaction(delta) {
+        if (tapExpressionTimer <= 0) return;
+        tapExpressionTimer = Math.max(0, tapExpressionTimer - delta);
+        if (tapExpressionTimer === 0) {
+            tapExpression = null;
+            targetExpression = baseExpression;
+            emotionTimer = 0;
+        }
+    }
+
+    function updateInteractionMotion(delta) {
+        if (!currentVrm) return;
+        if (isListening && !isSpeaking) listeningClock += delta;
+        else listeningClock = 0;
+        const focusedByUser = interactionFocusTimer > 0;
+        if (focusedByUser) interactionFocusTimer = Math.max(0, interactionFocusTimer - delta);
+
+        let targetX = 0;
+        let targetY = 0;
+        if (focusedByUser) {
+            targetX = gazeTargetX;
+            targetY = gazeTargetY;
+        } else if (isSpeaking || isListening) {
+            targetY = 0.08;
+        } else {
+            idleGazeWait -= delta;
+            if (idleGazeWait <= 0) {
+                idleGazeTargetX = (Math.random() - 0.5) * 0.42;
+                idleGazeTargetY = (Math.random() - 0.5) * 0.2;
+                idleGazeHold = 0.45 + Math.random() * 0.75;
+                idleGazeWait = 2.6 + Math.random() * 3.6;
+            }
+            if (idleGazeHold > 0) {
+                idleGazeHold = Math.max(0, idleGazeHold - delta);
+                targetX = idleGazeTargetX;
+                targetY = idleGazeTargetY;
+            } else {
+                idleGazeTargetX *= Math.max(0, 1 - delta * 2.2);
+                idleGazeTargetY *= Math.max(0, 1 - delta * 2.2);
+                targetX = idleGazeTargetX;
+                targetY = idleGazeTargetY;
+            }
+        }
+
+        const lookEase = 1 - Math.exp(-delta * (focusedByUser ? 7.5 : 3.6));
+        gazeCurrentX += (targetX - gazeCurrentX) * lookEase;
+        gazeCurrentY += (targetY - gazeCurrentY) * lookEase;
+
+        let reactionPitch = 0;
+        let reactionRoll = 0;
+        if (reactionStrength > 0) {
+            reactionAge += delta;
+            const envelope = Math.exp(-reactionAge * 3.4);
+            const pulse = Math.sin(reactionAge * 10.5) * envelope * reactionStrength;
+            reactionPitch = pulse * 2.4;
+            reactionRoll = pulse * reactionSide * 0.014;
+            if (reactionAge > 1.15) reactionStrength = 0;
+        }
+
+        currentReactionPitch = reactionPitch;
+        currentReactionRoll = reactionRoll;
+        const lookAt = currentVrm.lookAt;
+        if (lookAt) {
+            lookAt.autoUpdate = false;
+            lookAt.yaw = gazeCurrentX * 22;
+            const speechNod = isSpeaking ? Math.sin(speechClock * 2.35) * 1.25 : 0;
+            const listeningNod = isListening && !isSpeaking
+                ? Math.sin(listeningClock * 1.55) * 0.7
+                : 0;
+            lookAt.pitch = gazeCurrentY * 12 + speechNod + listeningNod + reactionPitch;
+        }
+
+        if (currentVrm.scene) {
+            const speechSway = isSpeaking ? Math.sin(speechClock * 1.1) * 0.006 : 0;
+            const listeningSway = isListening && !isSpeaking
+                ? Math.sin(listeningClock * 0.82) * 0.003
+                : 0;
+            currentVrm.scene.rotation.z = initialAvatarRoll + reactionRoll + speechSway + listeningSway;
+        }
+    }
+
+    // ── Gestos ────────────────────────────────────────────────────────
+    // Los gestos se aplican encima del clip idle: se suman rotaciones a huesos
+    // concretos con una envolvente que entra y sale, así nunca queda un brazo
+    // congelado si el gesto se interrumpe.
+    const boneCache = {};
+
+    function bone(name) {
+        if (!currentVrm?.humanoid) return null;
+        if (boneCache[name] && boneCache[name].parent) return boneCache[name];
+        const node = currentVrm.humanoid.getRawBoneNode(name);
+        boneCache[name] = node || null;
+        return node;
+    }
+
+    function envelope(t) {
+        // 0 → 1 → 0 con meseta en el centro.
+        if (t < 0.18) return t / 0.18;
+        if (t > 0.82) return Math.max(0, (1 - t) / 0.18);
+        return 1;
+    }
+
+    function gesturePoseFor(name, t) {
+        const e = envelope(t);
+        const s = Math.sin(t * Math.PI * 2);
+        switch (name) {
+            case 'saludar':
+                return {
+                    rightUpperArm: { x: -1.05 * e, z: -0.35 * e },
+                    rightLowerArm: { x: -0.55 * e + Math.sin(t * Math.PI * 6) * 0.45 * e },
+                    head: { z: 0.07 * e, x: -0.03 * e }
+                };
+            case 'pensar':
+                return {
+                    rightUpperArm: { x: -0.75 * e, z: -0.18 * e },
+                    rightLowerArm: { x: -1.15 * e },
+                    head: { x: 0.10 * e, z: -0.06 * e },
+                    chest: { x: 0.05 * e }
+                };
+            case 'avergonzar':
+                return {
+                    leftUpperArm: { z: 0.55 * e, x: -0.55 * e },
+                    rightUpperArm: { z: -0.55 * e, x: -0.55 * e },
+                    head: { x: 0.16 * e, z: 0.10 * e },
+                    chest: { x: 0.08 * e }
+                };
+            case 'aburrirse':
+                return {
+                    head: { x: 0.12 * e, z: -0.10 * e },
+                    chest: { x: 0.06 * e, z: 0.03 * e },
+                    hips: { z: 0.02 * e }
+                };
+            case 'dormir':
+                return {
+                    head: { x: 0.22 * e, z: 0.18 * e },
+                    chest: { x: 0.10 * e }
+                };
+            case 'reir':
+                return {
+                    chest: { x: -0.06 * e + Math.sin(t * Math.PI * 8) * 0.06 * e },
+                    head: { x: -0.08 * e + Math.sin(t * Math.PI * 8 + 0.6) * 0.05 * e },
+                    spine: { x: Math.sin(t * Math.PI * 8) * 0.03 * e }
+                };
+            case 'negar':
+                return { head: { y: Math.sin(t * Math.PI * 6) * 0.35 * e } };
+            case 'asentir':
+                return { head: { x: Math.sin(t * Math.PI * 4) * 0.16 * e } };
+            case 'encogerse':
+                return {
+                    leftUpperArm:  { z: 0.30 * e, x: -0.25 * e },
+                    rightUpperArm: { z: -0.30 * e, x: -0.25 * e },
+                    head: { x: 0.05 * e },
+                    chest: { x: 0.04 * e }
+                };
+            case 'estirar':
+                return {
+                    leftUpperArm:  { z: 1.15 * e, x: -1.35 * e },
+                    rightUpperArm: { z: -1.15 * e, x: -1.35 * e },
+                    chest: { x: -0.10 * e },
+                    head: { x: -0.10 * e }
+                };
+            case 'confundida':
+                return {
+                    head: { z: 0.20 * e + Math.sin(t * Math.PI * 3) * 0.05 * e, x: 0.04 * e },
+                    chest: { z: 0.04 * e }
+                };
+            default:
+                return {};
+        }
+    }
+
+    function applyGesturePose() {
+        if (vrma.activo) return; // el clip real manda sobre los gestos
+        if (!gestureName) return;
+        const pose = gesturePose;
+        for (const name in pose) {
+            const node = bone(name);
+            if (!node) continue;
+            const p = pose[name];
+            if (p.x) node.rotation.x += p.x;
+            if (p.y) node.rotation.y += p.y;
+            if (p.z) node.rotation.z += p.z;
+        }
+    }
+
+    function updateGesture(delta) {
+        if (gestureName) {
+            gestureTime += delta;
+            const t = Math.min(1, gestureTime / gestureDuration);
+            gesturePose = gesturePoseFor(gestureName, t);
+            if (gestureTime >= gestureDuration) {
+                gestureName = null;
+                gesturePose = {};
+            }
+        }
+
+        // Gestos espontáneos: cada tanto, si no está hablando, escuchando ni bailando,
+        // hace algo pequeño por su cuenta. Da vida sin gastar batería.
+        if (!vidaPropiaPausada && !gestureName && !danceStyle && !isSpeaking && !isListening && !partyMode) {
+            gestureIdleClock += delta;
+            if (gestureIdleClock - lastIdleGesture > (22 + Math.random() * 26) * factorEspera()) {
+                lastIdleGesture = gestureIdleClock;
+                const options = ['asentir', 'negar', 'confundida', 'reir', 'estirar'];
+                gestosEspontaneos++;
+                window.playGesture(options[Math.floor(Math.random() * options.length)]);
+            }
+        }
+    }
+
+    // ── Baile ─────────────────────────────────────────────────────────
+    function updateDance(delta) {
+        if (vrma.activo) return; // hay un clip real en marcha
+        const target = danceStyle ? 1 : 0;
+        danceEnergy += (target - danceEnergy) * Math.min(1, delta * 2.6);
+        if (danceEnergy < 0.01 && !danceStyle) { danceEnergy = 0; return; }
+
+        const cfg = DANCES[danceStyle] || DANCES.groove;
+        const beatHz = Math.max(60, Math.min(180, danceBpm)) / 60;
+        dancePhase += delta * beatHz * Math.PI * 2;
+        if (musicPlaying) beatClock += delta * beatHz;
+
+        const e = danceEnergy;
+        const swing = Math.sin(dancePhase) * cfg.swing * e;
+        const bounce = Math.abs(Math.sin(dancePhase)) * 0.05 * e;
+        const armSwing = Math.sin(dancePhase + Math.PI / 3) * cfg.arm * e;
+        const armSwing2 = Math.sin(dancePhase + Math.PI + Math.PI / 3) * cfg.arm * e;
+
+        const hips = bone('hips');
+        if (hips) {
+            hips.position.y = (hips.userData.baseY ?? hips.position.y);
+            if (hips.userData.baseY === undefined) hips.userData.baseY = hips.position.y;
+            hips.position.y = hips.userData.baseY + bounce * 0.35;
+            hips.rotation.z += swing * 0.35;
+            hips.rotation.y += Math.sin(dancePhase * 0.5) * 0.06 * e;
+        }
+        const spine = bone('spine') || bone('chest');
+        if (spine) spine.rotation.z += swing * 0.25;
+        const chest = bone('upperChest') || bone('chest');
+        if (chest) chest.rotation.y += Math.sin(dancePhase * 0.5 + 1) * 0.10 * e;
+
+        const lArm = bone('leftUpperArm');
+        const rArm = bone('rightUpperArm');
+        if (lArm) { lArm.rotation.z += armSwing * 0.9; lArm.rotation.x += Math.abs(armSwing) * 0.5; }
+        if (rArm) { rArm.rotation.z -= armSwing2 * 0.9; rArm.rotation.x += Math.abs(armSwing2) * 0.5; }
+        const lFore = bone('leftLowerArm');
+        const rFore = bone('rightLowerArm');
+        if (lFore) lFore.rotation.x += -Math.abs(armSwing) * 0.6;
+        if (rFore) rFore.rotation.x += -Math.abs(armSwing2) * 0.6;
+
+        const head = bone('head');
+        if (head) head.rotation.z += swing * 0.18;
+
+        if (cfg.spin > 0 && currentVrm?.scene) {
+            currentVrm.scene.rotation.y = initialAvatarYaw
+                + Math.sin(dancePhase * 0.25) * cfg.spin * e;
+        }
+    }
+
+    // ── Modo fiesta ───────────────────────────────────────────────────
+    function updateParty(delta) {
+        partyEnergy += ((partyMode ? 1 : 0) - partyEnergy) * Math.min(1, delta * 2.2);
+        if (partyEnergy <= 0.01) {
+            if (partyLightA) partyLightA.intensity = 0;
+            if (partyLightB) partyLightB.intensity = 0;
+            return;
+        }
+        const beat = Math.abs(Math.sin(dancePhase * 0.5));
+        if (partyLightA) {
+            partyLightA.position.set(Math.sin(dancePhase * 0.4) * 2.2, 1.9, 2.0);
+            partyLightA.intensity = (0.5 + beat * 1.3) * partyEnergy;
+            partyLightA.color.setHSL((dancePhase * 0.05) % 1, 0.85, 0.62);
+        }
+        if (partyLightB) {
+            partyLightB.position.set(Math.cos(dancePhase * 0.33) * 2.2, 1.4, 1.6);
+            partyLightB.intensity = (0.4 + (1 - beat) * 1.1) * partyEnergy;
+            partyLightB.color.setHSL((dancePhase * 0.05 + 0.5) % 1, 0.8, 0.6);
+        }
+        if (particles?.material) {
+            particles.material.color.setHSL((dancePhase * 0.04) % 1, 0.7, 0.6);
+            particles.material.opacity = 0.18 + beat * 0.35 * partyEnergy;
+            particles.material.size = 0.018 + beat * 0.012 * partyEnergy;
+        }
+    }
+
+    function applyInteractiveHeadPose() {
+        const humanoid = currentVrm?.humanoid;
+        const head = humanoid?.getRawBoneNode('head');
+        if (!head) return;
+
+        const speechNod = isSpeaking ? Math.sin(speechClock * 2.35) * 0.012 : 0;
+        const listeningNod = isListening && !isSpeaking
+            ? Math.sin(listeningClock * 1.55) * 0.007
+            : 0;
+        const profile = EMOTION_PROFILE[currentEmotion] || EMOTION_PROFILE.NEUTRAL;
+        head.rotation.y += gazeCurrentX * 0.085 + profile.gazeX * 0.10;
+        head.rotation.x += -gazeCurrentY * 0.05 + speechNod + listeningNod
+            + currentReactionPitch * THREE.MathUtils.DEG2RAD * 0.55
+            + profile.gazeY * 0.16;
+        head.rotation.z += idleSwayX * 0.18 + currentReactionRoll * 0.45
+            + profile.tilt;
+
+        const chest = humanoid.getRawBoneNode('upperChest') || humanoid.getRawBoneNode('chest');
+        if (chest) {
+            chest.rotation.y += gazeCurrentX * 0.024;
+            chest.rotation.z += (isSpeaking ? Math.sin(speechClock * 1.1) * 0.003 : 0)
+                + currentReactionRoll * 0.2;
+        }
+    }
+
+    // ── Emociones ─────────────────────────────────────────────────────
+    // Pesos de TODAS las expresiones de cara que este fundido ha puesto alguna
+    // vez. Hace falta llevarlos todos: el fundido anterior solo atenuaba la
+    // expresión saliente durante UN fotograma y después la olvidaba, así que
+    // quedaba clavada casi a tope. Era el fallo de «toco al avatar y se queda
+    // con la boca abierta (surprised) o los ojos cerrados (happy) para siempre».
+    const expresionesActivas = {};   // nombre -> peso aplicado (0..1)
+
+    function updateEmotion(delta) {
+        if (!currentVrm) return;
+        emotionTimer += delta;
+        // La pedida sube con suavidad…
+        const subiendo = expresionesActivas[targetExpression] || 0;
+        expresionesActivas[targetExpression] =
+            Math.min(1, subiendo + (1 - subiendo) * delta * 2);
+        // …y todas las demás bajan CADA fotograma hasta apagarse del todo.
+        for (const nombre of Object.keys(expresionesActivas)) {
+            if (nombre !== targetExpression) {
+                expresionesActivas[nombre] -= delta * 2;
+                if (expresionesActivas[nombre] <= 0) {
+                    delete expresionesActivas[nombre];
+                    setExpr(nombre, 0);
+                    continue;
+                }
+            }
+            setExpr(nombre, expresionesActivas[nombre] * 0.9);
+        }
+    }
+
+    // ── Animaciones .vrma ─────────────────────────────────────────────
+    // Cuando hay un clip real reproduciéndose, manda él: se apaga el idle y se
+    // suspenden los gestos y el baile procedural para que no se peleen.
+    const vrma = {
+        activo: null,        // clip preparado para el avatar actual
+        cache: new Map(),    // url -> {json, bin}
+        tiempo: 0,
+        nombre: null,
+        bucle: true,
+        entrando: 0,         // mezcla suave al empezar (1 → 0)
+        saliendo: 0,         // mezcla suave al terminar (1 → 0)
+        // Coreografía (M1): lista de piezas que se encadenan sin volver a reposo.
+        coreografia: {
+            activa: false,
+            piezas: [],       // [{ ruta, nombre, vueltas }]
+            indice: 0,
+            bucle: true,      // al acabar la última, vuelve a la primera
+            transiciones: 0,
+            avanzando: false,
+            // Cuadre de compás (M1.1): el cambio de pieza espera al golpe.
+            cuadrar: false,
+            esperandoGolpe: false,
+            golpeObjetivo: 0,
+            esperas: 0,
+            esperaMaxima: 0,  // s
+            cortes: 0,
+            desvioSuma: 0,    // ms acumulados de desfase respecto al golpe
+            desvioMaximo: 0,  // ms
+            ultimoDesvio: 0,  // ms
+            // Lo mismo, pero en el instante en que la pieza se acababa: es el
+            // desvío que habría habido sin esperar al golpe. Sirve para saber
+            // cuánto arregla esto de verdad, en vez de suponerlo.
+            sinCuadreSuma: 0,
+            sinCuadreMaximo: 0,
+            sinCuadreCuenta: 0
+        },
+        // Reloj del compás: sin audio no se sabe dónde cae el golpe de la
+        // canción, pero sí su ritmo. Se ancla al empezar a bailar y avanza con
+        // el render; los cambios de pieza se retrasan hasta el siguiente golpe.
+        reloj: {
+            activo: false,
+            bpm: 0,
+            t: 0,             // segundos desde el ancla
+            anclas: 0
+        },
+        // Clips ya preparados para este avatar, por url. Precargar la pieza
+        // siguiente es lo que permite cambiar en el golpe y no 100 ms después.
+        clips: new Map(),
+        ultimo: null,        // clip que se está desvaneciendo
+        tiempoSalida: 0,     // instante congelado del clip al desvanecerse
+        listos: [],          // catálogo que manda Kotlin ([{ruta, categoria}])
+        motivo: null,        // 'baile' | 'manual' | 'saludo' | 'explicacion' | 'reposo'
+        vueltas: 0,
+        maxVueltas: 0,       // 0 = sin límite
+        // Reposos automáticos: el avatar cambia de postura cuando está ocioso
+        autoReposo: true,
+        esperaReposo: 0,
+        reposos: [],
+        // F9: hasta qué segundo dura un ensayo (0 = sin ensayo en curso).
+        ensayoHasta: 0,
+        // Memoria afectiva (M3): un ánimo de 0 a 1 que tiñe emociones, reposos y
+        // con qué frecuencia el avatar hace algo por su cuenta. Lo mueve Kotlin
+        // con cada mensaje; aquí solo se aplica.
+        animo: {
+            valor: 0.5,
+            activo: true,
+            repososClasificados: 0,
+            reposoElegido: null,
+            reposoEnergia: null,
+            reposoSegunAnimo: 0
+        },
+        // Sincronía con la música
+        escala: 1,           // a qué velocidad se reproduce el clip
+        escalaObjetivo: 1,
+        bpmObjetivo: 0,      // ritmo de la canción (estimado o marcado a mano)
+        tempo: null          // ritmo propio del clip, medido al cargarlo
+    };
+
+    const LIMITES_VELOCIDAD = { min: 0.6, max: 1.6 };
+
+    // ── Compás (M1.1) ─────────────────────────────────────────────────
+    // Un DJ no corta cuando se acaba el disco: corta en el «uno». Esto hace lo
+    // mismo con las piezas de la coreografía. Sin audio no hay forma de saber
+    // dónde cae el golpe de la canción, pero sí su ritmo (el bpm medido): se
+    // lleva un reloj interno y el cambio de pieza espera al siguiente golpe,
+    // bailando en bucle mientras tanto. La espera nunca pasa de un golpe.
+    const VENTANA_CORTE = 0.06;      // s tras el golpe en que cortar ya es «a tiempo»
+    const COMPENSACION_MAX = 0.12;   // s de retraso de carga que se compensan
+    const CLIPS_PREPARADOS = 3;      // piezas listas en memoria
+
+    function bpmValido(bpm) {
+        const b = Number(bpm);
+        if (!Number.isFinite(b)) return 0;
+        return (b >= 40 && b <= 240) ? b : 0;
+    }
+
+    /**
+     * Ancla el reloj al instante actual: aquí cae el «uno».
+     * @param {number} bpm ritmo de la canción.
+     * @param {boolean} [forzar] true para reanclar aunque el ritmo no cambie.
+     * @returns {boolean} false si no hay ritmo con el que cuadrar.
+     */
+    function anclarReloj(bpm, forzar) {
+        const b = bpmValido(bpm);
+        if (!b) { vrma.reloj.activo = false; vrma.reloj.bpm = 0; return false; }
+        const r = vrma.reloj;
+        const cambia = Math.abs(r.bpm - b) > 0.05;
+        if (!r.activo || cambia || forzar) {
+            r.t = 0;
+            r.anclas++;
+        }
+        r.bpm = b;
+        r.activo = true;
+        return true;
+    }
+
+    function avanzarReloj(delta) {
+        if (vrma.reloj.activo) vrma.reloj.t += delta;
+    }
+
+    function periodoGolpe() {
+        return vrma.reloj.bpm > 0 ? 60 / vrma.reloj.bpm : 0;
+    }
+
+    /** Número de golpe en el que va el baile. */
+    function golpeActual() {
+        const p = periodoGolpe();
+        if (!(p > 0)) return 0;
+        return Math.floor(vrma.reloj.t / p + 1e-6);
+    }
+
+    /** Cuánto se ha pasado del último golpe, en ms. */
+    function desvioDelGolpeMs() {
+        const p = periodoGolpe();
+        if (!(p > 0)) return 0;
+        const r = vrma.reloj.t % p;
+        return Math.min(r, p - r) * 1000;
+    }
+
+    function registrarCorte(desvioMs) {
+        const c = vrma.coreografia;
+        const d = Math.abs(Number(desvioMs) || 0);
+        c.cortes++;
+        c.desvioSuma += d;
+        c.desvioMaximo = Math.max(c.desvioMaximo, d);
+        c.ultimoDesvio = Math.round(d * 10) / 10;
+    }
+
+    /**
+     * Decide si el cambio de pieza se aplaza hasta el golpe.
+     * @returns {boolean} true si quedó aplazado (hay que seguir bailando).
+     */
+    function aplazarAlGolpe() {
+        const c = vrma.coreografia;
+        if (!c.cuadrar || !vrma.reloj.activo) return false;
+        if (c.esperandoGolpe) return true;
+        const p = periodoGolpe();
+        if (!(p > 0)) return false;
+        const dentro = vrma.reloj.t % p;
+        // Lo que se habría desviado el corte sin esperar: distancia al golpe
+        // más cercano en este instante.
+        const distanciaGolpe = Math.min(dentro, p - dentro) * 1000;
+        c.sinCuadreSuma += distanciaGolpe;
+        c.sinCuadreCuenta++;
+        c.sinCuadreMaximo = Math.max(c.sinCuadreMaximo, distanciaGolpe);
+        // Acaba de pasar el golpe: se corta ahora (60 ms tarde no se nota).
+        if (dentro <= VENTANA_CORTE) { registrarCorte(dentro * 1000); return false; }
+        // Falta para el golpe: se sigue bailando en bucle hasta él.
+        vrma.maxVueltas = 0;
+        vrma.bucle = true;   // un clip que no cierra también espera dando vueltas
+        c.esperandoGolpe = true;
+        c.golpeObjetivo = golpeActual() + 1;
+        const falta = p - dentro;
+        c.esperas++;
+        c.esperaMaxima = Math.max(c.esperaMaxima, falta);
+        return true;
+    }
+
+    /**
+     * ¿Ya llegó el golpe por el que se estaba esperando?
+     * @returns {boolean} true si hay que cambiar de pieza ahora.
+     */
+    function golpeAlcanzado() {
+        const c = vrma.coreografia;
+        if (!c.esperandoGolpe) return false;
+        if (!vrma.reloj.activo) { c.esperandoGolpe = false; return true; }
+        if (golpeActual() < c.golpeObjetivo) return false;
+        const desvio = (vrma.reloj.t - c.golpeObjetivo * periodoGolpe()) * 1000;
+        registrarCorte(Math.max(0, desvio));
+        c.esperandoGolpe = false;
+        return true;
+    }
+
+    /** Estado del compás, para la app y las pruebas. */
+    window.compasEstado = function() {
+        const r = vrma.reloj;
+        const c = vrma.coreografia;
+        return {
+            activo: r.activo,
+            bpm: Math.round(r.bpm * 10) / 10,
+            periodoMs: Math.round(periodoGolpe() * 1000),
+            golpe: golpeActual(),
+            t: Math.round(r.t * 1000) / 1000,
+            anclas: r.anclas,
+            cuadrando: c.cuadrar,
+            esperando: c.esperandoGolpe,
+            esperas: c.esperas,
+            esperaMaximaMs: Math.round(c.esperaMaxima * 1000),
+            cortes: c.cortes,
+            desvioMedioMs: c.cortes ? Math.round((c.desvioSuma / c.cortes) * 10) / 10 : 0,
+            desvioMaximoMs: Math.round(c.desvioMaximo * 10) / 10,
+            ultimoDesvioMs: c.ultimoDesvio,
+            // Sin esperar al golpe (§ comparación): lo que se habría desviado.
+            desvioSinCuadreMedioMs: c.sinCuadreCuenta
+                ? Math.round((c.sinCuadreSuma / c.sinCuadreCuenta) * 10) / 10 : 0,
+            desvioSinCuadreMaximoMs: Math.round(c.sinCuadreMaximo * 10) / 10,
+            clipsPreparados: vrma.clips.size
+        };
+    };
+
+    /** Ritmo del clip frente al de la canción: ahí nace la velocidad de reproducción. */
+    function calcularEscala(tempoClip, bpmCancion) {
+        if (!tempoClip || tempoClip.bpm <= 0 || tempoClip.confianza < 0.15) return 1;
+        if (!Number.isFinite(bpmCancion) || bpmCancion <= 0) return 1;
+        const bruto = bpmCancion / tempoClip.bpm;
+        return Math.max(LIMITES_VELOCIDAD.min, Math.min(LIMITES_VELOCIDAD.max, bruto));
+    }
+
+    // Cuántos clips se recuerdan ya leídos. Cada uno guarda su binario en
+    // memoria: sin tope, pasear por los 172 del pack dejaba decenas de MB
+    // atrapados hasta cerrar la app.
+    const CLIPS_EN_CACHE = 24;
+
+    // Sube cada vez que se carga un avatar: los clips preparados guardan
+    // referencias a sus huesos y dejan de servir con otro modelo.
+    let generacionAvatar = 0;
+
+    // Dónde sirve Android los archivos de la app (assets/ e importados en anim/).
+    const ORIGEN_ASSETS = 'https://appassets.androidplatform.net/';
+
+    /**
+     * Convierte lo que llega de Kotlin (una ruta `anim/...` o una URL completa)
+     * en la URL exacta que hay que pedir.
+     *
+     * Hace falta porque la página vive en `/assets/AvatarWebView.html`: una ruta
+     * relativa como `anim/x.vrma` el navegador la resuelve contra `/assets/` y
+     * pide `/assets/anim/x.vrma`, que no existe (los clips importados se sirven
+     * en `/anim/`). En el teléfono eso era un HTTP 404 en el baile, el ensayo,
+     * los reposos espontáneos y el clip del diagnóstico. Además se codifica cada
+     * tramo del camino: un nombre de archivo con `#`, `?`, `%` o espacios
+     * rompería la URL aunque el archivo exista.
+     */
+    function urlDeClip(ruta) {
+        const texto = String(ruta || '');
+        const marca = texto.indexOf('://');
+        let prefijo, camino;
+        if (marca > 0) {
+            const corte = texto.indexOf('/', marca + 3);
+            if (corte < 0) return texto;
+            prefijo = texto.slice(0, corte + 1);
+            camino = texto.slice(corte + 1);
+        } else {
+            prefijo = ORIGEN_ASSETS;
+            camino = texto.replace(/^\/+/, '');
+        }
+        return prefijo + camino.split('/').map(s => encodeURIComponent(s)).join('/');
+    }
+
+    function cargarVrmaDesdeUrl(url) {
+        if (vrma.cache.has(url)) {
+            const guardado = vrma.cache.get(url);
+            // Se reinserta para que el orden del mapa sea «el más viejo primero».
+            vrma.cache.delete(url);
+            vrma.cache.set(url, guardado);
+            return Promise.resolve(guardado);
+        }
+        // La caché se indexa por lo que pidió quien llamó (así una misma ruta
+        // siempre encuentra su entrada); solo el `fetch` usa la URL normalizada.
+        return fetch(urlDeClip(url))
+            .then(respuesta => {
+                if (!respuesta.ok) throw new Error('HTTP ' + respuesta.status);
+                return respuesta.arrayBuffer();
+            })
+            .then(buffer => {
+                const parsed = parseGlb(buffer);
+                vrma.cache.set(url, parsed);
+                while (vrma.cache.size > CLIPS_EN_CACHE) {
+                    const masViejo = vrma.cache.keys().next().value;
+                    if (masViejo === url) break;
+                    vrma.cache.delete(masViejo);
+                }
+                return parsed;
+            });
+    }
+
+    /**
+     * Para el clip en curso.
+     *
+     * @param {boolean} [mantenerCoreografia] true cuando lo llama un cambio de
+     *   pieza de la coreografía: ahí parar el clip es parte del encadenado, no
+     *   el final del baile.
+     */
+    function detenerVrma(mantenerCoreografia) {
+        vrma.ensayoHasta = 0;
+        if (!mantenerCoreografia) vrma.coreografia.activa = false;
+        // Detener el baile cancela cualquier espera al golpe: si no, quedaba
+        // pendiente y el siguiente clip cambiaba solo al llegar el «uno».
+        vrma.coreografia.esperandoGolpe = false;
+        vrma.coreografia.golpeObjetivo = 0;
+        // Se guarda dónde se quedó para desvanecerlo: restaurar de golpe es lo que
+        // hacía que el avatar «saltara» al volver al idle.
+        if (vrma.activo && vrma.activo.duracion > 0.25) {
+            vrma.ultimo = vrma.activo;
+            vrma.saliendo = 1;
+            vrma.tiempoSalida = Math.min(vrma.tiempo, vrma.activo.duracion);
+        } else if (vrma.activo) {
+            // Clips de menos de 0,25 s no dan tiempo a desvanecerse.
+            try { restaurarReposo(vrma.activo); } catch (e) { /* noop */ }
+        }
+        vrma.activo = null;
+        vrma.nombre = null;
+        vrma.tiempo = 0;
+        vrma.entrando = 0;
+        // El idle vuelve a mandar.
+        if (currentVrm && idleAnimationClip) attachIdleAnimation(currentVrm);
+        return true;
+    }
+
+    // Un baile para música tiene que durar lo que una canción: ni un parpadeo
+    // ni tres minutos. En el pack hay un clip de 0,33 s y otro de 163 s que se
+    // clasifican como «baile»; elegidos al azar daban un salto o un baile
+    // interminable. Se siguen pudiendo poner a mano.
+    const DURACION_MIN_BAILE = 1.5;
+    const DURACION_MAX_BAILE = 35;
+    const INTENTOS_BAILE = 4;
+
+    function esDuracionBailable(segundos) {
+        return Number.isFinite(segundos) &&
+            segundos >= DURACION_MIN_BAILE && segundos <= DURACION_MAX_BAILE;
+    }
+
+    /**
+     * Recoge un clip ya preparado para este avatar, si la precarga lo dejó.
+     * Se consume: una pieza preparada se usa una vez.
+     */
+    function tomarClipPreparado(url) {
+        const guardado = vrma.clips.get(url);
+        if (!guardado) return null;
+        vrma.clips.delete(url);
+        if (guardado.generacion !== generacionAvatar) return null;
+        return guardado.clip;
+    }
+
+    /**
+     * Deja lista la pieza `indice` de la coreografía para el próximo cambio.
+     *
+     * Se lee y se prepara el clip por adelantado para que el cambio caiga en el
+     * golpe: si hubiera que esperar al `fetch` y al parseo, el corte llegaría
+     * 50–150 ms tarde. Solo prepara (no toca el rig ni calcula el suelo), así
+     * que puede correr mientras el clip actual sigue bailando.
+     */
+    function precargarPieza(indice) {
+        const c = vrma.coreografia;
+        if (!currentVrm || !c.piezas.length) return;
+        const total = c.piezas.length;
+        const pieza = c.piezas[((indice % total) + total) % total];
+        if (!pieza || !pieza.ruta) return;
+        const url = pieza.ruta;
+        if (vrma.clips.has(url)) return;
+        cargarVrmaDesdeUrl(url).then(parsed => {
+            if (!currentVrm) return;
+            const clip = prepararClip(parsed, currentVrm, {
+                nombre: pieza.nombre || url, bucle: true
+            });
+            vrma.clips.set(url, { clip: clip, generacion: generacionAvatar });
+            while (vrma.clips.size > CLIPS_PREPARADOS) {
+                const masViejo = vrma.clips.keys().next().value;
+                if (masViejo === url) break;
+                vrma.clips.delete(masViejo);
+            }
+        }).catch(() => {
+            // Si no se puede preparar, el camino normal la cargará (o la saltará).
+        });
+    }
+
+    /**
+     * Pone en marcha un clip ya preparado.
+     *
+     * @returns {Promise<Object|boolean>} datos del clip, o `false` si se descartó.
+     */
+    function activarClip(url, nombre, clip, bucle, bpmCancion, motivo, maxVueltas, numeroIntento) {
+        // Un reposo se carga en segundo plano. Si en ese hueco la persona
+        // empezó a hablar, puso música o apagó los reposos, ya no viene a
+        // cuento: se descarta sin ruido y se reprograma el turno.
+        if (motivo === 'reposo' &&
+            (!vrma.autoReposo || isSpeaking || isListening || musicPlaying || partyMode)) {
+            programarReposo();
+            return Promise.resolve(false);
+        }
+
+        // Si es el baile de la música y no sirve, se prueba otro antes de darlo por bueno.
+        if (motivo === 'baile' && !vrma.coreografia.activa &&
+            !esDuracionBailable(clip.duracion) && numeroIntento < INTENTOS_BAILE) {
+            const alternativas = (vrma.listos || [])
+                .filter(c => c && c.categoria === 'Bailes' && c.ruta !== url)
+                .map(c => c.ruta);
+            const siguiente = alternativas[Math.floor(Math.random() * alternativas.length)];
+            console.info(
+                '[Avatar] Baile descartado por duración (' + clip.duracion.toFixed(2) +
+                ' s): se prueba otro.'
+            );
+            if (siguiente && siguiente !== url) {
+                return reproducirVrma(siguiente, nombre, bucle, bpmCancion, motivo, maxVueltas, numeroIntento + 1);
+            }
+            return Promise.resolve(false);
+        }
+
+        // Ritmo propio del clip y corrección de suelo: se miden una sola vez.
+        const tempo = estimarTempo(clip);
+        let suelo = null;
+        try { suelo = calcularSuelo(clip, currentVrm); }
+        catch (e) { console.warn('[Avatar] Sin corrección de suelo: ' + e.message); }
+
+        // `true`: si viene de otra pieza de la coreografía, no la corta.
+        if (vrma.activo) detenerVrma(true);
+        stopIdleAnimation();       // el mixer no debe escribir mientras dura el clip
+        vrma.activo = clip;
+        vrma.nombre = clip.nombre;
+        vrma.bucle = bucle !== false;
+        vrma.motivo = motivo || 'manual';
+        vrma.vueltas = 0;
+        vrma.maxVueltas = Number.isFinite(maxVueltas) ? maxVueltas : 0;
+        vrma.tempo = tempo;
+        vrma.bpmObjetivo = Number.isFinite(bpmCancion) ? bpmCancion : 0;
+        vrma.escalaObjetivo = calcularEscala(tempo, bpmCancion);
+        vrma.escala = vrma.escalaObjetivo;
+        // Arrancar sobre un golpe: es lo que hace que «entre» a tiempo.
+        vrma.tiempo = tempo.bpm > 0 ? tempo.fase * (60 / tempo.bpm) : 0;
+        // Al cambiar de pieza, la carga tarda unos milisegundos: se descuentan
+        // del clip para que no se acumule un retraso en cada transición. Solo
+        // si el retraso es pequeño; si es grande, mejor no dar un salto.
+        if (vrma.coreografia.activa && vrma.reloj.activo) {
+            const p = periodoGolpe();
+            const desdeGolpe = p > 0 ? (vrma.reloj.t % p) : 0;
+            if (desdeGolpe > 0 && desdeGolpe <= COMPENSACION_MAX) {
+                vrma.tiempo += desdeGolpe * vrma.escala;
+            }
+        }
+        vrma.entrando = 1;
+        // Si había uno desvaneciéndose, se descarta: ya no hay hueco para él.
+        vrma.saliendo = 0;
+        vrma.ultimo = null;
+        gestureName = null;
+        gestureTime = 0;
+        if (vrma.bpmObjetivo > 0) danceBpm = Math.max(60, Math.min(180, vrma.bpmObjetivo));
+        console.info(
+            '[Avatar] Clip ' + clip.nombre + ': ' + clip.duracion.toFixed(2) + ' s, ' +
+            (tempo.bpm ? tempo.bpm.toFixed(0) + ' BPM propios (confianza ' + tempo.confianza.toFixed(2) + ')' : 'sin ritmo claro') +
+            ', velocidad ' + vrma.escala.toFixed(2) + '×' +
+            (suelo ? ', suelo +' + (suelo.maximo * 100).toFixed(1) + ' cm' : '')
+        );
+        return Promise.resolve({
+            nombre: clip.nombre,
+            duracion: clip.duracion,
+            huesos: clip.huesos.length,
+            bpmClip: tempo.bpm,
+            confianza: tempo.confianza,
+            escala: vrma.escala,
+            suelo: suelo ? suelo.maximo : 0
+        });
+    }
+
+    function reproducirVrma(url, nombre, bucle, bpmCancion, motivo, maxVueltas, intentos) {
+        if (!currentVrm) return Promise.reject(new Error('avatar no listo'));
+        const numeroIntento = intentos || 0;
+        // Si la coreografía dejó preparada esta pieza, entra sin esperar I/O:
+        // es lo que permite cortar justo en el golpe.
+        const preparado = tomarClipPreparado(url);
+        if (preparado) {
+            return activarClip(url, nombre, preparado, bucle, bpmCancion, motivo, maxVueltas, numeroIntento)
+                .catch(() => {
+                    // Un clip preparado que falla no debe cortar el baile: se
+                    // vuelve al camino normal (cargar y preparar de cero).
+                    return cargarVrmaDesdeUrl(url).then(parsed => {
+                        const clip = prepararClip(parsed, currentVrm, {
+                            nombre: nombre || url, bucle: bucle !== false
+                        });
+                        return activarClip(url, nombre, clip, bucle, bpmCancion, motivo, maxVueltas, numeroIntento);
+                    });
+                });
+        }
+        return cargarVrmaDesdeUrl(url).then(parsed => {
+            const clip = prepararClip(parsed, currentVrm, {
+                nombre: nombre || url, bucle: bucle !== false
+            });
+            return activarClip(url, nombre, clip, bucle, bpmCancion, motivo, maxVueltas, numeroIntento);
+        });
+    }
+
+    // Un clip que termina se desvanece hacia la pose de reposo en ~0,25 s en vez
+    // de desaparecer de golpe. Es la mitad de F8: la otra mitad es `entrando`.
+    function actualizarSalida(delta) {
+        if (vrma.saliendo <= 0 || !vrma.ultimo) return false;
+        aplicarClip(vrma.ultimo, Math.min(vrma.tiempoSalida, vrma.ultimo.duracion), vrma.saliendo);
+        vrma.saliendo = Math.max(0, vrma.saliendo - delta * 4);
+        if (vrma.saliendo <= 0) vrma.ultimo = null;
+        return true;
+    }
+
+    // ── Coreografía (M1) ──────────────────────────────────────────────
+    // Encadena piezas: una base que se repite y remates cortos entre medias.
+    // Así los clips de 0,33 s o de 163 s dejan de descartarse: se usan como
+    // piezas, no como coreografía entera.
+    function lanzarSiguientePieza() {
+        const c = vrma.coreografia;
+        if (!c.activa || c.avanzando) return;
+        c.avanzando = true;
+        avanzarPieza().catch(() => { c.activa = false; detenerVrma(); })
+            .finally(() => { c.avanzando = false; });
+    }
+
+    async function avanzarPieza() {
+        const c = vrma.coreografia;
+        c.indice++;
+        if (c.indice >= c.piezas.length) {
+            if (!c.bucle) { c.activa = false; detenerVrma(); return; }
+            c.indice = 0;
+        }
+        const pieza = c.piezas[c.indice];
+        if (!pieza) { c.activa = false; detenerVrma(); return; }
+        c.transiciones++;
+        const ok = await reproducirVrma(
+            pieza.ruta, pieza.nombre || pieza.ruta, true,
+            vrma.bpmObjetivo, 'baile', pieza.vueltas || 1
+        );
+        if (ok === false) {
+            // Una pieza que no carga no debe cortar el baile: se salta.
+            console.warn('[Avatar] Pieza descartada: ' + (pieza.ruta || pieza.nombre));
+            if (c.transiciones < c.piezas.length * 3) {
+                await avanzarPieza();
+            } else {
+                c.activa = false;
+                detenerVrma();
+            }
+            return;
+        }
+        // Mezcla corta entre piezas: 0,5 es suficiente para que no se note el
+        // corte y no tan larga como para que el baile parezca borroso.
+        vrma.entrando = 0.5;
+        // La siguiente, preparada mientras suena esta: sin esa espera el
+        // cambio llegaría tarde al golpe.
+        precargarPieza(c.indice + 1);
+    }
+
+    function actualizarVrma(delta) {
+        // Si hay uno saliendo y no hay otro entrando, manda la salida.
+        if (!vrma.activo) { actualizarSalida(delta); return; }
+
+        // La velocidad hacia la que se quiere ir se alcanza suavemente: si la
+        // canción cambia de ritmo no hay un salto brusco en el baile.
+        if (Math.abs(vrma.escalaObjetivo - vrma.escala) > 0.001) {
+            vrma.escala += (vrma.escalaObjetivo - vrma.escala) * Math.min(1, delta * 3);
+        }
+
+        vrma.tiempo += delta * vrma.escala;
+        const dur = vrma.activo.duracion;
+
+        // F9: un ensayo es un vistazo, no el clip entero. Corta a los N segundos
+        // y vuelve a reposo, pase lo que pase con las vueltas.
+        if (vrma.motivo === 'ensayo' && vrma.ensayoHasta > 0 &&
+            vrma.tiempo >= vrma.ensayoHasta) {
+            detenerVrma();
+            return;
+        }
+
+        // Fin de la pieza: por vueltas (si va en bucle) o por duración.
+        let finDePieza = false;
+        if (vrma.bucle) {
+            if (dur > 0 && vrma.tiempo > dur) {
+                // se descuenta el ciclo entero: si no, el clip se acelera al repetir
+                vrma.tiempo = vrma.tiempo % dur;
+                vrma.vueltas++;
+                if (vrma.maxVueltas > 0 && vrma.vueltas >= vrma.maxVueltas) finDePieza = true;
+            }
+        } else if (vrma.tiempo >= dur) {
+            finDePieza = true;
+        }
+
+        if (finDePieza) {
+            if (vrma.coreografia.activa) {
+                // M1.1: si el compás no cae aquí, se sigue bailando hasta el
+                // golpe y se cambia entonces.
+                if (!aplazarAlGolpe()) { lanzarSiguientePieza(); return; }
+            } else {
+                const eraReposo = vrma.motivo === 'reposo';
+                detenerVrma();
+                if (eraReposo) programarReposo();
+                return;
+            }
+        }
+
+        // Se estaba esperando al golpe para cambiar de pieza: si ya llegó,
+        // se cambia en este mismo fotograma.
+        if (vrma.coreografia.activa && golpeAlcanzado()) {
+            lanzarSiguientePieza();
+            return;
+        }
+        if (vrma.entrando > 0) {
+            vrma.entrando = Math.max(0, vrma.entrando - delta * 2.5);
+        }
+
+        // `entrando` va de 1 a 0: se entra desde la pose de reposo en ~0,4 s.
+        aplicarClip(vrma.activo, Math.min(vrma.tiempo, dur), 1 - vrma.entrando);
+
+        // Corrección de suelo: se sube la cadera lo justo para que el pie más
+        // bajo no atraviese el suelo.
+        const clip = vrma.activo;
+        if (clip.suelo && clip.suelo.maximo > 0.003) {
+            const cadera = clip.huesos.find(h => h.nombre === 'hips');
+            if (cadera) cadera.base.nodo.position.y += sueloEn(clip, Math.min(vrma.tiempo, dur));
+        }
+    }
+
+    // ── Memoria afectiva (M3) ─────────────────────────────────────────
+    // Un ánimo de 0 a 1 que llega de Kotlin (que lo mueve con cada mensaje) y aquí
+    // tiñe tres cosas: la emoción que se pide, qué reposo se elige y cada cuánto el
+    // avatar hace algo por su cuenta. Todo son funciones pequeñas y con tope: el
+    // ánimo no puede convertir al avatar en otra cosa, solo inclinarla.
+    const ANIMO_BAJO = 0.35;
+    const ANIMO_ALTO = 0.65;
+
+    function animoValor() {
+        const a = vrma.animo;
+        if (!a.activo) return 0.5;
+        return Math.max(0, Math.min(1, Number(a.valor) || 0.5));
+    }
+
+    function bandaDeReposo() {
+        const v = animoValor();
+        if (v <= ANIMO_BAJO) return 'tranquilo';
+        if (v >= ANIMO_ALTO) return 'movido';
+        return 'cualquiera';
+    }
+
+    /**
+     * Cuánto se estiran las esperas del avatar: con el ánimo bajo tarda más en hacer
+     * algo por su cuenta, con el ánimo alto menos. Entre ×0,5 y ×1,6.
+     */
+    function factorEspera() {
+        if (!vrma.animo.activo) return 1;
+        const v = animoValor();
+        return Math.max(0.5, Math.min(1.6, 1.5 - v * 1.8));
+    }
+
+    /**
+     * Modula la emoción pedida con el ánimo del momento.
+     * Es el mismo cuadro que `Animo.modularEmocion` en Kotlin.
+     */
+    function modularEmocion(emocion) {
+        if (!vrma.animo.activo) return emocion;
+        const v = animoValor();
+        switch (emocion) {
+            case 'EXCITED': return v < 0.35 ? 'HAPPY' : emocion;
+            case 'HAPPY':   return v < 0.28 ? 'NEUTRAL' : emocion;
+            case 'NEUTRAL':
+                if (v >= 0.82) return 'HAPPY';
+                if (v <= 0.18) return 'SLEEPY';
+                return emocion;
+            case 'SLEEPY':  return v >= 0.78 ? 'NEUTRAL' : emocion;
+            default:        return emocion;
+        }
+    }
+
+    /**
+     * Clasifica la energía de los reposos que aún no se han medido.
+     *
+     * Se hace de a `maximo` por llamada y cediendo el turno, porque cada clip hay que
+     * leerlo y prepararlo. Se llama cuando llega el catálogo y de vez en cuando, no en
+     * el bucle de dibujo: el avatar no puede dar tirones por clasificar.
+     */
+    async function clasificarReposos(maximo) {
+        const limite = Number.isFinite(maximo) ? maximo : 6;
+        let hechos = 0;
+        for (const reposo of vrma.reposos) {
+            if (hechos >= limite) break;
+            if (reposo.energia != null) continue;
+            try {
+                const parsed = await cargarVrmaDesdeUrl(reposo.ruta);
+                const clip = prepararClip(parsed, currentVrm, {
+                    nombre: reposo.nombre || reposo.ruta, bucle: true
+                });
+                reposo.energia = energiaDeClip(clip);
+            } catch (e) {
+                // Un reposo que no se puede leer se marca para no reintentarlo siempre.
+                reposo.energia = -1;
+            }
+            hechos++;
+            vrma.animo.repososClasificados = vrma.reposos.filter(r => r.energia != null && r.energia >= 0).length;
+            await new Promise(resolver => setTimeout(resolver, 0));
+        }
+        return hechos;
+    }
+
+    /** Corta la lista de reposos por energía: tercio bajo, medio y alto. */
+    function repososPorEnergia(banda) {
+        const medidos = vrma.reposos.filter(r => Number.isFinite(r.energia) && r.energia >= 0)
+            .sort((a, b) => a.energia - b.energia);
+        if (medidos.length < 3) return vrma.reposos;   // sin datos, cualquiera
+        const tercio = Math.max(1, Math.floor(medidos.length / 3));
+        if (banda === 'tranquilo') return medidos.slice(0, tercio);
+        if (banda === 'movido') return medidos.slice(medidos.length - tercio);
+        return medidos;
+    }
+
+    /** Elige un reposo acorde con el ánimo. Sin clasificar, al azar como antes. */
+    function elegirReposo() {
+        const banda = bandaDeReposo();
+        const candidatos = repososPorEnergia(banda);
+        const lista = candidatos.length ? candidatos : vrma.reposos;
+        const elegido = lista[Math.floor(Math.random() * lista.length)];
+        vrma.animo.reposoElegido = elegido ? (elegido.nombre || elegido.ruta) : null;
+        vrma.animo.reposoEnergia = elegido && Number.isFinite(elegido.energia) ? elegido.energia : null;
+        vrma.animo.reposoSegunAnimo++;
+        return elegido;
+    }
+
+    /** Estado del ánimo, para la app y para las pruebas. */
+    window.animoEstado = function() {
+        const a = vrma.animo;
+        const v = animoValor();
+        return {
+            activo: a.activo,
+            valor: Math.round(v * 100) / 100,
+            banda: bandaDeReposo(),
+            factorEspera: Math.round(factorEspera() * 100) / 100,
+            repososClasificados: vrma.reposos.filter(r => Number.isFinite(r.energia) && r.energia >= 0).length,
+            repososTotales: vrma.reposos.length,
+            reposoElegido: a.reposoElegido,
+            reposoEnergia: a.reposoEnergia,
+            elecciones: a.reposoSegunAnimo
+        };
+    };
+
+    /**
+     * Fija el ánimo. Lo llama Kotlin con cada mensaje; `activo=false` lo apaga y vuelve
+     * todo al comportamiento de antes (emoción literal, reposo al azar).
+     */
+    window.setAnimo = function(valor, activo) {
+        const v = Number(valor);
+        if (Number.isFinite(v)) vrma.animo.valor = Math.max(0, Math.min(1, v));
+        if (activo !== undefined) vrma.animo.activo = !(activo === false || activo === 'false');
+        return window.animoEstado();
+    };
+
+    /**
+     * Mide la energía de los reposos (M3): los ordena de tranquilos a movidos para que
+     * el ánimo pueda elegir. Devuelve cuántos se clasificaron en esta llamada.
+     */
+    // Solo para pruebas: elige reposos como lo haría el temporizador, sin esperar
+    // el ciclo de 22–50 s ni ponerlo en pantalla. Devuelve qué eligió y su energía.
+    window.__elegirReposoPrueba = function(cuantos) {
+        const total = Number.isFinite(cuantos) ? cuantos : 10;
+        const salida = [];
+        for (let i = 0; i < total; i++) {
+            const r = elegirReposo();
+            salida.push({
+                nombre: r ? (r.nombre || r.ruta) : null,
+                energia: r && Number.isFinite(r.energia) ? r.energia : null
+            });
+        }
+        return salida;
+    };
+
+    window.medirEnergiaReposos = async function(maximo) {
+        if (!currentVrm) return 0;
+        return clasificarReposos(Number.isFinite(maximo) ? maximo : 40);
+    };
+
+    // ── Reposos automáticos ───────────────────────────────────────────
+    // Cuando el avatar lleva un rato quieto, hace una de las animaciones de
+    // reposo importadas y vuelve. Así los 80 reposos se usan de verdad.
+    function programarReposo() {
+        // entre 22 y 50 s, para que no sea predecible; el ánimo la estira o la acorta
+        vrma.esperaReposo = (22 + Math.random() * 28) * factorEspera();
+    }
+
+    function puedeHacerReposo() {
+        if (!vrma.autoReposo || !currentVrm) return false;
+        if (vrma.activo) return false;          // ya hay un clip
+        if (musicPlaying || partyMode) return false; // está bailando
+        if (isSpeaking || isListening) return false; // está conversando
+        if (gestureName) return false;           // hay un gesto procedural
+        if (vrma.reposos.length === 0) return false;
+        return true;
+    }
+
+    function actualizarReposoAutomatico(delta) {
+        if (!vrma.autoReposo) return;
+        if (vrma.esperaReposo <= 0) { programarReposo(); return; }
+        vrma.esperaReposo -= delta;
+        if (vrma.esperaReposo > 0) return;
+        if (!puedeHacerReposo()) {
+            // se reintenta pronto, sin gastar el turno
+            vrma.esperaReposo = 6 + Math.random() * 6;
+            return;
+        }
+        // M3: el ánimo elige la banda de energía; el azar, dentro de ella.
+        const elegido = elegirReposo() || vrma.reposos[Math.floor(Math.random() * vrma.reposos.length)];
+        vrma.repososHechos = (vrma.repososHechos || 0) + 1;
+        // Un reposo que no cierra se hace una vez; uno que cierra, dos o tres.
+        reproducirVrma(elegido.ruta, elegido.nombre, true, 0, 'reposo', 0).then(() => {
+            // La decisión de bucle se toma después de medir el clip, y solo si
+            // el que quedó puesto es de verdad este reposo.
+            const clip = vrma.activo;
+            if (!clip || vrma.motivo !== 'reposo') return;
+            const bucle = esBucle(clip, currentVrm);
+            if (bucle) {
+                vrma.maxVueltas = 1 + Math.floor(Math.random() * 3);
+            } else {
+                vrma.bucle = false;
+            }
+        }).catch(() => programarReposo());
+    }
+
+    // ── Loop ──────────────────────────────────────────────────────────
+    const clock = new THREE.Clock();
+
+    let errorBucleReportado = false;
+
+    // ── Calidad adaptativa (F6) ───────────────────────────────────────
+    // Con el modelo de lenguaje cargado, 2× de densidad de píxeles puede
+    // arrastrar el WebView a 40 fps. En vez de ir a tirones, se baja la
+    // resolución de dibujo: se nota mucho menos que un tirón.
+    const CALIDAD = {
+        escalones: [2, 1.5, 1],
+        indice: 0,          // empieza en el mejor
+        fps: 60,
+        cuenta: 0,
+        acumulado: 0,
+        lentoDesde: 0,      // segundos seguidos por debajo de 45 fps
+        rapidoDesde: 0,     // segundos seguidos por encima de 58 fps
+        cambios: 0
+    };
+    // El usuario puede fijar la calidad a mano; entonces no se toca sola.
+    let calidadFija = false;
+
+    function pixelRatioDeseado() {
+        return Math.min(CALIDAD.escalones[CALIDAD.indice], window.devicePixelRatio || 1);
+    }
+
+    function actualizarCalidad(delta) {
+        if (!(delta > 0)) return;
+        CALIDAD.cuenta++;
+        CALIDAD.acumulado += delta;
+        // Se recalcula una vez por segundo, no en cada fotograma.
+        if (CALIDAD.acumulado < 1) return;
+        CALIDAD.fps = CALIDAD.cuenta / CALIDAD.acumulado;
+        CALIDAD.cuenta = 0;
+        CALIDAD.acumulado = 0;
+
+        if (calidadFija) return;
+        if (CALIDAD.fps < 45) {
+            CALIDAD.lentoDesde += 1;
+            CALIDAD.rapidoDesde = 0;
+        } else if (CALIDAD.fps > 58) {
+            CALIDAD.rapidoDesde += 1;
+            CALIDAD.lentoDesde = 0;
+        } else {
+            CALIDAD.lentoDesde = 0;
+            CALIDAD.rapidoDesde = 0;
+        }
+        // Histéresis: 3 s lento para bajar, 10 s rápido para subir. Sin esto
+        // oscila entre dos escalones y se ve peor que quedarse abajo.
+        if (CALIDAD.lentoDesde >= 3 && CALIDAD.indice < CALIDAD.escalones.length - 1) {
+            CALIDAD.indice++;
+            CALIDAD.lentoDesde = 0;
+            CALIDAD.cambios++;
+            aplicarPixelRatio();
+        } else if (CALIDAD.rapidoDesde >= 10 && CALIDAD.indice > 0) {
+            CALIDAD.indice--;
+            CALIDAD.rapidoDesde = 0;
+            CALIDAD.cambios++;
+            aplicarPixelRatio();
+        }
+    }
+
+    function aplicarPixelRatio() {
+        renderer.setPixelRatio(pixelRatioDeseado());
+        anchoVisto = 0; // fuerza a recalcular el tamaño
+        asegurarTamano();
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        // Al volver del segundo plano el reloj da un salto de segundos. Sin
+        // tope, el clip avanzaba de golpe, la boca saltaba y un reposo podía
+        // arrancar al instante. 0,1 s es más que cualquier fotograma real.
+        const delta = Math.min(0.1, clock.getDelta());
+        try {
+        actualizarCalidad(delta);
+        // El reloj del compás avanza con el render, no con el clip: si una
+        // pieza se estira o se acorta, el «uno» no se mueve.
+        avanzarReloj(delta);
+        actualizarMundo(delta); // M1: día/noche y deambular (solo en modo mundo)
+        if (currentVrm) {
+            // 1. Base limpia de los huesos que reciben sumas.
+            restaurarBaseOffsets();
+            // 2. Expresiones (no tocan huesos).
+            updateBlink(delta);
+            updateLipSync(delta);
+            updateEmotion(delta);
+            updateTapReaction(delta);
+            // 3. Animación absoluta: idle o clip. Escribe encima de la base.
+            if (idleMixer) idleMixer.update(delta);
+            updateIdle(delta);
+            actualizarVrma(delta);
+            actualizarReposoAutomatico(delta);
+            // 4. Sumas sobre lo que dejó la animación: antes iban ANTES del idle,
+            //    que las sobrescribía, así que el baile procedural no se veía.
+            updateGesture(delta);
+            updateDance(delta);
+            updateParty(delta);
+            updateInteractionMotion(delta);
+            applyInteractiveHeadPose();
+            applyGesturePose();
+            actualizarVista(delta);
+            currentVrm.update(delta);
+        }
+        } catch (error) {
+            // Un fotograma roto no debe apagar el avatar: se informa una vez y
+            // se sigue dibujando.
+            if (!errorBucleReportado) {
+                errorBucleReportado = true;
+                avisarErrorAlApp('bucle', String((error && error.message) || error));
+            }
+        }
+        try {
+            asegurarTamano();
+            particles.rotation.y += delta * 0.005;
+            renderer.render(scene, camera);
+        } catch (error) {
+            if (!errorBucleReportado) {
+                errorBucleReportado = true;
+                avisarErrorAlApp('dibujo', String((error && error.message) || error));
+            }
+        }
+    }
+
+    animate();
+
+    // ── Resize ────────────────────────────────────────────────────────
+    // Si el WebView no tenía tamaño final cuando arrancó el motor, el aspect se
+    // queda mal y el avatar se ve estirado. Se comprueba en el bucle, no solo
+    // al redimensionar, porque el evento puede no llegar.
+    function asegurarTamano() {
+        const ancho = window.innerWidth;
+        const alto = window.innerHeight;
+        if (ancho <= 0 || alto <= 0) return;
+        if (ancho === anchoVisto && alto === altoVisto) return;
+        anchoVisto = ancho;
+        altoVisto = alto;
+        camera.aspect = ancho / alto;
+        camera.updateProjectionMatrix();
+        renderer.setSize(ancho, alto);
+        renderer.setPixelRatio(pixelRatioDeseado());
+    }
+    asegurarTamano();
+
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // ── API pública para Kotlin ───────────────────────────────────────
+    window.setEmotion = function(emotion) {
+        const pedida = EMOTION_MAP[emotion] ? emotion : 'NEUTRAL';
+        // M3: el ánimo tiñe la emoción pedida. Se sigue guardando cuál se pidió,
+        // para poder volver a modularla si el ánimo cambia mientras dura.
+        emocionPedida = pedida;
+        currentEmotion = modularEmocion(pedida);
+        baseExpression = EMOTION_MAP[currentEmotion] || 'neutral';
+        if (tapExpressionTimer <= 0) targetExpression = baseExpression;
+        emotionTimer = 0;
+    };
+
+    window.reactToTap = function(x = 0.5, y = 0.5) {
+        const safeX = Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0.5;
+        const safeY = Number.isFinite(y) ? Math.max(0, Math.min(1, y)) : 0.5;
+        const reactionSet = safeY < 0.42
+            ? ['surprised', 'happy', 'relaxed']
+            : safeY < 0.72
+                ? ['happy', 'relaxed', 'surprised']
+                : ['relaxed', 'happy', 'surprised'];
+        tapExpression = reactionSet[tapReactionIndex % reactionSet.length];
+        tapReactionIndex += 1;
+        tapExpressionTimer = safeY < 0.42 ? 1.6 : 1.3;
+        targetExpression = tapExpression;
+        emotionTimer = 0;
+        reactionAge = 0;
+        reactionStrength = safeY < 0.42 ? 1 : 0.65;
+        reactionSide = (safeX - 0.5) * 2;
+        window.setInteractionFocus(safeX, safeY);
+        if (safeY < 0.42) {
+            blinkTimer = 0;
+            blinkState = 'closing';
+            blinkProgress = 0;
+            nextBlinkTime = 2 + Math.random() * 3;
+        }
+    };
+
+    window.setInteractionFocus = function(x, y) {
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+        const safeX = Math.max(0, Math.min(1, x));
+        const safeY = Math.max(0, Math.min(1, y));
+        gazeTargetX = (safeX - 0.5) * 2;
+        gazeTargetY = (0.48 - safeY) * 1.8;
+        interactionFocusTimer = 1.35;
+        idleGazeHold = 0;
+    };
+
+    window.clearInteractionFocus = function() {
+        interactionFocusTimer = 0;
+    };
+
+    window.rotateAvatarBy = function(radians) {
+        if (!currentVrm?.scene || !Number.isFinite(radians)) return;
+        vistaOciosa = 0;
+        const paso = Math.max(-0.45, Math.min(0.45, radians));
+        // Nunca más allá de ±135°: el avatar no termina de espaldas sin querer.
+        const yaw = currentVrm.scene.rotation.y - initialAvatarYaw + paso;
+        currentVrm.scene.rotation.y = initialAvatarYaw +
+            Math.max(-YAW_MAXIMO, Math.min(YAW_MAXIMO, yaw));
+    };
+
+    window.zoomAvatarBy = function(scale) {
+        if (!Number.isFinite(scale) || scale <= 0) return;
+        vistaOciosa = 0;
+        const boundedScale = Math.max(0.90, Math.min(1.10, scale));
+        camera.position.z = Math.max(
+            CAMARA_Z_MIN,
+            Math.min(CAMARA_Z_MAX, camera.position.z / boundedScale)
+        );
+        camera.lookAt(0, 0.9, 0);
+    };
+
+    window.resetAvatarView = function() {
+        if (currentVrm?.scene) currentVrm.scene.rotation.y = initialAvatarYaw;
+        camera.position.x = 0;
+        camera.position.y = 1.1;
+        camera.position.z = CAMARA_Z_DEFECTO;
+        camera.lookAt(0, 0.9, 0);
+        vistaOciosa = SEGUNDOS_PARA_RECENTRAR;
+    };
+
+    /** Devuelve la vista a su sitio poco a poco cuando nadie toca el avatar. */
+    function actualizarVista(delta) {
+        if (!currentVrm?.scene) return;
+        vistaOciosa += delta;
+        if (vistaOciosa < SEGUNDOS_PARA_RECENTRAR) return;
+        const paso = Math.min(1, delta * 1.1);
+        const yaw = currentVrm.scene.rotation.y - initialAvatarYaw;
+        if (Math.abs(yaw) > 0.005) {
+            currentVrm.scene.rotation.y = initialAvatarYaw + yaw * (1 - paso);
+        }
+        const dz = camera.position.z - CAMARA_Z_DEFECTO;
+        if (Math.abs(dz) > 0.005) {
+            camera.position.z = CAMARA_Z_DEFECTO + dz * (1 - paso);
+            camera.lookAt(0, 0.9, 0);
+        }
+    }
+
+    /**
+     * Congela o reanuda los gestos que el avatar hace por su cuenta. Sirve para
+     * una foto o una captura de pantalla sin que salga a medias de un gesto.
+     */
+    window.pausarVidaPropia = function(pausar) {
+        vidaPropiaPausada = !!pausar;
+        return vidaPropiaPausada;
+    };
+
+    // M1: entrar/salir del mundo. Devuelve el estado final.
+    window.setMundo = function(encender) {
+        const on = !!encender;
+        if (on === mundoOn) return mundoOn;
+        if (on && !mundoGrupo) mundoGrupo = construirMundo();
+        mundoOn = on;
+        if (mundoGrupo) mundoGrupo.visible = on;
+        if (on) {
+            aplicarFranja(franjaDeHora(new Date().getHours()));
+            camera.position.set(0, 1.35, 6.4);
+            camera.lookAt(0, 0.95, 0);
+            caminata.estado = 'quieta';
+            caminata.espera = 2;
+        } else {
+            scene.background = null; // overlay transparente de siempre
+            if (currentVrm) {
+                currentVrm.scene.position.set(0, 0, 0);
+                currentVrm.scene.rotation.y = initialAvatarYaw;
+            }
+            if (typeof window.resetAvatarView === 'function') window.resetAvatarView();
+        }
+        return mundoOn;
+    };
+
+    // M1: estado del mundo para el banco de pruebas y diagnósticos.
+    window.getMundoState = function() {
+        return {
+            on: mundoOn,
+            franja: mundoFranjaActual,
+            estado: caminata.estado,
+            pos: currentVrm ? {
+                x: Math.round(currentVrm.scene.position.x * 100) / 100,
+                z: Math.round(currentVrm.scene.position.z * 100) / 100
+            } : null,
+            dentroDeLimites: !currentVrm ||
+                (Math.abs(currentVrm.scene.position.x) <= MUNDO_LIMITE_X + 0.1 &&
+                 Math.abs(currentVrm.scene.position.z) <= MUNDO_LIMITE_Z + 0.1)
+        };
+    };
+
+    /**
+     * Baila una **coreografía** (M1): una lista de piezas que se encadenan.
+     *
+     * @param {string|Array} piezasJson `[{ ruta, nombre, vueltas }]`. `vueltas`
+     *   es cuántas veces se repite la pieza antes de pasar a la siguiente.
+     * @param {number} bpm ritmo de la canción (0 si no está medido).
+     * @param {boolean} bucle si al acabar la última pieza se vuelve al principio.
+     * @returns {Promise<boolean>} true si arrancó.
+     */
+    window.bailarCoreografia = async function(piezasJson, bpm, bucle) {
+        let piezas = piezasJson;
+        if (typeof piezasJson === 'string') {
+            try { piezas = JSON.parse(piezasJson); } catch (e) { return false; }
+        }
+        if (!Array.isArray(piezas) || piezas.length === 0) return false;
+        if (!currentVrm) return false;
+
+        const c = vrma.coreografia;
+        c.piezas = piezas
+            .filter(p => p && (p.ruta || p.nombre))
+            .map(p => ({
+                ruta: p.ruta || p.nombre,
+                nombre: p.nombre || p.ruta,
+                vueltas: Number.isFinite(p.vueltas) && p.vueltas > 0 ? p.vueltas : 1
+            }));
+        if (c.piezas.length === 0) return false;
+        c.indice = 0;
+        c.bucle = bucle !== false;
+        c.transiciones = 0;
+        c.avanzando = false;
+        c.activa = true;
+        // Cuadre de compás (M1.1): con un ritmo conocido, el baile ancla su
+        // propio «uno» aquí y cada cambio de pieza espera al golpe. Sin ritmo
+        // medido no se inventa uno: la coreografía encadena como en 1.21.
+        c.cuadrar = anclarReloj(bpm, true);
+        c.esperandoGolpe = false;
+        c.golpeObjetivo = 0;
+        c.esperas = 0;
+        c.esperaMaxima = 0;
+        c.cortes = 0;
+        c.desvioSuma = 0;
+        c.desvioMaximo = 0;
+        c.ultimoDesvio = 0;
+        c.sinCuadreSuma = 0;
+        c.sinCuadreMaximo = 0;
+        c.sinCuadreCuenta = 0;
+        // La primera y la segunda, listas antes de que hagan falta.
+        precargarPieza(0);
+        precargarPieza(1);
+
+        const primera = c.piezas[0];
+        const ok = await reproducirVrma(
+            primera.ruta, primera.nombre, true,
+            Number(bpm) || 0, 'baile', primera.vueltas
+        );
+        if (ok === false) { c.activa = false; return false; }
+        if (window.AndroidBridge && window.AndroidBridge.onVrmaStarted) {
+            try {
+                window.AndroidBridge.onVrmaStarted(JSON.stringify({
+                    nombre: primera.nombre, coreografia: true, piezas: c.piezas.length
+                }));
+            } catch (e) { /* noop */ }
+        }
+        return true;
+    };
+
+    /** Estado de la coreografía, para la app y para las pruebas. */
+    window.coreografiaEstado = function() {
+        const c = vrma.coreografia;
+        return {
+            activa: c.activa,
+            pieza: c.indice,
+            total: c.piezas.length,
+            nombre: c.piezas[c.indice] ? c.piezas[c.indice].nombre : null,
+            transiciones: c.transiciones,
+            bucle: c.bucle,
+            // Cuadre de compás: si espera al golpe y cuánto se desvía el corte.
+            compas: window.compasEstado()
+        };
+    };
+
+    /** Corta la coreografía (deja el clip actual terminando su fundido). */
+    window.detenerCoreografia = function() {
+        const habia = vrma.coreografia.activa;
+        vrma.coreografia.activa = false;
+        vrma.coreografia.esperandoGolpe = false;
+        vrma.coreografia.golpeObjetivo = 0;
+        return habia;
+    };
+
+    // ── Rutinas (M4) ──────────────────────────────────────────────────
+    // Una rutina es una lista de pasos que se ejecutan en orden: emoción, gesto,
+    // clip, giro, pausa. Cada paso espera a que el anterior termine de verdad
+    // (un gesto dura lo suyo, un clip avisa al acabar), y si uno falla se salta
+    // y la rutina sigue: una rutina no se rompe por una pieza.
+    let rutinaEnCurso = null;
+
+    function esperarMs(ms) {
+        return new Promise(resolver => setTimeout(resolver, Math.max(0, ms || 0)));
+    }
+
+    /** Espera a que el clip que está puesto termine (o a que pasen `maximo` ms). */
+    function esperarFinDeClip(maximo) {
+        const limite = Date.now() + (maximo || 15000);
+        return new Promise(resolver => {
+            const revisar = () => {
+                if (!vrma.activo || Date.now() > limite) { resolver(); return; }
+                setTimeout(revisar, 120);
+            };
+            setTimeout(revisar, 120);
+        });
+    }
+
+    async function ejecutarPaso(paso) {
+        const accion = String(paso.accion || '').toLowerCase();
+        switch (accion) {
+            case 'emocion':
+                window.setEmotion(paso.nombre);
+                await esperarMs(paso.ms || 400);
+                return true;
+            case 'gesto':
+                window.playGesture(paso.nombre);
+                await esperarMs(paso.ms || 1400);
+                return true;
+            case 'esperar':
+                await esperarMs(paso.ms || 500);
+                return true;
+            case 'giro':
+                window.rotateAvatarBy((Number(paso.grados) || 0) * Math.PI / 180);
+                await esperarMs(paso.ms || 500);
+                return true;
+            case 'zoom':
+                window.zoomAvatarBy(Number(paso.factor) || 1);
+                await esperarMs(paso.ms || 400);
+                return true;
+            case 'reset':
+                window.resetAvatarView();
+                await esperarMs(paso.ms || 500);
+                return true;
+            case 'baile':
+                window.setDance(paso.estilo || 'groove', Number(paso.bpm) || 104);
+                await esperarMs(paso.ms || 2500);
+                window.stopDance();
+                return true;
+            case 'clip': {
+                const puesto = await window.playVrma(paso.ruta, paso.nombre || 'rutina',
+                    paso.bucle !== false, Number(paso.bpm) || 0, 'manual');
+                if (puesto === false) return false;
+                await esperarFinDeClip(paso.maximo || 15000);
+                return true;
+            }
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Ejecuta una rutina (M4).
+     *
+     * @param {string|Array} rutina JSON con los pasos, o el propio array.
+     * @returns {Promise<Object>} resumen: pasos hechos, saltados y fallidos.
+     */
+    window.ejecutarRutina = async function(rutina) {
+        let pasos = rutina;
+        if (typeof rutina === 'string') {
+            try { pasos = JSON.parse(rutina); } catch (e) { return { ok: false, error: 'JSON ilegible' }; }
+        }
+        if (!Array.isArray(pasos) || pasos.length === 0) return { ok: false, error: 'rutina vacía' };
+        if (rutinaEnCurso) return { ok: false, error: 'ya hay una rutina en marcha' };
+
+        rutinaEnCurso = { hechos: 0, saltados: 0, fallidos: 0 };
+        try {
+            for (const paso of pasos) {
+                if (!rutinaEnCurso) break;     // se canceló
+                let hecho = false;
+                try {
+                    hecho = await ejecutarPaso(paso || {});
+                } catch (e) {
+                    hecho = false;
+                }
+                if (hecho) rutinaEnCurso.hechos++;
+                else if (hecho === false) rutinaEnCurso.saltados++;
+                if (window.AndroidBridge && window.AndroidBridge.onRutinaPaso) {
+                    try {
+                        window.AndroidBridge.onRutinaPaso(JSON.stringify({
+                            accion: String(paso && paso.accion || ''),
+                            ok: hecho === true
+                        }));
+                    } catch (e) { /* noop */ }
+                }
+            }
+        } finally {
+            const resumen = rutinaEnCurso || { hechos: 0, saltados: 0, fallidos: 0 };
+            rutinaEnCurso = null;
+            window.stopDance();
+            if (window.AndroidBridge && window.AndroidBridge.onRutinaTerminada) {
+                try { window.AndroidBridge.onRutinaTerminada(JSON.stringify(resumen)); } catch (e) { /* noop */ }
+            }
+            return { ok: true, ...resumen };
+        }
+    };
+
+    /** Corta la rutina en curso (se queda en el paso actual). */
+    window.cancelarRutina = function() {
+        const habia = !!rutinaEnCurso;
+        rutinaEnCurso = null;
+        return habia;
+    };
+
+    window.rutinaEnCurso = function() { return !!rutinaEnCurso; };
+
+    /**
+     * Calidad de dibujo (F6). Sin argumento devuelve el estado; con un número
+     * de 0 a 2 la fija a mano y deja de ajustarse sola (`null` la suelta).
+     */
+    window.calidadAvatar = function(escalon) {
+        if (escalon === undefined) {
+            return {
+                fps: Math.round(CALIDAD.fps),
+                pixelRatio: pixelRatioDeseado(),
+                escalon: CALIDAD.escalones[CALIDAD.indice],
+                fija: calidadFija,
+                cambios: CALIDAD.cambios
+            };
+        }
+        if (escalon === null) {
+            calidadFija = false;
+            return window.calidadAvatar();
+        }
+        const n = Number(escalon);
+        if (!Number.isFinite(n) || n <= 0) return false;
+        // Se elige el escalón más cercano que no pase del pedido.
+        let mejor = CALIDAD.escalones.length - 1;
+        for (let i = 0; i < CALIDAD.escalones.length; i++) {
+            if (CALIDAD.escalones[i] <= n + 0.001) { mejor = i; break; }
+        }
+        CALIDAD.indice = mejor;
+        calidadFija = true;
+        aplicarPixelRatio();
+        return window.calidadAvatar();
+    };
+
+    window.setSpeaking = function(speaking) {
+        const willSpeak = (speaking === true || speaking === 'true');
+        if (willSpeak && !isSpeaking) {
+            speechClock = 0;
+            vocalTimer = 0;
+            nextVisemeDelay = 0.1;
+            vocalIndex = Math.floor(Math.random() * VOCALES.length);
+        }
+        isSpeaking = willSpeak;
+        if (!isSpeaking) {
+            vocalTimer = 0;
+            nextVisemeDelay = 0.11;
+            // M6: al callar, la cola de visemas muere con la locución.
+            labios.cola.length = 0;
+            labios.actual = null;
+            labios.usado = false;
+            labios.valor = 0;
+        }
+    };
+
+    /**
+     * M6: la palabra que el TTS está pronunciando, ya convertida en visemas por
+     * Kotlin: `[{"v":"aa","d":105,"p":1}]` (d en milisegundos). La cola se
+     * reemplaza, no se suma: si llegó la palabra siguiente es que la anterior ya
+     * se dijo, y arrastrar visemas viejos desincroniza.
+     */
+    window.hablarVisemas = function(json) {
+        let lista;
+        try {
+            lista = JSON.parse(json);
+        } catch (e) {
+            return 0;    // un JSON roto no puede tumbar la boca
+        }
+        if (!Array.isArray(lista)) return 0;
+        const limpios = [];
+        for (const v of lista) {
+            if (!v || typeof v.v !== 'string') continue;
+            if (!['aa', 'ee', 'ih', 'oh', 'ou', '_'].includes(v.v)) continue;
+            const d = Number(v.d);
+            const peso = Number(v.p);
+            limpios.push({
+                v: v.v,
+                d: (Number.isFinite(d) && d > 0 ? Math.min(d, 600) : 105) / 1000,
+                p: Number.isFinite(peso) ? Math.max(0.1, Math.min(1, peso)) : 1
+            });
+            if (limpios.length >= LABIOS_COLA_MAX) break;
+        }
+        labios.cola = limpios;
+        labios.actual = null;
+        labios.tiempo = 0;
+        if (limpios.length) {
+            labios.usado = true;
+            labios.recibidos += limpios.length;
+        }
+        return limpios.length;
+    };
+
+    /**
+     * F4: fotografía del avatar tal como se ve ahora.
+     *
+     * El renderer vive sin `preserveDrawingBuffer`, así que `toDataURL()` fuera del
+     * fotograma devuelve negro. La salida es renderizar y capturar **en el mismo
+     * tick**: no toca la configuración y no cuesta rendimiento el resto del tiempo.
+     * Devuelve el tamaño del PNG en caracteres y entrega los datos por el puente
+     * (`AndroidBridge.onFoto`); si algo falla, 0 y nadie se cae.
+     */
+    window.tomarFoto = function() {
+        if (!currentVrm) return 0;
+        try {
+            renderer.render(scene, camera);
+            const datos = renderer.domElement.toDataURL('image/png');
+            if (!datos || !datos.startsWith('data:image/png')) return 0;
+            if (window.AndroidBridge && window.AndroidBridge.onFoto) {
+                window.AndroidBridge.onFoto(datos);
+            }
+            return datos.length;
+        } catch (e) {
+            // Un WebGL sin captura (o sin búfer) no puede tumbar el avatar.
+            return 0;
+        }
+    };
+
+    /**
+     * F5: una reacción pequeña a algo que pasó en el teléfono. Kotlin solo manda
+     * el TIPO ('mensaje', 'llamada', 'carga', 'otro'); el texto de la notificación
+     * nunca llega aquí. La reacción cede el paso: si el avatar baila, habla o ya
+     * reaccionó hace poco, no hace nada y devuelve false.
+     */
+    let ultimoAvisoMs = -10000;
+    window.reaccionarAviso = function(tipo) {
+        if (!currentVrm) return false;
+        const ahora = (typeof performance !== 'undefined' ? performance.now() : Date.now());
+        if (ahora - ultimoAvisoMs < 3000) return false;
+        if (vrma.activo || isSpeaking || danceStyle || partyMode) return false;
+        ultimoAvisoMs = ahora;
+        // Mirada al borde superior, donde viven las notificaciones.
+        window.setInteractionFocus(0.5, 0.05);
+        switch (tipo) {
+            case 'mensaje':  window.playGesture('asentir'); break;
+            case 'llamada':  window.playGesture('confundida'); break;
+            case 'carga':    window.playGesture('asentir'); break;
+            default:         window.playGesture('negar'); break;
+        }
+        return true;
+    };
+
+    /**
+     * F9: ensayo de un clip — un vistazo de unos segundos y de vuelta a reposo,
+     * para decidir si ese baile pega con la canción antes de guardar la pareja.
+     */
+    window.ensayarClip = function(url, ms) {
+        const duracion = Math.max(1000, Math.min(10000, Number(ms) || 3000)) / 1000;
+        vrma.ensayoHasta = duracion;
+        return window.playVrma(url, 'ensayo', true, 0, 'ensayo');
+    };
+
+    /** Estado de los labios, para el diagnóstico y las pruebas. */
+    window.labiosEstado = function() {
+        return {
+            usado: labios.usado,
+            enCola: labios.cola.length,
+            actual: labios.actual ? labios.actual.v : null,
+            valor: Math.round(labios.valor * 1000) / 1000,
+            recibidos: labios.recibidos
+        };
+    };
+
+    // ── API de gestos, baile y fiesta ─────────────────────────────────
+    window.playGesture = function(name) {
+        if (!GESTURES[name]) return false;
+        gestureName = name;
+        gestureTime = 0;
+        gestureDuration = GESTURES[name].duration;
+        gesturePose = gesturePoseFor(name, 0);
+        return true;
+    };
+
+    window.setDance = function(style, bpm) {
+        if (vrma.activo) detenerVrma(); // el baile procedural sustituye al clip
+        const chosen = DANCES[style] ? style : 'groove';
+        danceStyle = chosen;
+        if (Number.isFinite(bpm)) danceBpm = Math.max(60, Math.min(180, bpm));
+        if (danceEnergy < 0.02) dancePhase = 0;
+        return true;
+    };
+
+    window.stopDance = function() {
+        danceStyle = null;
+        if (currentVrm?.scene && !partyMode) {
+            currentVrm.scene.rotation.y = initialAvatarYaw;
+        }
+    };
+
+    window.setPartyMode = function(on) {
+        partyMode = (on === true || on === 'true');
+        return true;
+    };
+
+    window.setMusicState = function(playing, bpm) {
+        musicPlaying = (playing === true || playing === 'true');
+        if (Number.isFinite(bpm)) danceBpm = Math.max(60, Math.min(180, bpm));
+        if (!musicPlaying && !partyMode) {
+            // Sin música y sin fiesta, el baile se apaga solo.
+            danceStyle = null;
+        }
+        // Con música y ritmo conocido, el compás corre desde ya: si luego
+        // empieza un baile, su «uno» cae donde caería el de la canción.
+        if (musicPlaying && Number.isFinite(bpm) && bpm > 0) anclarReloj(bpm);
+    };
+
+    window.playVrma = function(url, nombre, bucle, bpm, motivo) {
+        const motivoLlamada = motivo || 'manual';
+        return reproducirVrma(url, nombre, bucle, bpm, motivoLlamada, 0).then(info => {
+            // false = se descartó a propósito (reposo que ya no viene a cuento,
+            // baile de duración imposible). No es un error y no arrancó nada.
+            if (info === false) return false;
+            if (window.AndroidBridge && window.AndroidBridge.onVrmaStarted)
+                window.AndroidBridge.onVrmaStarted(JSON.stringify(info));
+            return true;
+        }).catch(error => {
+            console.warn('[Avatar] No se pudo reproducir el clip: ' + error.message);
+            if (window.AndroidBridge && window.AndroidBridge.onVrmaError)
+                window.AndroidBridge.onVrmaError(JSON.stringify({
+                    mensaje: String(error.message || error),
+                    motivo: motivoLlamada
+                }));
+            return false;
+        });
+    };
+
+    window.stopVrma = function() { return detenerVrma(); };
+
+    /**
+     * Recorre el camino completo de un clip y devuelve en qué paso falla.
+     * Lo usa «Comprobar animaciones» para diagnosticar sin mirar el log.
+     */
+    window.diagnosticarVrma = function(url) {
+        // El WebView no puede devolver una promesa a Kotlin: el informe se
+        // publica por el puente.
+        diagnosticar(url, currentVrm, cargarVrmaDesdeUrl)
+            .then(resultado => resultado)
+            .catch(error => ({ ok: false, pasos: [
+                { paso: 'diagnóstico', ok: false, detalle: String(error.message || error) }
+            ]}))
+            .then(resultado => {
+                const texto = JSON.stringify(resultado);
+                if (window.AndroidBridge && window.AndroidBridge.onDiagnostico) {
+                    window.AndroidBridge.onDiagnostico(texto);
+                }
+                return texto;
+            });
+        return true;
+    };
+
+    /** Cambia el ritmo de referencia sin reiniciar el clip (transición suave). */
+    window.setTempoObjetivo = function(bpm) {
+        // 0 significa «no estirar»: se vuelve a la velocidad natural del clip. Sin
+        // esto, quitar una calibración dejaba el baile a la velocidad anterior.
+        if (bpm === 0) {
+            vrma.bpmObjetivo = 0;
+            vrma.escalaObjetivo = 1;
+            // Sin ritmo no hay compás que llevar (salvo que la música siga
+            // sonando con el suyo, que se respeta).
+            if (!musicPlaying) { vrma.reloj.activo = false; vrma.reloj.bpm = 0; }
+            return true;
+        }
+        if (!Number.isFinite(bpm) || bpm < 0) return false;
+        vrma.bpmObjetivo = bpm;
+        vrma.escalaObjetivo = calcularEscala(vrma.tempo, bpm);
+        danceBpm = Math.max(60, Math.min(180, bpm));
+        // Un ritmo conocido pone el compás en marcha aunque todavía no haya
+        // coreografía; y si cambia en mitad del baile, se reancla: el próximo
+        // corte cae en el «uno» del ritmo nuevo, no en el viejo.
+        if (bpm > 0) anclarReloj(bpm, vrma.coreografia.activa);
+        return true;
+    };
+
+    /** Ritmo propio del clip en curso, para mostrarlo en Ajustes. */
+    window.getTempoClip = function() {
+        if (!vrma.activo || !vrma.tempo) return null;
+        return {
+            bpm: vrma.tempo.bpm,
+            confianza: vrma.tempo.confianza,
+            fase: vrma.tempo.fase,
+            bpmCancion: vrma.bpmObjetivo,
+            escala: vrma.escala
+        };
+    };
+
+    window.getVrmaState = function() {
+        return {
+            activo: !!vrma.activo,
+            nombre: vrma.nombre,
+            tiempo: vrma.tiempo,
+            duracion: vrma.activo ? vrma.activo.duracion : 0,
+            bucle: vrma.bucle
+        };
+    };
+
+    /**
+     * Kotlin manda el catálogo con su categoría. El motor separa los reposos
+     * (para hacerlos solo) del resto (que se lanzan a mano o por un suceso).
+     */
+    window.setCatalogoAnimaciones = function(listaJson) {
+        try {
+            vrma.listos = JSON.parse(listaJson) || [];
+        } catch (e) {
+            // Se conserva el catálogo anterior: perder todos los bailes por un
+            // mensaje mal formado sería peor que ignorarlo.
+            console.warn('[Avatar] Catálogo ilegible, se conserva el anterior: ' + e.message);
+            return vrma.listos.length;
+        }
+        vrma.reposos = vrma.listos
+            .filter(c => c && (c.categoria === 'Reposos'))
+            .map(c => ({ ruta: c.ruta, nombre: (c.nombre || c.ruta) }));
+        console.info('[Avatar] Reposos disponibles para variar: ' + vrma.reposos.length);
+        if (vrma.reposos.length && vrma.esperaReposo <= 0) programarReposo();
+        // M3: poco a poco se mide qué reposos son tranquilos y cuáles movidos, para
+        // que el ánimo pueda elegir. De a pocos: clasificar 80 clips de golpe congela
+        // la pantalla y no hace falta tenerlos todos para empezar a acertar.
+        if (!vrma.animoClasificando) {
+            vrma.animoClasificando = true;
+            clasificarReposos(8)
+                .catch(() => {})
+                .finally(() => { vrma.animoClasificando = false; });
+        }
+        return vrma.reposos.length;
+    };
+
+    window.setRepososAutomaticos = function(on) {
+        vrma.autoReposo = (on === true || on === 'true');
+        if (!vrma.autoReposo && vrma.motivo === 'reposo') detenerVrma();
+        return vrma.autoReposo;
+    };
+
+    /** Corta un reposo espontáneo si la persona empieza a hablar. */
+    window.interrumpirReposo = function() {
+        if (vrma.activo && vrma.motivo === 'reposo') {
+            detenerVrma();
+            programarReposo();
+            return true;
+        }
+        return false;
+    };
+
+    /** Valida un archivo antes de importarlo: avisa si no encaja. */
+    window.inspeccionarVrma = function(url) {
+        return cargarVrmaDesdeUrl(url)
+            .then(parsed => JSON.stringify(inspeccionar(parsed) || { error: 'formato desconocido' }))
+            .catch(error => JSON.stringify({ error: String(error.message || error) }));
+    };
+
+    /**
+     * Mide una lista de clips **sin poner ninguno** (F1).
+     *
+     * Devuelve duración, ritmo propio, si cierra en bucle y la corrección de
+     * suelo. Es lo que permite que la galería enseñe «12,3 s · 118 BPM» sin
+     * tener que reproducirlos uno por uno delante de la persona.
+     *
+     * Se mide de a uno y cediendo el turno entre clips: así el avatar sigue
+     * animándose mientras se hace y no se congela la pantalla.
+     *
+     * @param {string} rutasJson JSON con la lista de rutas (`anim/...`).
+     * @param {string} [prefijo] prefijo de las rutas (por defecto, el de assets).
+     */
+    window.medirClips = async function(rutasJson, prefijo) {
+        let rutas = [];
+        try { rutas = JSON.parse(rutasJson) || []; } catch (e) { rutas = []; }
+        if (!Array.isArray(rutas) || rutas.length === 0) return '[]';
+        const base = prefijo || 'https://appassets.androidplatform.net/';
+        const resultados = [];
+        for (const ruta of rutas) {
+            try {
+                const url = String(ruta).indexOf('://') > 0 ? String(ruta) : base + ruta;
+                const parsed = await cargarVrmaDesdeUrl(url);
+                const info = inspeccionar(parsed) || {};
+                // La duración sale del clip ya montado: `inspeccionar` depende de
+                // que el GLB declare los accessors, y no todos los packs lo hacen
+                // (aquí devolvía 0). `prepararClip` la mide siempre.
+                const medida = { ruta: ruta, duracion: info.duracion || 0 };
+                if (currentVrm) {
+                    const clip = prepararClip(parsed, currentVrm, { nombre: ruta, bucle: true });
+                    if (clip && clip.duracion > 0) medida.duracion = Math.round(clip.duracion * 1000) / 1000;
+                    const tempo = estimarTempo(clip);
+                    medida.bpm = tempo.bpm || 0;
+                    medida.confianza = Math.round((tempo.confianza || 0) * 100) / 100;
+                    try { medida.bucle = esBucle(clip, currentVrm); } catch (e) { medida.bucle = null; }
+                    try {
+                        const suelo = calcularSuelo(clip, currentVrm);
+                        medida.sueloCm = suelo ? Math.round(suelo.maximo * 1000) / 10 : 0;
+                    } catch (e) { medida.sueloCm = null; }
+                }
+                resultados.push(medida);
+            } catch (e) {
+                resultados.push({ ruta: ruta, error: String((e && e.message) || e) });
+            }
+            // Ceder el turno: el bucle de dibujo tiene que seguir corriendo.
+            await new Promise(resolver => { setTimeout(resolver, 0); });
+        }
+        const json = JSON.stringify(resultados);
+        if (window.AndroidBridge && window.AndroidBridge.onClipsMedidos) {
+            window.AndroidBridge.onClipsMedidos(json);
+        }
+        return json;
+    };
+
+    // Cuánto se aparta la pose actual de la pose de reposo, en grados.
+    // Un valor alto significa rig deformado; sirve para diagnosticar sin adivinar.
+    function desvioDePose() {
+        const reposo = currentVrm ? obtenerReposo(currentVrm) : null;
+        if (!reposo) return -1;
+        let peor = 0;
+        for (const nombre of HUESOS_CON_OFFSET) {
+            const info = reposo.huesos[nombre];
+            if (!info || !info.quatLocal) continue;
+            const d = Math.min(1, Math.abs(info.nodo.quaternion.dot(info.quatLocal)));
+            peor = Math.max(peor, 2 * Math.acos(d) * 180 / Math.PI);
+        }
+        return Math.round(peor * 10) / 10;
+    }
+
+    /**
+     * Estado del esqueleto en un vistazo. Sirve para soporte y para las pruebas:
+     *  - `nan`: huesos con valores no numéricos (el modelo desaparecería o se
+     *    retorcería). Debe ser 0 siempre.
+     *  - `pieMin`: altura del pie más bajo en el mundo. Nunca debería ser
+     *    negativa de forma apreciable (los pies atraviesan el suelo).
+     *  - `poseDesvio`: grados de desviación respecto a la pose de reposo.
+     */
+    window.diagnosticoRig = function() {
+        if (!currentVrm?.humanoid) return null;
+        currentVrm.scene.updateMatrixWorld(true);
+        const nombres = ['hips', 'spine', 'chest', 'upperChest', 'neck', 'head',
+            'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm',
+            'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg',
+            'leftFoot', 'rightFoot'];
+        let nan = 0;
+        let pieMin = Infinity;
+        let huesos = 0;
+        for (const nombre of nombres) {
+            const nodo = currentVrm.humanoid.getRawBoneNode(nombre);
+            if (!nodo) continue;
+            huesos++;
+            const p = nodo.position, q = nodo.quaternion;
+            if (![p.x, p.y, p.z, q.x, q.y, q.z, q.w].every(Number.isFinite)) nan++;
+            if (nombre === 'leftFoot' || nombre === 'rightFoot') {
+                const v = new THREE.Vector3().setFromMatrixPosition(nodo.matrixWorld);
+                if (v.y < pieMin) pieMin = v.y;
+            }
+        }
+        return {
+            nan,
+            huesos,
+            pieMin: Math.round(pieMin * 1000) / 1000,
+            poseDesvio: desvioDePose()
+        };
+    };
+
+    // Solo para pruebas: alto y centro del modelo en el mundo.
+    window.__medirCaja = function() {
+        if (!currentVrm?.scene) return null;
+        currentVrm.scene.updateMatrixWorld(true);
+        const caja = new THREE.Box3().setFromObject(currentVrm.scene);
+        return { alto: caja.max.y - caja.min.y, centroY: (caja.max.y + caja.min.y) / 2 };
+    };
+
+    window.getAvatarState = function() {
+        return {
+            emotion: currentEmotion,
+            gesture: gestureName,
+            dance: danceStyle,
+            party: partyMode,
+            music: musicPlaying,
+            bpm: danceBpm,
+            vrma: vrma.activo ? vrma.nombre : null,
+            motivoVrma: vrma.motivo,
+            repososAuto: vrma.autoReposo,
+            repososDisponibles: vrma.reposos.length,
+            bpmClip: vrma.tempo ? vrma.tempo.bpm : 0,
+            escalaVrma: vrma.escala,
+            // Vista: si alguien reporta «se ve gigante o al revés», estos dos
+            // números dicen exactamente qué pasó.
+            camaraZ: Math.round(camera.position.z * 100) / 100,
+            giroAvatar: Math.round(
+                ((currentVrm?.scene?.rotation?.y || 0) - initialAvatarYaw) * 180 / Math.PI
+            ),
+            idleActivo: idleAnimationActive,
+            aspect: Math.round(camera.aspect * 100) / 100,
+            poseDesvio: desvioDePose(),
+            // Temporizador del próximo reposo espontáneo y si puede hacerlo.
+            esperaReposo: Math.round(vrma.esperaReposo * 10) / 10,
+            puedeReposar: puedeHacerReposo(),
+            repososHechos: vrma.repososHechos || 0,
+            vidaPropiaPausada: vidaPropiaPausada,
+            gestosEspontaneos: gestosEspontaneos,
+            clipsEnCache: vrma.cache.size,
+            // M6: labios que siguen el texto.
+            labiosUsado: labios.usado,
+            labiosEnCola: labios.cola.length,
+            labiosRecibidos: labios.recibidos,
+            // M3: ánimo y qué se ha elegido por él.
+            animo: Math.round(animoValor() * 100) / 100,
+            animoActivo: vrma.animo.activo,
+            animoBanda: bandaDeReposo(),
+            emocionPedida: emocionPedida,
+            emocionAplicada: currentEmotion,
+            reposoElegido: vrma.animo.reposoElegido,
+            repososClasificados: vrma.reposos.filter(r => Number.isFinite(r.energia) && r.energia >= 0).length,
+            coreografia: vrma.coreografia.activa,
+            coreografiaPieza: vrma.coreografia.indice,
+            coreografiaTransiciones: vrma.coreografia.transiciones,
+            // Compás (M1.1): bpm del reloj, golpe en curso y desfase del corte.
+            compasActivo: vrma.reloj.activo,
+            compasBpm: Math.round(vrma.reloj.bpm * 10) / 10,
+            compasGolpe: golpeActual(),
+            compasEsperando: vrma.coreografia.esperandoGolpe,
+            compasDesvioMs: Math.round(desvioDelGolpeMs() * 10) / 10,
+            fps: Math.round(CALIDAD.fps),
+            pixelRatio: pixelRatioDeseado(),
+            calidadFija: calidadFija
+        };
+    };
+
+    window.setListening = function(listening) {
+        isListening = (listening === true || listening === 'true') && !isSpeaking;
+        if (isListening) {
+            idleGazeTargetX = 0;
+            idleGazeTargetY = 0;
+        }
+    };
+
+    window.loadVRM = function(url) {
+        console.log('loadVRM llamado externamente: ' + url);
+    };
+
+    if (window.AndroidBridge) {
+        window.AndroidBridge.onEngineReady();
+    }
+
+</script>
+    <!-- Autodiagnóstico (F7): se ejecuta dentro de la app, sobre este avatar. -->
+    <script src="./js/diagnostico.js"></script>
+</body>
+</html>

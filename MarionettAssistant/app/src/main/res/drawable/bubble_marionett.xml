@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Burbuja de Marionett (1.27): OPACA para leerse sobre el avatar, con el
+     acento dorado en el canto izquierdo en vez de un borde completo. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/marionett_gold" />
+            <corners
+                android:topLeftRadius="6dp"
+                android:topRightRadius="18dp"
+                android:bottomLeftRadius="18dp"
+                android:bottomRightRadius="18dp" />
+        </shape>
+    </item>
+    <item android:left="3dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/marionett_surface" />
+            <corners
+                android:topLeftRadius="4dp"
+                android:topRightRadius="18dp"
+                android:bottomLeftRadius="16dp"
+                android:bottomRightRadius="18dp" />
+        </shape>
+    </item>
+</layer-list>

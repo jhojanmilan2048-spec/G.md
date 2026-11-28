@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Burbuja de la persona (1.27): vino opaco, sin borde; la esquina pegada a su
+     lado queda recta, como en la dirección aprobada. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/marionett_plum" />
+    <corners
+        android:topLeftRadius="18dp"
+        android:topRightRadius="6dp"
+        android:bottomLeftRadius="18dp"
+        android:bottomRightRadius="18dp" />
+</shape>
