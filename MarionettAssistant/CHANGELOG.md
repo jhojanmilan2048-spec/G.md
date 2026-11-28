@@ -1,5 +1,25 @@
 # Registro de cambios
 
+## 1.36.1 — A14.1: Las manos comprueban su efecto
+
+- **Verificación de efecto**: el `OK:` del shell solo acreditaba que el proceso
+  terminó, no que el teléfono cambió. Tras cada orden, `ManosPolicy` lanza ahora
+  una lectura de solo-lectura (`wifi_on`, `bluetooth_on`, `zen_mode`,
+  `screen_brightness`, `test -s` de la captura, `pidof` de la app) y la respuesta
+  distingue tres casos honestos: **confirmado** (la lectura prueba el cambio),
+  **sin cambio** (la orden salió pero el sistema sigue igual — se muestra el dato
+  leído) y **sin dato** (no se pudo comprobar — se confiesa). Hasta 3 reintentos
+  con 400 ms porque wifi/bluetooth tardan en reflejarse.
+- **Pantallazo visible**: la orden de captura pide además a la galería que indexe
+  el archivo (`MEDIA_SCANNER_SCAN_FILE`, con `|| :` para no romper en ROMs que no
+  lo admitan) y la confirmación indica la ruta por si tarda en aparecer.
+- Sin lectura honesta posible (atrás, inicio, pantalla, toque) se mantiene la
+  confirmación de siempre: no se adivina, no se inventa.
+- **Seguridad intacta**: las lecturas pasan por la misma lista blanca que los
+  comandos (`comandoVerificacion` con saneos e `IllegalArgumentException`);
+  `ManosPolicyTest` crece de 9 a 13 pruebas (veredictos, anti-inyección,
+  mensajes con el dato leído). `versionCode` 44 → 45.
+
 ## 1.36.0 — M1: Su mundo (el cuarto 3D donde vive)
 
 - **Nuevo modo MUNDO** en el motor del avatar (`window.setMundo`): «ve a tu mundo»

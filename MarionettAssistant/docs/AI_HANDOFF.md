@@ -46,6 +46,16 @@ Reglas: no añadir capacidades que no existan en el código (anti-fabulación co
 no recitar el bloque; cualquier capacidad nueva (p. ej. A16) debe añadirse a CUERPO.
 
 
+**Actualización 1.36.1 (A14.1 — verificación de efecto):** el `OK:` del shell solo
+acreditaba que el proceso terminó, no que el teléfono cambió. Tras cada orden,
+`ManosPolicy.comandoVerificacion` (lista blanca, solo lectura) y `evaluarVerificacion`
+leen `wifi_on`/`bluetooth_on`/`zen_mode`/`screen_brightness`/`test -s`/`pidof` y la
+respuesta distingue CONFIRMADO / SIN_CAMBIO (muestra el dato leído) / SIN_DATO (se
+confiesa); 3 reintentos con 400 ms. El pantallazo pide además el escaneo de galería
+(`MEDIA_SCANNER_SCAN_FILE || :`). Sin lectura posible (atrás/inicio/pantalla/toque)
+se mantiene la confirmación de siempre. `versionCode` 45. Pruebas: `ManosPolicyTest`
+(13). Pendiente de probar en el POCO X7 Pro.
+
 **Actualización 1.32.0 (A14 — manos Shizuku):** Marionett opera el teléfono con los
 privilegios de shell que presta Shizuku (sin root): pantallazo a galería, `am force-stop`,
 wifi/bluetooth/no molestar/brillo, atrás/inicio/apagar pantalla y `input tap` (semilla del

@@ -80,21 +80,27 @@ Con un emulador o dispositivo conectado, ejecuta también:
 
 Al compartir resultados, elimina claves, tokens y datos personales de los logs.
 
-## Prueba de las manos (A14, 1.32.0) — POCO X7 Pro
+## Prueba de las manos (A14/A14.1, 1.36.1) — POCO X7 Pro
 
 1. Instala Shizuku (Play Store) y arráncalo: Opciones de desarrollador → Depuración
    inalámbrica → app Shizuku → «Iniciar». Para los TOQUES, activa además «Depuración
    USB (ajustes de seguridad)» (pide SIM + cuenta Mi, una vez).
 2. En Marionett: «¿está shizuku?» → debe describir el estado real.
 3. «toma un pantallazo» → primer uso: cartel de permiso de Shizuku → Permitir siempre →
-   repetir la orden → debe aparecer en Galería, carpeta Imágenes/Marionett.
+   repetir la orden → debe decir que la captura está en Imágenes/Marionett **y el
+   archivo debe verse en la galería** (si tarda, la ruta está en la misma respuesta).
 4. «enciende el wifi» / «apaga el wifi» / «pon el brillo al 30%» / «pon el no molestar».
-5. «mata whatsapp» (con WhatsApp abierto detrás) → debe cerrarse.
+   **A14.1:** además de confirmar, ella debe poder decir que lo comprobó; si el
+   sistema no cambió, responderá «el comando salió, pero… (dato)» — apunta ese
+   texto exacto, es el diagnóstico.
+5. «mata whatsapp» (con WhatsApp abierto detrás) → debe cerrarse y confirmarlo.
 6. «vuelve atrás», «ve al inicio», «toca en 540, 1200» → si no pasan, revisar el candado
-   del paso 1 y reportar.
+   del paso 1 y reportar. (Estas no tienen comprobación: siguen con la confirmación normal.)
 7. Reinicia el teléfono y pide algo: debe avisar que Shizuku está dormido con la guía.
 8. Control negativo: «¿me explicas cómo apagar el wifi?» debe responderla el modelo,
    NO ejecutar nada.
+9. **Señal de regresión:** si «apaga el wifi» responde «no pude comprobar el cambio»,
+   anotarlo: la lectura falló (¿HyperOS restringe `settings get` a shell?).
 
 ## Prueba de la Consciencia (A15, 1.33.0)
 

@@ -1,6 +1,6 @@
 # A14 — Las manos de Marionett (Shizuku)
 
-**Versión:** 1.32.0 · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
+**Versión:** 1.36.1 (A14.1) · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
 
 ## Qué es
 
@@ -34,6 +34,26 @@ lo detecta apagado y te lo recuerda.
 | «vuelve atrás» / «ve al inicio» / «apaga la pantalla» | `input keyevent` 4 / 3 / 26 |
 | «toca en 540, 1200» | `input tap` (semilla del piloto visual A16) |
 | «¿está shizuku?» / «tienes manos?» | estado honesto con guía |
+
+## A14.1 — Verificación de efecto (1.36.1)
+
+El `OK:` del shell **solo acredita que el proceso terminó**, no que el teléfono
+cambió. Tras cada orden se lanza una lectura de solo-lectura (misma lista blanca)
+y la respuesta distingue tres casos honestos:
+
+| Veredicto | Significado | Respuesta al chat |
+|---|---|---|
+| `CONFIRMADO` | La lectura prueba que el cambio llegó | Confirmación normal |
+| `SIN_CAMBIO` | La orden salió pero el sistema sigue igual | «el comando salió, pero…» **con el dato leído** (p. ej. `wifi_on=1`) |
+| `SIN_DATO` | No se pudo comprobar (lectura falló o no existe) | Confirmación + «no pude comprobarlo» |
+
+- Lecturas: `wifi_on`, `bluetooth_on`, `zen_mode`, `screen_brightness` (±10/255),
+  `test -s` de la captura, `pidof` de la app (0 = seguía viva → sin cambio).
+- Hasta 3 reintentos con 400 ms: wifi/bluetooth tardan en reflejarse.
+- **Sin lectura posible** (atrás, inicio, apagar pantalla, toque): se mantiene la
+  confirmación de siempre — no se adivina, no se inventa un veredicto.
+- El pantallazo pide además a la galería que indexe el archivo
+  (`MEDIA_SCANNER_SCAN_FILE … || :`) y la confirmación indica la ruta por si tarda.
 
 ## Seguridad (reglas que no deben romperse)
 

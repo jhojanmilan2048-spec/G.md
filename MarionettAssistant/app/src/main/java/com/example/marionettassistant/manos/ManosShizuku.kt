@@ -62,18 +62,50 @@ object ManosShizuku {
             }
             Estado.LISTO -> Unit
         }
+        val ruta = rutaPantallazo(orden)
         val comando = try {
-            ManosPolicy.comandoShell(orden, rutaPantallazo(orden))
+            ManosPolicy.comandoShell(orden, ruta)
         } catch (e: IllegalArgumentException) {
             return "Esa orden no pasó mi lista blanca (${e.message}). No ejecuto nada fuera de ella."
         }
         val respuesta = ejecutarComando(comando)
             ?: return "No pude engancharme al proceso de Shizuku (¿lo reiniciaste hace nada?). Intenta de nuevo."
-        return when {
-            respuesta.startsWith("OK:") -> ManosPolicy.confirmacion(orden) +
-                if (ManosPolicy.usaInput(orden.accion)) GUIA_CANDADO_XIAOMI else ""
-            else -> "El teléfono rechazó la orden (${respuesta.take(160)}). " +
+        if (!respuesta.startsWith("OK:")) {
+            return "El teléfono rechazó la orden (${respuesta.take(160)}). " +
                 if (ManosPolicy.usaInput(orden.accion)) GUIA_CANDADO_XIAOMI.trim() else "Dime qué estabas intentando y lo vemos."
+        }
+        // A14.1 — El «OK:» solo acredita que el proceso terminó; ahora se
+        // LEE el estado real y se responde con honestidad lo que se vio.
+        return verificarEfecto(orden, ruta)
+    }
+
+    /**
+     * A14.1 — Comprueba que el efecto LLEGÓ al sistema. Hasta 4 lecturas
+     * con 500 ms de margen (wifi/bluetooth tardan en reflejarse); se
+     * corta en cuanto la lectura confirma. Sin lectura posible
+     * (atrás/inicio/toque) se mantiene la confirmación de siempre —
+     * no se adivina, no se inventa.
+     */
+    private suspend fun verificarEfecto(orden: ManosPolicy.Orden, ruta: String): String {
+        val lectura = ManosPolicy.comandoVerificacion(orden, ruta)
+            ?: return ManosPolicy.confirmacion(orden) +
+                if (ManosPolicy.usaInput(orden.accion)) GUIA_CANDADO_XIAOMI else ""
+        var veredicto = ManosPolicy.Veredicto.SIN_DATO
+        var valor = ""
+        for (intento in 0 until 4) {
+            val salida = ejecutarComando(lectura) ?: break
+            veredicto = ManosPolicy.evaluarVerificacion(orden, salida)
+            valor = salida.removePrefix("OK:").trim()
+            if (veredicto == ManosPolicy.Veredicto.CONFIRMADO) break
+            if (intento < 3) kotlinx.coroutines.delay(500)
+        }
+        return when (veredicto) {
+            ManosPolicy.Veredicto.CONFIRMADO -> ManosPolicy.confirmacion(orden) +
+                if (ManosPolicy.usaInput(orden.accion)) GUIA_CANDADO_XIAOMI else ""
+            ManosPolicy.Veredicto.SIN_CAMBIO -> ManosPolicy.mensajeSinCambio(orden, valor) +
+                if (ManosPolicy.usaInput(orden.accion)) GUIA_CANDADO_XIAOMI else ""
+            ManosPolicy.Veredicto.SIN_DATO -> ManosPolicy.confirmacion(orden) +
+                " (no pude comprobar el cambio desde el sistema; si no lo ves, repítela y dime qué pasa.)"
         }
     }
 

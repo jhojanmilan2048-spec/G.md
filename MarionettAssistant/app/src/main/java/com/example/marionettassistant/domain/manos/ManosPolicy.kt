@@ -55,6 +55,9 @@ object ManosPolicy {
     /** Un paquete escrito a mano debe PARECER paquete: a.b.c en minúsculas. */
     private val RE_PAQUETE_CRUDO = Regex("^[a-z][a-z0-9_]*(\\.[a-z0-9_]+){2,}$")
 
+    /** Ruta de pantallazo aceptada: solo [A-Za-z0-9/_.:-] y termina en .png. */
+    private val RE_RUTA_PANTALLAZO = Regex("^[A-Za-z0-9/_.:-]+\\.png$")
+
     private fun normalizar(texto: String): String =
         texto.lowercase(Locale.ROOT)
             .replace('á', 'a').replace('é', 'e').replace('í', 'i')
@@ -133,10 +136,15 @@ object ManosPolicy {
      */
     fun comandoShell(orden: Orden, rutaPantallazo: String = ""): String = when (orden.accion) {
         Accion.PANTALLAZO -> {
-            require(rutaPantallazo.isNotBlank() && Regex("^[A-Za-z0-9/_.:-]+\\.png$").matches(rutaPantallazo)) {
+            require(rutaPantallazo.isNotBlank() && RE_RUTA_PANTALLAZO.matches(rutaPantallazo)) {
                 "ruta de pantallazo inválida"
             }
-            "mkdir -p \$(dirname $rutaPantallazo) && screencap -p $rutaPantallazo"
+            // Además de capturar, se pide a la galería que indexe el archivo:
+            // sin esto el «efecto visible» no llega y parece que no pasó nada.
+            // Si el ROM no admite el escaneo, `|| :` no falla la orden.
+            "mkdir -p \$(dirname $rutaPantallazo) && screencap -p $rutaPantallazo" +
+                " && { am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE" +
+                " -d file://$rutaPantallazo >/dev/null 2>&1 || :; }"
         }
         Accion.MATAR_APP -> {
             val p = requireNotNull(orden.paquete) { "falta el paquete" }
@@ -167,13 +175,141 @@ object ManosPolicy {
         Accion.ESTADO -> throw IllegalArgumentException("ESTADO no ejecuta shell")
     }
 
+    // ── A14.1 — Verificación de efecto (solo LECTURA) ────────────────
+
+    /** Resultado de leer el estado real del teléfono tras un comando. */
+    enum class Veredicto { CONFIRMADO, SIN_CAMBIO, SIN_DATO }
+
+    /**
+     * Comando de SOLO LECTURA que comprueba si el efecto llegó al sistema.
+     * Misma disciplina que [comandoShell]: plantillas fijas con argumentos
+     * ya saneados. Devuelve null cuando no hay nada honesto que comprobar
+     * (atrás, inicio, pantalla, toque: no tienen estado legible) — quien
+     * llama conserva entonces la confirmación de siempre.
+     */
+    fun comandoVerificacion(orden: Orden, rutaPantallazo: String = ""): String? = when (orden.accion) {
+        Accion.PANTALLAZO -> {
+            require(rutaPantallazo.isNotBlank() && RE_RUTA_PANTALLAZO.matches(rutaPantallazo)) {
+                "ruta de pantallazo inválida"
+            }
+            "test -s $rutaPantallazo && echo EXISTE || echo FALTA"
+        }
+        Accion.MATAR_APP -> {
+            val p = requireNotNull(orden.paquete) { "falta el paquete" }
+            require(PAQUETES.containsValue(p) || RE_PAQUETE_CRUDO.matches(p)) { "paquete fuera de la lista blanca" }
+            // pidof: 0 = vivo (no surtió), 1 = ya no corre, 127 = no existe (dato no fiable).
+            "pidof $p >/dev/null 2>&1; echo RC=\$?"
+        }
+        Accion.WIFI_ON, Accion.WIFI_OFF -> "settings get global wifi_on"
+        Accion.BLUETOOTH_ON, Accion.BLUETOOTH_OFF -> "settings get global bluetooth_on"
+        Accion.DND_ON, Accion.DND_OFF -> "settings get global zen_mode"
+        Accion.BRILLO -> {
+            val n = requireNotNull(orden.nivel) { "falta el nivel" }
+            require(n in 0..100) { "brillo fuera de 0..100" }
+            "settings get system screen_brightness"
+        }
+        Accion.ATRAS, Accion.INICIO, Accion.PANTALLA_OFF, Accion.TOCAR, Accion.ESTADO -> null
+    }
+
+    /**
+     * Interpreta la respuesta completa del comando de verificación
+     * (`"OK:<salida>"` o `"ERR…"`). Nunca lanza: ante cualquier duda
+     * devuelve [Veredicto.SIN_DATO] — no se adivina, se confiesa.
+     */
+    fun evaluarVerificacion(orden: Orden, respuesta: String?): Veredicto {
+        if (respuesta == null || !respuesta.startsWith("OK:")) return Veredicto.SIN_DATO
+        val v = respuesta.removePrefix("OK:").trim()
+        return when (orden.accion) {
+            Accion.PANTALLAZO -> when {
+                v.contains("EXISTE") -> Veredicto.CONFIRMADO
+                v.contains("FALTA") -> Veredicto.SIN_CAMBIO
+                else -> Veredicto.SIN_DATO
+            }
+            Accion.MATAR_APP -> when (Regex("RC=(\\d+)").find(v)?.groupValues?.get(1)) {
+                "0" -> Veredicto.SIN_CAMBIO // seguía vivo: el cierre no surtió
+                "1" -> Veredicto.CONFIRMADO // ya no corre
+                else -> Veredicto.SIN_DATO  // pidof ausente o salida rara
+            }
+            // wifi_on: 0 = apagado, 1 = encendido; cualquier otra lectura
+            // (p. ej. «null») se confiesa como SIN_DATO, no se interpreta.
+            Accion.WIFI_OFF -> when (v) {
+                "0" -> Veredicto.CONFIRMADO
+                "1" -> Veredicto.SIN_CAMBIO
+                else -> Veredicto.SIN_DATO
+            }
+            Accion.WIFI_ON -> when (v) {
+                "1" -> Veredicto.CONFIRMADO
+                "0" -> Veredicto.SIN_CAMBIO
+                else -> Veredicto.SIN_DATO
+            }
+            Accion.BLUETOOTH_OFF -> when (v) {
+                "0" -> Veredicto.CONFIRMADO
+                "1" -> Veredicto.SIN_CAMBIO
+                else -> Veredicto.SIN_DATO
+            }
+            Accion.BLUETOOTH_ON -> when (v) {
+                "1" -> Veredicto.CONFIRMADO
+                "0" -> Veredicto.SIN_CAMBIO
+                else -> Veredicto.SIN_DATO
+            }
+            // zen_mode: 0 = apagado; 1/2/3 = encendido (prioridad/solo nada/alarmas).
+            Accion.DND_OFF -> when (v) {
+                "0" -> Veredicto.CONFIRMADO
+                "1", "2", "3" -> Veredicto.SIN_CAMBIO
+                else -> Veredicto.SIN_DATO
+            }
+            Accion.DND_ON -> when (v) {
+                "0" -> Veredicto.SIN_CAMBIO
+                "1", "2", "3" -> Veredicto.CONFIRMADO
+                else -> Veredicto.SIN_DATO
+            }
+            Accion.BRILLO -> {
+                val leido = v.toIntOrNull()
+                val esperado = orden.nivel?.let { (it * 255) / 100 }
+                when {
+                    leido == null || esperado == null -> Veredicto.SIN_DATO
+                    kotlin.math.abs(leido - esperado) <= 10 -> Veredicto.CONFIRMADO
+                    else -> Veredicto.SIN_CAMBIO
+                }
+            }
+            // Sin lectura posible: nunca se inventa un veredicto.
+            Accion.ATRAS, Accion.INICIO, Accion.PANTALLA_OFF, Accion.TOCAR, Accion.ESTADO -> Veredicto.SIN_DATO
+        }
+    }
+
+    /**
+     * Respuesta honesta cuando el comando terminó bien pero el sistema no
+     * cambió. `valor` es lo que devolvió la lectura, tal cual: la persona
+     * ve el dato, no una interpretación suavizada.
+     */
+    fun mensajeSinCambio(orden: Orden, valor: String): String = when (orden.accion) {
+        Accion.PANTALLAZO -> "El comando salió, pero no se creó el archivo de la captura." +
+            (if (valor.isBlank()) "" else " (lectura: $valor)") +
+            " Repítela; si vuelve a pasar, dime qué ves en pantalla."
+        Accion.MATAR_APP -> "El comando salió, pero ${nombreDe(orden.paquete)} sigue corriendo según el teléfono."
+        Accion.WIFI_ON -> "El comando salió, pero el wifi sigue apagado (wifi_on=$valor). Repítela; si insiste, puede ser HyperOS."
+        Accion.WIFI_OFF -> "El comando salió, pero el wifi sigue encendido (wifi_on=$valor). Repítela; si insiste, puede ser HyperOS."
+        Accion.BLUETOOTH_ON -> "El comando salió, pero el bluetooth sigue apagado (bluetooth_on=$valor)."
+        Accion.BLUETOOTH_OFF -> "El comando salió, pero el bluetooth sigue encendido (bluetooth_on=$valor)."
+        Accion.DND_ON -> "El comando salió, pero el modo no molestar sigue apagado (zen_mode=$valor)."
+        Accion.DND_OFF -> "El comando salió, pero el modo no molestar sigue encendido (zen_mode=$valor)."
+        Accion.BRILLO -> {
+            val pct = valor.toIntOrNull()?.let { (it * 100) / 255 }
+            if (pct != null) "El comando salió, pero el brillo quedó en el $pct% (leyendo $valor de 255), no en el ${orden.nivel}% que pediste."
+            else "El comando salió, pero el brillo no quedó en el ${orden.nivel}% (lectura: $valor)."
+        }
+        else -> "El comando salió, pero el estado no cambió" +
+            (if (valor.isBlank()) "." else " (lectura: $valor).")
+    }
+
     /** Las acciones que simulan toques: en Xiaomi exigen el candado extra. */
     fun usaInput(accion: Accion): Boolean =
         accion in setOf(Accion.ATRAS, Accion.INICIO, Accion.PANTALLA_OFF, Accion.TOCAR)
 
     /** Confirmación corta para el chat cuando el comando salió bien. */
     fun confirmacion(orden: Orden): String = when (orden.accion) {
-        Accion.PANTALLAZO -> "Pantallazo tomado. Lo dejé en Imágenes/Marionett de tu galería."
+        Accion.PANTALLAZO -> "Pantallazo tomado. Lo dejé en Imágenes/Marionett de tu galería" +
+            " (si tarda en aparecer, ábrelo en Archivos → Pictures → Marionett)."
         Accion.MATAR_APP -> "Listo, maté ${nombreDe(orden.paquete)}."
         Accion.WIFI_ON -> "Wifi encendido."
         Accion.WIFI_OFF -> "Wifi apagado."
