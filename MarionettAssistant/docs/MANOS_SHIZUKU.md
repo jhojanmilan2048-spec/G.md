@@ -1,6 +1,6 @@
 # A14 — Las manos de Marionett (Shizuku)
 
-**Versión:** 1.36.6 (A14.6) · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
+**Versión:** 1.36.7 (A14.7) · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
 
 ## Qué es
 
@@ -67,6 +67,24 @@ tardía; segundo intento con tope de 5 s).
 - El aviso distingue la causa: «sin conexión (2 intentos)» o «el proceso murió
   al ejecutar (…)». Si insiste: reiniciar Shizuku (Detener → Iniciar) y
   repetir la orden.
+
+## A14.7 — Apagar el wifi duerme a Shizuku: avisar y guiar (1.36.7)
+
+La depuración inalámbrica de la que vive Shizuku **depende del wifi**:
+Android la apaga solo al perder la red, la sesión adb muere y con ella el
+servidor (y los servicios «manos» — documentado: el user service muere con
+Shizuku). Consecuencias y respuestas de la app:
+
+- **«apaga el wifi» / «enciende el modo avión»** → la respuesta incluye
+  `AVISO_WIFI_MATA_SHIZUKU` (Shizuku se dormirá; recuperación: panel
+  rápido → Shizuku → Iniciar → repetir).
+- **WIFI_ON o AVION_ON con Shizuku ya dormido** → `GUIA_DORMIDO_POR_WIFI`
+  (la guía concreta de este escenario) en vez de la genérica.
+- **Proceso muerto en mitad de «apaga el wifi»** → es el escenario
+  esperado: se responde «Shizuku murió con el wifi» y los pasos, no el
+  aviso genérico de enlace caído.
+- Sin root ni ADB por USB no hay modo de que Shizuku sobreviva a un wifi
+  apagado: el flujo de arriba ES la recuperación.
 
 ## A14.6 — Abrir cualquier app, más interruptores, «atrás» a segundo plano (1.36.6)
 

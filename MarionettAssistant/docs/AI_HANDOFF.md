@@ -1,6 +1,6 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.36.6)  
+**Última actualización:** 2026-11-28 (1.36.7)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
@@ -45,6 +45,16 @@ prompts (bloque completo en Groq, corto <600 chars en Gemma, anexados en Tsunder
 Reglas: no añadir capacidades que no existan en el código (anti-fabulación con prueba);
 no recitar el bloque; cualquier capacidad nueva (p. ej. A16) debe añadirse a CUERPO.
 
+
+**Actualización 1.36.7 (A14.7 — wifi mata a Shizuku):** el usuario
+confirmó la mecánica: sin wifi Android apaga la depuración inalámbrica →
+muere la sesión adb → muere el servidor Shizuku → mueren los servicios
+«manos» (inherente al modo inalámbrico; sin root/USB no hay alternativa).
+`ManosShizuku`: (1) `AVISO_WIFI_MATA_SHIZUKU` se añade a la respuesta de
+WIFI_OFF y AVION_ON; (2) estado APAGADO + WIFI_ON/AVION_ON →
+`GUIA_DORMIDO_POR_WIFI` (recuperación concreta) en vez de la guía genérica;
+(3) WIFI_OFF + «el proceso murió» → mensaje honesto del escenario
+esperado. `versionCode` 51; política intacta (21 tests).
 
 **Actualización 1.36.6 (A14.6 — abrir cualquier app, más manos):** tres
 quejas del usuario en POCO X7 Pro. (1) «abre X» solo funcionaba con apps de

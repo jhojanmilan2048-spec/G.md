@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## 1.36.7 — A14.7: Apagar el wifi (o el modo avión) duerme a Shizuku — se avisa y se guía
+
+- **Mecánica confirmada con el usuario**: la depuración inalámbrica de la
+  que vive Shizuku depende del wifi — Android la apaga solo al perder la
+  red, la sesión adb muere y con ella el servidor (y los servicios
+  «manos»). Es inherente al modo inalámbrico (sin root ni USB no hay
+  alternativa), no un bug de Marionett ni de Shizuku.
+- **Aviso antes de que duela**: «apaga el wifi» y «enciende el modo
+  avión» añaden ahora el recordatorio de que Shizuku se dormirá y el
+  recorrido de recuperación (panel rápido → Shizuku → Iniciar → repetir).
+- **Guía específica al recuperar**: si el wifi/modo avión se pide con
+  Shizuku ya dormido, en vez de la guía genérica sale la de este escenario
+  concreto. Y si el proceso muere en mitad de «apaga el wifi» —el caso
+  esperado— se responde honestamente («Shizuku murió con el wifi») en vez
+  del aviso genérico de enlace caído.
+- `versionCode` 51. Sin cambios de política: los 21 tests siguen igual.
+
+
 ## 1.36.6 — A14.6: Abre cualquier app, más manos y «atrás» sin pisarse
 
 - **«abre X» para CUALQUIER app instalada**: el manifiesto solo declaraba

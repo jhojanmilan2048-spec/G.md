@@ -109,6 +109,10 @@ Al compartir resultados, elimina claves, tokens y datos personales de los logs.
    nombre inventado → «No encuentro … instalada»; «abre el calendario» y
    «abre tu mundo» → sin cambios (otros detectores).
 7. Reinicia el teléfono y pide algo: debe avisar que Shizuku está dormido con la guía.
+   **A14.7 (1.36.7):** «apaga el wifi» debe añadir el aviso de que Shizuku se
+   dormirá con él; después, «enciende el wifi» con Shizuku dormido debe dar la
+   guía de recuperación (panel rápido → Shizuku → Iniciar), no la genérica.
+   (La depuración inalámbrica vive del wifi: es el comportamiento esperado.)
 8. Control negativo: «¿me explicas cómo apagar el wifi?» debe responderla el modelo,
    NO ejecutar nada.
 9. **Señal de regresión:** si «apaga el wifi» responde «no pude comprobar el cambio»,

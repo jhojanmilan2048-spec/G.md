@@ -53,6 +53,20 @@ object ManosShizuku {
             "(vía depuración inalámbrica). Ojo: tras cada reinicio del teléfono hay que " +
             "volver a iniciarla, un toque. ¿No tienes Shizuku? Está gratis en Play Store."
 
+    // A14.7 — la depuración inalámbrica (y con ella Shizuku) vive del wifi:
+    // Android la apaga solo al perder la red y el servidor muere con ella.
+    private const val AVISO_WIFI_MATA_SHIZUKU =
+        " Ojo: sin wifi muere la depuración inalámbrica y con ella Shizuku " +
+            "(se duerme solo). Para reactivarlo: sube el wifi desde el panel " +
+            "rápido, abre la app Shizuku → «Iniciar» y repíteme."
+
+    private const val GUIA_DORMIDO_POR_WIFI =
+        "Mis manos están dormidas y lo más seguro es el wifi: sin él muere " +
+            "la depuración inalámbrica y con ella Shizuku (también pasa tras " +
+            "reiniciar el teléfono). Recupéralo: si el wifi está apagado, " +
+            "súbelo desde el panel rápido; después abre Shizuku → «Iniciar», " +
+            "vuelve aquí y repíteme la orden."
+
     private const val GUIA_CANDADO_XIAOMI =
         " Si el toque no surtió efecto: tu Xiaomi exige «Depuración USB (ajustes de " +
             "seguridad)» encendida en Opciones de desarrollador (pide SIM y cuenta Mi, " +
@@ -68,7 +82,10 @@ object ManosShizuku {
         val estado = estado()
         if (orden.accion == ManosPolicy.Accion.ESTADO) return describir(estado)
         when (estado) {
-            Estado.APAGADO -> return GUIA_APAGADO
+            Estado.APAGADO -> return if (
+                orden.accion == ManosPolicy.Accion.WIFI_ON ||
+                orden.accion == ManosPolicy.Accion.AVION_ON
+            ) GUIA_DORMIDO_POR_WIFI else GUIA_APAGADO
             Estado.SIN_PERMISO -> {
                 pedirPermiso()
                 return "Shizuku está vivo pero aún no me deja usarlo: te acabo de pedir el " +
@@ -93,7 +110,21 @@ object ManosShizuku {
             kotlinx.coroutines.delay(500)
         }
         val respuesta = when (val resultado = ejecutarComando(comando, context)) {
-            is ResultadoShell.Fallo -> return avisoFalloEnlace(resultado.causa)
+            is ResultadoShell.Fallo -> {
+                // A14.7 — apagar el wifi mata la depuración inalámbrica y, con
+                // ella, al servidor Shizuku: si el proceso murió en mitad del
+                // comando, es el escenario esperado, no un enlace roto.
+                if (orden.accion == ManosPolicy.Accion.WIFI_OFF &&
+                    resultado.causa.startsWith("el proceso murió")
+                ) {
+                    return "El comando salió y Shizuku murió con el wifi " +
+                        "(esperado: la depuración inalámbrica vive del wifi). " +
+                        "Míralo en el panel rápido: si el wifi está apagado, " +
+                        "para seguir súbelo, abre Shizuku → «Iniciar» y " +
+                        "repíteme para confirmar."
+                }
+                return avisoFalloEnlace(resultado.causa)
+            }
             is ResultadoShell.Ok -> resultado.salida
         }
         if (!respuesta.startsWith("OK:")) {
@@ -102,7 +133,12 @@ object ManosShizuku {
         }
         // A14.1 — El «OK:» solo acredita que el proceso terminó; ahora se
         // LEE el estado real y se responde con honestidad lo que se vio.
-        return verificarEfecto(orden, ruta, context)
+        val veredicto = verificarEfecto(orden, ruta, context)
+        // A14.7 — avisar de que estas dos órdenes apagan también a Shizuku.
+        return if (
+            orden.accion == ManosPolicy.Accion.WIFI_OFF ||
+            orden.accion == ManosPolicy.Accion.AVION_ON
+        ) veredicto + AVISO_WIFI_MATA_SHIZUKU else veredicto
     }
 
     /**
