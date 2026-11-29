@@ -1,5 +1,28 @@
 # Registro de cambios
 
+## 1.36.3 — A14.3: El puente de Shizuku se despierta y el aviso explica el fallo
+
+- **Diagnóstico de campo**: con el servidor en LISTO y el permiso concedido,
+  `bindUserService` no conectaba («sin conexión (2 intentos)»). Leído en el
+  fuente de Shizuku: el proceso «manos» entrega su binder **a través de la app
+  Shizuku** (su proveedor `sendUserService`; issue RikkaApps/Shizuku#475,
+  confirmado por el autor). Si HyperOS mata ese proceso en segundo plano —o el
+  proveedor no está disponible justo al reanudar tras tocar el wifi—, el enlace
+  nunca llega aunque el servidor responda y el permiso esté bien.
+- **Despertar el puente**: antes del primer intento de enlace se envía un
+  broadcast dirigido (componente explícito al receptor exportado de la app
+  Shizuku, `FLAG_INCLUDE_STOPPED_PACKAGES`) para forzar el arranque de su
+  proceso **sin abrir interfaz**.
+- **Aviso con pasos concretos**: el fallo de enlace distingue «sin conexión»
+  (puente: abrir la app Shizuku; si fue tras tocar el wifi, revisar la versión
+  —issue #2443: 13.6.0 deja los UserService colgados tras cambios de wifi,
+  workaround **13.5.4**—; reiniciar Shizuku) de «el proceso murió al ejecutar»
+  (no se repite nada; reiniciar Shizuku). Contexto: #2629 (POCO X7 Pro) y
+  #2753 (HyperOS 2 tras reiniciar el servidor).
+- Corregida la discrepancia 400 ms → **500 ms** en la descripción de A14.1 (el
+  código usa `delay(500)` desde 1.36.1).
+- `versionCode` 47. Sin cambios en `ManosPolicy` ni en las 13 pruebas.
+
 ## 1.36.2 — A14.2: El enlace de las manos se recupera solo
 
 - **Reintento del enlace**: el primer enganche al proceso «manos» de Shizuku
@@ -23,7 +46,7 @@
   distingue tres casos honestos: **confirmado** (la lectura prueba el cambio),
   **sin cambio** (la orden salió pero el sistema sigue igual — se muestra el dato
   leído) y **sin dato** (no se pudo comprobar — se confiesa). Hasta 3 reintentos
-  con 400 ms porque wifi/bluetooth tardan en reflejarse.
+  con 500 ms porque wifi/bluetooth tardan en reflejarse.
 - **Pantallazo visible**: la orden de captura pide además a la galería que indexe
   el archivo (`MEDIA_SCANNER_SCAN_FILE`, con `|| :` para no romper en ROMs que no
   lo admitan) y la confirmación indica la ruta por si tarda en aparecer.

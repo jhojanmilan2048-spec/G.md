@@ -1,6 +1,6 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.36.2)  
+**Última actualización:** 2026-11-28 (1.36.3)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
@@ -46,6 +46,24 @@ Reglas: no añadir capacidades que no existan en el código (anti-fabulación co
 no recitar el bloque; cualquier capacidad nueva (p. ej. A16) debe añadirse a CUERPO.
 
 
+**Actualización 1.36.3 (A14.3 — puente del enlace):** con el servidor Shizuku
+en LISTO y permiso concedido, `bindUserService` no conectaba («sin conexión (2
+intentos)»). El fuente de Shizuku muestra que el proceso «manos» entrega su
+binder **a través de la app Shizuku** (proveedor `sendUserService`; issue
+RikkaApps/Shizuku#475, confirmado por RikkaW: «Shizuku app helps UserService to
+send its binder to Shizuku server»). `ManosShizuku.despertarAppShizuku` envía
+antes del primer enlace un broadcast dirigido (`rikka.shizuku.intent.action.REQUEST_BINDER`
+→ componente `moe.shizuku.manager.receiver.ShizukuReceiver`, con
+`FLAG_INCLUDE_STOPPED_PACKAGES`) que arranca ese proceso sin abrir interfaz. El
+aviso de fallo (`avisoFalloEnlace`) distingue «sin conexión» (puente: abrir
+Shizuku; si fue tras tocar el wifi → issue #2443: **13.6.0 deja los UserService
+colgados tras cambios de wifi — workaround reinstalar 13.5.4**; reiniciar
+Shizuku) de «el proceso murió al ejecutar» (no se repite nada). Issues de
+contexto: #2629 (bindUserService nunca conecta en POCO X7 Pro), #2753
+(autorización rota tras reiniciar el servidor en HyperOS 2). Corregido 400→500
+ms en la descripción de A14.1. `versionCode` 47. Sin cambios en `ManosPolicy`
+(13 pruebas).
+
 **Actualización 1.36.2 (A14.2 — enlace recuperable):** en `ManosShizuku`,
 `ejecutarComando` devuelve ahora `ResultadoShell` (Ok/Fallo con causa) y
 reintenta **una vez** el enganche al proceso «manos» —releyendo la conexión
@@ -61,7 +79,7 @@ acreditaba que el proceso terminó, no que el teléfono cambió. Tras cada orden
 `ManosPolicy.comandoVerificacion` (lista blanca, solo lectura) y `evaluarVerificacion`
 leen `wifi_on`/`bluetooth_on`/`zen_mode`/`screen_brightness`/`test -s`/`pidof` y la
 respuesta distingue CONFIRMADO / SIN_CAMBIO (muestra el dato leído) / SIN_DATO (se
-confiesa); 3 reintentos con 400 ms. El pantallazo pide además el escaneo de galería
+confiesa); 3 reintentos con 500 ms. El pantallazo pide además el escaneo de galería
 (`MEDIA_SCANNER_SCAN_FILE || :`). Sin lectura posible (atrás/inicio/pantalla/toque)
 se mantiene la confirmación de siempre. `versionCode` 45. Pruebas: `ManosPolicyTest`
 (13). Pendiente de probar en el POCO X7 Pro.

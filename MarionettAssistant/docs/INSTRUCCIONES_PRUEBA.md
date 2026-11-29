@@ -80,7 +80,7 @@ Con un emulador o dispositivo conectado, ejecuta también:
 
 Al compartir resultados, elimina claves, tokens y datos personales de los logs.
 
-## Prueba de las manos (A14/A14.1/A14.2, 1.36.2) — POCO X7 Pro
+## Prueba de las manos (A14/A14.1/A14.2/A14.3, 1.36.3) — POCO X7 Pro
 
 1. Instala Shizuku (Play Store) y arráncalo: Opciones de desarrollador → Depuración
    inalámbrica → app Shizuku → «Iniciar». Para los TOQUES, activa además «Depuración
@@ -101,11 +101,17 @@ Al compartir resultados, elimina claves, tokens y datos personales de los logs.
    NO ejecutar nada.
 9. **Señal de regresión:** si «apaga el wifi» responde «no pude comprobar el cambio»,
    anotarlo: la lectura falló (¿HyperOS restringe `settings get` a shell?).
-10. **Enlace frío (A14.2):** instala la APK nueva y, sin reiniciar nada, pide
-    «apaga el wifi» a la primera: si el enlace falla, debe reintentarlo solo y
-    responder normal. Si responde «sin conexión (2 intentos)» dos veces
-    seguidas, reiniciar Shizuku (Detener → Iniciar) y repetir — anotar el texto
-    completo del aviso, distingue la causa.
+10. **Enlace frío y puente (A14.2/A14.3):** instala la APK nueva y, sin
+    reiniciar nada, pide «apaga el wifi» a la primera: si el enlace falla, debe
+    reintentarlo solo y responder normal. Si responde «sin conexión (2
+    intentos)» dos veces seguidas: anotar el texto completo del aviso
+    (distingue la causa) y probar sus pasos en orden — (a) repetir a los pocos
+    segundos; (b) abrir la app Shizuku un momento y repetir; (c) si el fallo vino
+    tras apagar el wifi o reiniciar Shizuku, mirar la versión de Shizuku en su
+    pantalla principal y anotarla (13.6.0 = issue #2443: probar reinstalando
+    13.5.4 desde GitHub y desactivar su auto-actualización); (d) reiniciar
+    Shizuku (Detener → Iniciar) y repetir. Comprobar además que pedir la orden
+    **no** abre la app Shizuku sola (el despertar del puente es silencioso).
 
 ## Prueba de la Consciencia (A15, 1.33.0)
 

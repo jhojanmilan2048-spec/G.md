@@ -1,6 +1,6 @@
 # A14 — Las manos de Marionett (Shizuku)
 
-**Versión:** 1.36.2 (A14.2) · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
+**Versión:** 1.36.3 (A14.3) · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
 
 ## Qué es
 
@@ -49,7 +49,7 @@ y la respuesta distingue tres casos honestos:
 
 - Lecturas: `wifi_on`, `bluetooth_on`, `zen_mode`, `screen_brightness` (±10/255),
   `test -s` de la captura, `pidof` de la app (0 = seguía viva → sin cambio).
-- Hasta 3 reintentos con 400 ms: wifi/bluetooth tardan en reflejarse.
+- Hasta 3 reintentos con 500 ms: wifi/bluetooth tardan en reflejarse.
 - **Sin lectura posible** (atrás, inicio, apagar pantalla, toque): se mantiene la
   confirmación de siempre — no se adivina, no se inventa un veredicto.
 - El pantallazo pide además a la galería que indexe el archivo
@@ -67,6 +67,30 @@ tardía; segundo intento con tope de 5 s).
 - El aviso distingue la causa: «sin conexión (2 intentos)» o «el proceso murió
   al ejecutar (…)». Si insiste: reiniciar Shizuku (Detener → Iniciar) y
   repetir la orden.
+
+## A14.3 — El puente de la app Shizuku (1.36.3)
+
+Con el servidor vivo y el permiso concedido, el enlace a veces no llegaba
+(«sin conexión (2 intentos)»). En el fuente de Shizuku, el proceso «manos»
+entrega su binder **a través de la app Shizuku** (su proveedor
+`sendUserService`; issue RikkaApps/Shizuku#475, confirmado por el autor): si
+HyperOS mata ese proceso —o el proveedor no está disponible justo al reanudar
+tras tocar el wifi—, el enlace nunca llega aunque todo lo demás funcione.
+
+- **Despertar el puente**: antes del primer intento, `despertarAppShizuku`
+  envía un broadcast con componente explícito al receptor exportado de la app
+  Shizuku (`REQUEST_BINDER`, `FLAG_INCLUDE_STOPPED_PACKAGES`) para arrancar su
+  proceso **sin abrir interfaz** — la bandera hace que llegue incluso si
+  Shizuku está «detenido» a mano (force-stop). Si aun así no despierta (una
+  ROM muy agresiva), solo sirve abrirla —lo pide el aviso de fallo—.
+- **El aviso da los pasos** (`avisoFalloEnlace`): si la causa es «sin
+  conexión», indica abrir la app Shizuku y, si fue tras apagar el wifi o
+  reiniciar, revisar la versión —issue #2443: **13.6.0 deja los UserService
+  colgados tras cambios de wifi; workaround: reinstalar 13.5.4**—; por
+  último, reiniciar Shizuku (Detener → Iniciar). Si la causa es «el proceso
+  murió al ejecutar», no se repite nada: solo reiniciar Shizuku.
+- Contexto: issues #2629 (bindUserService nunca conecta en POCO X7 Pro) y
+  #2753 (autorización rota tras reiniciar el servidor en HyperOS 2).
 
 ## Seguridad (reglas que no deben romperse)
 

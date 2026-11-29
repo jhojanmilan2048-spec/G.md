@@ -2,6 +2,7 @@ package com.example.marionettassistant.manos
 
 import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.os.IBinder
@@ -30,6 +31,13 @@ object ManosShizuku {
 
     private const val TAG = "ManosShizuku"
     private const val CODIGO_PERMISO = 1414
+
+    // A14.3 — puente: el proceso «manos» entrega su binder a través de la app
+    // Shizuku (su proveedor «sendUserService», issue #475). Este broadcast
+    // dirigido a su receptor exportado arranca ese proceso sin abrir interfaz.
+    private const val PAQUETE_SHIZUKU = "moe.shizuku.privileged.api"
+    private const val ACCION_PEDIR_BINDER = "rikka.shizuku.intent.action.REQUEST_BINDER"
+    private const val RECEPTOR_BINDER = "moe.shizuku.manager.receiver.ShizukuReceiver"
 
     private var shell: IShizukuShell? = null
     private val candado = Mutex()
@@ -68,11 +76,8 @@ object ManosShizuku {
         } catch (e: IllegalArgumentException) {
             return "Esa orden no pasó mi lista blanca (${e.message}). No ejecuto nada fuera de ella."
         }
-        val respuesta = when (val resultado = ejecutarComando(comando)) {
-            is ResultadoShell.Fallo -> return "No pude engancharme al proceso de Shizuku: " +
-                "${resultado.causa}. ¿Lo reiniciaste hace nada o acabas de instalar la app? " +
-                "Espera unos segundos y repítela; si vuelve a fallar, reinicia Shizuku " +
-                "(Detener → Iniciar) y repite la orden."
+        val respuesta = when (val resultado = ejecutarComando(comando, context)) {
+            is ResultadoShell.Fallo -> return avisoFalloEnlace(resultado.causa)
             is ResultadoShell.Ok -> resultado.salida
         }
         if (!respuesta.startsWith("OK:")) {
@@ -81,7 +86,7 @@ object ManosShizuku {
         }
         // A14.1 — El «OK:» solo acredita que el proceso terminó; ahora se
         // LEE el estado real y se responde con honestidad lo que se vio.
-        return verificarEfecto(orden, ruta)
+        return verificarEfecto(orden, ruta, context)
     }
 
     /**
@@ -91,14 +96,18 @@ object ManosShizuku {
      * (atrás/inicio/toque) se mantiene la confirmación de siempre —
      * no se adivina, no se inventa.
      */
-    private suspend fun verificarEfecto(orden: ManosPolicy.Orden, ruta: String): String {
+    private suspend fun verificarEfecto(
+        orden: ManosPolicy.Orden,
+        ruta: String,
+        context: Context,
+    ): String {
         val lectura = ManosPolicy.comandoVerificacion(orden, ruta)
             ?: return ManosPolicy.confirmacion(orden) +
                 if (ManosPolicy.usaInput(orden.accion)) GUIA_CANDADO_XIAOMI else ""
         var veredicto = ManosPolicy.Veredicto.SIN_DATO
         var valor = ""
         for (intento in 0 until 4) {
-            val salida = (ejecutarComando(lectura) as? ResultadoShell.Ok)?.salida ?: break
+            val salida = (ejecutarComando(lectura, context) as? ResultadoShell.Ok)?.salida ?: break
             veredicto = ManosPolicy.evaluarVerificacion(orden, salida)
             valor = salida.removePrefix("OK:").trim()
             if (veredicto == ManosPolicy.Veredicto.CONFIRMADO) break
@@ -158,7 +167,31 @@ object ManosShizuku {
         data class Fallo(val causa: String) : ResultadoShell
     }
 
-    private suspend fun ejecutarComando(comando: String): ResultadoShell = candado.withLock {
+    /**
+     * A14.3 — Aviso de fallo de enlace con los pasos concretos.
+     *
+     * «sin conexión» → el servidor y el permiso responden, pero el puente (la
+     * app Shizuku) no entregó el enlace: abrir la app Shizuku; si fue tras
+     * apagar el wifi o reiniciar Shizuku, revisar la versión (13.6.0, issue
+     * #2443, workaround 13.5.4); reiniciar Shizuku. «el proceso murió al
+     * ejecutar» → no se repite nada: solo reiniciar Shizuku.
+     */
+    private fun avisoFalloEnlace(causa: String): String =
+        if (causa.startsWith("sin conexión")) {
+            "No pude engancharme al proceso de Shizuku: $causa. El servidor responde " +
+                "y el permiso está bien, pero la app Shizuku —que hace de puente— no " +
+                "me pasó el enlace. Prueba, en este orden: (1) repite la orden en unos " +
+                "segundos; (2) abre la app Shizuku un momento —déjala abierta— y repite; " +
+                "(3) si pasó justo tras apagar el wifi o reiniciar Shizuku, mira su " +
+                "versión: en la 13.6.0 es un fallo conocido y se arregla reinstalando " +
+                "la 13.5.4; (4) reinicia Shizuku (Detener → Iniciar) y repite."
+        } else {
+            "Se perdió el enlace en medio del comando: $causa. No lo repetí para no " +
+                "pulsar dos veces. Reinicia Shizuku (Detener → Iniciar) y repíteme la " +
+                "orden."
+        }
+
+    private suspend fun ejecutarComando(comando: String, context: Context): ResultadoShell = candado.withLock {
         // A14.2 — El enlace puede fallar la primera vez: justo tras instalar la
         // app o reiniciar Shizuku, Shizuku está (re)montando su proceso de
         // usuario. Se reintenta UNA vez —releyendo antes por si la conexión
@@ -166,6 +199,11 @@ object ManosShizuku {
         // en medio, no se vuelve a pulsar nada.
         var servicio = shell?.takeIf { it.asBinder().isBinderAlive }
         if (servicio == null) {
+            // A14.3 — el enlace pasa por la app Shizuku (su proveedor
+            // «sendUserService», issue #475): si HyperOS la mató en segundo
+            // plano, bindUserService no conecta aunque el servidor responda.
+            // Se despierta antes de intentar; el broadcast no abre interfaz.
+            despertarAppShizuku(context)
             servicio = enlazar()
             if (servicio == null) {
                 kotlinx.coroutines.delay(400)
@@ -179,6 +217,36 @@ object ManosShizuku {
             Log.w(TAG, "Fallo al ejecutar vía Shizuku: ${e.message}")
             shell = null
             ResultadoShell.Fallo("el proceso murió al ejecutar (${e.javaClass.simpleName})")
+        }
+    }
+
+    /**
+     * A14.3 — Despierta el proceso de la app Shizuku antes de enlazar.
+     *
+     * El proceso «manos» entrega su binder a través de la app Shizuku (su
+     * proveedor `sendUserService`; issue RikkaApps/Shizuku#475, confirmado por
+     * el autor: «Shizuku app helps UserService to send its binder to Shizuku
+     * server»). Si HyperOS la mató en segundo plano, `bindUserService` no
+     * conecta aunque el servidor responda y el permiso esté bien. Un broadcast
+     * dirigido a su receptor exportado fuerza el arranque de ese proceso sin
+     * abrir interfaz. La bandera `FLAG_INCLUDE_STOPPED_PACKAGES` hace que
+     * el broadcast llegue también si la app está «detenida» a mano
+     * (force-stop); sin ella el sistema lo descartaría y el proveedor
+     * seguiría inaccesible (el «provider is null» del issue #475). Si aun
+     * así no despierta (una ROM muy agresiva), solo sirve abrirla a mano
+     * —lo pide el aviso de fallo—.
+     */
+    private fun despertarAppShizuku(context: Context) {
+        try {
+            val intent = Intent(ACCION_PEDIR_BINDER)
+                .setComponent(ComponentName(PAQUETE_SHIZUKU, RECEPTOR_BINDER))
+                // Incluye paquetes «detenidos» (force-stop): sin esta bandera el
+                // sistema descarta el broadcast y el proveedor seguiría inaccesible
+                // (el «provider is null» del issue #475).
+                .addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES)
+            context.sendBroadcast(intent)
+        } catch (e: Throwable) {
+            Log.w(TAG, "No se pudo despertar la app Shizuku: ${e.message}")
         }
     }
 
