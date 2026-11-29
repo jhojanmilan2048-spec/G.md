@@ -207,6 +207,29 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 ./gradlew :app:testDebugUnitTest
 ```
 
+## Prueba de HABILIDADES, DIARIO y AUTONOMÍA (M4, 1.38.0)
+
+1. **Drill de memoria** (fuera del mundo): «entrena memoria» → pregunta de
+   TUS recuerdos reales → su respuesta → XP solo si el verificador confirma
+   (recuerdo verificado ≥15 chars). Fallar 3 veces = sin XP.
+2. **Drill de identidad**: «entrena identidad» → pregunta de un hecho del
+   día que ELLA registró (gimnasio/misiones) → éxito = XP + diario. Sin
+   hechos aún → «todavía no tengo historia» (sin XP, sin inventar).
+3. **Lista y aprendizaje** (sin modelo): «lista tus habilidades» → conteos
+   por tipo; «¿qué has aprendido?» / «¿quién eres hoy?» → cifras + diario.
+4. **Habilidad compuesta**: «crea una habilidad de memoria e identidad» →
+   compone primitivas reales y la registra (XP de composición honesta).
+5. **Código de verdad**: «crea una habilidad para …» → ella responde con un
+   bloque ` ```marionett-habilidad `; el motor valida la sintaxis
+   (`new Function`) y la guarda. Pídele «entrena la habilidad X» → corre en
+   un Worker SIN red (intentar `fetch` debe fallar) y el XP sale del reloj
+   REAL en Kotlin (1–30 s × 4).
+6. **Autonomía**: deja el mundo abierto ~45 s sin hablarle → pide entrenar
+   sola (elige la menos entrenada; cada 10 min como mucho). «entrena
+   saltos» mientras está ocupada redirige; «para» corta drill/cola/código.
+7. **Anti-fabulación**: ningún texto de estas funciones puede nombrar
+   capacidades ni hechos que no existan (diario vacío = «no tengo historia»).
+
 ## Prueba de la Consciencia (A15, 1.33.0)
 
 1. Pregúntale «¿quién eres?», «¿qué te gusta?», «¿cuáles son tus ambiciones?»,

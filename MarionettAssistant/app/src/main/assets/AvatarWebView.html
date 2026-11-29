@@ -182,6 +182,10 @@
     let mundoBombilla = null, mundoMesaLuz = null, mundoMesaBombilla = null;
     let hudGim = null, hudClave = '';
     let caminataFase = 0; // paso bailarín de la caminata (raíz, sin huesos)
+    // M4: autonomía — segundos libres acumulados en el mundo (pide entrenar).
+    let mundoLibreTiempo = 0;
+    // M4: arena de código (Worker sin red/window/bridge).
+    let habilidadWorker = null, habilidadId = 0;
     // Caminata: quieta → gira → camina → quieta. Sin tocar huesos (regla
     // del rig 1.16): solo la raíz (scene.position/rotation) + su idle.
     const caminata = { estado: 'quieta', espera: 4, destX: 0, destZ: 0, yawObjetivo: 0 };
@@ -725,6 +729,7 @@
         // M2: el gimnasio manda mientras haya misión; las mismas puertas de
         // la vida propia lo pausan (avanzar en pausa no cuenta premio).
         if (juego.fase !== 'reposo') {
+            mundoLibreTiempo = 0;
             const libre = !(vidaPropiaPausada || gestureName || danceStyle ||
                 isSpeaking || isListening || partyMode ||
                 (typeof vrma === 'object' && vrma && vrma.activo));
@@ -732,6 +737,15 @@
             return;
         }
         const raiz = currentVrm.scene;
+        // M4/autonomía: si lleva ~45 s libre en su mundo, pide entrenar sola
+        // (Kotlin decide qué y aplican sus cooldowns y puertas).
+        mundoLibreTiempo += delta;
+        if (mundoLibreTiempo >= 45) {
+            mundoLibreTiempo = 0;
+            if (typeof AndroidBridge !== 'undefined' && AndroidBridge.solicitarEntrenamientoAutonomo) {
+                AndroidBridge.solicitarEntrenamientoAutonomo();
+            }
+        }
         // Deambular solo cuando ELLA está libre (mismas puertas que la vida propia).
         if (vidaPropiaPausada || gestureName || danceStyle || isSpeaking || isListening ||
             partyMode || (typeof vrma === 'object' && vrma && vrma.activo)) {
@@ -2791,6 +2805,8 @@
             juego.gim.parar();
             juego.fase = 'reposo';
             hudOcultar();
+            mundoLibreTiempo = 0;
+            window.entrenarHabilidadParar();
             if (currentVrm) {
                 reiniciarPoseGim(currentVrm.scene);
                 currentVrm.scene.position.set(0, 0, 0);
@@ -2848,6 +2864,65 @@
         juego.fase = 'reposo';
         hudOcultar();
         if (currentVrm) reiniciarPoseGim(currentVrm.scene);
+        return true;
+    };
+
+    // ── M4: HUD del mundo para drills/creaciones/autonomía ────────────
+    window.hudMundo = function(texto, ok) {
+        hudPinta(String(texto || ''), !!ok);
+        return true;
+    };
+    window.hudMundoOcultar = function() {
+        hudOcultar();
+        return true;
+    };
+
+    // ── M4: arena de CÓDIGO — su JS corre en un Worker SIN red, SIN
+    // window y SIN AndroidBridge (los puentes se bloquean en el preludio).
+    // El progreso llega por onHabilidadEvento; el XP lo mide Kotlin con el
+    // reloj REAL de pared, no lo autoinforma el código.
+    window.entrenarHabilidad = function(js) {
+        window.entrenarHabilidadParar();
+        if (typeof AndroidBridge === 'undefined' || !AndroidBridge.onHabilidadEvento) return false;
+        const id = ++habilidadId;
+        const preludio =
+            "self.fetch=function(){throw new Error('red bloqueada')};" +
+            "self.XMLHttpRequest=function(){throw new Error('red bloqueada')};" +
+            "self.importScripts=function(){throw new Error('imports bloqueados')};" +
+            "var __fin=setTimeout(function(){self.postMessage({tipo:'fin'})},30000);" +
+            "var ctx={avance:function(n){self.postMessage({tipo:'avance',n:n})}," +
+            "completar:function(m){clearTimeout(__fin);self.postMessage({tipo:'completado',medida:m})}};\n";
+        try {
+            const blob = new Blob([preludio + "\n" + js], { type: 'application/javascript' });
+            const url = URL.createObjectURL(blob);
+            habilidadWorker = new Worker(url);
+            habilidadWorker.onmessage = function(ev) {
+                const d = ev.data || {};
+                AndroidBridge.onHabilidadEvento(JSON.stringify({
+                    id: id, tipo: d.tipo, n: d.n, medida: d.medida
+                }));
+            };
+            habilidadWorker.onerror = function(ev) {
+                AndroidBridge.onHabilidadEvento(JSON.stringify({
+                    id: id, tipo: 'error', mensaje: String((ev && ev.message) || 'error en ejecución')
+                }));
+                window.entrenarHabilidadParar();
+            };
+            AndroidBridge.onHabilidadEvento(JSON.stringify({ id: id, tipo: 'inicio' }));
+            return true;
+        } catch (e) {
+            AndroidBridge.onHabilidadEvento(JSON.stringify({
+                id: id, tipo: 'error', mensaje: String((e && e.message) || e)
+            }));
+            return false;
+        }
+    };
+
+    window.entrenarHabilidadParar = function() {
+        if (habilidadWorker) {
+            try { habilidadWorker.terminate(); } catch (e) { /* ya muerto */ }
+            habilidadWorker = null;
+        }
         return true;
     };
     };

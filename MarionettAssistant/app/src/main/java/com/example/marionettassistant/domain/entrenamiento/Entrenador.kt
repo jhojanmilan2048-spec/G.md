@@ -1,7 +1,14 @@
 package com.example.marionettassistant.domain.entrenamiento
 
 /** Una sesión del diario. `xp` SIEMPRE = xpDe(tipo, medida): no hay otra vía. */
-data class EntrenaRegistro(val fecha: String, val tipo: String, val medida: Int, val xp: Int)
+data class EntrenaRegistro(
+    val fecha: String,
+    val tipo: String,
+    val medida: Int,
+    val xp: Int,
+    /** Solo habilidades CREADAS: XP por unidad guardada (tope 6, verificado). */
+    val ppu: Int? = null
+)
 
 /**
  * M2/M3 — el libro del gimnasio (puro, sin Android: se prueba en JVM).
@@ -16,10 +23,10 @@ class Entrenador {
     private val entradas = mutableListOf<EntrenaRegistro>()
 
     /** @returns la entrada registrada o null si el tipo/medida no corresponde. */
-    fun registrar(fecha: String, tipo: String, medida: Int): EntrenaRegistro? {
-        val xp = xpDe(tipo, medida)
+    fun registrar(fecha: String, tipo: String, medida: Int, ppu: Int? = null): EntrenaRegistro? {
+        val xp = xpDe(tipo, medida, ppu)
         if (xp <= 0) return null
-        val r = EntrenaRegistro(fecha, tipo, medida, xp)
+        val r = EntrenaRegistro(fecha, tipo, medida, xp, ppu)
         entradas.add(r)
         return r
     }
@@ -45,11 +52,11 @@ class Entrenador {
         if (entradas.isEmpty()) return Verificacion(true, "aún sin sesiones")
         entradas.forEach { r ->
             if (r.medida <= 0) return Verificacion(false, "medida inválida en ${r.fecha}")
-            if (xpDe(r.tipo, r.medida) != r.xp) {
+            if (xpDe(r.tipo, r.medida, r.ppu) != r.xp) {
                 return Verificacion(false, "XP fuera de fórmula en ${r.fecha} (${r.tipo})")
             }
         }
-        val esperado = entradas.sumOf { xpDe(it.tipo, it.medida) }
+        val esperado = entradas.sumOf { xpDe(it.tipo, it.medida, it.ppu) }
         if (esperado != xpTotal()) return Verificacion(false, "la suma no cuadra")
         return Verificacion(true, "la suma cuadra con cada sesión")
     }
@@ -93,8 +100,16 @@ class Entrenador {
             "Último: ${u.tipo} ${u.medida} ${unidad(u)} (+${u.xp} XP). $sello"
     }
 
-    private fun unidad(r: EntrenaRegistro): String =
-        if (r.tipo == "correr") "s" else "reps"
+    private fun unidad(r: EntrenaRegistro): String = when (r.tipo) {
+        "correr" -> "s"
+        "memoria" -> "recuerdo(s)"
+        "identidad" -> "verdad(es)"
+        else -> if (r.tipo.startsWith("creada_")) "vez(ces)" else "reps"
+    }
+
+    /** M4/autonomía: cuántas veces entrenó cada habilidad (hoy o siempre). */
+    fun conteoPorTipo(): Map<String, Int> =
+        entradas.groupingBy { it.tipo }.eachCount()
 
     companion object {
         /** XP por UNIDAD de medida. Claves idénticas a MISIONES (js/mundo_juego.js). */
@@ -104,13 +119,28 @@ class Entrenador {
             "correr" to 1
         )
 
+        /** M4 — drills del chat (misma fórmula: medida × ppu). */
+        val HABILIDADES: Map<String, Int> = mapOf(
+            "memoria" to 4,
+            "identidad" to 6
+        )
+
         private val ordenTipos: List<String> = listOf("saltos", "sentadillas", "correr")
 
-        /** Única fórmula de XP. 0 = tipo o medida no válidos. */
-        fun xpDe(tipo: String, medida: Int): Int {
-            val por = MISIONES[tipo] ?: return 0
+        /** Tope antiinflación para habilidades creadas por ella. */
+        const val PPU_MAXIMO = 6
+
+        /**
+         * Única fórmula de XP. 0 = tipo o medida no válidos.
+         * `ppu` solo se usa en habilidades CREADAS (1..6, tope duro).
+         */
+        fun xpDe(tipo: String, medida: Int, ppu: Int? = null): Int {
             if (medida <= 0) return 0
-            return medida * por
+            val por = MISIONES[tipo] ?: HABILIDADES[tipo]
+            if (por != null) return medida * por
+            val creada = ppu ?: return 0
+            if (creada !in 1..PPU_MAXIMO) return 0
+            return medida * creada
         }
     }
 }

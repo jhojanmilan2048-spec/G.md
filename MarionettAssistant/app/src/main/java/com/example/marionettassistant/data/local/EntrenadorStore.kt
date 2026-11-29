@@ -37,7 +37,8 @@ object EntrenadorStore {
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
                 // Recalcula con la fórmula: si el guardado miente, se ignora.
-                e.registrar(o.getString("fecha"), o.getString("tipo"), o.getInt("medida"))
+                val ppu = if (o.has("ppu")) o.getInt("ppu") else null
+                e.registrar(o.getString("fecha"), o.getString("tipo"), o.getInt("medida"), ppu)
             }
         } catch (t: Throwable) {
             Log.w(TAG, "Diario ilegible, empiezo vacío: ${t.message}")
@@ -54,6 +55,7 @@ object EntrenadorStore {
                     .put("tipo", r.tipo)
                     .put("medida", r.medida)
                     .put("xp", r.xp)
+                    .put("ppu", r.ppu)
             )
         }
         prefs(context).edit().putString(CLAVE, arr.toString()).apply()
@@ -90,4 +92,19 @@ object EntrenadorStore {
     fun elegirTipo(context: Context): String = cargar(context).elegirTipo(hoy())
 
     fun xpTotal(context: Context): Int = cargar(context).xpTotal()
+
+    /**
+     * M4 — XP de una habilidad (drill o creada) con la MISMA fórmula.
+     * `ppu` solo aplica a creadas (el libro la valida con tope 6).
+     * @returns XP otorgadas o null si la fórmula no lo respalda.
+     */
+    fun registrarHabilidad(context: Context, tipo: String, ppu: Int? = null, medida: Int = 1): Int? {
+        val e = cargar(context)
+        val r = e.registrar(hoy(), tipo, medida, ppu) ?: return null
+        guardar(context, e)
+        return r.xp
+    }
+
+    /** M4/autonomía: cuántas veces ha entrenado cada habilidad. */
+    fun conteo(context: Context): Map<String, Int> = cargar(context).conteoPorTipo()
 }

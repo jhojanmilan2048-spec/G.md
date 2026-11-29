@@ -139,5 +139,38 @@ ok(html.includes('luzAmbienteBase.intensity = 0.3') &&
     html.includes('luzAmbienteBase.intensity = 0.8'),
     'las luces base se apartan en el cuarto y vuelven al salir');
 
+console.log('── M4: autonomía, drills y código de verdad ──');
+ok(html.includes('window.hudMundo = function') && html.includes('window.hudMundoOcultar'),
+    'APIs de HUD del mundo (drills/creaciones/autonomía)');
+ok(html.includes('AndroidBridge.solicitarEntrenamientoAutonomo'),
+    'la autonomía pide entrenar cuando está libre ~45 s');
+ok(html.includes('mundoLibreTiempo = 0'),
+    'el reloj de autonomía se reinicia en sesión/salida');
+ok(html.includes('window.entrenarHabilidad = function') &&
+    html.includes("new Blob([preludio"),
+    'arena de código: Worker con preludio');
+ok(html.includes("throw new Error('red bloqueada')") &&
+    html.includes('imports bloqueados'),
+    'el código de ella corre SIN red y SIN imports externos');
+ok(html.includes('habilidadWorker.terminate'),
+    'se puede cortar la ejecución (entrenarHabilidadParar)');
+
+const vmSrc = readFileSync(join(raiz,
+    'app/src/main/java/com/example/marionettassistant/ui/chat/ChatViewModel.kt'), 'utf8');
+const actSrc = readFileSync(join(raiz,
+    'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'), 'utf8');
+ok(vmSrc.includes('CodigoDeHabilidades.extraer'),
+    'el VM extrae los bloques de código antes de mostrar/guardar');
+ok(vmSrc.includes('verificarDrillActivo'),
+    'el VM verifica el drill contra hechos REALES (sin hecho, sin XP)');
+ok(vmSrc.includes('interpretarHabilidades'),
+    'consultas de habilidades/identidad deterministas (sin modelo)');
+ok(actSrc.includes('validarYGuardarCodigo'),
+    'el Activity valida la sintaxis en el motor antes de guardar');
+ok(actSrc.includes('autonomiaSolicitada'),
+    'el Activity decide qué entrena ella sola (menos entrenada)');
+ok(actSrc.includes('prepararCreacionDeCodigo'),
+    'pedir código añade la instrucción de bloque marionett-habilidad');
+
 console.log(`\n${total - fallos}/${total} pruebas correctas`);
 if (fallos > 0) process.exit(1);

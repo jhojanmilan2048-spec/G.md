@@ -50,7 +50,10 @@ const apis = [
     'function actualizarCamaraMundo',
     'function reiniciarPoseGim',
     'id="hud-gim"',
-    'renderer.shadowMap.enabled = true'
+    'renderer.shadowMap.enabled = true',
+    'window.hudMundo = function',
+    'window.entrenarHabilidad = function',
+    'AndroidBridge.solicitarEntrenamientoAutonomo'
 ];
 for (const api of apis) ok(html.includes(api), `API presente: ${api}`);
 
@@ -69,6 +72,25 @@ ok(chat.includes('onMisionCumplida'), 'ChatActivity cablea el evento de misión 
 ok(vm.includes('interpretarEntrenamiento'), 'ChatViewModel contesta diario/XP sin modelo');
 ok(store.includes('registrarDesdeMotor'), 'EntrenadorStore es la única puerta de XP');
 ok(store.includes('e.registrar(o.getString("fecha")'), 'al cargar se RECALCULA el XP (nunca se confía en lo guardado)');
+
+// ── 4) M4: habilidades, drills y diario de identidad ──
+const vmM4 = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/chat/ChatViewModel.kt'),
+    'utf8');
+const habStore = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/HabilidadStore.kt'),
+    'utf8');
+const idStore = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/IdentidadStore.kt'),
+    'utf8');
+ok(vmM4.includes('verificarDrillActivo') && vmM4.includes('VerificadorDeRecuerdo'),
+    'drill de memoria verificado contra hechos reales');
+ok(vmM4.includes('IdentidadStore.registrar'),
+    'el éxito escribe una entrada REAL en el diario de identidad');
+ok(habStore.includes('filesDir') && habStore.includes('habilidades'),
+    'el código de ella se persiste en almacenamiento propio');
+ok(idStore.includes('DiarioDeIdentidad.nueva'),
+    'el diario solo acepta hechos que pasan por la puerta honesta');
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

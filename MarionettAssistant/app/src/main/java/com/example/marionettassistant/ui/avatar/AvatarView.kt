@@ -79,6 +79,8 @@ class AvatarView @JvmOverloads constructor(
     var onEngineReady    : (() -> Unit)?       = null
     var onAnimacionIniciada: ((String) -> Unit)? = null
     var onMisionCumplida  : ((String) -> Unit)? = null
+    var onHabilidadEvento  : ((String) -> Unit)? = null
+    var onEntrenamientoAutonomo: (() -> Unit)? = null
     var onAnimacionError   : ((String) -> Unit)? = null
     var onDiagnosticoListo : ((String) -> Unit)? = null
     var onClipsMedidos     : ((String) -> Unit)? = null
@@ -259,6 +261,42 @@ class AvatarView @JvmOverloads constructor(
     /** M2: para la misión (abortar no da XP). */
     fun entrenarParar() =
         ejecutarComandoVisual("if(window.entrenarParar) window.entrenarParar()")
+
+    /** M4: HUD en el mundo (drills, creaciones, autonomía). */
+    fun hudMundo(texto: String, ok: Boolean) =
+        ejecutarComandoVisual(
+            "if(window.hudMundo) window.hudMundo(${JSONObject.quote(texto)}, ${if (ok) "true" else "false"})"
+        )
+
+    fun hudMundoOcultar() =
+        ejecutarComandoVisual("if(window.hudMundoOcultar) window.hudMundoOcultar()")
+
+    /** M4: valida la sintaxis de su código en el motor (sin ejecutarlo). */
+    fun validarSintaxis(js: String, onResultado: (Boolean, String) -> Unit) {
+        if (released) { onResultado(false, "vista liberada"); return }
+        val payload = JSONObject.quote(js)
+        post {
+            if (released) { onResultado(false, "vista liberada"); return@post }
+            evaluateJavascript(
+                "(function(){try{new Function($payload);return 'ok';}" +
+                    "catch(e){return 'ERR:' + String((e && e.message) || e);}})()",
+                android.webkit.ValueCallback { r ->
+                    val limpio = (r ?: "ERR:sin respuesta").trim('"')
+                    if (limpio == "ok") onResultado(true, "")
+                    else onResultado(false, limpio.removePrefix("ERR:"))
+                }
+            )
+        }
+    }
+
+    /** M4: ejecuta su código en la arena (Worker sin red/bridge). */
+    fun entrenarHabilidad(js: String) =
+        ejecutarComandoVisual(
+            "if(window.entrenarHabilidad) window.entrenarHabilidad(${JSONObject.quote(js)})"
+        )
+
+    fun entrenarHabilidadParar() =
+        ejecutarComandoVisual("if(window.entrenarHabilidadParar) window.entrenarHabilidadParar()")
 
     /** Reproduce un gesto concreto (saludar, pensar, avergonzarse…). */
     fun playGesture(gesture: String) {
@@ -569,6 +607,20 @@ class AvatarView @JvmOverloads constructor(
             post { if (!released) onMisionCumplida?.invoke(json) }
         }
 
+        @JavascriptInterface
+        fun onHabilidadEvento(json: String) {
+            // M4: progreso/resultado de su código en la arena.
+            if (released) return
+            post { if (!released) onHabilidadEvento?.invoke(json) }
+        }
+
+        @JavascriptInterface
+        fun solicitarEntrenamientoAutonomo() {
+            // M4/autonomía: está libre en su mundo y quiere entrenar sola.
+            if (released) return
+            post { if (!released) onEntrenamientoAutonomo?.invoke() }
+        }
+
 
         @JavascriptInterface
         fun onEngineReady() {
@@ -612,6 +664,8 @@ class AvatarView @JvmOverloads constructor(
         onAvatarError = null
         onEngineReady = null
         onMisionCumplida = null
+        onHabilidadEvento = null
+        onEntrenamientoAutonomo = null
         (parent as? ViewGroup)?.removeView(this)
         destroy()
     }

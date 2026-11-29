@@ -1,5 +1,35 @@
 # Registro de cambios
 
+## 1.38.0 — M4: entrena TODAS sus capacidades, crea habilidades, su diario y su autonomía
+
+- **Entrenamiento de capacidades (no solo cuerpo).** Nuevos tipos de XP en
+  `Entrenador` (`HABILIDADES`): drills de **memoria** y **identidad** con la
+  misma puerta de verificación (XP SOLO con hecho real: recuerdo verificado /
+  hecho del diario). «entrena memoria/identidad» o «entrena una habilidad»
+  arranca un drill: pregunta de la vida real → su respuesta verificada →
+  XP + entrada en el diario; 3 intentos y fallo sin XP. Los tipos de
+  habilidad aprenden en el día, igual que los físicos.
+- **Crear habilidades.** (a) «crea una habilidad de memoria e identidad» →
+  `CompositorDeHabilidades` compone SOLO primitivas del catálogo
+  (primitivas + verificadores reales) y la registra con XP por composición
+  honesta; (b) «crea una habilidad para …» → ella **escribe código JS de
+  verdad** en un bloque ` ```marionett-habilidad ` que el motor **valida con
+  `new Function`** antes de guardar (`files/habilidades/*.js`), y al ejecutar
+  corre en un **Worker sin red, sin window y sin AndroidBridge** (prelude
+  bloquea `fetch`/`XHR`/`importScripts`). El XP del código lo mide KOTLIN con
+  el reloj real (1–30 s × ppu), no lo autoinforma el código.
+- **Diario de identidad honesto.** `IdentidadStore`/`DiarioDeIdentidad`
+  guardan SOLO hechos reales con tipo y sello; «¿qué has aprendido?» y
+  «¿quién eres hoy?» responden con cifras verificadas (sin modelo).
+- **Autonomía.** En su mundo, si lleva ~45 s libre, pide entrenar sola
+  (`AndroidBridge.solicitarEntrenamientoAutonomo`); ella elige la MENOS
+  entrenada (cooldown 10 min, misma «vida propia» de puertas) y el usuario
+  solo observa, redirige («entrena X») o para («para» cancela drills y colas).
+- **Pruebas:** `prueba_mundo.mjs` **56/56** (+12 M4), `ejecutar_pagina.mjs`
+  **26/26** (+4), 5 suites Kotlin nuevas (`Habilidades`, `Verificadores`,
+  `CompositorDeHabilidades`, `OrdenDeHabilidades`, `DiarioDeIdentidad`) +
+  test de fórmula de ppu en `EntrenadorTest`. `versionCode` 55.
+
 ## 1.37.1 — El cuarto bien hecho: diseño detallado + entrenamiento que se VE
 
 **Cuarto rediseñado (mucho más detallado):**

@@ -75,6 +75,25 @@ class EntrenadorTest {
     }
 
     @Test
+    fun habilidadesNuevasUsanLaMismaFormula() {
+        val e = Entrenador()
+        // Drills del catálogo: medida × ppu de HABILIDADES.
+        assertNotNull(e.registrar("2026-11-29", "memoria", 1))
+        assertNotNull(e.registrar("2026-11-29", "identidad", 1))
+        assertEquals(4 + 6, e.xpTotal())
+        // Creada: ppu declarada con tope; fuera de rango → la fórmula la rechaza.
+        assertNotNull(e.registrar("2026-11-29", "creada_repaso", 3, 5))
+        assertEquals(4 + 6 + 15, e.xpTotal())
+        assertNull(e.registrar("2026-11-29", "creada_mala", 3, 99))
+        // y la verificación sigue sellando cada XP contra la fórmula.
+        assertTrue(e.verificar().ok)
+        e.agregarCrudoParaPrueba(
+            EntrenaRegistro("2026-11-29", "creada_repaso", 3, 999, 5)
+        )
+        assertFalse(e.verificar().ok)
+    }
+
+    @Test
     fun resumenesHablanConCifrasYConSello() {
         val vacio = Entrenador()
         assertTrue(vacio.resumenHoy("2026-11-29").contains("todavía no he entrenado"))

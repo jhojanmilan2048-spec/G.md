@@ -1,12 +1,27 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.37.1)  
+**Última actualización:** 2026-11-28 (1.38.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**Actualización 1.38.0 (M4 — capacidades, creación, identidad,
+autonomía):** entrenamiento de TODAS sus capacidades medibles: drills de
+memoria/identidad (`Entrenador.HABILIDADES`, XP solo con hecho verificado,
+`HabilidadStore.drill` con 3 intentos); **crear**: composición de primitivas
+reales (`CompositorDeHabilidades`) y **código JS de verdad** suyo (bloque
+` ```marionett-habilidad `, validado con `new Function`, guardado en
+`files/habilidades/*.js`, ejecutado en Worker SIN red/bridge; XP = tiempo
+REAL medido por Kotlin, 1–30 s × ppu); **diario de identidad** solo con
+hechos reales (`IdentidadStore` → «¿qué has aprendido?» determinista);
+**autonomía** (`solicitarEntrenamientoAutonomo` a los ~45 s de reposo → elige
+la menos entrenada con cooldown 10 min; «para» cancela todo). Punto de entrada:
+`ChatViewModel.interpretarHabilidades`/`verificarDrillActivo` +
+`ChatActivity.autonomiaSolicitada/validarYGuardarCodigo`. Pruebas **56/56**
+y **26/26** (+5 suites Kotlin). `versionCode` 55.
 
 **Actualización 1.37.1 (calidad visual del cuarto):** cuarto rediseñado
 CON DETALLE (piso de madera texturizado, zócalos, ventana con montantes y

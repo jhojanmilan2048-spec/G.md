@@ -1214,6 +1214,52 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 ).show()
             return
         }
+        // M4 — habilidades: drills (memoria/identidad) y habilidades creadas.
+        val habOrd = com.example.marionettassistant.domain.habilidades
+            .OrdenDeHabilidades.interpretar(texto)
+        if (habOrd != null && habOrd.accion ==
+            com.example.marionettassistant.domain.habilidades.OrdenDeHabilidades.Accion.ENTRENAR
+        ) {
+            val clave = habOrd.habilidad ?: ""
+            val drillClave = clave.takeIf {
+                com.example.marionettassistant.domain.habilidades
+                    .CatalogoDeHabilidades.esDrill(it)
+            }
+            val creada = if (drillClave == null) {
+                com.example.marionettassistant.data.local.HabilidadStore.porNombre(this, clave)
+                    ?: com.example.marionettassistant.data.local.HabilidadStore.porId(this, clave)
+            } else null
+            when {
+                drillClave != null -> {
+                    avatarController.interrumpirReposo()
+                    com.example.marionettassistant.data.local.HabilidadStore.cola = listOf(drillClave)
+                    avatarController.hudMundo("ENTRENA $drillClave", false)
+                    viewModel.iniciarDrill(drillClave) { aviso ->
+                        runOnUiThread {
+                            Toast.makeText(this, aviso, Toast.LENGTH_LONG).show()
+                            if (aviso.startsWith("Todavía")) {
+                                com.example.marionettassistant.data.local.HabilidadStore.cola = emptyList()
+                            } else {
+                                avatarController.hudMundo(aviso, false)
+                            }
+                        }
+                    }
+                    return
+                }
+                creada != null -> {
+                    avatarController.interrumpirReposo()
+                    Toast.makeText(this, "Ella entrena: ${creada.nombre}", Toast.LENGTH_SHORT).show()
+                    avatarController.hudMundo("ENTRENA ${creada.nombre}", false)
+                    if (creada.tipo == "compuesta") {
+                        com.example.marionettassistant.data.local.HabilidadStore.cola = creada.primitivas
+                        avanzarCola()
+                    } else {
+                        ejecutarCodigo(creada)
+                    }
+                    return
+                }
+            }
+        }
         // M2/M3 — gimnasio: «entrena saltos», «ve al gimnasio», «para de
         // entrenar». Solo EMPEZAR/PARAR mueven el avatar; las consultas
         // (diario/XP) las contesta el ChatViewModel con cifras verificadas.
@@ -1224,6 +1270,9 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 .OrdenDeEntrenamiento.Accion.EMPEZAR
         ) {
             avatarController.interrumpirReposo()
+            // M4: una orden directa de cuerpo redirige (rompe colas viejas).
+            com.example.marionettassistant.data.local.HabilidadStore.cola = emptyList()
+            com.example.marionettassistant.data.local.HabilidadStore.completarDrill()
             val tipo = entreno.tipo ?: com.example.marionettassistant.data.local
                 .EntrenadorStore.elegirTipo(this)
             val meta = entreno.meta ?: 0
@@ -1242,6 +1291,10 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         ) {
             avatarController.interrumpirReposo()
             avatarController.entrenarParar()
+            // M4: parar cancela TAMBIÉN drills y colas de habilidades.
+            com.example.marionettassistant.data.local.HabilidadStore.fallarDrill()
+            com.example.marionettassistant.data.local.HabilidadStore.cola = emptyList()
+            avatarController.hudMundoOcultar()
             Toast.makeText(
                 this,
                 "Marionett para de entrenar (abortar no da XP)",
@@ -1327,8 +1380,211 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         // M2: el motor acaba una misión → la única puerta de XP del libro.
         avatarController.onMisionCumplida = { json ->
-            com.example.marionettassistant.data.local.EntrenadorStore
+            val ok = com.example.marionettassistant.data.local.EntrenadorStore
                 .registrarDesdeMotor(applicationContext, json)
+            if (ok) {
+                // M4: entrada real en el diario de identidad + avance de cola.
+                try {
+                    val o = org.json.JSONObject(json)
+                    com.example.marionettassistant.data.local.IdentidadStore.registrar(
+                        applicationContext, "entrenamiento",
+                        "Completé ${o.getInt("medida")} ${o.getString("tipo")} en el gimnasio"
+                    )
+                } catch (_: Throwable) { /* sin evento, sin entrada */ }
+                runOnUiThread {
+                    if (com.example.marionettassistant.data.local.HabilidadStore.cola.isNotEmpty()) {
+                        com.example.marionettassistant.data.local.HabilidadStore.cola =
+                            com.example.marionettassistant.data.local.HabilidadStore.cola.drop(1)
+                        avanzarCola()
+                    }
+                }
+            }
+        }
+        // M4: resultados de drills (XP ya registrada en el VM).
+        viewModel.onResultadoDrill = { exito, _tipo, _xp, mensaje ->
+            runOnUiThread {
+                Toast.makeText(this@ChatActivity, mensaje, Toast.LENGTH_LONG).show()
+                avatarController.hudMundo(mensaje, exito)
+                if (exito && com.example.marionettassistant.data.local.HabilidadStore.cola.isNotEmpty()) {
+                    com.example.marionettassistant.data.local.HabilidadStore.cola =
+                        com.example.marionettassistant.data.local.HabilidadStore.cola.drop(1)
+                    avanzarCola()
+                }
+            }
+        }
+        // M4: código de verdad de ella → validarlo en el motor y guardarlo.
+        viewModel.onCodigoHabilidad = { js ->
+            validarYGuardarCodigo(js)
+        }
+        // M4: eventos de la arena (su código corriendo en el Worker).
+        avatarController.onHabilidadEvento = { json ->
+            runOnUiThread { procesarEventoHabilidad(json) }
+        }
+        // M4/autonomía: pide entrenar cuando está libre en su mundo.
+        avatarController.onEntrenamientoAutonomo = { autonomiaSolicitada() }
+    }
+
+    /** M4: resultado REAL del Worker (tiempo medido en Kotlin, no autoinformado). */
+    private var habilidadInicioMs = 0L
+
+    private fun procesarEventoHabilidad(json: String) {
+        try {
+            val o = org.json.JSONObject(json)
+            when (o.optString("tipo")) {
+                "inicio" -> {
+                    habilidadInicioMs = System.currentTimeMillis()
+                    avatarController.hudMundo("EJECUTANDO SU CÓDIGO…", false)
+                }
+                "avance" -> {
+                    val n = o.optInt("n", 0)
+                    avatarController.hudMundo("CÓDIGO · avance $n", false)
+                }
+                "completado" -> {
+                    val id = o.optString("id", "")
+                    val ms = (System.currentTimeMillis() - habilidadInicioMs)
+                        .coerceIn(1_000L, 30_000L)
+                    val seg = ((ms + 999) / 1000).toInt().coerceIn(1, 30)
+                    val hc = com.example.marionettassistant.data.local.HabilidadStore.porId(this, id)
+                    val xp = com.example.marionettassistant.data.local.EntrenadorStore
+                        .registrarHabilidad(this, id, hc?.xpPorUnidad ?: 4, seg) ?: 0
+                    com.example.marionettassistant.data.local.IdentidadStore.registrar(
+                        this, "descubrimiento",
+                        "Ejecuté mi código «${hc?.nombre ?: id}» $seg s sin errores (+$xp XP)"
+                    )
+                    val msg = "Código ejecutado $seg s: +$xp XP"
+                    Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+                    avatarController.hudMundo(msg, true)
+                    avatarController.entrenarHabilidadParar()
+                }
+                "fin" -> {
+                    Toast.makeText(this, "Terminó sin completar: sin XP", Toast.LENGTH_LONG).show()
+                    avatarController.hudMundo("SIN COMPLETAR · SIN XP", false)
+                    avatarController.entrenarHabilidadParar()
+                }
+                "error" -> {
+                    val err = o.optString("mensaje", "error")
+                    Toast.makeText(this, "Error en tu código: $err", Toast.LENGTH_LONG).show()
+                    avatarController.hudMundo("ERROR EN EL CÓDIGO", false)
+                    avatarController.entrenarHabilidadParar()
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w("ChatActivity", "Evento de habilidad ilegible: ${t.message}")
+        }
+    }
+
+    // ─── M4: orquestación de habilidades ──────────────────────────────
+
+    /** Arranca el siguiente paso de una habilidad compuesta (o termina). */
+    private fun avanzarCola() {
+        val sig = com.example.marionettassistant.data.local.HabilidadStore.cola.firstOrNull() ?: return
+        when {
+            com.example.marionettassistant.domain.habilidades
+                .CatalogoDeHabilidades.esDrill(sig) -> {
+                avatarController.hudMundo("ENTRENA $sig", false)
+                viewModel.iniciarDrill(sig) { aviso ->
+                    runOnUiThread {
+                        Toast.makeText(this, aviso, Toast.LENGTH_LONG).show()
+                        if (aviso.startsWith("Todavía")) {
+                            com.example.marionettassistant.data.local.HabilidadStore.cola = emptyList()
+                        } else {
+                            avatarController.hudMundo(aviso, false)
+                        }
+                    }
+                }
+            }
+            com.example.marionettassistant.domain.habilidades
+                .CatalogoDeHabilidades.porId(sig) != null -> {
+                avatarController.entrenar(sig, 0) // cuerpo → su gimnasio
+            }
+            else -> com.example.marionettassistant.data.local.HabilidadStore.cola = emptyList()
+        }
+    }
+
+    /** Ejecuta una habilidad de CÓDIGO en su arena (Worker sin puentes). */
+    private fun ejecutarCodigo(hc: com.example.marionettassistant.domain.habilidades.HabilidadCreada) {
+        val archivo = com.example.marionettassistant.data.local.HabilidadStore.archivoDe(this, hc)
+        if (archivo == null) {
+            Toast.makeText(this, "No encuentro el archivo de «${hc.nombre}»", Toast.LENGTH_SHORT).show()
+            return
+        }
+        avatarController.entrenarHabilidad(archivo.readText())
+    }
+
+    /** Valida la sintaxis en el motor y, si pasa, guarda la habilidad. */
+    private fun validarYGuardarCodigo(js: String) {
+        avatarController.validarSintaxis(js) { ok, error ->
+            runOnUiThread {
+                if (!ok) {
+                    Toast.makeText(this, "Código rechazado: $error", Toast.LENGTH_LONG).show()
+                    return@runOnUiThread
+                }
+                val nombre = com.example.marionettassistant.domain.habilidades
+                    .CodigoDeHabilidades.nombreDe(js, "habilidad") ?: "habilidad"
+                val archivo = com.example.marionettassistant.domain.habilidades
+                    .CompositorDeHabilidades.slug(nombre) + ".js"
+                val hc = com.example.marionettassistant.domain.habilidades
+                    .CompositorDeHabilidades.deCodigo(nombre, archivo)
+                if (hc == null) {
+                    Toast.makeText(this, "Nombre de habilidad inválido", Toast.LENGTH_SHORT).show()
+                    return@runOnUiThread
+                }
+                val creado = com.example.marionettassistant.data.local.HabilidadStore.crear(this, hc) &&
+                    com.example.marionettassistant.data.local.HabilidadStore.guardarCodigo(this, hc, js)
+                if (creado) {
+                    com.example.marionettassistant.data.local.IdentidadStore.registrar(
+                        this, "habilidad",
+                        "Programé la habilidad «${hc.nombre}» en código real"
+                    )
+                    Toast.makeText(this, "Habilidad creada: «${hc.nombre}» ✓", Toast.LENGTH_LONG).show()
+                    avatarController.hudMundo("HABILIDAD CREADA: ${hc.nombre}", true)
+                } else {
+                    Toast.makeText(this, "Ya existe una habilidad con ese nombre", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    /** M4/autonomía: el motor avisa que está libre en su mundo → ella elige. */
+    private fun autonomiaSolicitada() {
+        if (com.example.marionettassistant.data.local.HabilidadStore.drill != null) return
+        if (com.example.marionettassistant.data.local.HabilidadStore.cola.isNotEmpty()) return
+        if (!com.example.marionettassistant.data.local.HabilidadStore.puedeAutonomia(this)) return
+        com.example.marionettassistant.data.local.HabilidadStore.marcarAutonomia(this)
+        val conteo = com.example.marionettassistant.data.local.EntrenadorStore.conteo(this)
+        val creadas = com.example.marionettassistant.data.local.HabilidadStore.idsCreadas(this)
+        val dia = java.time.LocalDate.now().dayOfMonth
+        val elegida = com.example.marionettassistant.domain.habilidades
+            .CatalogoDeHabilidades.elegirMenosEntrenada(conteo, dia, creadas)
+        Toast.makeText(this, "Por su cuenta: entrena $elegida", Toast.LENGTH_SHORT).show()
+        avatarController.hudMundo("ELLA DECIDE: ENTRENA $elegida", false)
+        when {
+            com.example.marionettassistant.domain.habilidades
+                .CatalogoDeHabilidades.esDrill(elegida) -> {
+                com.example.marionettassistant.data.local.HabilidadStore.cola = listOf(elegida)
+                viewModel.iniciarDrill(elegida) { aviso ->
+                    runOnUiThread {
+                        Toast.makeText(this, aviso, Toast.LENGTH_LONG).show()
+                        if (aviso.startsWith("Todavía")) {
+                            com.example.marionettassistant.data.local.HabilidadStore.cola = emptyList()
+                        }
+                    }
+                }
+            }
+            com.example.marionettassistant.domain.habilidades
+                .CatalogoDeHabilidades.porId(elegida) != null -> {
+                com.example.marionettassistant.data.local.HabilidadStore.cola = emptyList()
+                avatarController.entrenar(elegida, 0)
+            }
+            else -> {
+                val hc = com.example.marionettassistant.data.local.HabilidadStore.porId(this, elegida)
+                if (hc != null && hc.tipo == "compuesta") {
+                    com.example.marionettassistant.data.local.HabilidadStore.cola = hc.primitivas
+                    avanzarCola()
+                } else if (hc != null) {
+                    ejecutarCodigo(hc)
+                }
+            }
         }
     }
 
@@ -4754,7 +5010,18 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         avatarController.interrumpirReposo()
         registrarAnimoDelMensaje(texto)
         animarSegunMensaje(texto)
-        viewModel.enviarMensaje(texto)
+        viewModel.enviarMensaje(prepararCreacionDeCodigo(texto))
+    }
+
+    /** M4: si pide crear una habilidad en código, el modelo responde con el bloque. */
+    private fun prepararCreacionDeCodigo(texto: String): String {
+        val orden = com.example.marionettassistant.domain.habilidades
+            .OrdenDeHabilidades.interpretar(texto) ?: return texto
+        if (orden.accion != com.example.marionettassistant.domain.habilidades
+                .OrdenDeHabilidades.Accion.CREAR_CODIGO
+        ) return texto
+        return texto + "\n" + com.example.marionettassistant.domain.habilidades
+            .OrdenDeHabilidades.sufijoParaCodigo(orden.nombre)
     }
 
     // ─── TTS ──────────────────────────────────────────────────────────

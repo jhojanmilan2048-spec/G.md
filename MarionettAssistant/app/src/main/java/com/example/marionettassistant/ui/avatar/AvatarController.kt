@@ -58,6 +58,8 @@ class AvatarController(
     var onFotoLista: ((dataUrl: String) -> Unit)? = null
     var onAnimacionIniciada: ((info: String) -> Unit)? = null
     var onMisionCumplida: ((json: String) -> Unit)? = null
+    var onHabilidadEvento: ((json: String) -> Unit)? = null
+    var onEntrenamientoAutonomo: (() -> Unit)? = null
 
     /** Error del motor de dibujo (no de un clip): el avatar puede no verse. */
     var onErrorMotor: ((String) -> Unit)? = null
@@ -141,6 +143,14 @@ class AvatarController(
 
         avatarView.onMisionCumplida = { json ->
             onMisionCumplida?.invoke(json)
+        }
+
+        avatarView.onHabilidadEvento = { json ->
+            onHabilidadEvento?.invoke(json)
+        }
+
+        avatarView.onEntrenamientoAutonomo = {
+            onEntrenamientoAutonomo?.invoke()
         }
     }
 
@@ -296,6 +306,34 @@ class AvatarController(
     fun entrenarParar() {
         if (!avatarListo) return
         avatarView.entrenarParar()
+    }
+
+    /** M4: HUD en el mundo. */
+    fun hudMundo(texto: String, ok: Boolean) {
+        if (!avatarListo) return
+        avatarView.hudMundo(texto, ok)
+    }
+
+    fun hudMundoOcultar() {
+        if (!avatarListo) return
+        avatarView.hudMundoOcultar()
+    }
+
+    /** M4: validación de sintaxis en el motor. */
+    fun validarSintaxis(js: String, onResultado: (Boolean, String) -> Unit) {
+        if (!avatarListo) { onResultado(false, "avatar no listo"); return }
+        avatarView.validarSintaxis(js, onResultado)
+    }
+
+    /** M4: ejecuta código de ella en la arena. */
+    fun entrenarHabilidad(js: String) {
+        if (!avatarListo) return
+        avatarView.entrenarHabilidad(js)
+    }
+
+    fun entrenarHabilidadParar() {
+        if (!avatarListo) return
+        avatarView.entrenarHabilidadParar()
     }
 
     fun interrumpirReposo() {

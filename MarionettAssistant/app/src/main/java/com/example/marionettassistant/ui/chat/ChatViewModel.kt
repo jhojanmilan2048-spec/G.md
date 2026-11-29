@@ -378,7 +378,21 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         resultado.fold(
             onSuccess = { reply ->
-                val respuesta = reply.content
+                val respuestaCruda = reply.content
+                // M4 — código de verdad: sacar los bloques ANTES de mostrar/
+                // guardar; el Activity los valida en el motor y responde aparte.
+                val codigos = com.example.marionettassistant.domain.habilidades
+                    .CodigoDeHabilidades.extraer(respuestaCruda)
+                codigos.forEach { onCodigoHabilidad?.invoke(it) }
+                val respuesta = if (codigos.isNotEmpty()) {
+                    (com.example.marionettassistant.domain.habilidades
+                        .CodigoDeHabilidades.limpiar(respuestaCruda) +
+                        "\n\nRecibí tu código: validando…").trim()
+                } else {
+                    // M4 — drill activo: verificación HONESTA contra hechos reales.
+                    verificarDrillActivo(respuestaCruda)
+                    respuestaCruda
+                }
                 val emocion = detectarEmocionRespuesta(respuesta)
                 groqRepository.saveMessage(
                     ChatMessage(
@@ -1565,6 +1579,141 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    // ── M4: puentes VM → Activity (validación de código y drills) ─────
+    /** JS crudo extraído de su respuesta: el Activity lo valida en el motor. */
+    var onCodigoHabilidad: ((String) -> Unit)? = null
+    /** Resultado de un drill para que el Activity avise (Toast/HUD) y avance la cola. */
+    var onResultadoDrill: ((exito: Boolean, tipo: String, xp: Int, mensaje: String) -> Unit)? = null
+
+    /**
+     * M4 — drill activo: su respuesta se verifica contra hechos REALES.
+     * Éxito → XP por fórmula + entrada en el diario de identidad.
+     * Fracaso → intento (máx 3); sin hecho real, sin XP jamás.
+     */
+    private fun verificarDrillActivo(respuesta: String) {
+        val drill = com.example.marionettassistant.data.local.HabilidadStore.drill ?: return
+        val tipo = drill.habilidad
+        val hechos = drill.hechos
+        val clave = when (tipo) {
+            "identidad" -> com.example.marionettassistant.domain.habilidades
+                .VerificadorDeIdentidad.verificar(respuesta, hechos)
+            else -> com.example.marionettassistant.domain.habilidades
+                .VerificadorDeRecuerdo.verificar(respuesta, hechos)
+        }
+        val app = getApplication<android.app.Application>()
+        if (clave != null) {
+            com.example.marionettassistant.data.local.HabilidadStore.completarDrill()
+            val xp = com.example.marionettassistant.data.local.EntrenadorStore
+                .registrarHabilidad(app, tipo, null) ?: 0
+            com.example.marionettassistant.data.local.IdentidadStore.registrar(
+                app, "entrenamiento",
+                if (tipo == "identidad") "Dije una verdad mía verificada (+$xp XP)"
+                else "Recordé un recuerdo real de mi memoria (+$xp XP)"
+            )
+            onResultadoDrill?.invoke(
+                true, tipo, xp,
+                if (tipo == "identidad") "Identidad verificada: +$xp XP"
+                else "Recuerdo verificado: +$xp XP"
+            )
+        } else {
+            drill.intentos++
+            if (drill.intentos >= 3) {
+                com.example.marionettassistant.data.local.HabilidadStore.fallarDrill()
+                onResultadoDrill?.invoke(
+                    false, tipo, 0,
+                    "Sin XP: tus respuestas no contenían un hecho real (3 intentos)."
+                )
+            } else {
+                onResultadoDrill?.invoke(
+                    false, tipo, 0,
+                    "Casi: en tu respuesta falta un hecho REAL de tu memoria/diario."
+                )
+            }
+        }
+    }
+
+    /**
+     * M4 — arranca un drill cargando SOLO hechos reales (memoria de la
+     * base / diario de identidad). Sin hechos → no hay drill (y sin XP).
+     */
+    fun iniciarDrill(tipo: String, alListo: (String) -> Unit) {
+        viewModelScope.launch {
+            val hechos = withContext(Dispatchers.IO) {
+                when (tipo) {
+                    "memoria" -> db.memoriaDao().obtenerTodos()
+                        .mapNotNull { m -> m.fraseUsuario?.trim()?.takeIf { it.length >= 15 } }
+                        .distinct()
+                    "identidad" -> com.example.marionettassistant.data.local.IdentidadStore
+                        .entradas(getApplication())
+                        .map { it.texto }
+                        .filter { it.length >= 15 }
+                    else -> emptyList()
+                }
+            }
+            if (hechos.isEmpty()) {
+                alListo(
+                    if (tipo == "identidad")
+                        "Todavía no tengo historia real: entrena antes (gimnasio o memoria) y vuelve."
+                    else "Todavía no tengo recuerdos guardados: charla un poco y vuelve a entrenar memoria."
+                )
+                return@launch
+            }
+            com.example.marionettassistant.data.local.HabilidadStore.iniciarDrill(tipo, hechos)
+            alListo(
+                if (tipo == "identidad") "Identidad: di algo VERDADERO sobre ti."
+                else "Memoria: menciona un recuerdo REAL en tu respuesta."
+            )
+        }
+    }
+
+    /**
+     * M4 — consultas y creación COMPUESTA: deterministas, sin modelo.
+     * ENTRENAR/CREAR_CODIGO devuelven null: los resuelve el Activity.
+     */
+    private fun interpretarHabilidades(texto: String): String? {
+        val orden = com.example.marionettassistant.domain.habilidades
+            .OrdenDeHabilidades.interpretar(texto) ?: return null
+        val app = getApplication<android.app.Application>()
+        return when (orden.accion) {
+            com.example.marionettassistant.domain.habilidades.OrdenDeHabilidades.Accion.LISTAR -> {
+                val base = com.example.marionettassistant.domain.habilidades
+                    .CatalogoDeHabilidades.BASE.joinToString(", ") { it.nombre }
+                val creadas = com.example.marionettassistant.data.local.HabilidadStore
+                    .creadas(app).joinToString(", ") { it.nombre }
+                val xp = com.example.marionettassistant.data.local.EntrenadorStore.xpTotal(app)
+                "Mis habilidades: $base." +
+                    (if (creadas.isNotBlank()) " Creé además: $creadas." else "") +
+                    " Llevo $xp XP en total."
+            }
+            com.example.marionettassistant.domain.habilidades.OrdenDeHabilidades.Accion.APRENDIZAJE -> {
+                val e = com.example.marionettassistant.data.local.EntrenadorStore.cargar(app)
+                com.example.marionettassistant.data.local.IdentidadStore.resumen(
+                    app, e.xpTotal(), e.verificar().ok
+                )
+            }
+            com.example.marionettassistant.domain.habilidades.OrdenDeHabilidades.Accion.CREAR_COMPUESTA -> {
+                val hc = com.example.marionettassistant.domain.habilidades
+                    .CompositorDeHabilidades.componer(
+                        orden.nombre ?: "repaso", orden.primitivas
+                    )
+                if (hc == null) {
+                    "No pude componerla: solo capacidades reales " +
+                        "(${com.example.marionettassistant.domain.habilidades.CompositorDeHabilidades.PRIMITIVAS_PERMITIDAS.joinToString()}) y nombre de 3+ letras."
+                } else if (com.example.marionettassistant.data.local.HabilidadStore.crear(app, hc)) {
+                    com.example.marionettassistant.data.local.IdentidadStore.registrar(
+                        app, "habilidad",
+                        "Compuse la habilidad «${hc.nombre}» con ${hc.primitivas.joinToString(" + ")}"
+                    )
+                    "Habilidad creada: «${hc.nombre}» = ${hc.primitivas.joinToString(" + ")}. " +
+                        "Di «entrena ${hc.nombre}» cuando quieras."
+                } else {
+                    "Ya tengo una habilidad con ese nombre."
+                }
+            }
+            else -> null
+        }
+    }
+
     /**
      * M2/M3 — gimnasio: diario y XP se contestan SIEMPRE aquí, con el libro
      * verificado y sin modelo: el modelo nunca inventa cifras de entrenamiento.
@@ -1789,6 +1938,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         // M2/M3 — gimnasio: diario y XP con cifras VERIFICADAS y sin modelo.
         interpretarEntrenamiento(original)?.let { return it }
+
+        // M4 — habilidades: listar, diario de identidad, composiciones.
+        interpretarHabilidades(original)?.let { return it }
 
         // A15 — La Consciencia: «¿quién eres?», «¿qué te gusta?», «¿qué
         // quieres para ti?»… las responde ELLA, idéntica online y offline,
