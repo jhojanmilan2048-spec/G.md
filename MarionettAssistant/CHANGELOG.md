@@ -36,6 +36,8 @@
   bloqueaba en silencio el arranque desde segundo plano. Ahora se cierran las
   ventanas de Ajustes, se reordena el chat al frente y se reintenta una vez; si la
   ventana no aparece se aborta rápido y el log lista todas las ventanas.
+- **✅ Probado en el POCO X7 Pro** (confirmado por el usuario): la cadena completa
+  corre sola — wifi → depuración inalámbrica → «Iniciar» → mDNS → binder.
 - `versionCode` 52.
 ## 1.36.7 — A14.7: Apagar el wifi (o el modo avión) duerme a Shizuku — se avisa y se guía
 

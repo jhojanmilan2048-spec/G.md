@@ -138,6 +138,9 @@ Al compartir resultados, elimina claves, tokens y datos personales de los logs.
 
 ## Prueba del Recuperador (A14.8, 1.36.8)
 
+> ✅ **Verificado en el POCO X7 Pro** (29/11): la secuencia completa corrió sola
+> tras el fix BAL. Lo que sigue queda como referencia/regreso a hacer.
+
 **Activación única (en el teléfono):** Ajustes → Accesibilidad → «Marionett ·
 Recuperador de Shizuku» → activar (aceptar el aviso de Android) y verificar que
 figura entre los servicios activos. Sin activarlo, Marionett sigue funcionando como

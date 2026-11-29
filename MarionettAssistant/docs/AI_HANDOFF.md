@@ -60,7 +60,7 @@ Toast con el paso exacto que se quedó. Matcher puro `service/RecuperadorNodos.k
 `RecuperadorNodosTest` → **27 tests**. Disparador: `ManosShizuku` rama APAGADO →
 `solicitar()`; sin servicio activo la petición queda pendiente y la guía añade la
 línea de activación (Ajustes → Accesibilidad). Límites: emparejado perdido = manual;
-tile de respaldo asume HyperOS; `BACK` solo con Ajustes/Sistema encima. `versionCode` 52.
+tile de respaldo asume HyperOS; `BACK` solo con Ajustes/Sistema encima. `versionCode` 52. **✅ Probado en el POCO X7 Pro**: la cadena completa corre sola (confirmado por el usuario).
 
 **Actualización 1.36.7 (A14.7 — wifi mata a Shizuku):** el usuario
 confirmó la mecánica: sin wifi Android apaga la depuración inalámbrica →
