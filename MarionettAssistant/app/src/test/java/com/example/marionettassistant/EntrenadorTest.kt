@@ -94,6 +94,17 @@ class EntrenadorTest {
     }
 
     @Test
+    fun cuerpoUsaLaMismaFormula() {
+        val e = Entrenador()
+        assertNotNull(e.registrar("2026-11-29", "cuerpo_conocer", 5))   // 5 poses
+        assertNotNull(e.registrar("2026-11-29", "cuerpo_caminar", 30))  // 30 s
+        assertNotNull(e.registrar("2026-11-29", "cuerpo_inventar", 1))  // 1 movimiento
+        assertEquals(5 * 4 + 30 * 1 + 8, e.xpTotal())
+        assertNull(e.registrar("2026-11-29", "cuerpo_inventar", 0))     // medida 0 → 0
+        assertTrue(e.verificar().ok)
+    }
+
+    @Test
     fun resumenesHablanConCifrasYConSello() {
         val vacio = Entrenador()
         assertTrue(vacio.resumenHoy("2026-11-29").contains("todavía no he entrenado"))

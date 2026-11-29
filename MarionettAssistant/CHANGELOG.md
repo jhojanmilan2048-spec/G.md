@@ -1,5 +1,37 @@
 # Registro de cambios
 
+## 1.39.0 — M5: su primera misión es su cuerpo + interactúa con todo su cuarto
+
+- **Nada de azar.** Eliminados los gestos espontáneos aleatorios y los
+  reposos al azar (rotación determinista + intervalo fijo 45 s); la caminata
+  ya NO elige destinos al azar: se mueve SOLO con propósito (misión,
+  interacción o su decisión). Se conservan parpadeo/mirada (funciones vitales).
+- **Sin saltitos.** El rebote fijo `|sin|×0.035` se reemplaza por seno
+  FIRMADO con amplitud según su **nivel real** (1..10): nivel 1 camina con
+  peso, nivel 10 casi planea; velocidad 0.8→1.3×. El nivel sale SOLO de
+  segundos de caminata real (`Cuerpo.nivel`, 60 s por nivel, recalculado al
+  cargar).
+- **Primera misión (4 etapas):** ① `conocer` — cinco poses de raíz
+  (estirarse/agacharse/girar/sentarse/rebotar); ② `usar` — tres objetos
+  distintos de su cuarto; ③ `caminar` — 30 s reales en movimiento (pausas
+  no cuentan); ④ `inventar` — compone movimientos SUYOS con su vocabulario
+  (determinista por contador) y los ejecuta. XP por la MISMA fórmula
+  (`Entrenador.CUERPO`: conocer 4/pose, usar 5/objeto, caminar 1/s,
+  inventar 8/movimiento) y solo avanza de etapa la misión que ES la suya.
+- **Interactúa con TODO su cuarto (+ la ventana/calle):** tocar un objeto
+  (raycast propio `obj_*`) o pedirlo por voz («abre la puerta», «siéntate
+  en la cama», «mira la ventana», «enciende la lámpara»…). La puerta gira
+  sobre SU BISAGRA (grupo, sin huesos), cortinas, laptop, libro, lámpara
+  (su decisión manual), espejo, alfombra, reloj (hora real del dispositivo),
+  planta, cama/silla (se sienta), gimnasio; y «calle» = mirar afuera.
+  Cada interacción es un hecho real en el diario (`onObjetoTocado`).
+- **Autonomía:** su primer criterio de «entrenar sola» es SU CUERPO (etapa
+  actual; practica diaria de caminar si le falta nivel) — después siguen
+  las reglas M4. «para» corta también la misión del cuerpo.
+- **Pruebas:** `prueba_mundo.mjs` **70/70** (+13), `ejecutar_pagina.mjs`
+  **27/27** (+4), suites nuevas `CuerpoTest`, `OrdenDeCuerpoTest`,
+  `OrdenDeObjetosTest` + `cuerpoUsaLaMismaFormula`. `versionCode` 57.
+
 ## 1.38.1 — Fix de compilación (M4)
 
 - `OrdenDeHabilidades.interpretar`: el lambda de `PRIMITIVAS.filter` no

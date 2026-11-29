@@ -1719,6 +1719,34 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
      * verificado y sin modelo: el modelo nunca inventa cifras de entrenamiento.
      * EMPEZAR/PARAR devuelven null: las atiende el avatar (ChatActivity).
      */
+    /**
+     * M5 — SU PRIMERA MISIÓN: el cuerpo. Determinista (sin modelo): dice qué
+     * hará y el Activity lo arranca en el motor; las consultas devuelven
+     * cifras reales de `CuerpoStore`.
+     */
+    private fun interpretarCuerpo(texto: String): String? {
+        val orden = com.example.marionettassistant.domain.cuerpo.OrdenDeCuerpo
+            .interpretar(texto) ?: return null
+        val app = getApplication<android.app.Application>()
+        return when (orden.tipo) {
+            com.example.marionettassistant.domain.cuerpo.OrdenDeCuerpo.Tipo.CONSULTAR ->
+                com.example.marionettassistant.data.local.CuerpoStore.resumen(app)
+            com.example.marionettassistant.domain.cuerpo.OrdenDeCuerpo.Tipo.ACTUAL -> {
+                val e = com.example.marionettassistant.data.local.CuerpoStore.etapa(app)
+                "Continúo mi misión: " +
+                    com.example.marionettassistant.domain.cuerpo.Cuerpo.nombreDe(e) + "."
+            }
+            com.example.marionettassistant.domain.cuerpo.OrdenDeCuerpo.Tipo.CONOCER ->
+                "Conozco mi cuerpo: cinco poses, una por una."
+            com.example.marionettassistant.domain.cuerpo.OrdenDeCuerpo.Tipo.USAR ->
+                "Uso mi cuarto: tres objetos de verdad."
+            com.example.marionettassistant.domain.cuerpo.OrdenDeCuerpo.Tipo.CAMINAR ->
+                "Aprendo a caminar: 30 segundos seguidos."
+            com.example.marionettassistant.domain.cuerpo.OrdenDeCuerpo.Tipo.INVENTAR ->
+                "Invento un movimiento nuevo con lo que ya sé."
+        }
+    }
+
     private fun interpretarEntrenamiento(texto: String): String? {
         val orden = com.example.marionettassistant.domain.entrenamiento
             .OrdenDeEntrenamiento.interpretar(texto) ?: return null
@@ -1941,6 +1969,15 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         // M4 — habilidades: listar, diario de identidad, composiciones.
         interpretarHabilidades(original)?.let { return it }
+
+        // M5 — SU CUERPO: primera misión (conocer/usar/caminar/inventar).
+        interpretarCuerpo(original)?.let { return it }
+
+        // M5 — objetos de SU cuarto por voz (el toque va directo al motor).
+        com.example.marionettassistant.domain.cuerpo.OrdenDeObjetos
+            .interpretar(original)?.let { o ->
+                return "De acuerdo: ${o.accion} ${o.objeto}."
+            }
 
         // A15 — La Consciencia: «¿quién eres?», «¿qué te gusta?», «¿qué
         // quieres para ti?»… las responde ELLA, idéntica online y offline,

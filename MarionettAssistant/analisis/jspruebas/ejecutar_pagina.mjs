@@ -92,6 +92,34 @@ ok(habStore.includes('filesDir') && habStore.includes('habilidades'),
 ok(idStore.includes('DiarioDeIdentidad.nueva'),
     'el diario solo acepta hechos que pasan por la puerta honesta');
 
+// ── 5) M5: cuerpo, cuarto y autonomía con propósito ──
+const cuerpoSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/cuerpo/Cuerpo.kt'),
+    'utf8');
+const ordenCuerpo = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/cuerpo/OrdenDeCuerpo.kt'),
+    'utf8');
+const cuerpoStore = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/CuerpoStore.kt'),
+    'utf8');
+ok(cuerpoSrc.includes('SEGUNDOS_POR_NIVEL') && cuerpoSrc.includes('fun nivel('),
+    'el nivel del cuerpo sale SOLO de práctica medida (1..10)');
+ok(ordenCuerpo.includes('Tipo.ACTUAL') && ordenCuerpo.includes('CONSULTAR'),
+    'órdenes de cuerpo: etapa explícita, etapa actual y consulta sin modelo');
+ok(cuerpoStore.includes('esLaSuya'),
+    'solo avanza de etapa la misión que ES la suya (practicar no salta etapas)');
+ok(vmM4.includes('interpretarCuerpo') && vmM4.includes('OrdenDeObjetos'),
+    'el chat responde el cuerpo y los objetos sin modelo');
+const actM5 = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'),
+    'utf8');
+ok(actM5.includes('OrdenDeCuerpo') && actM5.includes('avatarController.interactuar'),
+    'el Activity arranca misiones de cuerpo y ejecuta interacciones');
+ok(actM5.includes('onObjetoTocado') && actM5.includes('.misionCumplida(applicationContext'),
+    'cada interacción y misión de cuerpo entra al diario con XP real');
+ok(actM5.includes('Por su cuenta: cuerpo'),
+    'la autonomía prioriza SU PRIMERA misión: el cuerpo');
+
 // Regresión del fix 1.38.1: el filter del catálogo declara su parámetro
 // (el bug «Unresolved reference 's'» rompía el compileDebugKotlin).
 const ordenSrc = readFileSync(

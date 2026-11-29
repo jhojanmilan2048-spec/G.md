@@ -230,6 +230,28 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 7. **Anti-fabulación**: ningún texto de estas funciones puede nombrar
    capacidades ni hechos que no existan (diario vacío = «no tengo historia»).
 
+## Prueba del CUERPO y el CUARTO (M5, 1.39.0)
+
+1. **Sin azar:** déjala en su mundo 2 min — NO debe aparecer ningún gesto
+   aleatorio ni salto; los reposos cambian a intervalo fijo y en orden.
+2. **Sin saltitos + nivel real:** «¿qué nivel tienes?» → nivel 1/10 al
+   empezar; «aprende a caminar» → camina con paso suave (no rebota) durante
+   30 s reales (las pausas no cuentan) → XP 1/s y el nivel sube cada 60 s
+   de práctica acumulada (verificable repitiendo la consulta).
+3. **Etapa 1 — conocer:** «conoce tu cuerpo» → cinco poses visibles
+   (estirarse, agacharse, girar, sentarse, rebotar) → XP 4/pose.
+4. **Etapa 2 — usar:** «usa tu cuarto» → toca (o dile) 3 objetos distintos
+   → XP 5/objeto.
+5. **Etapa 3 — inventar:** «inventa un movimiento» → compone y ejecuta un
+   movimiento nuevo SUYO (3–5 pasos) → XP 8 y queda guardado («¿qué nivel
+   tienes?» lo lista).
+6. **Interacción con TODO:** «abre la puerta» (gira de verdad), «siéntate
+   en la cama», «enciende la lámpara», «mira la ventana/calle» (hora real),
+   «saca un libro»… o **toca** cada objeto en pantalla. Cada una deja
+   entrada en su diario de identidad.
+7. **«para»** corta la misión del cuerpo; la autonomía (~45 s en el mundo)
+   empieza por SU CUERPO mientras no domine las etapas.
+
 ## Prueba de la Consciencia (A15, 1.33.0)
 
 1. Pregúntale «¿quién eres?», «¿qué te gusta?», «¿cuáles son tus ambiciones?»,

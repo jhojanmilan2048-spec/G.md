@@ -104,6 +104,10 @@ class Entrenador {
         "correr" -> "s"
         "memoria" -> "recuerdo(s)"
         "identidad" -> "verdad(es)"
+        "cuerpo_conocer" -> "pose(s)"
+        "cuerpo_usar" -> "objeto(s)"
+        "cuerpo_caminar" -> "s"
+        "cuerpo_inventar" -> "movimiento(s)"
         else -> if (r.tipo.startsWith("creada_")) "vez(ces)" else "reps"
     }
 
@@ -125,6 +129,14 @@ class Entrenador {
             "identidad" to 6
         )
 
+        /** M5 — misiones del CUERPO (misma fórmula: medida × ppu). */
+        val CUERPO: Map<String, Int> = mapOf(
+            "cuerpo_conocer" to 4,   // pose(s) del reconocimiento
+            "cuerpo_usar" to 5,      // objeto(s) usado(s)
+            "cuerpo_caminar" to 1,   // segundo(s) caminando
+            "cuerpo_inventar" to 8   // movimiento propio inventado
+        )
+
         private val ordenTipos: List<String> = listOf("saltos", "sentadillas", "correr")
 
         /** Tope antiinflación para habilidades creadas por ella. */
@@ -136,7 +148,7 @@ class Entrenador {
          */
         fun xpDe(tipo: String, medida: Int, ppu: Int? = null): Int {
             if (medida <= 0) return 0
-            val por = MISIONES[tipo] ?: HABILIDADES[tipo]
+            val por = MISIONES[tipo] ?: HABILIDADES[tipo] ?: CUERPO[tipo]
             if (por != null) return medida * por
             val creada = ppu ?: return 0
             if (creada !in 1..PPU_MAXIMO) return 0

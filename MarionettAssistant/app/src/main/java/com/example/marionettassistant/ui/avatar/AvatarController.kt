@@ -60,6 +60,7 @@ class AvatarController(
     var onMisionCumplida: ((json: String) -> Unit)? = null
     var onHabilidadEvento: ((json: String) -> Unit)? = null
     var onEntrenamientoAutonomo: (() -> Unit)? = null
+    var onObjetoTocado: ((json: String) -> Unit)? = null
 
     /** Error del motor de dibujo (no de un clip): el avatar puede no verse. */
     var onErrorMotor: ((String) -> Unit)? = null
@@ -151,6 +152,10 @@ class AvatarController(
 
         avatarView.onEntrenamientoAutonomo = {
             onEntrenamientoAutonomo?.invoke()
+        }
+
+        avatarView.onObjetoTocado = { json ->
+            onObjetoTocado?.invoke(json)
         }
     }
 
@@ -334,6 +339,27 @@ class AvatarController(
     fun entrenarHabilidadParar() {
         if (!avatarListo) return
         avatarView.entrenarHabilidadParar()
+    }
+
+    /** M5: su cuerpo — misión, nivel e interacción con el cuarto. */
+    fun cuerpoMision(tipo: String, pasos: List<String>? = null) {
+        if (!avatarListo) return
+        avatarView.cuerpoMision(tipo, pasos)
+    }
+
+    fun cuerpoParar() {
+        if (!avatarListo) return
+        avatarView.cuerpoParar()
+    }
+
+    fun cuerpoNivel(nivel: Int, etapa: Int) {
+        if (!avatarListo) return
+        avatarView.cuerpoNivel(nivel, etapa)
+    }
+
+    fun interactuar(objeto: String, accion: String) {
+        if (!avatarListo) return
+        avatarView.interactuar(objeto, accion)
     }
 
     fun interrumpirReposo() {

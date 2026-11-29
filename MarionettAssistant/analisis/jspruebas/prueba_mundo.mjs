@@ -127,8 +127,10 @@ ok(html.includes('reiniciarPoseGim'),
     'pose neutra al pausar/parar/salir (nada de media sentadilla)');
 ok(html.includes('raiz.scale.set') && html.includes('arco * 0.26'),
     'ejercicio VISIBLE: squash & stretch y salto alto (0.26 m)');
-ok(html.includes('caminataFase') && html.includes('* 0.035'),
-    'la caminata da pasos (rebote), no se desliza');
+ok(html.includes('caminataFase') && html.includes('Math.sin(caminataFase) * (0.010 - suav * 0.008)'),
+    'M5: caminata con PESO (seno firmado) y suavidad por nivel — sin saltitos');
+ok(!html.includes('* 0.035'),
+    'M5: eliminado el rebote fijo de 0.035 (el «saltito» de antes)');
 ok(html.includes('texMadera') && html.includes('texPoster') && html.includes('texAlfombra'),
     'texturas procedurales: madera, póster y alfombra');
 ok(html.includes('Librero') && html.includes('cortina') && html.includes('espalderas'),
@@ -171,6 +173,42 @@ ok(actSrc.includes('autonomiaSolicitada'),
     'el Activity decide qué entrena ella sola (menos entrenada)');
 ok(actSrc.includes('prepararCreacionDeCodigo'),
     'pedir código añade la instrucción de bloque marionett-habilidad');
+
+console.log('── M5: cuerpo, cuarto y nada de azar ──');
+ok(!html.includes('gestosEspontaneos++') &&
+    !html.includes('playGesture(options[Math.floor'),
+    'M5: NADA de gestos aleatorios (el bloque espontáneo se eliminó)');
+ok(html.includes('lista[vrma.animo.reposoSegunAnimo % lista.length]') &&
+    !html.includes('22 + Math.random() * 28'),
+    'M5: reposos deterministas (rotación, sin dado ni temporizador aleatorio)');
+ok(!html.includes('caminata.destX = (Math.random()'),
+    'M5: la caminata ya no elige destinos al azar (todo con propósito)');
+ok(html.includes('Math.sin(caminataFase) * (0.010 - suav * 0.008)') &&
+    html.includes('cuerpo.nivel'),
+    'M5: caminada suave por NIVEL real (seno firmado, sin saltitos)');
+ok(html.includes('window.cuerpoMision = function') &&
+    html.includes('window.cuerpoParar') && html.includes('window.cuerpoNivel'),
+    'M5: motor de misiones de cuerpo (conocer/usar/caminar/inventar)');
+ok(html.includes('POSES_CONOCER') && html.includes('RUTA_CAMINAR'),
+    'M5: cinco poses de reconocimiento y ruta de caminata');
+ok(html.includes('window.interactuar = function') &&
+    html.includes('const OBJ_POS'),
+    'M5: interactuar con los objetos (conoce cada uno y su punto de llegada)');
+ok(html.includes("grupoPuerta.attach") && html.includes("grupoPuerta.name = 'obj_puerta'"),
+    'M5: la puerta gira sobre SU BISAGRA (grupo, sin huesos)');
+ok(html.includes("name = 'obj_cortina'") && html.includes("name = 'obj_espejo'") &&
+    html.includes("name = 'obj_gimnasio'") && html.includes("name = 'obj_planta'"),
+    'M5: el cuarto completo tiene nombre para el toque');
+ok(html.includes("addEventListener('pointerdown'") &&
+    html.includes("o.name.indexOf('obj_') === 0"),
+    'M5: tocar un objeto = raycast propio → interactuar');
+ok(html.includes('AndroidBridge.onObjetoTocado'),
+    'M5: cada interacción avisa a Kotlin (diario de hechos reales)');
+ok(html.includes('cuerpo.mision === \'usar\'') &&
+    html.includes('cuerpo.usados.length >= 3'),
+    'M5: etapa USAR cuenta 3 objetos distintos de verdad');
+ok(html.includes('mundoLuzManual'),
+    'M5: la lámpara obedece su decisión (no el azar del cielo)');
 
 console.log(`\n${total - fallos}/${total} pruebas correctas`);
 if (fallos > 0) process.exit(1);

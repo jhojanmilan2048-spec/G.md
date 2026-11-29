@@ -1207,6 +1207,13 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (mundo != null) {
             avatarController.interrumpirReposo()
             avatarController.mundo(mundo)
+            if (mundo) {
+                // M5: su nivel REAL de cuerpo gobierna su caminada desde el 1er frame.
+                avatarController.cuerpoNivel(
+                    com.example.marionettassistant.data.local.CuerpoStore.nivel(this),
+                    com.example.marionettassistant.data.local.CuerpoStore.etapa(this)
+                )
+            }
             Toast.makeText(
                 this,
                 if (mundo) "Marionett entró a su cuarto" else "Marionett volvió contigo",
@@ -1214,6 +1221,31 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 ).show()
             return
         }
+        // M5 — SU CUERPO (primera misión): ANTES del gimnasio para que
+        // «entrena tu cuerpo» no arranque un «entrena» de gimnasio.
+        com.example.marionettassistant.domain.cuerpo.OrdenDeCuerpo
+            .interpretar(texto)?.let { orden ->
+                if (orden.tipo != com.example.marionettassistant.domain.cuerpo
+                        .OrdenDeCuerpo.Tipo.CONSULTAR
+                ) {
+                    val nivel = com.example.marionettassistant.data.local.CuerpoStore.nivel(this)
+                    val etapa = com.example.marionettassistant.data.local.CuerpoStore.etapa(this)
+                    avatarController.cuerpoNivel(nivel, etapa)
+                    val motor = if (orden.tipo == com.example.marionettassistant.domain.cuerpo
+                            .OrdenDeCuerpo.Tipo.ACTUAL
+                    ) com.example.marionettassistant.domain.cuerpo.OrdenDeCuerpo.motorDe(etapa)
+                    else orden.tipo.name.lowercase()
+                    val pasos = if (motor == "inventar") {
+                        val idx = com.example.marionettassistant.data.local
+                            .CuerpoStore.cargar(this).movimientos.size
+                        com.example.marionettassistant.domain.cuerpo.Cuerpo
+                            .componerMovimiento(idx).also { movimientoEnCurso = it }
+                    } else emptyList()
+                    avatarController.cuerpoMision(motor, pasos.ifEmpty { null })
+                    Toast.makeText(this, "Misión de cuerpo: $motor", Toast.LENGTH_SHORT).show()
+                }
+                return
+            }
         // M4 — habilidades: drills (memoria/identidad) y habilidades creadas.
         val habOrd = com.example.marionettassistant.domain.habilidades
             .OrdenDeHabilidades.interpretar(texto)
@@ -1291,6 +1323,8 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         ) {
             avatarController.interrumpirReposo()
             avatarController.entrenarParar()
+            // M5: parar cancela TAMBIÉN la misión del cuerpo.
+            avatarController.cuerpoParar()
             // M4: parar cancela TAMBIÉN drills y colas de habilidades.
             com.example.marionettassistant.data.local.HabilidadStore.fallarDrill()
             com.example.marionettassistant.data.local.HabilidadStore.cola = emptyList()
@@ -1302,6 +1336,15 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             ).show()
             return
         }
+        // M5 — objetos de SU CUARTO por voz (tras el gimnasio: «ve al gimnasio»
+        // lo resuelve él; «abre la puerta» cae aquí).
+        com.example.marionettassistant.domain.cuerpo.OrdenDeObjetos
+            .interpretar(texto)?.let { it2 ->
+                avatarController.interrumpirReposo()
+                avatarController.interactuar(it2.objeto, it2.accion)
+                Toast.makeText(this, "Voy a ${it2.accion}: ${it2.objeto}", Toast.LENGTH_SHORT).show()
+                return
+            }
         // F3: «baila boombastic» pone ESE clip, no uno al azar. Si el nombre no
         // se parece a ninguno, se sigue con el comportamiento normal (el mensaje
         // lo contesta el modelo como cualquier otro).
@@ -1380,16 +1423,57 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         // M2: el motor acaba una misión → la única puerta de XP del libro.
         avatarController.onMisionCumplida = { json ->
+            val xpPrev = com.example.marionettassistant.data.local.EntrenadorStore
+                .xpTotal(applicationContext)
             val ok = com.example.marionettassistant.data.local.EntrenadorStore
                 .registrarDesdeMotor(applicationContext, json)
             if (ok) {
-                // M4: entrada real en el diario de identidad + avance de cola.
+                val xpNuevo = com.example.marionettassistant.data.local.EntrenadorStore
+                    .xpTotal(applicationContext) - xpPrev
+                // M4/M5: entrada real en el diario de identidad + avance de cola.
                 try {
                     val o = org.json.JSONObject(json)
-                    com.example.marionettassistant.data.local.IdentidadStore.registrar(
-                        applicationContext, "entrenamiento",
-                        "Completé ${o.getInt("medida")} ${o.getString("tipo")} en el gimnasio"
-                    )
+                    val tipo = o.optString("tipo", "")
+                    val medida = o.optInt("medida", 0)
+                    if (tipo.startsWith("cuerpo_")) {
+                        // M5: su cuerpo acumula práctica REAL y decide etapa.
+                        if (tipo == "cuerpo_inventar" && movimientoEnCurso.isNotEmpty()) {
+                            com.example.marionettassistant.data.local.CuerpoStore
+                                .registrarMovimiento(applicationContext, movimientoEnCurso)
+                            movimientoEnCurso = emptyList()
+                        }
+                        val nuevaEtapa = com.example.marionettassistant.data.local.CuerpoStore
+                            .misionCumplida(applicationContext, tipo, medida)
+                        com.example.marionettassistant.data.local.IdentidadStore.registrar(
+                            applicationContext, "entrenamiento",
+                            "Mi cuerpo completó $tipo ×$medida (+$xpNuevo XP)"
+                        )
+                        val nivel = com.example.marionettassistant.data.local.CuerpoStore
+                            .nivel(applicationContext)
+                        val etapa = com.example.marionettassistant.data.local.CuerpoStore
+                            .etapa(applicationContext)
+                        runOnUiThread {
+                            avatarController.cuerpoNivel(nivel, etapa)
+                            avatarController.hudMundo("CUERPO +$xpNuevo XP", true)
+                            if (nuevaEtapa != null) {
+                                val titulo = com.example.marionettassistant.domain.cuerpo
+                                    .Cuerpo.nombreDe(nuevaEtapa)
+                                Toast.makeText(
+                                    this, "¡Etapa $nuevaEtapa/4: $titulo!",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                                com.example.marionettassistant.data.local.IdentidadStore.registrar(
+                                    applicationContext, "avance",
+                                    "Avancé a la etapa $nuevaEtapa/4: $titulo"
+                                )
+                            }
+                        }
+                    } else {
+                        com.example.marionettassistant.data.local.IdentidadStore.registrar(
+                            applicationContext, "entrenamiento",
+                            "Completé $medida $tipo en el gimnasio"
+                        )
+                    }
                 } catch (_: Throwable) { /* sin evento, sin entrada */ }
                 runOnUiThread {
                     if (com.example.marionettassistant.data.local.HabilidadStore.cola.isNotEmpty()) {
@@ -1422,10 +1506,27 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         // M4/autonomía: pide entrenar cuando está libre en su mundo.
         avatarController.onEntrenamientoAutonomo = { autonomiaSolicitada() }
+        // M5: tocó/uso un objeto de SU cuarto → hecho real en el diario.
+        avatarController.onObjetoTocado = { json ->
+            runOnUiThread {
+                try {
+                    val o = org.json.JSONObject(json)
+                    val obj = o.optString("objeto", "")
+                    if (obj.isNotBlank()) {
+                        com.example.marionettassistant.data.local.IdentidadStore.registrar(
+                            this, "interaccion", "Interactué con $obj en mi cuarto"
+                        )
+                    }
+                } catch (_: Throwable) { /* sin evento, sin entrada */ }
+            }
+        }
     }
 
     /** M4: resultado REAL del Worker (tiempo medido en Kotlin, no autoinformado). */
     private var habilidadInicioMs = 0L
+
+    /** M5: pasos del movimiento que está inventando (para guardarlo al cumplir). */
+    private var movimientoEnCurso: List<String> = emptyList()
 
     private fun procesarEventoHabilidad(json: String) {
         try {
@@ -1552,6 +1653,27 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (!com.example.marionettassistant.data.local.HabilidadStore.puedeAutonomia(this)) return
         com.example.marionettassistant.data.local.HabilidadStore.marcarAutonomia(this)
         val conteo = com.example.marionettassistant.data.local.EntrenadorStore.conteo(this)
+        // M5: su PRIMERA misión es su cuerpo — hasta dominar las etapas (o
+        // completar la práctica diaria de caminar), su autonomía es el cuerpo.
+        val etapaC = com.example.marionettassistant.data.local.CuerpoStore.etapa(this)
+        val nivelC = com.example.marionettassistant.data.local.CuerpoStore.nivel(this)
+        val practicarCaminar = nivelC < 10 && (conteo["cuerpo_caminar"] ?: 0) == 0
+        if (etapaC < 3 || practicarCaminar) {
+            val motor = if (etapaC < 3)
+                com.example.marionettassistant.domain.cuerpo.OrdenDeCuerpo.motorDe(etapaC)
+            else "caminar"
+            avatarController.cuerpoNivel(nivelC, etapaC)
+            val pasosM = if (motor == "inventar") {
+                val idx = com.example.marionettassistant.data.local
+                    .CuerpoStore.cargar(this).movimientos.size
+                com.example.marionettassistant.domain.cuerpo.Cuerpo
+                    .componerMovimiento(idx).also { movimientoEnCurso = it }
+            } else emptyList()
+            Toast.makeText(this, "Por su cuenta: cuerpo · $motor", Toast.LENGTH_SHORT).show()
+            avatarController.hudMundo("ELLA DECIDE: CUERPO · $motor.uppercase()", false)
+            avatarController.cuerpoMision(motor, pasosM.ifEmpty { null })
+            return
+        }
         val creadas = com.example.marionettassistant.data.local.HabilidadStore.idsCreadas(this)
         val dia = java.time.LocalDate.now().dayOfMonth
         val elegida = com.example.marionettassistant.domain.habilidades

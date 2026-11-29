@@ -1,12 +1,28 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.38.1)  
+**Última actualización:** 2026-11-28 (1.39.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**Actualización 1.39.0 (M5 — su cuerpo y su cuarto):** sin azar (gestos
+aleatorios eliminados, reposos en rotación fija, caminata solo con
+propósito) y sin saltitos (seno firmado con amplitud por **nivel real**
+1..10 = segundos de caminata medidos). Primera misión de 4 etapas:
+`conocer` (5 poses de raíz) → `usar` (3 objetos) → `caminar` (30 s reales)
+→ `inventar` (movimientos propios deterministas), XP en
+`Entrenador.CUERPO` y etapa solo avanza si la misión ES la suya
+(`CuerpoStore.misionCumplida`). Interacción con TODO el cuarto + ventana:
+toque (raycast `obj_*`) o voz (`OrdenDeObjetos`) → `window.interactuar`
+camina hasta el objeto y reacciona (puerta con bisagra-grupo, cortinas,
+lámpara manual, reloj con hora real…); cada una es un hecho en el diario
+(`onObjetoTocado`). Autonomía prioriza el cuerpo. Puntos de entrada:
+`domain/cuerpo/` (`Cuerpo`, `OrdenDeCuerpo`, `OrdenDeObjetos`),
+`CuerpoStore`, hooks en `ChatActivity` + `interpretarCuerpo` en el VM.
+Pruebas **70/70** y **27/27**. `versionCode` 57.
 
 **Actualización 1.38.1 (fix):** `OrdenDeHabilidades` línea 53 — el
 `filter` del catálogo de primitivas no declaraba el parámetro del lambda

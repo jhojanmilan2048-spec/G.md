@@ -186,9 +186,14 @@
     let mundoLibreTiempo = 0;
     // M4: arena de código (Worker sin red/window/bridge).
     let habilidadWorker = null, habilidadId = 0;
+    // M5: SU CUERPO — nivel real (de práctica medida), etapa de su misión,
+    // poses, reacciones del cuarto. Sin azar: todo con propósito.
+    const cuerpo = { nivel: 1, etapa: 0, mision: null, pose: null, pasos: [],
+        pasoI: 0, caminandoSeg: 0, usados: [], react: null, rutaI: 0 };
+    let mundoLuzManual = null; // 'on' | 'off' | null (la decide ella/tú)
     // Caminata: quieta → gira → camina → quieta. Sin tocar huesos (regla
     // del rig 1.16): solo la raíz (scene.position/rotation) + su idle.
-    const caminata = { estado: 'quieta', espera: 4, destX: 0, destZ: 0, yawObjetivo: 0 };
+    const caminata = { estado: 'quieta', espera: 4, destX: 0, destZ: 0, yawObjetivo: 0, alLlegar: null };
     const MUNDO_LIMITE_X = 1.6, MUNDO_LIMITE_Z = 0.7, MUNDO_PASO = 0.32;
 
     const MUNDO_PALETAS = {
@@ -373,6 +378,7 @@
         );
         vidrio.position.set(ventanaX, ventanaY, -2.12);
         g.add(vidrio);
+        vidrio.name = 'obj_ventana';
         const repisa = caja(1.8, 0.06, 0.16, matMarco);
         repisa.position.set(ventanaX, ventanaY - 0.68, -2.1);
         sombra(repisa); g.add(repisa);
@@ -381,6 +387,8 @@
             cortina.position.set(ventanaX + lado * 1.0, ventanaY + 0.08, -2.1);
             cortina.rotation.y = lado * 0.18;
             sombra(cortina); g.add(cortina);
+            cortina.name = 'obj_cortina';
+            cortina.userData.baseX = cortina.position.x;
         }
         const barraCortina = new THREE.Mesh(
             new THREE.CylinderGeometry(0.025, 0.025, 2.3, 8), mat(0x8a6f4f));
@@ -390,6 +398,7 @@
 
         // ── Puerta con marco, relieves y picaporte ──
         const puertaX = 2.55;
+        const partesPuerta = [];
         const hoja = caja(0.92, 2.05, 0.07, mat(0xc9a06a));
         hoja.position.set(puertaX, 1.03, -2.16);
         sombra(hoja); g.add(hoja);
@@ -397,6 +406,7 @@
             const relieve = caja(0.6, 0.5, 0.03, mat(0xb8905c));
             relieve.position.set(puertaX, 1.03 + dy, -2.11);
             g.add(relieve);
+            partesPuerta.push(relieve);
         }
         for (const lado of [-1, 1]) {
             const jamba = caja(0.08, 2.2, 0.1, mat(0xfaf6ef));
@@ -409,6 +419,13 @@
         const picaporte = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), mat(0xd8b25a));
         picaporte.position.set(puertaX - 0.34, 1.02, -2.09);
         g.add(picaporte);
+        partesPuerta.push(picaporte);
+        // M5: la puerta entera gira sobre SU BISAGRA (grupo; sin huesos).
+        const grupoPuerta = new THREE.Group();
+        grupoPuerta.position.set(2.03, 0, -2.16);
+        grupoPuerta.name = 'obj_puerta';
+        g.add(grupoPuerta);
+        for (const parte of partesPuerta.concat([hoja])) grupoPuerta.attach(parte);
 
         // ── Librero con libros de colores ──
         const libX = 0.35;
@@ -416,6 +433,7 @@
             const costado = caja(0.04, 1.78, 0.26, mat(0x9a7b5f));
             costado.position.set(libX + lado * 0.4, 0.89, -2.05);
             sombra(costado); g.add(costado);
+            costado.name = 'obj_librero';
         }
         const colores = [0xc96f8a, 0x6f9fc9, 0xc9b46f, 0x7fb08a, 0xa78bc9, 0xcf8f6f];
         for (let estante = 0; estante < 4; estante++) {
@@ -430,6 +448,7 @@
                     mat(colores[(estante * 7 + b) % colores.length]));
                 libro.position.set(bx, yT + 0.02 + alto / 2, -2.05);
                 g.add(libro);
+                if (estante === 0 && b === 0) libro.name = 'obj_libro';
                 bx += 0.068;
             }
         }
@@ -448,6 +467,7 @@
         const colchon = caja(1.84, 0.22, 1.04, mat(0xfdfaf2));
         colchon.position.set(camaX, 0.38, camaZ);
         sombra(colchon); g.add(colchon);
+        colchon.name = 'obj_cama';
         const cobija = caja(1.86, 0.1, 0.72, mat(0xd9a7c7));
         cobija.position.set(camaX, 0.52, camaZ + 0.16);
         sombra(cobija); g.add(cobija);
@@ -484,6 +504,7 @@
             new THREE.ConeGeometry(0.11, 0.14, 12, 1, true), mat(0xf2e6c8));
         pantallaMesa.position.set(3.0, 0.68, -1.9);
         g.add(pantallaMesa);
+        pantallaMesa.name = 'obj_lampara';
         mundoMesaLuz = new THREE.PointLight(0xffd9a0, 0, 2.6, 2);
         mundoMesaLuz.position.set(3.0, 0.62, -1.9);
         g.add(mundoMesaLuz);
@@ -493,6 +514,7 @@
         const tablero = caja(0.55, 0.05, 1.1, mat(0xa8886a));
         tablero.position.set(escX, 0.74, escZ);
         sombra(tablero); g.add(tablero);
+        tablero.name = 'obj_escritorio';
         for (const dx of [-0.2, 0.2]) {
             for (const dz of [-0.48, 0.48]) {
                 const pata = caja(0.05, 0.72, 0.05, mat(0x8a6f4f));
@@ -515,12 +537,14 @@
         brilloPantalla.rotation.y = Math.PI / 2;
         brilloPantalla.rotation.z = 0.12;
         g.add(brilloPantalla);
+        brilloPantalla.name = 'obj_pantalla_laptop';
         const taza = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.09, 10), mat(0xe8e2d6));
         taza.position.set(escX + 0.1, 0.81, escZ + 0.35);
         g.add(taza);
         const asiento = caja(0.4, 0.05, 0.4, mat(0x6f8fa8));
         asiento.position.set(escX + 0.75, 0.45, escZ);
         sombra(asiento); g.add(asiento);
+        asiento.name = 'obj_silla';
         const respaldo = caja(0.05, 0.45, 0.4, mat(0x6f8fa8));
         respaldo.position.set(escX + 0.95, 0.68, escZ);
         g.add(respaldo);
@@ -536,6 +560,7 @@
         const maceta = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.26, 12), mat(0xc96f5a));
         maceta.position.set(-3.0, 0.13, -1.8);
         sombra(maceta); g.add(maceta);
+        maceta.name = 'obj_planta';
         const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.5, 8), mat(0x7a5c3e));
         tronco.position.set(-3.0, 0.5, -1.8);
         g.add(tronco);
@@ -552,6 +577,7 @@
         reloj.rotation.x = Math.PI / 2;
         reloj.position.set(1.4, 2.2, -2.16);
         g.add(reloj);
+        reloj.name = 'obj_reloj';
         const agujaM = caja(0.015, 0.1, 0.01, mat(0x333333));
         agujaM.position.set(1.4, 2.24, -2.13);
         g.add(agujaM);
@@ -578,6 +604,7 @@
         alfombra.position.set(-0.5, 0.007, 0.55);
         alfombra.receiveShadow = true;
         g.add(alfombra);
+        alfombra.name = 'obj_alfombra';
 
         // ── Lámpara colgante con bombilla ──
         const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), mat(0x333333));
@@ -593,6 +620,7 @@
         );
         mundoBombilla.position.set(0.2, 2.24, 0.1);
         g.add(mundoBombilla);
+        mundoBombilla.name = 'obj_lampara';
         mundoPendiente = new THREE.PointLight(0xffd9a0, 0, 7.5, 2);
         mundoPendiente.position.set(0.2, 2.15, 0.1);
         g.add(mundoPendiente);
@@ -605,6 +633,7 @@
         tapete.position.set(GIM_X, 0.018, GIM_Z);
         tapete.receiveShadow = true;
         g.add(tapete);
+        tapete.name = 'obj_gimnasio';
         const espX = -0.55;
         for (const lado of [-1, 1]) {
             const montanteGim = caja(0.06, 1.6, 0.06, mat(0x9a7b5f));
@@ -662,6 +691,7 @@
         espejo.position.set(3.24, 1.5, 0.35);
         espejo.rotation.y = -Math.PI / 2;
         g.add(espejo);
+        espejo.name = 'obj_espejo';
 
         // ── Luces del cuarto (solo existen en modo mundo) ──
         mundoHemi = new THREE.HemisphereLight(0xdfeaff, 0x6a5340, 0.5);
@@ -699,6 +729,7 @@
         if (mundoBombilla) mundoBombilla.material.emissiveIntensity = p.lampara;
         if (mundoMesaLuz) mundoMesaLuz.intensity = p.lampara * 0.8;
         if (mundoMesaBombilla) mundoMesaBombilla.material.emissiveIntensity = p.lampara;
+        if (mundoLuzManual !== null) aplicarLuzManual(); // M5: su decisión de lámpara
         mundoFranjaActual = franja;
     }
 
@@ -747,24 +778,18 @@
             }
         }
         // Deambular solo cuando ELLA está libre (mismas puertas que la vida propia).
-        if (vidaPropiaPausada || gestureName || danceStyle || isSpeaking || isListening ||
-            partyMode || (typeof vrma === 'object' && vrma && vrma.activo)) {
+        cuerpoPoseTick(delta);
+        if (!cuerpo.pose && (vidaPropiaPausada || gestureName || danceStyle || isSpeaking ||
+            isListening || partyMode || (typeof vrma === 'object' && vrma && vrma.activo))) {
             raiz.position.y = 0;
             raiz.rotation.z = 0;
             return;
         }
-        if (caminata.estado === 'quieta') {
+        if (cuerpo.pose) {
+            // M5: la pose del cuerpo gobierna la raíz este frame.
+        } else if (caminata.estado === 'quieta') {
             raiz.position.y = 0;
             raiz.rotation.z = 0;
-            caminata.espera -= delta;
-            if (caminata.espera <= 0) {
-                caminata.destX = (Math.random() * 2 - 1) * MUNDO_LIMITE_X;
-                caminata.destZ = (Math.random() * 2 - 1) * MUNDO_LIMITE_Z;
-                const dx = caminata.destX - raiz.position.x;
-                const dz = caminata.destZ - raiz.position.z;
-                caminata.yawObjetivo = initialAvatarYaw + Math.atan2(dx, dz);
-                caminata.estado = 'gira';
-            }
         } else if (caminata.estado === 'gira') {
             raiz.position.y = 0;
             raiz.rotation.z = 0;
@@ -777,20 +802,31 @@
             const dz = caminata.destZ - raiz.position.z;
             const dist = Math.hypot(dx, dz);
             if (dist < 0.06) {
-                // Llegó: respira un rato y vuelve a mirar al frente a veces.
                 caminata.estado = 'quieta';
-                caminata.espera = 3 + Math.random() * 7;
                 raiz.position.y = 0;
                 raiz.rotation.z = 0;
-                if (Math.random() < 0.5) caminata.yawObjetivo = initialAvatarYaw;
+                const cb = caminata.alLlegar;
+                caminata.alLlegar = null;
+                if (cb) cb();
             } else {
-                const avance = Math.min(MUNDO_PASO * delta, dist);
+                // M5: suavidad y velocidad según SU NIVEL real de práctica.
+                const suav = (cuerpo.nivel - 1) / 9;
+                const avance = Math.min(MUNDO_PASO * (0.8 + suav * 0.5) * delta, dist);
                 raiz.position.x += (dx / dist) * avance;
                 raiz.position.z += (dz / dist) * avance;
-                // Paso vivo: rebote corto en vez de deslizarse por el suelo.
-                caminataFase += delta * 9;
-                raiz.position.y = Math.abs(Math.sin(caminataFase)) * 0.035;
-                raiz.rotation.z = Math.sin(caminataFase) * 0.02;
+                caminataFase += delta * (7 + cuerpo.nivel * 0.4);
+                // Peso, NO salto: seno firmado (el |sin| de antes era el saltito).
+                raiz.position.y = Math.sin(caminataFase) * (0.010 - suav * 0.008);
+                raiz.rotation.z = Math.sin(caminataFase) * (0.014 - suav * 0.010);
+                if (cuerpo.mision === 'caminar') {
+                    // Segundos REALES en movimiento (las pausas no cuentan).
+                    cuerpo.caminandoSeg += delta;
+                    const sg = Math.floor(cuerpo.caminandoSeg);
+                    if (sg !== Math.floor(cuerpo.caminandoSeg - delta)) {
+                        hudPinta('APRENDE A CAMINAR · ' + sg + '/30 s', false);
+                    }
+                    if (cuerpo.caminandoSeg >= 30) completarMisionCuerpo();
+                }
             }
         }
     }
@@ -829,6 +865,331 @@
         hudPinta('¡Misión cumplida! +' + ev.xp + ' XP', true);
         setTimeout(hudOcultar, 2600);
     }
+
+    // ── M5: SU CUERPO y SU CUARTO ─────────────────────────────────────
+    // Primera misión: conocer su cuerpo, usarlo, aprender a caminar e
+    // inventar movimientos propios. Interactuar con TODO lo del cuarto
+    // (toco o voz). Sin azar: todo es determinista y con propósito.
+
+    /** Camina hacia un punto con propósito; `alLlegar` corre al llegar. */
+    function caminataHacia(x, z, alLlegar) {
+        if (!currentVrm) return false;
+        const raiz = currentVrm.scene;
+        caminata.destX = Math.max(-MUNDO_LIMITE_X, Math.min(MUNDO_LIMITE_X, x));
+        caminata.destZ = Math.max(-MUNDO_LIMITE_Z, Math.min(MUNDO_LIMITE_Z, z));
+        const dx = caminata.destX - raiz.position.x;
+        const dz = caminata.destZ - raiz.position.z;
+        caminata.yawObjetivo = initialAvatarYaw + Math.atan2(dx, dz);
+        caminata.alLlegar = alLlegar || null;
+        caminata.estado = 'gira';
+        return true;
+    }
+
+    /** Pose de RAÍZ (nunca huesos). `alTerminar` opcional. */
+    function iniciarPoseCuerpo(nombre, dur, alTerminar) {
+        if (!currentVrm) { if (alTerminar) alTerminar(); return; }
+        cuerpo.pose = { nombre: nombre, t: 0, dur: dur || 1.2,
+            yawPrev: currentVrm.scene.rotation.y, alTerminar: alTerminar || null };
+    }
+
+    function aplicarLuzManual() {
+        if (!mundoGrupo) return;
+        const on = mundoLuzManual === 'on';
+        if (mundoPendiente) mundoPendiente.intensity = on ? 1.6 : 0;
+        if (mundoBombilla) mundoBombilla.material.emissiveIntensity = on ? 0.9 : 0;
+        if (mundoMesaLuz) mundoMesaLuz.intensity = on ? 0.8 : 0;
+        if (mundoMesaBombilla) mundoMesaBombilla.material.emissiveIntensity = on ? 0.9 : 0;
+    }
+
+    /** Ticks de poses y reacciones (solo raíz/muebles; jamás huesos). */
+    function cuerpoPoseTick(delta) {
+        const r = cuerpo.react;
+        if (r) {
+            r.t += delta;
+            const k = Math.min(1, r.t / r.dur);
+            if (r.kind === 'puerta') {
+                const grp = mundoGrupo && mundoGrupo.getObjectByName('obj_puerta');
+                if (grp) grp.rotation.y = r.desde + (r.hasta - r.desde) * k;
+            } else if (r.kind === 'planta') {
+                const m = mundoGrupo && mundoGrupo.getObjectByName('obj_planta');
+                if (m) m.rotation.z = Math.sin(r.t * 14) * 0.12 * (1 - k);
+            }
+            if (r.t >= r.dur) {
+                if (r.fin) r.fin();
+                cuerpo.react = null;
+            }
+        }
+        const p = cuerpo.pose;
+        if (!p || !currentVrm) return;
+        const raiz = currentVrm.scene;
+        p.t += delta;
+        const k = Math.min(1, p.t / p.dur);
+        if (p.nombre === 'estirarse') raiz.position.y = Math.sin(Math.PI * k) * 0.06;
+        else if (p.nombre === 'agacharse') raiz.position.y = -Math.sin(Math.PI * k) * 0.14;
+        else if (p.nombre === 'sentarse') raiz.position.y = -Math.sin(Math.PI * k) * 0.26;
+        else if (p.nombre === 'rebotar') raiz.position.y = Math.abs(Math.sin(k * Math.PI * 3)) * 0.05;
+        else if (p.nombre === 'girar') raiz.rotation.y = p.yawPrev + k * Math.PI * 2;
+        // 'gesto': el gesto procedural hace el trabajo; solo esperamos su tiempo.
+        if (p.t >= p.dur) {
+            raiz.position.y = 0;
+            raiz.rotation.y = p.yawPrev;
+            const fin = p.alTerminar;
+            cuerpo.pose = null;
+            if (fin) fin();
+        }
+    }
+
+    const POSES_CONOCER = ['estirarse', 'agacharse', 'girar', 'sentarse', 'rebotar'];
+    const RUTA_CAMINAR = [[-1.2, 1.1], [1.2, 1.1], [1.4, -0.4], [-1.2, -0.4]];
+
+    function siguientePasoCuerpo() {
+        if (!cuerpo.mision) return;
+        if (cuerpo.pasoI >= cuerpo.pasos.length) { completarMisionCuerpo(); return; }
+        const paso = cuerpo.pasos[cuerpo.pasoI];
+        const avance = (cuerpo.pasoI + 1) + '/' + cuerpo.pasos.length;
+        const avanzar = () => { cuerpo.pasoI += 1; siguientePasoCuerpo(); };
+        if (POSES_CONOCER.includes(paso)) {
+            hudPinta('CONOCE TU CUERPO · ' + paso.toUpperCase() + ' (' + avance + ')', false);
+            iniciarPoseCuerpo(paso, paso === 'girar' ? 1.6 : 1.2, avanzar);
+        } else {
+            hudPinta('TU MOVIMIENTO · ' + paso.toUpperCase() + ' (' + avance + ')', false);
+            window.playGesture(paso);
+            iniciarPoseCuerpo('gesto', 1.4, avanzar);
+        }
+    }
+
+    function siguienteTramoCaminar() {
+        const p = RUTA_CAMINAR[cuerpo.rutaI % RUTA_CAMINAR.length];
+        cuerpo.rutaI += 1;
+        caminataHacia(p[0], p[1], () => {
+            if (cuerpo.mision === 'caminar') siguienteTramoCaminar();
+        });
+    }
+
+    function completarMisionCuerpo() {
+        const t = cuerpo.mision;
+        if (!t) return;
+        let medida = 1;
+        if (t === 'conocer') medida = 5;
+        else if (t === 'usar') medida = Math.max(1, cuerpo.usados.length);
+        else if (t === 'caminar') medida = Math.max(10, Math.min(300, Math.round(cuerpo.caminandoSeg)));
+        cuerpo.mision = null;
+        cuerpo.pose = null;
+        caminata.alLlegar = null;
+        hudPinta('¡MISIÓN DE CUERPO CUMPLIDA!', true);
+        // La ÚNICA puerta de XP: el evento al motor (Kotlin mide y sella).
+        if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onMisionCumplida) {
+            AndroidBridge.onMisionCumplida(JSON.stringify({ tipo: 'cuerpo_' + t, medida: medida }));
+        }
+    }
+
+    /** Empieza una misión de cuerpo (la etapa que le toque). */
+    window.cuerpoMision = function(tipo, pasos) {
+        const t = String(tipo || '');
+        if (!['conocer', 'usar', 'caminar', 'inventar'].includes(t)) {
+            return { ok: false, motivo: 'etapa desconocida' };
+        }
+        if (!mundoOn) window.setMundo(true);
+        if (!currentVrm) return { ok: false, motivo: 'sin avatar' };
+        cuerpo.mision = t;
+        cuerpo.caminandoSeg = 0;
+        cuerpo.usados = [];
+        cuerpo.pasoI = 0;
+        cuerpo.rutaI = 0;
+        cuerpo.pose = null;
+        cuerpo.react = null;
+        if (t === 'conocer') {
+            cuerpo.pasos = POSES_CONOCER.slice();
+            siguientePasoCuerpo();
+        } else if (t === 'caminar') {
+            hudPinta('APRENDE A CAMINAR · 0/30 s', false);
+            siguienteTramoCaminar();
+        } else if (t === 'usar') {
+            hudPinta('USA 3 OBJETOS DE TU CUARTO (tócalos o dime cuáles)', false);
+        } else if (t === 'inventar') {
+            const lista = Array.isArray(pasos) ? pasos.slice(0, 8) : [];
+            if (!lista.length) return { ok: false, motivo: 'sin pasos que ejecutar' };
+            cuerpo.pasos = lista;
+            siguientePasoCuerpo();
+        }
+        return { ok: true };
+    };
+
+    /** Corta la misión actual («para»): sin premio, sin pose a medias. */
+    window.cuerpoParar = function() {
+        cuerpo.mision = null;
+        cuerpo.pose = null;
+        cuerpo.react = null;
+        caminata.alLlegar = null;
+        caminata.estado = 'quieta';
+        if (currentVrm) {
+            currentVrm.scene.position.y = 0;
+            currentVrm.scene.rotation.y = initialAvatarYaw;
+        }
+        hudOcultar();
+        return true;
+    };
+
+    /** Nivel/etapa REALES que manda Kotlin (recalculados de práctica medida). */
+    window.cuerpoNivel = function(n, etapa) {
+        const v = Number(n);
+        if (Number.isFinite(v)) cuerpo.nivel = Math.max(1, Math.min(10, Math.round(v)));
+        const e = Number(etapa);
+        if (Number.isFinite(e)) cuerpo.etapa = Math.max(0, Math.min(3, Math.round(e)));
+        return { nivel: cuerpo.nivel, etapa: cuerpo.etapa };
+    };
+
+    /** Puntos de aproximación: camina HACIA el objeto antes de reaccionar. */
+    const OBJ_POS = {
+        puerta: [2.1, -1.45], ventana: [-1.4, -1.2], calle: [-1.45, -1.05],
+        cama: [1.5, -0.85], escritorio: [-0.15, -1.15], silla: [0.35, -0.8],
+        librero: [0.35, -1.5], lampara: [1.1, -0.85], espejo: [2.6, 0.35],
+        alfombra: [-0.5, 0.2], reloj: [1.4, -1.0], planta: [-2.5, -1.35],
+        gimnasio: [0.7, 1.15]
+    };
+
+    /** Toco o pedí por voz un objeto → camina hasta él y REACCIONA. */
+    window.interactuar = function(nombre, accion) {
+        const obj = String(nombre || '');
+        const acc = String(accion || 'usar');
+        if (!OBJ_POS[obj]) return { ok: false, motivo: 'no conozco ese objeto' };
+        if (!mundoOn) window.setMundo(true);
+        if (!currentVrm) return { ok: false, motivo: 'sin avatar' };
+        if (cuerpo.mision && cuerpo.mision !== 'usar') {
+            hudPinta('PRIMERO TERMINA TU MISIÓN (' + cuerpo.mision.toUpperCase() + ')', false);
+            return { ok: false, motivo: 'misión en curso' };
+        }
+        const p = OBJ_POS[obj];
+        caminataHacia(p[0], p[1], () => reaccionObjeto(obj, acc));
+        return { ok: true };
+    };
+
+    function reaccionObjeto(obj, acc) {
+        const G = mundoGrupo;
+        let texto = '';
+        switch (obj) {
+            case 'puerta': {
+                const grp = G.getObjectByName('obj_puerta');
+                const abrir = acc === 'abrir' ||
+                    (acc !== 'cerrar' && !(grp && grp.userData.abierto));
+                if (grp) {
+                    cuerpo.react = { kind: 'puerta', t: 0, dur: 0.8,
+                        desde: grp.rotation.y, hasta: abrir ? -0.75 : 0,
+                        fin: () => { grp.userData.abierto = abrir; } };
+                }
+                texto = abrir ? 'ABRÍ LA PUERTA' : 'CERRÉ LA PUERTA';
+                break;
+            }
+            case 'ventana':
+            case 'calle': {
+                const cortinas = G.children.filter(c => c.name === 'obj_cortina');
+                const abiertas = cortinas.length > 0 &&
+                    cortinas.some(c => c.position.x !== c.userData.baseX);
+                const abrir = acc === 'abrir' || (acc !== 'cerrar' && !abiertas);
+                for (const c of cortinas) {
+                    const lado = Math.sign(c.userData.baseX - (-1.55)) || 1;
+                    c.position.x = c.userData.baseX + (abrir ? lado * 0.34 : 0);
+                }
+                if (obj === 'calle' || acc === 'mirar') {
+                    const raiz = currentVrm.scene;
+                    raiz.rotation.y = initialAvatarYaw +
+                        Math.atan2(-1.55 - raiz.position.x, -2.1 - raiz.position.z);
+                    const h = new Date();
+                    const hh = String(h.getHours()).padStart(2, '0');
+                    const mm = String(h.getMinutes()).padStart(2, '0');
+                    texto = 'MIRO AFUERA · EL RELOJ MARCA ' + hh + ':' + mm;
+                } else {
+                    texto = abrir ? 'ABRÍ LAS CORTINAS' : 'CERRÉ LAS CORTINAS';
+                }
+                break;
+            }
+            case 'cama':
+                iniciarPoseCuerpo('sentarse', 2.0, null);
+                texto = 'ME SIENTO EN LA CAMA';
+                break;
+            case 'silla':
+                iniciarPoseCuerpo('sentarse', 2.0, null);
+                texto = 'ME SIENTO EN LA SILLA';
+                break;
+            case 'escritorio': {
+                const brillo = G.getObjectByName('obj_pantalla_laptop');
+                if (brillo) brillo.visible = !brillo.visible;
+                texto = (brillo && brillo.visible) ? 'PRENDÍ LA LAPTOP' : 'APAGUÉ LA LAPTOP';
+                break;
+            }
+            case 'librero': {
+                const libro = G.getObjectByName('obj_libro');
+                if (libro) {
+                    libro.userData.fuera = !libro.userData.fuera;
+                    libro.position.z = libro.userData.fuera ? -1.86 : -2.05;
+                    texto = libro.userData.fuera ? 'SACO UN LIBRO' : 'GUARDÉ EL LIBRO';
+                } else texto = 'Miro el librero';
+                break;
+            }
+            case 'lampara': {
+                const prender = acc === 'encender' ||
+                    (acc !== 'apagar' && mundoLuzManual !== 'on');
+                mundoLuzManual = prender ? 'on' : 'off';
+                aplicarLuzManual();
+                texto = prender ? 'PRENDÍ LA LÁMPARA' : 'APAGUÉ LA LÁMPARA';
+                break;
+            }
+            case 'espejo': {
+                const raiz = currentVrm.scene;
+                raiz.rotation.y = initialAvatarYaw +
+                    Math.atan2(3.24 - raiz.position.x, 0.35 - raiz.position.z);
+                window.playGesture('asentir');
+                texto = 'ME MIRO AL ESPEJO';
+                break;
+            }
+            case 'alfombra':
+                iniciarPoseCuerpo('girar', 1.6, null);
+                texto = 'GIRÓ EN LA ALFOMBRA';
+                break;
+            case 'reloj': {
+                const h = new Date();
+                texto = 'EL RELOJ MARCA ' + String(h.getHours()).padStart(2, '0') +
+                    ':' + String(h.getMinutes()).padStart(2, '0');
+                break;
+            }
+            case 'planta':
+                cuerpo.react = { kind: 'planta', t: 0, dur: 1.2 };
+                texto = 'SALUDO A LA PLANTA';
+                break;
+            case 'gimnasio':
+                texto = 'RINCÓN DE GIMNASIO · DI «ENTRENA SALTOS»';
+                break;
+            default:
+                texto = 'TOQUÉ ' + String(obj).toUpperCase();
+        }
+        hudPinta(texto, false);
+        if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onObjetoTocado) {
+            AndroidBridge.onObjetoTocado(JSON.stringify({ objeto: obj, accion: acc }));
+        }
+        // Etapa USAR: cada objeto distinto cuenta (máx. 3 por misión).
+        if (cuerpo.mision === 'usar' && !cuerpo.usados.includes(obj)) {
+            cuerpo.usados.push(obj);
+            hudPinta('USA TU CUARTO · ' + cuerpo.usados.length + '/3', false);
+            if (cuerpo.usados.length >= 3) completarMisionCuerpo();
+        }
+    }
+
+    // M5: TOCAR un objeto del cuarto = interactuar con él (raycast propio).
+    const __rayo = new THREE.Raycaster();
+    const __puntero = new THREE.Vector2();
+    renderer.domElement.addEventListener('pointerdown', (ev) => {
+        if (!mundoOn || !mundoGrupo || !currentVrm) return;
+        const r = renderer.domElement.getBoundingClientRect();
+        __puntero.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
+        __puntero.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+        __rayo.setFromCamera(__puntero, camera);
+        const hits = __rayo.intersectObjects(mundoGrupo.children, true);
+        for (const h of hits) {
+            let o = h.object;
+            while (o && !(o.name && o.name.indexOf('obj_') === 0)) o = o.parent;
+            if (o) { window.interactuar(o.name.slice(4), 'tocar'); break; }
+        }
+    }, { passive: true });
 
     function actualizarGimnasio(delta, libre) {
         if (!currentVrm) return;
@@ -1547,17 +1908,8 @@
             }
         }
 
-        // Gestos espontáneos: cada tanto, si no está hablando, escuchando ni bailando,
-        // hace algo pequeño por su cuenta. Da vida sin gastar batería.
-        if (!vidaPropiaPausada && !gestureName && !danceStyle && !isSpeaking && !isListening && !partyMode) {
-            gestureIdleClock += delta;
-            if (gestureIdleClock - lastIdleGesture > (22 + Math.random() * 26) * factorEspera()) {
-                lastIdleGesture = gestureIdleClock;
-                const options = ['asentir', 'negar', 'confundida', 'reir', 'estirar'];
-                gestosEspontaneos++;
-                window.playGesture(options[Math.floor(Math.random() * options.length)]);
-            }
-        }
+        // M5: NADA de gestos aleatorios. Sus gestos tienen propósito:
+        // los pide una misión, una interacción o tú («asiente»…).
     }
 
     // ── Baile ─────────────────────────────────────────────────────────
@@ -2408,7 +2760,8 @@
         const banda = bandaDeReposo();
         const candidatos = repososPorEnergia(banda);
         const lista = candidatos.length ? candidatos : vrma.reposos;
-        const elegido = lista[Math.floor(Math.random() * lista.length)];
+        // M5: sin azar — rota en orden; la elección es suya, no del dado.
+        const elegido = lista.length ? lista[vrma.animo.reposoSegunAnimo % lista.length] : null;
         vrma.animo.reposoElegido = elegido ? (elegido.nombre || elegido.ruta) : null;
         vrma.animo.reposoEnergia = elegido && Number.isFinite(elegido.energia) ? elegido.energia : null;
         vrma.animo.reposoSegunAnimo++;
@@ -2472,7 +2825,7 @@
     // reposo importadas y vuelve. Así los 80 reposos se usan de verdad.
     function programarReposo() {
         // entre 22 y 50 s, para que no sea predecible; el ánimo la estira o la acorta
-        vrma.esperaReposo = (22 + Math.random() * 28) * factorEspera();
+        vrma.esperaReposo = 45 * factorEspera(); // M5: intervalo fijo, sin azar
     }
 
     function puedeHacerReposo() {
@@ -2492,7 +2845,7 @@
         if (vrma.esperaReposo > 0) return;
         if (!puedeHacerReposo()) {
             // se reintenta pronto, sin gastar el turno
-            vrma.esperaReposo = 6 + Math.random() * 6;
+            vrma.esperaReposo = 8; // M5: reintento fijo
             return;
         }
         // M3: el ánimo elige la banda de energía; el azar, dentro de ella.
@@ -2506,7 +2859,7 @@
             if (!clip || vrma.motivo !== 'reposo') return;
             const bucle = esBucle(clip, currentVrm);
             if (bucle) {
-                vrma.maxVueltas = 1 + Math.floor(Math.random() * 3);
+                vrma.maxVueltas = 1 + (vrma.animo.reposoSegunAnimo % 2); // M5: determinista
             } else {
                 vrma.bucle = false;
             }
@@ -2807,6 +3160,12 @@
             hudOcultar();
             mundoLibreTiempo = 0;
             window.entrenarHabilidadParar();
+            cuerpo.mision = null;
+            cuerpo.pose = null;
+            cuerpo.react = null;
+            caminata.alLlegar = null;
+            caminata.estado = 'quieta';
+            mundoLuzManual = null;
             if (currentVrm) {
                 reiniciarPoseGim(currentVrm.scene);
                 currentVrm.scene.position.set(0, 0, 0);
@@ -2832,7 +3191,10 @@
                  Math.abs(currentVrm.scene.position.z) <= MUNDO_LIMITE_Z + 0.1),
             // M2: la misión es MEDIBLE: meta, hecho y unidad a la vista.
             gimnasio: juego.gim.estado(),
-            gimFase: juego.fase
+            gimFase: juego.fase,
+            // M5: su cuerpo (nivel real) y con qué está tratando SU cuarto.
+            cuerpo: { nivel: cuerpo.nivel, etapa: cuerpo.etapa, mision: cuerpo.mision,
+                caminando: Math.round(cuerpo.caminandoSeg * 10) / 10 }
         };
 
     // ── M2/M3: órdenes de entrenamiento desde el chat ─────────────────

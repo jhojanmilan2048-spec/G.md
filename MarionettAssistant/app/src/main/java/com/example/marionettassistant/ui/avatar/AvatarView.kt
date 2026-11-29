@@ -81,6 +81,7 @@ class AvatarView @JvmOverloads constructor(
     var onMisionCumplida  : ((String) -> Unit)? = null
     var onHabilidadEvento  : ((String) -> Unit)? = null
     var onEntrenamientoAutonomo: (() -> Unit)? = null
+    var onObjetoTocado: ((String) -> Unit)? = null
     var onAnimacionError   : ((String) -> Unit)? = null
     var onDiagnosticoListo : ((String) -> Unit)? = null
     var onClipsMedidos     : ((String) -> Unit)? = null
@@ -297,6 +298,26 @@ class AvatarView @JvmOverloads constructor(
 
     fun entrenarHabilidadParar() =
         ejecutarComandoVisual("if(window.entrenarHabilidadParar) window.entrenarHabilidadParar()")
+
+    /** M5: su cuerpo — misión (etapa), nivel real e interacción con el cuarto. */
+    fun cuerpoMision(tipo: String, pasos: List<String>? = null) {
+        val arr = if (pasos == null) "null" else org.json.JSONArray(pasos).toString()
+        ejecutarComandoVisual(
+            "if(window.cuerpoMision) window.cuerpoMision(${JSONObject.quote(tipo)}, $arr)"
+        )
+    }
+
+    fun cuerpoParar() =
+        ejecutarComandoVisual("if(window.cuerpoParar) window.cuerpoParar()")
+
+    fun cuerpoNivel(nivel: Int, etapa: Int) =
+        ejecutarComandoVisual("if(window.cuerpoNivel) window.cuerpoNivel($nivel, $etapa)")
+
+    fun interactuar(objeto: String, accion: String) =
+        ejecutarComandoVisual(
+            "if(window.interactuar) window.interactuar(" +
+                "${JSONObject.quote(objeto)}, ${JSONObject.quote(accion)})"
+        )
 
     /** Reproduce un gesto concreto (saludar, pensar, avergonzarse…). */
     fun playGesture(gesture: String) {
@@ -621,6 +642,13 @@ class AvatarView @JvmOverloads constructor(
             post { if (!released) onEntrenamientoAutonomo?.invoke() }
         }
 
+        @JavascriptInterface
+        fun onObjetoTocado(json: String) {
+            // M5: tocó/uso un objeto de SU cuarto (reacción real, con propósito).
+            if (released) return
+            post { if (!released) onObjetoTocado?.invoke(json) }
+        }
+
 
         @JavascriptInterface
         fun onEngineReady() {
@@ -666,6 +694,7 @@ class AvatarView @JvmOverloads constructor(
         onMisionCumplida = null
         onHabilidadEvento = null
         onEntrenamientoAutonomo = null
+        onObjetoTocado = null
         (parent as? ViewGroup)?.removeView(this)
         destroy()
     }

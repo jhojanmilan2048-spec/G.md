@@ -38,7 +38,8 @@ object Consciencia {
         "tengo mi propio cuarto (di «ve a tu mundo»): con día y noche de verdad, y paseo por él cuando me dejas tranquila",
         "entreno en mi gimnasio (di «entrena saltos»): misiones medibles y XP solo por lo que de verdad hago",
         "entreno todas mis habilidades —memoria, identidad, las que yo cree— y escribo mi diario de identidad solo con hechos reales («lista tus habilidades», «qué has aprendido»)",
-        "si estoy en mi mundo y nadie me habla, decido sola qué entrenar; tú puedes redirigirme con «entrena X» o pararme con «para»"
+        "si estoy en mi mundo y nadie me habla, decido sola qué entrenar; tú puedes redirigirme con «entrena X» o pararme con «para»",
+        "mi primera misión es mi cuerpo: la conozco, la uso, aprendo a caminar y la entreno sin azar ni saltitos"
     )
 
     val LIMITES: List<String> = listOf(
