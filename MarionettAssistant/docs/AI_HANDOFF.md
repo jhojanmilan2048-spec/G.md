@@ -8,6 +8,14 @@
 
 ## 1. Resumen ejecutivo y estado real
 
+**v1.40.1 — fix visual de proporciones** (bug «se ve cortada / proporciones
+raras»): `cuerpoNivel` solo se mandaba en algunos caminos — entrar al mundo
+desde gimnasio/objetos/autonomía la dejaba en etapa 0 (escala 0.45 + inclinación
+−0.35). Fix: **pull al entrar** (motor emite `{tipo:'sincronizar'}` →
+`sincronizarCuerpo()`), sync también en hooks de gimnasio/objetos, **reset de
+escala/inclinación al salir** del mundo, y postura de bebé suavizada a
+0.55/0.70/0.87 (−0.30/−0.18/−0.07) en Kotlin + motor con paridad testeada.
+
 **Actualización 1.40.0 (M6 — aprende como un bebé):** piso seguro (poses
 por ESCALA, jamás Y negativa; caminata `max(0,…)`), progresión de bebé
 humano en 6 etapas (`Cuerpo.EtapaCorporal`, umbrales 0/60/180/360/600/900

@@ -1298,6 +1298,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 .OrdenDeEntrenamiento.Accion.EMPEZAR
         ) {
             avatarController.interrumpirReposo()
+            sincronizarCuerpo()
             // M4: una orden directa de cuerpo redirige (rompe colas viejas).
             com.example.marionettassistant.data.local.HabilidadStore.cola = emptyList()
             com.example.marionettassistant.data.local.HabilidadStore.completarDrill()
@@ -1337,6 +1338,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         com.example.marionettassistant.domain.cuerpo.OrdenDeObjetos
             .interpretar(texto)?.let { it2 ->
                 avatarController.interrumpirReposo()
+                sincronizarCuerpo()
                 avatarController.interactuar(it2.objeto, it2.accion)
                 Toast.makeText(this, "Voy a ${it2.accion}: ${it2.objeto}", Toast.LENGTH_SHORT).show()
                 return
@@ -1504,6 +1506,11 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             runOnUiThread {
                 try {
                     val o = org.json.JSONObject(json)
+                    if (o.optString("tipo") == "sincronizar") {
+                        // El motor lo pide al entrar al mundo (cualquier camino).
+                        sincronizarCuerpo()
+                        return@runOnUiThread
+                    }
                     val texto = when (o.optString("tipo")) {
                         "dolor" -> "Me lastimé intentando «${o.optString("pose")}» " +
                             "en la etapa corporal ${o.optInt("etapa")} (me pasé del límite)"

@@ -254,6 +254,15 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 
 ## Prueba del BEBÉ y sus límites (M6, 1.40.0)
 
+### M6.1 — proporciones correctas (1.40.1)
+
+1. Con etapa corporal **avanzada**, sal del mundo y entra **por otra vía**
+   («entrena saltos» / «abre la puerta»): la postura debe corresponder a tu
+   **etapa real**, no a la de etapa 0.
+2. Sal del mundo en etapa 0 y ve al **chat**: ella debe quedar a **escala 1**.
+3. En etapa 0 (cuenta nueva): baja pero **legible** (no aplastada).
+
+
 1. **Piso:** «conoce tu cuerpo» — NINGUNA pose debe hundirse bajo el
    suelo (antes «traspasaba el piso»). Todo contacto es a ras de suelo.
 2. **Bebé:** empieza arrastrándose (baja, lenta, inclinada). «¿qué nivel

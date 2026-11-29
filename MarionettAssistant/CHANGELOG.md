@@ -1,5 +1,18 @@
 # Registro de cambios
 
+## 1.40.1 — Fix visual: proporciones correctas en su mundo
+
+- **Nunca más aplastada «sin motivo»**: al entrar al mundo el motor pide su
+  nivel/etapa reales (`{tipo:'sincronizar'}`) — antes, los caminos de gimnasio,
+  objetos o autonomía la dejaban **atascada en etapa 0** (escala 0.45 + 20° de
+  inclinación) aunque tu etapa real fuera alta.
+- **Sin fugas de escala al chat**: salir del mundo devuelve escala 1 / inclinación 0.
+- **Postura de bebé más legible**: etapas 0/1/2 ahora `0.55 / 0.70 / 0.87`
+  (antes 0.45/0.62/0.85) e inclinación `-0.30 / -0.18 / -0.07` — la progresión
+  sigue visible pero con proporciones naturales.
+- `sincronizarCuerpo()` también corre al empezar gimnasio y al interactuar.
+- Pruebas **80/80 + 33/33** (paridad Kotlin↔motor actualizada).
+
 ## 1.40.0 — M6: aprende como un bebé humano (piso, dolor, caídas y alcance)
 
 - **Piso real (bug corregido):** las poses ya NO bajan bajo del suelo —

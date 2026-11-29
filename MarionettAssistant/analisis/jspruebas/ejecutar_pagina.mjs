@@ -123,8 +123,8 @@ ok(actM5.includes('Por su cuenta: cuerpo'),
 // ── 6) M6: bebé → corredor, dolor, caídas (paridad Kotlin ↔ motor) ──
 ok(cuerpoSrc.includes('EtapaCorporal') &&
     cuerpoSrc.includes('UMBRALES_ETAPA_CORPORAL = intArrayOf(0, 60, 180, 360, 600, 900)') &&
-    html.includes('ESCALA_ETAPA = [0.45, 0.62, 0.85, 1, 1, 1]') &&
-    cuerpoSrc.includes('0.45f'),
+    html.includes('ESCALA_ETAPA = [0.55, 0.7, 0.87, 1, 1, 1]') &&
+    cuerpoSrc.includes('0.55f'),
     'paridad: etapa corporal y posturas iguales en Cuerpo.kt y en el motor');
 ok(cuerpoSrc.includes('fun deformaria') && html.includes('DEFORMACION_POSE[paso] > ENVOLVENTE_ETAPA'),
     'paridad: la regla de dolor es la misma de lado a lado');
@@ -138,6 +138,8 @@ ok(actM6.includes('onCuerpoEvento') && actM6.includes('Me lastimé') &&
     'dolor, caída y alcance entran al diario de identidad');
 ok(actM6.includes('sincronizarCuerpo') && actM6.includes('etapaCorporal(this)'),
     'el motor recibe la etapa corporal real en cada sincronización');
+ok(html.includes("tipo: 'sincronizar'") && actM5.includes('sincronizar'),
+    'al entrar al mundo pide la sincronización (nunca se queda en etapa 0)');
 
 // Regresión del fix 1.38.1: el filter del catálogo declara su parámetro
 // (el bug «Unresolved reference 's'» rompía el compileDebugKotlin).

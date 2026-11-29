@@ -39,17 +39,17 @@ object Cuerpo {
 
     /** Postura visible por etapa (la aplica el motor; raíz, sin huesos). */
     fun escalaEtapa(i: Int): Float = when (i.coerceIn(0, 5)) {
-        0 -> 0.45f  // arrastrándose: bien baja
-        1 -> 0.62f  // gateando
-        2 -> 0.85f  // incorporándose (todavía insegura)
+        0 -> 0.55f  // arrastrándose: baja, pero con proporciones legibles
+        1 -> 0.7f   // gateando
+        2 -> 0.87f  // incorporándose (todavía insegura)
         else -> 1f
     }
 
     /** Inclinación hacia adelante por etapa (rad). */
     fun inclinacionEtapa(i: Int): Float = when (i.coerceIn(0, 5)) {
-        0 -> -0.35f
-        1 -> -0.2f
-        2 -> -0.08f
+        0 -> -0.3f
+        1 -> -0.18f
+        2 -> -0.07f
         else -> 0f
     }
 

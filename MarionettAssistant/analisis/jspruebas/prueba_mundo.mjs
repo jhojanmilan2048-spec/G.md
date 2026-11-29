@@ -211,7 +211,7 @@ ok(html.includes('mundoLuzManual'),
     'M5: la lámpara obedece su decisión (no el azar del cielo)');
 
 console.log('── M6: bebé, dolor, caídas y alcance ──');
-ok(html.includes('ESCALA_ETAPA = [0.45, 0.62, 0.85, 1, 1, 1]') &&
+ok(html.includes('ESCALA_ETAPA = [0.55, 0.7, 0.87, 1, 1, 1]') &&
     html.includes('VELOCIDAD_ETAPA = [0.4, 0.6, 0.75, 0.95, 1.1, 1.5]'),
     'M6: etapas de bebé (arrastrarse→correr) con postura y velocidad propias');
 ok(html.includes('aplicarPosturaCuerpo') && html.includes('INCLINACION_ETAPA'),
