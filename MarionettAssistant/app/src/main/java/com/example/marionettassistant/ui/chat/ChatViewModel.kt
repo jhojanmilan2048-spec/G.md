@@ -2,6 +2,7 @@ package com.example.marionettassistant.ui.chat
 
 import android.app.Application
 import android.content.Context
+import android.content.Intent
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.room.withTransaction
@@ -141,6 +142,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     // ─── Inicialización ───────────────────────────────────────────────
     init {
+        // A14.6 — antes de inyectar «atrás»/toque, la Activity se pone en
+        // segundo plano (si no, la inyección le pega al propio chat).
+        com.example.marionettassistant.manos.ManosShizuku.antesDeInyectar = {
+            _comandoUi.value = ComandoUi.PonerSegundoPlano
+            kotlinx.coroutines.delay(500)
+        }
+
         viewModelScope.launch {
             LiveShareSessionState.state.collect { state ->
                 if (!state.isRunning || !state.localMode) localScreenAnalysisJob?.cancel()
@@ -1483,13 +1491,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         if (!AgentIntentPolicy.esOrdenAbrirApp(solicitudActual, aplicacion)) {
             return errorAgente("La petición actual no autoriza abrir esa aplicación.")
         }
-        val paquete = when (aplicacion) {
-            "youtube" -> "com.google.android.youtube"
-            "minecraft" -> "com.mojang.minecraftpe"
-            "albion" -> "com.albiononline"
-            "drive" -> "com.google.android.apps.docs"
-            else -> return errorAgente("Aplicación fuera de la lista permitida.")
-        }
+        // A14.6 — resolución dinámica por etiqueta; ya no hay lista fija.
+        val paquete = com.example.marionettassistant.domain.agent.Apps
+            .resolver(aplicacion, appsInstalados())?.paquete
+            ?: return errorAgente("No encuentro esa aplicación instalada.")
         val puedeAbrir = getApplication<Application>().packageManager
             .getLaunchIntentForPackage(paquete) != null
         if (!puedeAbrir) return errorAgente("La aplicación no está instalada o no se puede abrir.")
@@ -1869,8 +1874,57 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     "No encuentro Drive."
                 )
 
-            else -> null
+            // A14.6 — «abre X» para CUALQUIER app instalada: se resuelve por
+            // etiqueta (PackageManager + <queries> MAIN/LAUNCHER), no por
+            // lista fija. Los destinos reservados (calendario, alarma, «tu
+            // mundo»…) ya se atendieron antes en esta cadena o se excluyen
+            // aquí y la frase sigue su camino normal.
+            else -> {
+                val objetivo = com.example.marionettassistant.domain.agent.Apps
+                    .candidato(AgentIntentPolicy.normalizar(buscar))
+                when {
+                    objetivo == null -> null
+                    com.example.marionettassistant.domain.agent.Apps.excluido(objetivo) -> null
+                    else -> {
+                        val instalado = com.example.marionettassistant.domain.agent.Apps
+                            .resolver(objetivo, appsInstalados())
+                        if (instalado == null) {
+                            "No encuentro «$objetivo» instalada. Dime el nombre " +
+                                "tal cual aparece en el ícono."
+                        } else {
+                            _comandoUi.value = ComandoUi.AbrirApp(instalado.paquete)
+                            "Abriendo ${instalado.etiqueta}."
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    /** A14.6 — apps con ícono de lanzador (visibles vía <queries>). */
+    @Volatile
+    private var cacheApps: List<com.example.marionettassistant.domain.agent.Apps.Instalado>? = null
+
+    private fun appsInstalados(): List<com.example.marionettassistant.domain.agent.Apps.Instalado> {
+        cacheApps?.let { return it }
+        val pm = getApplication<Application>().packageManager
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        val lista = try {
+            pm.queryIntentActivities(intent, 0).mapNotNull { res ->
+                val pkg = res.activityInfo?.packageName ?: return@mapNotNull null
+                val etiqueta = try {
+                    res.loadLabel(pm).toString().ifBlank { pkg }
+                } catch (_: Exception) {
+                    pkg
+                }
+                com.example.marionettassistant.domain.agent.Apps.Instalado(etiqueta, pkg)
+            }.distinctBy { it.paquete }
+        } catch (e: Exception) {
+            Log.w(TAG, "No pude listar apps: ${e.message}")
+            emptyList()
+        }
+        cacheApps = lista
+        return lista
     }
 
     private fun abrirApp(
@@ -2245,4 +2299,6 @@ sealed class ComandoUi {
     data class SetAlarma(val hora: Int, val minuto: Int)   : ComandoUi()
     data class AbrirCalendario(val descripcion: String)    : ComandoUi()
     data class AbrirApp(val packageName: String)           : ComandoUi()
+    /** A14.6 — pide a la Activity poner Marionett en segundo plano. */
+    object PonerSegundoPlano                                : ComandoUi()
 }

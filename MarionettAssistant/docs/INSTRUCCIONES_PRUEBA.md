@@ -90,12 +90,24 @@ Al compartir resultados, elimina claves, tokens y datos personales de los logs.
    repetir la orden → debe decir que la captura está en Imágenes/Marionett **y el
    archivo debe verse en la galería** (si tarda, la ruta está en la misma respuesta).
 4. «enciende el wifi» / «apaga el wifi» / «pon el brillo al 30%» / «pon el no molestar».
+   **A14.6 (1.36.6):** probar también «enciende el modo avión», «apaga los
+   datos», «activa la rotación», «sube el volumen», «enciende la pantalla» —
+   los tres primeros deben además **leer el cambio** (si dice «el comando
+   salió, pero…», apuntar el dato).
    **A14.1:** además de confirmar, ella debe poder decir que lo comprobó; si el
    sistema no cambió, responderá «el comando salió, pero… (dato)» — apunta ese
    texto exacto, es el diagnóstico.
 5. «mata whatsapp» (con WhatsApp abierto detrás) → debe cerrarse y confirmarlo.
-6. «vuelve atrás», «ve al inicio», «toca en 540, 1200» → si no pasan, revisar el candado
-   del paso 1 y reportar. (Estas no tienen comprobación: siguen con la confirmación normal.)
+6. «vuelve atrás», «ve al inicio», «toca en 540, 1200» → **A14.6:** antes de
+   inyectar atrás/toque Marionett se pone en segundo plano solo, así que la
+   orden debe afectar a la app que esté DETRÁS (abre otra app antes de
+   pedirla). Si Marionett se cierra igual: `adb logcat -d -b crash` y
+   reportar la salida. Si no surten efecto: revisar el candado del paso 1.
+   (Estas no tienen comprobación: siguen con la confirmación normal.)
+   **«abre cualquier app» (A14.6):** «abre Mercado Libre», «abre la
+   configuración», «abre X» con cualquier app instalada → debe abrirla;
+   nombre inventado → «No encuentro … instalada»; «abre el calendario» y
+   «abre tu mundo» → sin cambios (otros detectores).
 7. Reinicia el teléfono y pide algo: debe avisar que Shizuku está dormido con la guía.
 8. Control negativo: «¿me explicas cómo apagar el wifi?» debe responderla el modelo,
    NO ejecutar nada.

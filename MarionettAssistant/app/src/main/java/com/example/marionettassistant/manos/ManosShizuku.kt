@@ -42,6 +42,12 @@ object ManosShizuku {
     private var shell: IShizukuShell? = null
     private val candado = Mutex()
 
+    // A14.6 — Marionett se aparta ANTES de inyectar «atrás»/toque: si no,
+    // la inyección cae sobre el propio chat (la app se cierra y parece
+    // que crashea). Lo instala el ChatViewModel; null = sin UI (voz/servicio).
+    @Volatile
+    var antesDeInyectar: (suspend () -> Unit)? = null
+
     private const val GUIA_APAGADO =
         "Mis manos (Shizuku) están dormidas. Despiértalas: abre la app Shizuku → «Iniciar» " +
             "(vía depuración inalámbrica). Ojo: tras cada reinicio del teléfono hay que " +
@@ -75,6 +81,16 @@ object ManosShizuku {
             ManosPolicy.comandoShell(orden, ruta)
         } catch (e: IllegalArgumentException) {
             return "Esa orden no pasó mi lista blanca (${e.message}). No ejecuto nada fuera de ella."
+        }
+        // A14.6 — «atrás» y toque apuntan a lo que haya DETRÁS de Marionett:
+        // primero nos vamos a segundo plano y dejamos que la UI lo haga.
+        if (orden.accion == ManosPolicy.Accion.ATRAS || orden.accion == ManosPolicy.Accion.TOCAR) {
+            try {
+                antesDeInyectar?.invoke()
+            } catch (e: Throwable) {
+                Log.w(TAG, "No pude pasar a segundo plano: ${e.message}")
+            }
+            kotlinx.coroutines.delay(500)
         }
         val respuesta = when (val resultado = ejecutarComando(comando, context)) {
             is ResultadoShell.Fallo -> return avisoFalloEnlace(resultado.causa)

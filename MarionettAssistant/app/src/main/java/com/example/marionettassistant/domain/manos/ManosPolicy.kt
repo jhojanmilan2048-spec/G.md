@@ -23,6 +23,8 @@ object ManosPolicy {
         WIFI_ON, WIFI_OFF, BLUETOOTH_ON, BLUETOOTH_OFF,
         DND_ON, DND_OFF, BRILLO,
         ATRAS, INICIO, PANTALLA_OFF, TOCAR,
+        VOLUMEN_SUBE, VOLUMEN_BAJA, AVION_ON, AVION_OFF,
+        DATOS_ON, DATOS_OFF, ROTACION_ON, ROTACION_OFF, PANTALLA_ON,
         ESTADO
     }
 
@@ -111,9 +113,22 @@ object ManosPolicy {
                 if (n in 0..100) return Orden(Accion.BRILLO, nivel = n)
             }
 
+        // A14.6 — más interruptores con verificación de efecto.
+        if (Regex("^(enciende|prende|activa|conecta|pon) (el )?modo avion$").matches(t)) return Orden(Accion.AVION_ON)
+        if (Regex("^(apaga|desactiva|desconecta|quita) (el )?modo avion$").matches(t)) return Orden(Accion.AVION_OFF)
+        if (Regex("^(enciende|prende|activa|conecta|pon) (los |el )?datos( moviles)?$").matches(t)) return Orden(Accion.DATOS_ON)
+        if (Regex("^(apaga|desactiva|desconecta|quita) (los |el )?datos( moviles)?$").matches(t)) return Orden(Accion.DATOS_OFF)
+        if (Regex("^(activa|enciende|pon) (la )?rotacion( (automatica|auto))?$").matches(t)) return Orden(Accion.ROTACION_ON)
+        if (Regex("^(desactiva|apaga|quita) (la )?rotacion( (automatica|auto))?$").matches(t)) return Orden(Accion.ROTACION_OFF)
+
+        // Volumen de medios (sin inyección de toques).
+        if (Regex("^(sube|subele|subeme|mas) (el )?volumen$").matches(t)) return Orden(Accion.VOLUMEN_SUBE)
+        if (Regex("^(baja|bajele|bajeme|menos) (el )?volumen$").matches(t)) return Orden(Accion.VOLUMEN_BAJA)
+
         // Navegación física y pantalla.
         if (Regex("^(vuelve|dale|ve|regresa) (hacia )?atras$").matches(t)) return Orden(Accion.ATRAS)
         if (Regex("^(ve|llevame|vamos|regresa) al (inicio|escritorio|home)$").matches(t)) return Orden(Accion.INICIO)
+        if (Regex("^(enciende|prende) (la )?pantalla$").matches(t)) return Orden(Accion.PANTALLA_ON)
         if (Regex("^(apaga|bloquea) (la )?pantalla$").matches(t) || t == "bloquea el telefono")
             return Orden(Accion.PANTALLA_OFF)
 
@@ -172,6 +187,18 @@ object ManosPolicy {
             require(x in 0..10000 && y in 0..10000) { "coordenadas fuera de pantalla" }
             "input tap $x $y"
         }
+        // A14.6 — volumen de medios vía MediaSessionService (no inyecta
+        // toques: en Xiaomi no pide el candado de depuración USB).
+        Accion.VOLUMEN_SUBE -> "cmd media_session volume --stream 3 --adj raise"
+        Accion.VOLUMEN_BAJA -> "cmd media_session volume --stream 3 --adj lower"
+        Accion.AVION_ON -> "cmd connectivity airplane-mode enable"
+        Accion.AVION_OFF -> "cmd connectivity airplane-mode disable"
+        Accion.DATOS_ON -> "svc data enable"
+        Accion.DATOS_OFF -> "svc data disable"
+        Accion.ROTACION_ON -> "settings put system accelerometer_rotation 1"
+        Accion.ROTACION_OFF -> "settings put system accelerometer_rotation 0"
+        // KEYCODE_WAKEUP (224): enciende SIN alternar (26 apagaría si ya está off).
+        Accion.PANTALLA_ON -> "input keyevent 224"
         Accion.ESTADO -> throw IllegalArgumentException("ESTADO no ejecuta shell")
     }
 
@@ -208,7 +235,11 @@ object ManosPolicy {
             require(n in 0..100) { "brillo fuera de 0..100" }
             "settings get system screen_brightness"
         }
-        Accion.ATRAS, Accion.INICIO, Accion.PANTALLA_OFF, Accion.TOCAR, Accion.ESTADO -> null
+        Accion.AVION_ON, Accion.AVION_OFF -> "settings get global airplane_mode_on"
+        Accion.DATOS_ON, Accion.DATOS_OFF -> "settings get global mobile_data"
+        Accion.ROTACION_ON, Accion.ROTACION_OFF -> "settings get system accelerometer_rotation"
+        Accion.ATRAS, Accion.INICIO, Accion.PANTALLA_OFF, Accion.PANTALLA_ON,
+        Accion.TOCAR, Accion.VOLUMEN_SUBE, Accion.VOLUMEN_BAJA, Accion.ESTADO -> null
     }
 
     /**
@@ -272,8 +303,21 @@ object ManosPolicy {
                     else -> Veredicto.SIN_CAMBIO
                 }
             }
+            // airplane_mode_on / mobile_data / accelerometer_rotation: 1 = activo.
+            Accion.AVION_ON, Accion.DATOS_ON, Accion.ROTACION_ON -> when (v) {
+                "1" -> Veredicto.CONFIRMADO
+                "0" -> Veredicto.SIN_CAMBIO
+                else -> Veredicto.SIN_DATO
+            }
+            Accion.AVION_OFF, Accion.DATOS_OFF, Accion.ROTACION_OFF -> when (v) {
+                "0" -> Veredicto.CONFIRMADO
+                "1" -> Veredicto.SIN_CAMBIO
+                else -> Veredicto.SIN_DATO
+            }
             // Sin lectura posible: nunca se inventa un veredicto.
-            Accion.ATRAS, Accion.INICIO, Accion.PANTALLA_OFF, Accion.TOCAR, Accion.ESTADO -> Veredicto.SIN_DATO
+            Accion.ATRAS, Accion.INICIO, Accion.PANTALLA_OFF, Accion.PANTALLA_ON,
+            Accion.TOCAR, Accion.VOLUMEN_SUBE, Accion.VOLUMEN_BAJA,
+            Accion.ESTADO -> Veredicto.SIN_DATO
         }
     }
 
@@ -298,13 +342,19 @@ object ManosPolicy {
             if (pct != null) "El comando salió, pero el brillo quedó en el $pct% (leyendo $valor de 255), no en el ${orden.nivel}% que pediste."
             else "El comando salió, pero el brillo no quedó en el ${orden.nivel}% (lectura: $valor)."
         }
+        Accion.AVION_ON -> "El comando salió, pero el modo avión sigue apagado (airplane_mode_on=$valor)."
+        Accion.AVION_OFF -> "El comando salió, pero el modo avión sigue encendido (airplane_mode_on=$valor)."
+        Accion.DATOS_ON -> "El comando salió, pero los datos móviles siguen apagados (mobile_data=$valor)."
+        Accion.DATOS_OFF -> "El comando salió, pero los datos móviles siguen encendidos (mobile_data=$valor)."
+        Accion.ROTACION_ON -> "El comando salió, pero la rotación automática sigue apagada (accelerometer_rotation=$valor)."
+        Accion.ROTACION_OFF -> "El comando salió, pero la rotación automática sigue encendida (accelerometer_rotation=$valor)."
         else -> "El comando salió, pero el estado no cambió" +
             (if (valor.isBlank()) "." else " (lectura: $valor).")
     }
 
     /** Las acciones que simulan toques: en Xiaomi exigen el candado extra. */
     fun usaInput(accion: Accion): Boolean =
-        accion in setOf(Accion.ATRAS, Accion.INICIO, Accion.PANTALLA_OFF, Accion.TOCAR)
+        accion in setOf(Accion.ATRAS, Accion.INICIO, Accion.PANTALLA_OFF, Accion.PANTALLA_ON, Accion.TOCAR)
 
     /** Confirmación corta para el chat cuando el comando salió bien. */
     fun confirmacion(orden: Orden): String = when (orden.accion) {
@@ -322,6 +372,15 @@ object ManosPolicy {
         Accion.INICIO -> "Al inicio."
         Accion.PANTALLA_OFF -> "Pantalla apagada."
         Accion.TOCAR -> "Toqué en ${orden.x}, ${orden.y}."
+        Accion.VOLUMEN_SUBE -> "Volumen subido."
+        Accion.VOLUMEN_BAJA -> "Volumen bajado."
+        Accion.AVION_ON -> "Modo avión activado."
+        Accion.AVION_OFF -> "Modo avión desactivado."
+        Accion.DATOS_ON -> "Datos móviles activados."
+        Accion.DATOS_OFF -> "Datos móviles desactivados."
+        Accion.ROTACION_ON -> "Rotación automática activada."
+        Accion.ROTACION_OFF -> "Rotación automática desactivada."
+        Accion.PANTALLA_ON -> "Pantalla encendida."
         Accion.ESTADO -> ""
     }
 

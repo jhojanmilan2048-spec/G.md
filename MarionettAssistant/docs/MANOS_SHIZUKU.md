@@ -1,6 +1,6 @@
 # A14 — Las manos de Marionett (Shizuku)
 
-**Versión:** 1.36.5 (A14.5) · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
+**Versión:** 1.36.6 (A14.6) · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
 
 ## Qué es
 
@@ -67,6 +67,23 @@ tardía; segundo intento con tope de 5 s).
 - El aviso distingue la causa: «sin conexión (2 intentos)» o «el proceso murió
   al ejecutar (…)». Si insiste: reiniciar Shizuku (Detener → Iniciar) y
   repetir la orden.
+
+## A14.6 — Abrir cualquier app, más interruptores, «atrás» a segundo plano (1.36.6)
+
+- **«abre X» dinámico**: `<queries>` solo listaba 5 paquetes (invisible el
+  resto en Android 11+). Declara ahora MAIN/LAUNCHER y `Apps.resolver`
+  (etiqueta exacta → prefijo → contenido, sin acentos) contra
+  `queryIntentActivities`. Reserva calendario/alarma/«abre tu mundo» a sus
+  detectores. Sirve en `procesarComandosRapidos` y en el agente.
+- **Nuevas órdenes**: «enciende/apaga el modo avión», «enciende/apaga los
+  datos (móviles)», «activa/desactiva la rotación (automática)», «sube/
+  baja el volumen» / «más/menos volumen», «enciende la pantalla».
+  Verificación con lectura: avión, datos, rotación; volumen y pantalla ON
+  confirman sin lectura (igual que «atrás»).
+- **Segundo plano antes de inyectar**: ATRAS y TOCAR invocan
+  `ManosShizuku.antesDeInyectar` (lo instala el ChatViewModel →
+  `ComandoUi.PonerSegundoPlano` → `moveTaskToBack(true)`) y esperan 500 ms:
+  la inyección cae sobre la app de detrás, no sobre el chat.
 
 ## A14.5 — Diagnóstico cerrado: NPE de ROM, solución Shizuku 13.5.4 (1.36.5)
 

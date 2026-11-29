@@ -1,5 +1,29 @@
 # Registro de cambios
 
+## 1.36.6 — A14.6: Abre cualquier app, más manos y «atrás» sin pisarse
+
+- **«abre X» para CUALQUIER app instalada**: el manifiesto solo declaraba
+  5 apps en `<queries>` y en Android 11+ el resto era invisible (por eso
+  «abre Mercado Libre» no iba). Ahora se declara MAIN/LAUNCHER y `Apps`
+  resuelve por etiqueta —exacto → prefijo → contenido, sin acentos— para
+  el chat y para el agente (antes: «fuera de la lista permitida»).
+  Destinos reservados (calendario, alarma, «abre tu mundo») intactos.
+- **Nueve órdenes nuevas** en `ManosPolicy`, con verificación de efecto
+  donde hay lectura honesta: modo avión on/off (`cmd connectivity
+  airplane-mode`, lee `airplane_mode_on`), datos móviles on/off (`svc
+  data`, lee `mobile_data`), rotación automática on/off (`settings put`
+  accelerometer_rotation), volumen subir/bajar (`cmd media_session`, sin
+  candado de Xiaomi) y encender pantalla (`KEYCODE_WAKEUP` 224, no
+  alterna como el 26).
+- **«vuelve atrás» / «toca en X,Y» ya no le pegan al propio chat**: antes
+  de inyectar, la Activity se pone en segundo plano (`moveTaskToBack`)
+  y la orden cae sobre la app de detrás — antes el BACK/toque llegaba a
+  Marionett y la app se cerraba de golpe («crashea»). Si con esto sigue
+  cerrándose: recoger `adb logcat -d -b crash`.
+- `versionCode` 50. Tests: 13 previos intactos + 4 de política nuevos +
+  `AppsTest` (4) = **21**.
+
+
 ## 1.36.5 — A14.5: El diagnóstico cerrado — NPE de ROM, la solución es la Shizuku 13.5.4
 
 - **Causa raíz confirmada con el registro del usuario** (logcat del POCO X7

@@ -1,6 +1,6 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.36.5)  
+**Última actualización:** 2026-11-28 (1.36.6)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
@@ -45,6 +45,17 @@ prompts (bloque completo en Groq, corto <600 chars en Gemma, anexados en Tsunder
 Reglas: no añadir capacidades que no existan en el código (anti-fabulación con prueba);
 no recitar el bloque; cualquier capacidad nueva (p. ej. A16) debe añadirse a CUERPO.
 
+
+**Actualización 1.36.6 (A14.6 — abrir cualquier app, más manos):** tres
+quejas del usuario en POCO X7 Pro. (1) «abre X» solo funcionaba con apps de
+la lista: `<queries>` declaraba 5 paquetes fijos → añadido MAIN/LAUNCHER +
+`Apps` (resolutor puro por etiqueta) para chat y agente. (2) «vuelve atrás»
+y «toca en X,Y» cerraban Marionett: la inyección le pegaba al chat en
+primer plano → `ComandoUi.PonerSegundoPlano` + `moveTaskToBack` antes de
+inyectar (callback `ManosShizuku.antesDeInyectar`); si persiste un crash
+real, recoger `adb logcat -d -b crash` (causa no confirmada sin log). (3)
+«comandos limitados» → +9 órdenes (avión, datos, rotación, volumen,
+pantalla ON) con verificación. `versionCode` 50; tests 13+4+4.
 
 **Actualización 1.36.5 (A14.5 — diagnóstico cerrado):** el logcat del
 usuario confirmó el NPE de ROM (`LoadedApk.makeApplicationInner`, igual que

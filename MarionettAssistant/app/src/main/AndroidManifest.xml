@@ -34,6 +34,13 @@
         <package android:name="com.google.android.apps.docs" />
         <package android:name="com.whatsapp" />
         <package android:name="com.albiononline" />
+        <!-- A14.6 — visibilidad de TODAS las apps con lanzador: «abre X»
+             resuelve por etiqueta contra el PackageManager; sin este intent
+             Android 11+ solo ve la lista fija de arriba. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application

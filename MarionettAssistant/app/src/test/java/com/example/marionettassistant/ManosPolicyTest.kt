@@ -262,4 +262,96 @@ class ManosPolicyTest {
         assertTrue(!ManosPolicy.usaInput(Accion.WIFI_ON))
         assertTrue(!ManosPolicy.usaInput(Accion.PANTALLAZO))
     }
+
+    // ── A14.6 — nuevos interruptores, volumen y pantalla ON ───────────
+
+    @Test
+    fun interruptoresNuevos() {
+        assertEquals(Accion.AVION_ON, ManosPolicy.interpretar("enciende el modo avión")?.accion)
+        assertEquals(Accion.AVION_OFF, ManosPolicy.interpretar("apaga el modo avion")?.accion)
+        assertEquals(Accion.DATOS_ON, ManosPolicy.interpretar("conecta los datos móviles")?.accion)
+        assertEquals(Accion.DATOS_OFF, ManosPolicy.interpretar("apaga los datos")?.accion)
+        assertEquals(Accion.ROTACION_ON, ManosPolicy.interpretar("activa la rotación automática")?.accion)
+        assertEquals(Accion.ROTACION_OFF, ManosPolicy.interpretar("desactiva la rotación")?.accion)
+        assertEquals(Accion.PANTALLA_ON, ManosPolicy.interpretar("enciende la pantalla")?.accion)
+        assertEquals(Accion.VOLUMEN_SUBE, ManosPolicy.interpretar("sube el volumen")?.accion)
+        assertEquals(Accion.VOLUMEN_BAJA, ManosPolicy.interpretar("baja el volumen")?.accion)
+        assertEquals(Accion.VOLUMEN_SUBE, ManosPolicy.interpretar("más volumen")?.accion)
+        assertEquals(Accion.VOLUMEN_BAJA, ManosPolicy.interpretar("menos volumen")?.accion)
+    }
+
+    @Test
+    fun comandosDeLosNuevos() {
+        assertEquals(
+            "cmd connectivity airplane-mode enable",
+            ManosPolicy.comandoShell(ManosPolicy.Orden(Accion.AVION_ON))
+        )
+        assertEquals(
+            "svc data disable",
+            ManosPolicy.comandoShell(ManosPolicy.Orden(Accion.DATOS_OFF))
+        )
+        assertEquals(
+            "settings put system accelerometer_rotation 1",
+            ManosPolicy.comandoShell(ManosPolicy.Orden(Accion.ROTACION_ON))
+        )
+        assertEquals(
+            "input keyevent 224",
+            ManosPolicy.comandoShell(ManosPolicy.Orden(Accion.PANTALLA_ON))
+        )
+        assertEquals(
+            "cmd media_session volume --stream 3 --adj raise",
+            ManosPolicy.comandoShell(ManosPolicy.Orden(Accion.VOLUMEN_SUBE))
+        )
+        // Verificación: la hay donde hay lectura honesta; null donde no.
+        assertEquals(
+            "settings get global airplane_mode_on",
+            ManosPolicy.comandoVerificacion(ManosPolicy.Orden(Accion.AVION_ON))
+        )
+        assertEquals(
+            "settings get global mobile_data",
+            ManosPolicy.comandoVerificacion(ManosPolicy.Orden(Accion.DATOS_OFF))
+        )
+        assertNull(ManosPolicy.comandoVerificacion(ManosPolicy.Orden(Accion.VOLUMEN_SUBE)))
+        assertNull(ManosPolicy.comandoVerificacion(ManosPolicy.Orden(Accion.PANTALLA_ON)))
+        assertTrue(ManosPolicy.usaInput(Accion.PANTALLA_ON))
+        assertTrue(!ManosPolicy.usaInput(Accion.VOLUMEN_SUBE))
+    }
+
+    @Test
+    fun veredictoDeLosNuevos() {
+        assertEquals(
+            ManosPolicy.Veredicto.CONFIRMADO,
+            ManosPolicy.evaluarVerificacion(ManosPolicy.Orden(Accion.AVION_ON), "OK:1")
+        )
+        assertEquals(
+            ManosPolicy.Veredicto.SIN_CAMBIO,
+            ManosPolicy.evaluarVerificacion(ManosPolicy.Orden(Accion.AVION_ON), "OK:0")
+        )
+        assertEquals(
+            ManosPolicy.Veredicto.CONFIRMADO,
+            ManosPolicy.evaluarVerificacion(ManosPolicy.Orden(Accion.DATOS_OFF), "OK:0")
+        )
+        assertEquals(
+            ManosPolicy.Veredicto.SIN_CAMBIO,
+            ManosPolicy.evaluarVerificacion(ManosPolicy.Orden(Accion.DATOS_OFF), "OK:1")
+        )
+        assertEquals(
+            ManosPolicy.Veredicto.CONFIRMADO,
+            ManosPolicy.evaluarVerificacion(ManosPolicy.Orden(Accion.ROTACION_ON), "OK:1")
+        )
+        // Lectura rara («null», vacío): se confiesa, no se adivina.
+        assertEquals(
+            ManosPolicy.Veredicto.SIN_DATO,
+            ManosPolicy.evaluarVerificacion(ManosPolicy.Orden(Accion.AVION_ON), "OK:null")
+        )
+        // Confirmaciones nuevas existen (el when es exhaustivo).
+        assertEquals("Volumen subido.", ManosPolicy.confirmacion(ManosPolicy.Orden(Accion.VOLUMEN_SUBE)))
+        assertEquals("Pantalla encendida.", ManosPolicy.confirmacion(ManosPolicy.Orden(Accion.PANTALLA_ON)))
+    }
+
+    @Test
+    fun mensajeDeSinCambioDeLosNuevos() {
+        val msg = ManosPolicy.mensajeSinCambio(ManosPolicy.Orden(Accion.AVION_ON), "0")
+        assertTrue(msg.contains("airplane_mode_on=0"))
+    }
 }

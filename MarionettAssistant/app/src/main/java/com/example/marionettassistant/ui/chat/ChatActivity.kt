@@ -4910,6 +4910,8 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun ejecutarComandoUi(comando: ComandoUi) {
         when (comando) {
+            // A14.6 — «atrás»/toque se inyectan DETRÁS de Marionett.
+            is ComandoUi.PonerSegundoPlano -> moveTaskToBack(true)
             is ComandoUi.SetAlarma -> {
                 try {
                     startActivity(
