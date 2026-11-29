@@ -1,0 +1,428 @@
+package com.example.marionettassistant.service
+
+import android.accessibilityservice.AccessibilityService
+import android.content.Intent
+import android.net.wifi.WifiManager
+import android.os.Build
+import android.os.SystemClock
+import android.provider.Settings
+import android.view.accessibility.AccessibilityEvent
+import android.view.accessibility.AccessibilityNodeInfo
+import android.widget.Toast
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import rikka.shizuku.Shizuku
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * Recuperador de Shizuku (A14.8): servicio de accesibilidad que rehace SOLO la cadena
+ * wifi → depuración inalámbrica → botón «Iniciar» cuando el proceso de Shizuku murió
+ * (típico: apagaron el wifi). Identificadores verificados contra RikkaApps/Shizuku 13.5.4:
+ *
+ *  1. Encender wifi: panel `Settings.Panel.ACTION_WIFI` → interruptor; si no, notificaciones
+ *     (HyperOS fusiona QS y notificaciones) → tile «Wi-Fi» corto.
+ *  2. Depuración inalámbrica: si `Settings.Global.adb_wifi_enabled` sigue en 0, abrir
+ *     Opciones de desarrollador → fila «Depuración inalámbrica» → switch maestro.
+ *  3. Shizuku: lanzar la app oficial → pulsar «Start»/«Iniciar» (texto, NUNCA solo el id
+ *     `android:id/button1`, que también usan los diálogos) → esperar `pingBinder()`.
+ *
+ * Se activa UNA VEZ en Ajustes → Accesibilidad → Marionett · Recuperador de Shizuku.
+ * Si queda una petición de [solicitar] pendiente, se ejecuta apenas se conecte el servicio.
+ * Nunca toca WhatsApp ni la base: solo repara Shizuku y avisa con un Toast.
+ */
+class RecuperadorShizukuService : AccessibilityService() {
+
+    private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** Último paso que se quedó colgado; alimenta el aviso de fallo honesto. */
+    private var ultimoFallo: String? = null
+
+    override fun onServiceConnected() {
+        super.onServiceConnected()
+        instancia = this
+        if (peticionPendiente) alcance.launch { procesar() }
+    }
+
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+
+    override fun onInterrupt() = Unit
+
+    override fun onDestroy() {
+        instancia = null
+        alcance.cancel()
+        super.onDestroy()
+    }
+
+    // ------------------------------------------------------------------ flujo
+
+    private suspend fun procesar() {
+        if (!corriendo.compareAndSet(false, true)) return
+        peticionPendiente = false
+        ultimoFallo = null
+        try {
+            if (Shizuku.pingBinder()) return
+            avisar("Recuperador: Shizuku está caído. Lo reanudo solo…")
+            faseWifi()
+            if (!Shizuku.pingBinder()) faseDepuracionInalambrica()
+            if (!Shizuku.pingBinder()) faseIniciar()
+            if (esperarShizuku(14_000)) {
+                avisar("Recuperador: Shizuku vivo ✓ ya vuelve a funcionar el panel. Vuelve a pedirme la mano.")
+                volverAMarionett()
+            } else {
+                avisar(mensajeDeFallo())
+            }
+        } catch (c: CancellationException) {
+            throw c
+        } catch (t: Throwable) {
+            avisar("Recuperador: no pude terminar (${t.javaClass.simpleName}). Hazlo a mano y avísame.")
+        } finally {
+            corriendo.set(false)
+        }
+    }
+
+    /** Fase 1: encender el wifi (panel rápido primero; tile de notificaciones como respaldo). */
+    private suspend fun faseWifi() {
+        if (wifiEncendido()) return
+        try {
+            val panel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                Intent(Settings.Panel.ACTION_WIFI)
+            } else {
+                Intent(Settings.ACTION_WIFI_SETTINGS)
+            }
+            panel.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(panel)
+        } catch (t: Throwable) {
+            ultimoFallo = "wifi"
+        }
+        delay(900)
+        val interruptor = buscar(umbralMs = 3500) { n ->
+            n.isCheckable && !n.isChecked && RecuperadorNodos.esWifi(textoDe(n))
+        }
+        if (interruptor != null) {
+            clic(interruptor)
+            if (esperarWifi(6_000)) {
+                retroceder()
+                return
+            }
+        }
+        retroceder() // cerrar el panel si quedó abierto
+        // Respaldo: HyperOS muestra los tiles al abrir notificaciones.
+        try {
+            performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS)
+        } catch (t: Throwable) {
+        }
+        delay(1_200)
+        val tile = buscar(umbralMs = 3_500) { n ->
+            RecuperadorNodos.esWifiTile(textoDe(n)) && clickeable(n)
+        }
+        if (tile != null) {
+            clic(tile)
+            if (esperarWifi(6_000)) {
+                retroceder()
+                return
+            }
+        }
+        retroceder()
+        if (!wifiEncendido()) ultimoFallo = "wifi"
+    }
+
+    /** Fase 2: si `adb_wifi_enabled` sigue en 0, encenderlo desde Opciones de desarrollador. */
+    private suspend fun faseDepuracionInalambrica() {
+        val estado = leerAdbWifi()
+        if (estado == 1) return
+        if (estado < 0) {
+            // No se pudo leer la clave: mejor no navegar a ciegas.
+            ultimoFallo = "depuracion"
+            return
+        }
+        try {
+            val dev = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(dev)
+        } catch (t: Throwable) {
+            ultimoFallo = "depuracion"
+            return
+        }
+        delay(1_000)
+        // Fila «Depuración inalámbrica» (con scroll si hace falta).
+        var fila: AccessibilityNodeInfo? = null
+        var intentos = 0
+        while (fila == null && intentos < 5) {
+            fila = buscar(umbralMs = 1_500) { RecuperadorNodos.esDepuracionInalambrica(textoDe(it)) }
+            if (fila == null) {
+                desplazarListas()
+                intentos++
+                delay(300)
+            }
+        }
+        if (fila == null) {
+            ultimoFallo = "depuracion"
+            retroceder()
+            return
+        }
+        val objetivo = fila!!
+        if (objetivo.isCheckable) {
+            // Algunos fabricantes ponen el interruptor directo en la fila.
+            if (!objetivo.isChecked) clic(objetivo)
+        } else {
+            clic(objetivo)
+            delay(800)
+            val master = buscar(umbralMs = 3_000) { it.isCheckable && !it.isChecked }
+            if (master != null) clic(master)
+        }
+        if (!esperarAdbWifi(6_000)) ultimoFallo = "depuracion"
+        retroceder()
+    }
+
+    /** Fase 3: lanzar Shizuku oficial y pulsar «Start»/«Iniciar». */
+    private suspend fun faseIniciar() {
+        val intent = packageManager.getLaunchIntentForPackage(SHIZUKU_PKG) ?: run {
+            ultimoFallo = "iniciar"
+            return
+        }
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            startActivity(intent)
+        } catch (t: Throwable) {
+            ultimoFallo = "iniciar"
+            return
+        }
+        repeat(4) {
+            if (Shizuku.pingBinder()) return
+            delay(1_200)
+            // Por si apareció el diálogo "la depuración no está activa" (solo Aceptar).
+            val ok = buscar(umbralMs = 600) { n ->
+                RecuperadorNodos.esAceptar(textoDe(n)) && n.isClickable && esVentanaShizuku(n)
+            }
+            if (ok != null) clic(ok)
+            val boton = buscar(umbralMs = 2_500) { n ->
+                RecuperadorNodos.esBotonInicio(textoDe(n)) && clickeable(n) && esVentanaShizuku(n)
+            } ?: buscar(umbralMs = 1_500) { n ->
+                RecuperadorNodos.esBotonInicio(textoDe(n)) && clickeable(n)
+            }
+            if (boton != null) clic(boton)
+            if (esperarShizuku(7_000)) return
+        }
+        if (!Shizuku.pingBinder()) ultimoFallo = ultimoFallo ?: "iniciar"
+    }
+
+    // ------------------------------------------------------------------ estado
+
+    @Suppress("DEPRECATION")
+    private fun wifiEncendido(): Boolean = try {
+        val wm = applicationContext.getSystemService(WIFI_SERVICE) as WifiManager
+        wm.wifiState == WifiManager.WIFI_STATE_ENABLED
+    } catch (t: Throwable) {
+        false
+    }
+
+    private fun leerAdbWifi(): Int = try {
+        Settings.Global.getInt(contentResolver, "adb_wifi_enabled", -1)
+    } catch (t: Throwable) {
+        -1
+    }
+
+    private suspend fun esperarWifi(ms: Long): Boolean = esperar(ms) { wifiEncendido() }
+
+    private suspend fun esperarAdbWifi(ms: Long): Boolean = esperar(ms) { leerAdbWifi() == 1 }
+
+    private suspend fun esperarShizuku(ms: Long): Boolean = esperar(ms) { Shizuku.pingBinder() }
+
+    private suspend fun esperar(ms: Long, condicion: () -> Boolean): Boolean {
+        val fin = SystemClock.uptimeMillis() + ms
+        while (SystemClock.uptimeMillis() < fin) {
+            if (condicion()) return true
+            delay(250)
+        }
+        return condicion()
+    }
+
+    private fun mensajeDeFallo(): String = when (ultimoFallo) {
+        "wifi" -> "Recuperador: no pude encender el wifi (abre el panel y dale tú). Con wifi activo yo solo sigo."
+        "depuracion" -> "Recuperador: el wifi ya está, pero la depuración inalámbrica sigue apagada. Ábrela tú en Opciones de desarrollador y dime «¿está Shizuku?»."
+        else -> "Recuperador: no arrancó Shizuku. Ábrelo y pulsa «Iniciar»; si el diálogo de depuración aparece, actívala primero."
+    }
+
+    // ------------------------------------------------------------------ árbol / clics
+
+    /** Busca en TODAS las ventanas (el panel rápido y los diálogos viven fuera de la ventana activa). */
+    private suspend fun buscar(
+        umbralMs: Long,
+        predicado: (AccessibilityNodeInfo) -> Boolean
+    ): AccessibilityNodeInfo? {
+        val fin = SystemClock.uptimeMillis() + umbralMs
+        while (SystemClock.uptimeMillis() < fin) {
+            val ventanas = try {
+                windows ?: emptyList()
+            } catch (t: Throwable) {
+                emptyList()
+            }
+            for (ventana in ventanas) {
+                val raiz = try {
+                    @Suppress("DEPRECATION")
+                    ventana.root
+                } catch (t: Throwable) {
+                    null
+                } ?: continue
+                val hit = recorrer(raiz, predicado, 0)
+                if (hit != null) return hit
+            }
+            delay(300)
+        }
+        return null
+    }
+
+    private fun recorrer(
+        nodo: AccessibilityNodeInfo,
+        predicado: (AccessibilityNodeInfo) -> Boolean,
+        nivel: Int
+    ): AccessibilityNodeInfo? {
+        if (nivel > 24) return null
+        return try {
+            if (predicado(nodo)) nodo
+            else {
+                var i = 0
+                while (i < nodo.childCount) {
+                    val hijo = try {
+                        nodo.getChild(i)
+                    } catch (t: Throwable) {
+                        null
+                    }
+                    if (hijo != null) {
+                        recorrer(hijo, predicado, nivel + 1)?.let { return it }
+                    }
+                    i++
+                }
+                null
+            }
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    private fun textoDe(n: AccessibilityNodeInfo): String? =
+        n.text?.toString() ?: n.contentDescription?.toString()
+
+    private fun clickeable(n: AccessibilityNodeInfo): Boolean {
+        if (n.isClickable) return true
+        var p = n.parent
+        var nivel = 0
+        while (p != null && nivel < 6) {
+            if (p.isClickable) return true
+            p = p.parent
+            nivel++
+        }
+        return false
+    }
+
+    private fun clic(n: AccessibilityNodeInfo) {
+        var objetivo = n
+        var nivel = 0
+        while (!objetivo.isClickable && nivel < 6) {
+            val p = objetivo.parent ?: break
+            objetivo = p
+            nivel++
+        }
+        try {
+            objetivo.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        } catch (t: Throwable) {
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun esVentanaShizuku(n: AccessibilityNodeInfo): Boolean = try {
+        n.root?.packageName?.toString() == SHIZUKU_PKG
+    } catch (t: Throwable) {
+        false
+    }
+
+    private fun desplazarListas() {
+        val raiz = try {
+            @Suppress("DEPRECATION")
+            rootInActiveWindow
+        } catch (t: Throwable) {
+            null
+        } ?: return
+        val scrollable = recorrer(raiz, { it.isScrollable }, 0) ?: return
+        try {
+            scrollable.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        } catch (t: Throwable) {
+        }
+    }
+
+    /**
+     * BACK solo si hay una ventana de Ajustes/Sistema encima. Si no, BACK cerraría el chat
+     * donde el usuario acaba de escribir la orden.
+     */
+    private fun retroceder() {
+        if (!hayAjustesOSistema()) return
+        try {
+            performGlobalAction(GLOBAL_ACTION_BACK)
+        } catch (t: Throwable) {
+        }
+    }
+
+    private fun hayAjustesOSistema(): Boolean = try {
+        val ventanas = windows ?: emptyList()
+        ventanas.any { v ->
+            val pkg = try {
+                @Suppress("DEPRECATION")
+                v.root?.packageName?.toString()
+            } catch (t: Throwable) {
+                null
+            }
+            pkg == "com.android.settings" || pkg == "com.android.systemui" || pkg == "android"
+        }
+    } catch (t: Throwable) {
+        false
+    }
+
+    // ------------------------------------------------------------------ avisos
+
+    private fun avisar(texto: String) {
+        try {
+            Toast.makeText(applicationContext, texto, Toast.LENGTH_LONG).show()
+        } catch (t: Throwable) {
+        }
+    }
+
+    private fun volverAMarionett() {
+        try {
+            val i = packageManager.getLaunchIntentForPackage(packageName) ?: return
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)
+            startActivity(i)
+        } catch (t: Throwable) {
+            // En segundo plano Android puede bloquear el arranque: el Toast ya informó.
+        }
+    }
+
+    companion object {
+        private const val SHIZUKU_PKG = "moe.shizuku.privileged.api"
+
+        @Volatile
+        private var instancia: RecuperadorShizukuService? = null
+
+        @Volatile
+        private var peticionPendiente = false
+
+        private val corriendo = AtomicBoolean(false)
+
+        /** true si el usuario ya activó el servicio en Accesibilidad. */
+        fun conectado(): Boolean = instancia != null
+
+        /**
+         * Pide recuperar Shizuku. Si el servicio está activo arranca ya (en su hilo principal);
+         * si no, queda pendiente y se ejecuta apenas el usuario lo habilite.
+         */
+        fun solicitar() {
+            peticionPendiente = true
+            val svc = instancia ?: return
+            svc.alcance.launch { svc.procesar() }
+        }
+    }
+}

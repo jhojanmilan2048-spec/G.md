@@ -68,6 +68,37 @@ tardía; segundo intento con tope de 5 s).
   al ejecutar (…)». Si insiste: reiniciar Shizuku (Detener → Iniciar) y
   repetir la orden.
 
+## A14.8 — Recuperador total: el software reactiva sus manos solo (1.36.8)
+
+El usuario eligió el camino C («con ingeniería»). `service/RecuperadorShizukuService`
+es un servicio de **Accesibilidad** que, cuando las manos se piden con Shizuku caído,
+rehace la recuperación completa sin tocar nada:
+
+1. **Wifi**: abre el panel `Settings.Panel.ACTION_WIFI` y pulsa el interruptor; si no,
+   abre notificaciones (HyperOS fusiona QS y avisos) y pulsa el tile corto «Wi-Fi».
+2. **Depuración inalámbrica**: si `Settings.Global.adb_wifi_enabled` sigue en 0, abre
+   Opciones de desarrollador, busca la fila «Depuración inalámbrica» (con scroll si
+   hace falta) y activa el switch.
+3. **Shizuku**: lanza la app oficial y pulsa **«Start»/«Iniciar»** hasta que
+   `pingBinder()` responde. Entonces: Toast de éxito + vuelta al chat; si algo se
+   queda, avisa cuál de los tres pasos falló.
+
+- **Activación única**: Ajustes → Accesibilidad → «Marionett · Recuperador de Shizuku»
+  (permiso que solo puede activar el usuario; Android pedirá confirmación).
+- **Disparo**: `ManosShizuku.ejecutarOrden` con estado APAGADO → `solicitar()`. Si el
+  servicio no está activo queda **pendiente** y corre apenas lo habilites; mientras
+  tanto la respuesta incluye la instrucción de activación.
+- **Identificadores verificados** en RikkaApps/Shizuku 13.5.4: botón = texto
+  `Start`/`Iniciar` (`home_start_wireless_adb.xml`; el id `android:id/button1` se
+  ignora porque lo comparten cualquier diálogo); «Reiniciar»/«Restart» no cuentan;
+  el diálogo «la depuración no está activa» solo ofrece Aceptar (por eso el paso 2
+  va ANTES del 3).
+- **Límites**: emparejado adb perdido → hay que rehacerlo a mano (pide código) y el
+  Recuperador lo deja y avisa; respaldo de tile pensado para HyperOS; si Android
+  bloquea el arranque de actividades en segundo plano se informa por Toast. El `BACK`
+  de limpieza solo se emite si hay una ventana de Ajustes/Sistema encima: jamás
+  cierra el chat donde se pidió la orden.
+
 ## A14.7 — Apagar el wifi duerme a Shizuku: avisar y guiar (1.36.7)
 
 La depuración inalámbrica de la que vive Shizuku **depende del wifi**:

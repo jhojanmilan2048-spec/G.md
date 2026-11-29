@@ -1,5 +1,28 @@
 # Registro de cambios
 
+## 1.36.8 — A14.8: Recuperador de Shizuku — «el software con ingeniería»
+
+- El usuario eligió el camino C (automático total, cero toques). Nuevo
+  `service/RecuperadorShizukuService`, servicio de Accesibilidad activable UNA VEZ
+  (Ajustes → Accesibilidad → «Marionett · Recuperador de Shizuku»): cuando se piden
+  las manos con Shizuku caído, rehace solo la cadena wifi → depuración inalámbrica →
+  botón «Iniciar» de la app Shizuku oficial hasta que `pingBinder()` responde; avisa
+  con Toast y vuelve al chat.
+- Identificadores verificados contra el repo oficial RikkaApps/Shizuku 13.5.4: botón
+  `Start`/`Iniciar` por **texto** (nunca solo `android:id/button1`, que comparten los
+  diálogos; «Reiniciar» no confunde) y fila «Depuración inalámbrica» de Opciones de
+  desarrollador. El diálogo «la depuración no está activa» de Shizuku solo tiene
+  Aceptar: por eso la app reactiva la depuración ANTES de pulsar Iniciar.
+- Disparador en `ManosShizuku` (rama APAGADO). Sin el servicio activo, la guía añade
+  la instrucción de activación y la petición queda **pendiente**: se ejecuta sola
+  apenas habilites el servicio.
+- Matcher puro `RecuperadorNodos` (sin Android, testeable en JVM) +
+  `RecuperadorNodosTest` → **26 tests**.
+- Límites honestos: si se pierde el emparejado adb hay que rehacerlo a mano (pide
+  código); el respaldo de tile de wifi asume HyperOS (fusiona notificaciones y QS);
+  si Android bloquea el arranque en segundo plano se avisa por Toast. `BACK` solo se
+  emite con Ajustes/Sistema encima: nunca cierra el chat.
+- `versionCode` 52.
 ## 1.36.7 — A14.7: Apagar el wifi (o el modo avión) duerme a Shizuku — se avisa y se guía
 
 - **Mecánica confirmada con el usuario**: la depuración inalámbrica de la

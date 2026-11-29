@@ -136,6 +136,28 @@ Al compartir resultados, elimina claves, tokens y datos personales de los logs.
     Comprobar además que pedir la orden **no** abre la app Shizuku sola (el
     despertar del puente es silencioso).
 
+## Prueba del Recuperador (A14.8, 1.36.8)
+
+**Activación única (en el teléfono):** Ajustes → Accesibilidad → «Marionett ·
+Recuperador de Shizuku» → activar (aceptar el aviso de Android) y verificar que
+figura entre los servicios activos. Sin activarlo, Marionett sigue funcionando como
+en A14.7 (solo que en manual).
+
+1. **Recuperación total:** con el servicio activo y Shizuku corriendo, apaga el wifi
+   (o pídemelo) y luego pide «pantallazo». Sin tocar nada debe verse: Toast
+   «Recuperador: Shizuku está caído…» → se abre el panel rápido → se enciende el wifi
+   → Opciones de desarrollador → «Depuración inalámbrica» → se lanza Shizuku y se
+   pulsa «Iniciar» → Toast «Shizuku vivo ✓» y vuelta al chat. Repite «pantallazo»:
+   debe funcionar.
+2. **Sin activar el servicio:** con wifi apagado, pide «pantallazo» → respuesta =
+   guía A14.7 + «…activa «Recuperador de Shizuku» en Ajustes → Accesibilidad…»
+   (cero toques fantasma).
+3. **Pendiente diferido:** con el servicio OFF, pide una mano (quedará pendiente),
+   actívalo después → debe arrancar solo apenas se habilite.
+4. **Emparejado perdido:** si en mitad de la cadena aparece un código de vinculación,
+   el Recuperador se detiene y avisa (ese paso es manual). Anotar en qué pantalla se
+   quedó el flujo y reportarla.
+
 ## Prueba de la Consciencia (A15, 1.33.0)
 
 1. Pregúntale «¿quién eres?», «¿qué te gusta?», «¿cuáles son tus ambiciones?»,

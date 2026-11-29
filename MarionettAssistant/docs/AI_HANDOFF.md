@@ -1,6 +1,6 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.36.7)  
+**Última actualización:** 2026-11-28 (1.36.8)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
@@ -45,6 +45,22 @@ prompts (bloque completo en Groq, corto <600 chars en Gemma, anexados en Tsunder
 Reglas: no añadir capacidades que no existan en el código (anti-fabulación con prueba);
 no recitar el bloque; cualquier capacidad nueva (p. ej. A16) debe añadirse a CUERPO.
 
+
+**Actualización 1.36.8 (A14.8 — Recuperador de Shizuku):** el usuario eligió el
+camino C (automático total). `service/RecuperadorShizukuService.kt` (servicio de
+Accesibilidad + `@xml/recuperador_shizuku_service` + strings label/descripción +
+`<service>` con `BIND_ACCESSIBILITY_SERVICE` en el manifiesto) rehace solo: wifi
+(`Settings.Panel.ACTION_WIFI` → interruptor; respaldo notificaciones → tile corto),
+depuración inalámbrica (`adb_wifi_enabled==0` → Opciones de desarrollador → fila
+«Depuración inalámbrica» → switch) y el botón «Start»/«Iniciar» de Shizuku oficial
+hasta `pingBinder()`; éxito → Toast + `REORDER_TO_FRONT` al chat (try/catch); fallo →
+Toast con el paso exacto que se quedó. Matcher puro `service/RecuperadorNodos.kt`
+(textos verificados en RikkaApps/Shizuku 13.5.4: `home_start_wireless_adb.xml` y
+`WadbNotEnabledDialogFragment`; match por texto — «Reiniciar» no cuenta) con test
+`RecuperadorNodosTest` → **26 tests**. Disparador: `ManosShizuku` rama APAGADO →
+`solicitar()`; sin servicio activo la petición queda pendiente y la guía añade la
+línea de activación (Ajustes → Accesibilidad). Límites: emparejado perdido = manual;
+tile de respaldo asume HyperOS; `BACK` solo con Ajustes/Sistema encima. `versionCode` 52.
 
 **Actualización 1.36.7 (A14.7 — wifi mata a Shizuku):** el usuario
 confirmó la mecánica: sin wifi Android apaga la depuración inalámbrica →

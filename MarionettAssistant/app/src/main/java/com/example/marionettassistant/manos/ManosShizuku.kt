@@ -13,6 +13,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import com.example.marionettassistant.service.RecuperadorShizukuService
 import rikka.shizuku.Shizuku
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -82,10 +83,20 @@ object ManosShizuku {
         val estado = estado()
         if (orden.accion == ManosPolicy.Accion.ESTADO) return describir(estado)
         when (estado) {
-            Estado.APAGADO -> return if (
-                orden.accion == ManosPolicy.Accion.WIFI_ON ||
-                orden.accion == ManosPolicy.Accion.AVION_ON
-            ) GUIA_DORMIDO_POR_WIFI else GUIA_APAGADO
+            Estado.APAGADO -> {
+                // A14.8: si el usuario activó el Recuperador de Accesibilidad, lo arrancamos
+                // (queda pendiente si aún no está habilitado: correrá apenas lo habilite).
+                RecuperadorShizukuService.solicitar()
+                val base = if (
+                    orden.accion == ManosPolicy.Accion.WIFI_ON ||
+                    orden.accion == ManosPolicy.Accion.AVION_ON
+                ) GUIA_DORMIDO_POR_WIFI else GUIA_APAGADO
+                return if (RecuperadorShizukuService.conectado()) {
+                    base + " El Recuperador está activo: lo reanudo solo en ~15 s; vuelve a pedírmelo."
+                } else {
+                    base + " Para automatizar esta reparación: activa «Recuperador de Shizuku» en Ajustes → Accesibilidad → Marionett."
+                }
+            }
             Estado.SIN_PERMISO -> {
                 pedirPermiso()
                 return "Shizuku está vivo pero aún no me deja usarlo: te acabo de pedir el " +

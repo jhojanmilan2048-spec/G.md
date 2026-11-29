@@ -493,4 +493,6 @@
     <string name="orden_canal_nombre">Orden de archivos</string>
     <string name="orden_notif_titulo">Marionett ordenó tus archivos</string>
     <string name="orden_renombrar_gemma">Renombrar documentos con Gemma local</string>
+    <string name="recuperador_shizuku_label">Marionett · Recuperador de Shizuku</string>
+    <string name="recuperador_shizuku_description">Cuando Shizuku muere (p. ej. apagaron el wifi), vuelve a encender el wifi, reactiva la depuración inalámbrica y pulsa Iniciar en la app de Shizuku para restaurar las manos de Marionett sin tocar nada. Solo actúa cuando se lo pide Marionett; no lee WhatsApp ni tu base, ni cambia configuraciones ajenas a esa reparación. Se puede desactivar en cualquier momento en Accesibilidad.</string>
 </resources>
