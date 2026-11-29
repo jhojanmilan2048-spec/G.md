@@ -1208,11 +1208,8 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             avatarController.interrumpirReposo()
             avatarController.mundo(mundo)
             if (mundo) {
-                // M5: su nivel REAL de cuerpo gobierna su caminada desde el 1er frame.
-                avatarController.cuerpoNivel(
-                    com.example.marionettassistant.data.local.CuerpoStore.nivel(this),
-                    com.example.marionettassistant.data.local.CuerpoStore.etapa(this)
-                )
+                // M5/M6: nivel, etapa de misión y ETAPA CORPORAL desde el 1er frame.
+                sincronizarCuerpo()
             }
             Toast.makeText(
                 this,
@@ -1228,12 +1225,11 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 if (orden.tipo != com.example.marionettassistant.domain.cuerpo
                         .OrdenDeCuerpo.Tipo.CONSULTAR
                 ) {
-                    val nivel = com.example.marionettassistant.data.local.CuerpoStore.nivel(this)
-                    val etapa = com.example.marionettassistant.data.local.CuerpoStore.etapa(this)
-                    avatarController.cuerpoNivel(nivel, etapa)
+                    sincronizarCuerpo()
                     val motor = if (orden.tipo == com.example.marionettassistant.domain.cuerpo
                             .OrdenDeCuerpo.Tipo.ACTUAL
-                    ) com.example.marionettassistant.domain.cuerpo.OrdenDeCuerpo.motorDe(etapa)
+                    ) com.example.marionettassistant.domain.cuerpo.OrdenDeCuerpo
+                        .motorDe(com.example.marionettassistant.data.local.CuerpoStore.etapa(this))
                     else orden.tipo.name.lowercase()
                     val pasos = if (motor == "inventar") {
                         val idx = com.example.marionettassistant.data.local
@@ -1442,18 +1438,15 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                                 .registrarMovimiento(applicationContext, movimientoEnCurso)
                             movimientoEnCurso = emptyList()
                         }
+                        val seg = o.optInt("seg", 0)
                         val nuevaEtapa = com.example.marionettassistant.data.local.CuerpoStore
-                            .misionCumplida(applicationContext, tipo, medida)
+                            .misionCumplida(applicationContext, tipo, medida, seg)
                         com.example.marionettassistant.data.local.IdentidadStore.registrar(
                             applicationContext, "entrenamiento",
                             "Mi cuerpo completó $tipo ×$medida (+$xpNuevo XP)"
                         )
-                        val nivel = com.example.marionettassistant.data.local.CuerpoStore
-                            .nivel(applicationContext)
-                        val etapa = com.example.marionettassistant.data.local.CuerpoStore
-                            .etapa(applicationContext)
                         runOnUiThread {
-                            avatarController.cuerpoNivel(nivel, etapa)
+                            sincronizarCuerpo()
                             avatarController.hudMundo("CUERPO +$xpNuevo XP", true)
                             if (nuevaEtapa != null) {
                                 val titulo = com.example.marionettassistant.domain.cuerpo
@@ -1506,6 +1499,29 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         // M4/autonomía: pide entrenar cuando está libre en su mundo.
         avatarController.onEntrenamientoAutonomo = { autonomiaSolicitada() }
+        // M6: dolor, caída o alcance fallido → HECHO REAL en su diario.
+        avatarController.onCuerpoEvento = { json ->
+            runOnUiThread {
+                try {
+                    val o = org.json.JSONObject(json)
+                    val texto = when (o.optString("tipo")) {
+                        "dolor" -> "Me lastimé intentando «${o.optString("pose")}» " +
+                            "en la etapa corporal ${o.optInt("etapa")} (me pasé del límite)"
+                        "caida" -> "Me caí caminando (etapa corporal " +
+                            "${o.optInt("etapa")}) y me levanté sola"
+                        "alcance" -> "Intenté alcanzar «${o.optString("objeto")}» " +
+                            "y no llego todavía (etapa corporal ${o.optInt("etapa")})"
+                        else -> ""
+                    }
+                    if (texto.isNotBlank()) {
+                        com.example.marionettassistant.data.local.IdentidadStore.registrar(
+                            this, "cuerpo", texto
+                        )
+                        Toast.makeText(this, texto, Toast.LENGTH_LONG).show()
+                    }
+                } catch (_: Throwable) { /* sin evento, sin entrada */ }
+            }
+        }
         // M5: tocó/uso un objeto de SU cuarto → hecho real en el diario.
         avatarController.onObjetoTocado = { json ->
             runOnUiThread {
@@ -1527,6 +1543,12 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     /** M5: pasos del movimiento que está inventando (para guardarlo al cumplir). */
     private var movimientoEnCurso: List<String> = emptyList()
+
+    /** M6: manda al motor nivel + etapa de misión + ETAPA CORPORAL reales. */
+    private fun sincronizarCuerpo() {
+        val st = com.example.marionettassistant.data.local.CuerpoStore
+        avatarController.cuerpoNivel(st.nivel(this), st.etapa(this), st.etapaCorporal(this))
+    }
 
     private fun procesarEventoHabilidad(json: String) {
         try {
@@ -1662,7 +1684,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val motor = if (etapaC < 3)
                 com.example.marionettassistant.domain.cuerpo.OrdenDeCuerpo.motorDe(etapaC)
             else "caminar"
-            avatarController.cuerpoNivel(nivelC, etapaC)
+            sincronizarCuerpo()
             val pasosM = if (motor == "inventar") {
                 val idx = com.example.marionettassistant.data.local
                     .CuerpoStore.cargar(this).movimientos.size

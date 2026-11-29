@@ -1,12 +1,24 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.39.0)  
+**Última actualización:** 2026-11-28 (1.40.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**Actualización 1.40.0 (M6 — aprende como un bebé):** piso seguro (poses
+por ESCALA, jamás Y negativa; caminata `max(0,…)`), progresión de bebé
+humano en 6 etapas (`Cuerpo.EtapaCorporal`, umbrales 0/60/180/360/600/900
+s de práctica real) que cambia postura/velocidad visibles; **dolor**
+(`Cuerpo.deformaria` ↔ `dolorCuerpo`: para, retrocede, rechaza sin XP y
+anota en el diario); **caídas** deterministas (`intervaloCaida` 12/25 s →
+`iniciarCaida` → se levanta → diario); **alcance** por etapa
+(`noLlega` ↔ fallo «no llego todavía» en `reaccionObjeto`, meta USAR
+alcanzable). Puente nuevo `onCuerpoEvento`; sync completo con
+`sincronizarCuerpo()` (nivel+etapa+etapaCorporal). Paridad Kotlin↔motor
+testeada. Pruebas **80/80** y **33/33**. `versionCode` 58.
 
 **Actualización 1.39.0 (M5 — su cuerpo y su cuarto):** sin azar (gestos
 aleatorios eliminados, reposos en rotación fija, caminata solo con

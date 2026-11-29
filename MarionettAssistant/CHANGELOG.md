@@ -1,5 +1,33 @@
 # Registro de cambios
 
+## 1.40.0 — M6: aprende como un bebé humano (piso, dolor, caídas y alcance)
+
+- **Piso real (bug corregido):** las poses ya NO bajan bajo del suelo —
+  deforman la raíz con ESCALA (nunca Y negativa) y toda la caminata pasa
+  por `Math.max(0, …)`. «Solo traspasa el piso» queda eliminado.
+- **Progresión de bebé humano (6 etapas):** `arrastrarse → gatear →
+  incorporarse → caminar → de pie → correr`. La etapa sale SOLO de
+  segundos acumulados de práctica real (`UMBRALES 0/60/180/360/600/900`)
+  y cambia su postura (escala 0.45→1 + inclinación), su velocidad
+  (0.4→1.5×) y su forma de moverse en pantalla.
+- **DOLOR (límites reales):** cada pose tiene una desformación cruda; si
+  supera la envolvente SEGURA de su etapa, la pose la lastima → se
+  detiene, retrocede (sacudida), la RECHAZA (sin XP) y lo anota en su
+  diario («me lastimé…»). Crecer desbloquea las poses.
+- **Caídas con consecuencia:** equilibrio inmaduro determinista (sin dado):
+  cada 12 s de caminata incorporándose y cada 25 s caminando se CAE →
+  espera en el suelo → se levanta sola → hecho en el diario. Las pausas
+  no cuentan XP.
+- **Alcance real (fallos de verdad):** los objetos altos piden etapa
+  (reloj/lámpara =4, librero =3, puerta/ventana =2…). Si no llega, lo
+  INTENTA y FALLA: «no llego todavía» + diario; subir de etapa lo
+  desbloquea. La misión USAR usa la meta alcanzable.
+- **XP honesta intacta:** «conocer» cuenta SOLO las poses completadas sin
+  dolor; cada misión manda `seg` de práctica real que alimenta la etapa
+  corporal; paridad Kotlin↔motor verificada por pruebas.
+- **Pruebas:** `prueba_mundo.mjs` **80/80** (+10), `ejecutar_pagina.mjs`
+  **33/33** (+6 con paridad), `CuerpoTest` +4. `versionCode` 58.
+
 ## 1.39.0 — M5: su primera misión es su cuerpo + interactúa con todo su cuarto
 
 - **Nada de azar.** Eliminados los gestos espontáneos aleatorios y los

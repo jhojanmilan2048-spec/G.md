@@ -252,6 +252,28 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 7. **«para»** corta la misión del cuerpo; la autonomía (~45 s en el mundo)
    empieza por SU CUERPO mientras no domine las etapas.
 
+## Prueba del BEBÉ y sus límites (M6, 1.40.0)
+
+1. **Piso:** «conoce tu cuerpo» — NINGUNA pose debe hundirse bajo el
+   suelo (antes «traspasaba el piso»). Todo contacto es a ras de suelo.
+2. **Bebé:** empieza arrastrándose (baja, lenta, inclinada). «¿qué nivel
+   tienes?» muestra «desarrollo: arrastrarme (etapa 0/5)».
+3. **Progresión:** cada misión de cuerpo completa da segundos de práctica
+   real; con 60 s → gatea (más alta, más rápida), 180 s → incorporarse,
+   360 s → caminar, 600 s → de pie, 900 s → corre. La postura y la
+   velocidad CAMBIAN de verdad en pantalla.
+4. **Dolor:** en etapa 0/1, «conoce tu cuerpo» → al intentar
+   «agacharse»/«sentarse» se detiene, se sacude, dice «¡ME LASTIMÉ!»,
+   NO gana XP por esa pose y queda en su diario. Subiendo de etapa las
+   desbloquea.
+5. **Caída:** en etapa 2 camina ~12 s seguidos → se CAE, espera en el
+   suelo, se levanta sola y lo anota (en etapa 3, cada 25 s; en 4+, no).
+6. **Alcance:** con etapa baja, pide «mira el reloj» / «enciende la
+   lámpara» → lo intenta y FALLA: «no llego todavía» + diario. Subir de
+   etapa lo desbloquea.
+7. **XP honesta:** «conocer» solo cuenta poses sin dolor; toda misión
+   envía los segundos REALES de práctica (`seg`) que suben la etapa.
+
 ## Prueba de la Consciencia (A15, 1.33.0)
 
 1. Pregúntale «¿quién eres?», «¿qué te gusta?», «¿cuáles son tus ambiciones?»,

@@ -82,6 +82,7 @@ class AvatarView @JvmOverloads constructor(
     var onHabilidadEvento  : ((String) -> Unit)? = null
     var onEntrenamientoAutonomo: (() -> Unit)? = null
     var onObjetoTocado: ((String) -> Unit)? = null
+    var onCuerpoEvento: ((String) -> Unit)? = null
     var onAnimacionError   : ((String) -> Unit)? = null
     var onDiagnosticoListo : ((String) -> Unit)? = null
     var onClipsMedidos     : ((String) -> Unit)? = null
@@ -310,8 +311,10 @@ class AvatarView @JvmOverloads constructor(
     fun cuerpoParar() =
         ejecutarComandoVisual("if(window.cuerpoParar) window.cuerpoParar()")
 
-    fun cuerpoNivel(nivel: Int, etapa: Int) =
-        ejecutarComandoVisual("if(window.cuerpoNivel) window.cuerpoNivel($nivel, $etapa)")
+    fun cuerpoNivel(nivel: Int, etapa: Int, etapaCorporal: Int) =
+        ejecutarComandoVisual(
+            "if(window.cuerpoNivel) window.cuerpoNivel($nivel, $etapa, $etapaCorporal)"
+        )
 
     fun interactuar(objeto: String, accion: String) =
         ejecutarComandoVisual(
@@ -649,6 +652,13 @@ class AvatarView @JvmOverloads constructor(
             post { if (!released) onObjetoTocado?.invoke(json) }
         }
 
+        @JavascriptInterface
+        fun onCuerpoEvento(json: String) {
+            // M6: dolor, caída o fallo de alcance — hechos reales de su cuerpo.
+            if (released) return
+            post { if (!released) onCuerpoEvento?.invoke(json) }
+        }
+
 
         @JavascriptInterface
         fun onEngineReady() {
@@ -695,6 +705,7 @@ class AvatarView @JvmOverloads constructor(
         onHabilidadEvento = null
         onEntrenamientoAutonomo = null
         onObjetoTocado = null
+        onCuerpoEvento = null
         (parent as? ViewGroup)?.removeView(this)
         destroy()
     }

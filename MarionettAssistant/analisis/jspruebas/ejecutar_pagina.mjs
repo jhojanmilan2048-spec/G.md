@@ -120,6 +120,25 @@ ok(actM5.includes('onObjetoTocado') && actM5.includes('.misionCumplida(applicati
 ok(actM5.includes('Por su cuenta: cuerpo'),
     'la autonomía prioriza SU PRIMERA misión: el cuerpo');
 
+// ── 6) M6: bebé → corredor, dolor, caídas (paridad Kotlin ↔ motor) ──
+ok(cuerpoSrc.includes('EtapaCorporal') &&
+    cuerpoSrc.includes('UMBRALES_ETAPA_CORPORAL = intArrayOf(0, 60, 180, 360, 600, 900)') &&
+    html.includes('ESCALA_ETAPA = [0.45, 0.62, 0.85, 1, 1, 1]') &&
+    cuerpoSrc.includes('0.45f'),
+    'paridad: etapa corporal y posturas iguales en Cuerpo.kt y en el motor');
+ok(cuerpoSrc.includes('fun deformaria') && html.includes('DEFORMACION_POSE[paso] > ENVOLVENTE_ETAPA'),
+    'paridad: la regla de dolor es la misma de lado a lado');
+ok(cuerpoSrc.includes('fun noLlega') && html.includes('cuerpo.etapaCorporal < ALCANCE_OBJETO[obj]'),
+    'paridad: el alcance por etapa es el mismo de lado a lado');
+ok(cuerpoSrc.includes('fun intervaloCaida') && html.includes('INTERVALO_CAIDA[cuerpo.etapaCorporal]'),
+    'paridad: el intervalo de caída es el mismo de lado a lado');
+const actM6 = actM5;
+ok(actM6.includes('onCuerpoEvento') && actM6.includes('Me lastimé') &&
+    actM6.includes('Me caí') && actM6.includes('no llego todavía'),
+    'dolor, caída y alcance entran al diario de identidad');
+ok(actM6.includes('sincronizarCuerpo') && actM6.includes('etapaCorporal(this)'),
+    'el motor recibe la etapa corporal real en cada sincronización');
+
 // Regresión del fix 1.38.1: el filter del catálogo declara su parámetro
 // (el bug «Unresolved reference 's'» rompía el compileDebugKotlin).
 const ordenSrc = readFileSync(

@@ -21,6 +21,7 @@ object CuerpoStore {
     class Estado(
         var etapa: Int = 0,
         var caminarSeg: Int = 0,
+        var practicaSeg: Int = 0,
         var misionesEtapa: Int = 0,
         var movimientos: MutableList<String> = mutableListOf()
     )
@@ -33,6 +34,7 @@ object CuerpoStore {
         Estado(
             etapa = o.optInt("etapa", 0).coerceIn(0, 3),
             caminarSeg = o.optInt("caminar", 0).coerceAtLeast(0),
+            practicaSeg = o.optInt("practica", 0).coerceAtLeast(0),
             misionesEtapa = o.optInt("misionesEtapa", 0).coerceAtLeast(0),
             movimientos = o.optString("movimientos", "")
                 .split('|').filter { it.isNotBlank() }.toMutableList()
@@ -46,6 +48,7 @@ object CuerpoStore {
         val o = JSONObject()
         o.put("etapa", e.etapa)
         o.put("caminar", e.caminarSeg)
+        o.put("practica", e.practicaSeg)
         o.put("misionesEtapa", e.misionesEtapa)
         o.put("movimientos", e.movimientos.joinToString("|"))
         prefs(context).edit().putString(CLAVE, o.toString()).apply()
@@ -53,6 +56,13 @@ object CuerpoStore {
 
     /** Nivel 1..10 recalculado SIEMPRE de la práctica medida. */
     fun nivel(context: Context): Int = Cuerpo.nivel(cargar(context).caminarSeg)
+
+    /** M6: etapa corporal 0..5 (bebé → corredor) de la práctica TOTAL. */
+    fun etapaCorporal(context: Context): Int =
+        Cuerpo.etapaCorporal(cargar(context).practicaSeg)
+
+    /** M6: segundos totales de práctica real. */
+    fun practicaSeg(context: Context): Int = cargar(context).practicaSeg
 
     /** Etapa actual 0..3. */
     fun etapa(context: Context): Int = cargar(context).etapa
@@ -62,9 +72,11 @@ object CuerpoStore {
      * Acumula práctica de caminata y decide si avanza de etapa.
      * @returns la etapa NUEVA (si cambió) o null.
      */
-    fun misionCumplida(context: Context, tipo: String, medida: Int): Int? {
+    fun misionCumplida(context: Context, tipo: String, medida: Int, seg: Int = 0): Int? {
         val e = cargar(context)
         if (tipo == "cuerpo_caminar") e.caminarSeg += medida.coerceAtLeast(0)
+        // M6: práctica TOTAL (segundos reales en movimiento) → etapa corporal.
+        e.practicaSeg += seg.coerceAtLeast(0)
         var avanzo: Int? = null
         // Solo avanza la etapa si la misión cumplida ES la suya (practicar
         // otra etapa da XP y práctica, pero no salta etapas).
@@ -99,7 +111,10 @@ object CuerpoStore {
         val nivel = Cuerpo.nivel(e.caminarSeg)
         val movs = if (e.movimientos.isEmpty()) "todavía no he inventado movimientos"
             else "inventé ${e.movimientos.size} movimiento(s); el último: «${e.movimientos.first()}»"
+        val ec = Cuerpo.etapaCorporal(e.practicaSeg)
         return "Mi cuerpo — etapa ${e.etapa + 1}/4: ${Cuerpo.nombreDe(e.etapa)} · " +
-            "nivel $nivel/10 (${e.caminarSeg} s de caminata real) · $movs"
+            "desarrollo: ${Cuerpo.nombreEtapaCorporal(ec)} (etapa $ec/5, " +
+            "${e.practicaSeg} s de práctica real) · nivel $nivel/10 " +
+            "(${e.caminarSeg} s de caminata) · $movs"
     }
 }

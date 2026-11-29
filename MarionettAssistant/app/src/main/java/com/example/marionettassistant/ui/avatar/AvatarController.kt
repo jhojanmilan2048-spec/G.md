@@ -61,6 +61,7 @@ class AvatarController(
     var onHabilidadEvento: ((json: String) -> Unit)? = null
     var onEntrenamientoAutonomo: (() -> Unit)? = null
     var onObjetoTocado: ((json: String) -> Unit)? = null
+    var onCuerpoEvento: ((json: String) -> Unit)? = null
 
     /** Error del motor de dibujo (no de un clip): el avatar puede no verse. */
     var onErrorMotor: ((String) -> Unit)? = null
@@ -156,6 +157,10 @@ class AvatarController(
 
         avatarView.onObjetoTocado = { json ->
             onObjetoTocado?.invoke(json)
+        }
+
+        avatarView.onCuerpoEvento = { json ->
+            onCuerpoEvento?.invoke(json)
         }
     }
 
@@ -352,9 +357,9 @@ class AvatarController(
         avatarView.cuerpoParar()
     }
 
-    fun cuerpoNivel(nivel: Int, etapa: Int) {
+    fun cuerpoNivel(nivel: Int, etapa: Int, etapaCorporal: Int) {
         if (!avatarListo) return
-        avatarView.cuerpoNivel(nivel, etapa)
+        avatarView.cuerpoNivel(nivel, etapa, etapaCorporal)
     }
 
     fun interactuar(objeto: String, accion: String) {

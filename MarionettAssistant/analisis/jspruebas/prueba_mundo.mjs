@@ -127,8 +127,8 @@ ok(html.includes('reiniciarPoseGim'),
     'pose neutra al pausar/parar/salir (nada de media sentadilla)');
 ok(html.includes('raiz.scale.set') && html.includes('arco * 0.26'),
     'ejercicio VISIBLE: squash & stretch y salto alto (0.26 m)');
-ok(html.includes('caminataFase') && html.includes('Math.sin(caminataFase) * (0.010 - suav * 0.008)'),
-    'M5: caminata con PESO (seno firmado) y suavidad por nivel — sin saltitos');
+ok(html.includes('caminataFase') && html.includes('(Math.sin(caminataFase) * 0.5 + 0.5) * amp'),
+    'M5/M6: caminata con PESO (seno a 0..amp, jamás bajo del piso)');
 ok(!html.includes('* 0.035'),
     'M5: eliminado el rebote fijo de 0.035 (el «saltito» de antes)');
 ok(html.includes('texMadera') && html.includes('texPoster') && html.includes('texAlfombra'),
@@ -183,9 +183,9 @@ ok(html.includes('lista[vrma.animo.reposoSegunAnimo % lista.length]') &&
     'M5: reposos deterministas (rotación, sin dado ni temporizador aleatorio)');
 ok(!html.includes('caminata.destX = (Math.random()'),
     'M5: la caminata ya no elige destinos al azar (todo con propósito)');
-ok(html.includes('Math.sin(caminataFase) * (0.010 - suav * 0.008)') &&
-    html.includes('cuerpo.nivel'),
-    'M5: caminada suave por NIVEL real (seno firmado, sin saltitos)');
+ok(html.includes('const amp = 0.010 - suav * 0.008') &&
+    html.includes('cuerpo.nivel') && html.includes('VELOCIDAD_ETAPA[cuerpo.etapaCorporal]'),
+    'M5/M6: caminada suave por NIVEL y por ETAPA CORPORAL (sin saltitos)');
 ok(html.includes('window.cuerpoMision = function') &&
     html.includes('window.cuerpoParar') && html.includes('window.cuerpoNivel'),
     'M5: motor de misiones de cuerpo (conocer/usar/caminar/inventar)');
@@ -205,10 +205,39 @@ ok(html.includes("addEventListener('pointerdown'") &&
 ok(html.includes('AndroidBridge.onObjetoTocado'),
     'M5: cada interacción avisa a Kotlin (diario de hechos reales)');
 ok(html.includes('cuerpo.mision === \'usar\'') &&
-    html.includes('cuerpo.usados.length >= 3'),
-    'M5: etapa USAR cuenta 3 objetos distintos de verdad');
+    html.includes('cuerpo.usados.length >= cuerpo.metaUsar'),
+    'M5/M6: etapa USAR cuenta objetos distintos hasta su meta alcanzable');
 ok(html.includes('mundoLuzManual'),
     'M5: la lámpara obedece su decisión (no el azar del cielo)');
+
+console.log('── M6: bebé, dolor, caídas y alcance ──');
+ok(html.includes('ESCALA_ETAPA = [0.45, 0.62, 0.85, 1, 1, 1]') &&
+    html.includes('VELOCIDAD_ETAPA = [0.4, 0.6, 0.75, 0.95, 1.1, 1.5]'),
+    'M6: etapas de bebé (arrastrarse→correr) con postura y velocidad propias');
+ok(html.includes('aplicarPosturaCuerpo') && html.includes('INCLINACION_ETAPA'),
+    'M6: postura visible por etapa (escala + inclinación, raíz sin huesos)');
+ok(html.includes('ENVOLVENTE_ETAPA') && html.includes('DEFORMACION_POSE') &&
+    html.includes('function dolorCuerpo'),
+    'M6: dolor — si la pose deforma más de lo seguro, se rechaza');
+ok(!html.includes("-Math.sin(Math.PI * k) * 0.14") &&
+    !html.includes("-Math.sin(Math.PI * k) * 0.26"),
+    'M6: las poses ya NO bajan bajo del piso (bug «traspasa el suelo»)');
+ok(html.includes('Math.max(0, (Math.sin(caminataFase)') &&
+    html.includes('raiz.position.y = 0;'),
+    'M6: piso seguro en toda la caminata (cero Y negativa)');
+ok(html.includes('function iniciarCaida') &&
+    html.includes('INTERVALO_CAIDA = { 2: 12, 3: 25 }'),
+    'M6: caídas deterministas por etapa (12 s incorporándose, 25 s caminando)');
+ok(html.includes("tipo: 'caida'") && html.includes("tipo: 'dolor'") &&
+    html.includes("tipo: 'alcance'"),
+    'M6: dolor/caída/alcance avisan a Kotlin (diario de hechos reales)');
+ok(html.includes('ALCANCE_OBJETO[obj] !== undefined') &&
+    html.includes('NO LLEGO'),
+    'M6: alcance — si su etapa no llega, lo intenta y FALLA de verdad');
+ok(html.includes('window.cuerpoNivel = function(n, etapa, etapaCorporal)'),
+    'M6: Kotlin manda también la etapa corporal al motor');
+ok(html.includes('metaUsar') && html.includes('poseOk'),
+    'M6: «usar» usa la meta alcanzable y «conocer» cuenta solo poses sin dolor');
 
 console.log(`\n${total - fallos}/${total} pruebas correctas`);
 if (fallos > 0) process.exit(1);

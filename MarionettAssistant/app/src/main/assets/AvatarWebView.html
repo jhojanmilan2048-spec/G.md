@@ -188,8 +188,21 @@
     let habilidadWorker = null, habilidadId = 0;
     // M5: SU CUERPO — nivel real (de práctica medida), etapa de su misión,
     // poses, reacciones del cuarto. Sin azar: todo con propósito.
-    const cuerpo = { nivel: 1, etapa: 0, mision: null, pose: null, pasos: [],
-        pasoI: 0, caminandoSeg: 0, usados: [], react: null, rutaI: 0 };
+    const cuerpo = { nivel: 1, etapa: 0, etapaCorporal: 0, mision: null, pose: null,
+        pasos: [], pasoI: 0, caminandoSeg: 0, usados: [], react: null, rutaI: 0,
+        practicaSeg: 0, poseOk: 0, metaUsar: 3, caminoSeg: 0, caida: null };
+
+    // M6 — constantes del cuerpo (espejo de Cuerpo.kt; paridad con pruebas).
+    const ESCALA_ETAPA = [0.45, 0.62, 0.85, 1, 1, 1];
+    const INCLINACION_ETAPA = [-0.35, -0.2, -0.08, 0, 0, 0];
+    const VELOCIDAD_ETAPA = [0.4, 0.6, 0.75, 0.95, 1.1, 1.5];
+    const ENVOLVENTE_ETAPA = [0.08, 0.12, 0.20, 0.35, 0.35, 0.35];
+    const DEFORMACION_POSE = { estirarse: 0.06, rebotar: 0.05, girar: 0,
+        agacharse: 0.14, sentarse: 0.28 };
+    const ALCANCE_OBJETO = { alfombra: 0, gimnasio: 0, planta: 1, cama: 1, silla: 1,
+        puerta: 2, ventana: 2, calle: 2, escritorio: 2, espejo: 2,
+        librero: 3, reloj: 4, lampara: 4 };
+    const INTERVALO_CAIDA = { 2: 12, 3: 25 };
     let mundoLuzManual = null; // 'on' | 'off' | null (la decide ella/tú)
     // Caminata: quieta → gira → camina → quieta. Sin tocar huesos (regla
     // del rig 1.16): solo la raíz (scene.position/rotation) + su idle.
@@ -785,14 +798,12 @@
             raiz.rotation.z = 0;
             return;
         }
-        if (cuerpo.pose) {
-            // M5: la pose del cuerpo gobierna la raíz este frame.
+        if (cuerpo.pose || cuerpo.react || cuerpo.caida) {
+            // M6: la pose/dolor/caída gobiernan la raíz este frame.
         } else if (caminata.estado === 'quieta') {
-            raiz.position.y = 0;
-            raiz.rotation.z = 0;
+            aplicarPosturaCuerpo(raiz);
         } else if (caminata.estado === 'gira') {
-            raiz.position.y = 0;
-            raiz.rotation.z = 0;
+            aplicarPosturaCuerpo(raiz);
             const dif = caminata.yawObjetivo - raiz.rotation.y;
             const paso = Math.sign(dif) * Math.min(Math.abs(dif), delta * 2.4);
             raiz.rotation.y += paso;
@@ -803,21 +814,32 @@
             const dist = Math.hypot(dx, dz);
             if (dist < 0.06) {
                 caminata.estado = 'quieta';
-                raiz.position.y = 0;
-                raiz.rotation.z = 0;
+                aplicarPosturaCuerpo(raiz);
                 const cb = caminata.alLlegar;
                 caminata.alLlegar = null;
                 if (cb) cb();
             } else {
-                // M5: suavidad y velocidad según SU NIVEL real de práctica.
+                // M6: postura+velocidad por ETAPA CORPORAL (bebé → corredor)
+                // y suavidad fino por su nivel de práctica.
+                aplicarPosturaCuerpo(raiz);
                 const suav = (cuerpo.nivel - 1) / 9;
-                const avance = Math.min(MUNDO_PASO * (0.8 + suav * 0.5) * delta, dist);
+                const vel = VELOCIDAD_ETAPA[cuerpo.etapaCorporal] * (0.8 + suav * 0.5);
+                const avance = Math.min(MUNDO_PASO * vel * delta, dist);
                 raiz.position.x += (dx / dist) * avance;
                 raiz.position.z += (dz / dist) * avance;
-                caminataFase += delta * (7 + cuerpo.nivel * 0.4);
-                // Peso, NO salto: seno firmado (el |sin| de antes era el saltito).
-                raiz.position.y = Math.sin(caminataFase) * (0.010 - suav * 0.008);
+                caminataFase += delta * (7 + cuerpo.nivel * 0.4) *
+                    VELOCIDAD_ETAPA[cuerpo.etapaCorporal];
+                // Peso, NUNCA bajo del piso: seno desplazado a 0..amp.
+                const amp = 0.010 - suav * 0.008;
+                raiz.position.y = Math.max(0, (Math.sin(caminataFase) * 0.5 + 0.5) * amp);
                 raiz.rotation.z = Math.sin(caminataFase) * (0.014 - suav * 0.010);
+                if (cuerpo.mision) cuerpo.practicaSeg += delta;
+                // M6: equilibrio inmaduro → caída DETERMINISTA (sin dado).
+                const intv = INTERVALO_CAIDA[cuerpo.etapaCorporal];
+                if (intv && !cuerpo.caida) {
+                    cuerpo.caminoSeg += delta;
+                    if (cuerpo.caminoSeg >= intv) iniciarCaida();
+                }
                 if (cuerpo.mision === 'caminar') {
                     // Segundos REALES en movimiento (las pausas no cuentan).
                     cuerpo.caminandoSeg += delta;
@@ -902,7 +924,68 @@
     }
 
     /** Ticks de poses y reacciones (solo raíz/muebles; jamás huesos). */
+    /** M6: postura visible por etapa corporal (raíz; nunca huesos). */
+    function aplicarPosturaCuerpo(raiz) {
+        const ec = cuerpo.etapaCorporal;
+        raiz.position.y = 0;                       // NUNCA bajo del piso
+        raiz.scale.set(1, ESCALA_ETAPA[ec], 1);
+        raiz.rotation.x = INCLINACION_ETAPA[ec];
+        raiz.rotation.z = 0;
+    }
+
+    /** M6: se cae (equilibrio inmaduro) → cae, espera y se levanta sola. */
+    function iniciarCaida() {
+        cuerpo.caida = { t: 0, fase: 'cayendo' };
+        caminata.alLlegar = null;
+        caminata.estado = 'quieta';
+        hudPinta('¡ME CAÍ! … ME LEVANTO', false);
+        if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onCuerpoEvento) {
+            AndroidBridge.onCuerpoEvento(JSON.stringify(
+                { tipo: 'caida', etapa: cuerpo.etapaCorporal }));
+        }
+    }
+
+    /** M6: DOLOR — deformó su cuerpo: se detiene, retrocede y rechaza la pose. */
+    function dolorCuerpo(paso) {
+        hudPinta('¡ME LASTIMÉ! ' + paso.toUpperCase() + ' · ETAPA ' +
+            cuerpo.etapaCorporal, false);
+        if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onCuerpoEvento) {
+            AndroidBridge.onCuerpoEvento(JSON.stringify(
+                { tipo: 'dolor', pose: paso, etapa: cuerpo.etapaCorporal }));
+        }
+        cuerpo.react = { kind: 'dolor', t: 0, dur: 0.9, fin: () => {
+            // se rechazó la pose: sigue con la siguiente (sin XP por ella).
+            cuerpo.pasoI += 1;
+            if (cuerpo.mision) siguientePasoCuerpo();
+        } };
+    }
+
     function cuerpoPoseTick(delta) {
+        // M6: primero la caída (todo lo demás espera).
+        if (cuerpo.caida && currentVrm) {
+            const rz = currentVrm.scene;
+            const c = cuerpo.caida;
+            c.t += delta;
+            if (c.fase === 'cayendo') {
+                const k = Math.min(1, c.t / 0.4);
+                rz.rotation.x = INCLINACION_ETAPA[cuerpo.etapaCorporal] - 1.1 * k;
+                rz.position.y = 0;
+                if (c.t >= 0.4) { c.fase = 'suelo'; c.t = 0; }
+            } else if (c.fase === 'suelo') {
+                rz.position.y = 0;
+                if (c.t >= 1.2) { c.fase = 'levantando'; c.t = 0; }
+            } else {
+                const k = Math.min(1, c.t / 0.6);
+                rz.rotation.x = INCLINACION_ETAPA[cuerpo.etapaCorporal] - 1.1 * (1 - k);
+                if (c.t >= 0.6) {
+                    rz.rotation.x = 0;
+                    cuerpo.caida = null;
+                    cuerpo.caminoSeg = 0;
+                    hudPinta('ME LEVANTÉ · SIGO', false);
+                }
+            }
+            return;
+        }
         const r = cuerpo.react;
         if (r) {
             r.t += delta;
@@ -913,26 +996,49 @@
             } else if (r.kind === 'planta') {
                 const m = mundoGrupo && mundoGrupo.getObjectByName('obj_planta');
                 if (m) m.rotation.z = Math.sin(r.t * 14) * 0.12 * (1 - k);
+            } else if (r.kind === 'dolor' && currentVrm) {
+                // retroceso: se sacude y se protege.
+                currentVrm.scene.rotation.z = Math.sin(r.t * 30) * 0.06 * (1 - k);
             }
             if (r.t >= r.dur) {
+                if (r.kind === 'dolor' && currentVrm) currentVrm.scene.rotation.z = 0;
                 if (r.fin) r.fin();
                 cuerpo.react = null;
             }
+            return;
         }
         const p = cuerpo.pose;
         if (!p || !currentVrm) return;
         const raiz = currentVrm.scene;
         p.t += delta;
         const k = Math.min(1, p.t / p.dur);
-        if (p.nombre === 'estirarse') raiz.position.y = Math.sin(Math.PI * k) * 0.06;
-        else if (p.nombre === 'agacharse') raiz.position.y = -Math.sin(Math.PI * k) * 0.14;
-        else if (p.nombre === 'sentarse') raiz.position.y = -Math.sin(Math.PI * k) * 0.26;
-        else if (p.nombre === 'rebotar') raiz.position.y = Math.abs(Math.sin(k * Math.PI * 3)) * 0.05;
-        else if (p.nombre === 'girar') raiz.rotation.y = p.yawPrev + k * Math.PI * 2;
+        const base = ESCALA_ETAPA[cuerpo.etapaCorporal];
+        const onda = Math.sin(Math.PI * k);
+        // M6: las poses deforman la RAÍZ (escala), nunca bajan del piso.
+        if (p.nombre === 'estirarse') {
+            raiz.scale.set(1, base * (1 + 0.06 * onda), 1);
+            raiz.rotation.x = INCLINACION_ETAPA[cuerpo.etapaCorporal];
+            raiz.position.y = 0;
+        } else if (p.nombre === 'agacharse') {
+            raiz.scale.set(1, base * (1 - 0.14 * onda), 1);
+            raiz.rotation.x = INCLINACION_ETAPA[cuerpo.etapaCorporal];
+            raiz.position.y = 0;
+        } else if (p.nombre === 'sentarse') {
+            raiz.scale.set(1, base * (1 - 0.28 * onda), 1);
+            raiz.rotation.x = INCLINACION_ETAPA[cuerpo.etapaCorporal] - 0.16 * onda;
+            raiz.position.y = 0;
+        } else if (p.nombre === 'rebotar') {
+            raiz.scale.set(1, base, 1);
+            raiz.position.y = Math.max(0, Math.abs(Math.sin(k * Math.PI * 3)) * 0.05);
+        } else if (p.nombre === 'girar') {
+            raiz.rotation.y = p.yawPrev + k * Math.PI * 2;
+        }
         // 'gesto': el gesto procedural hace el trabajo; solo esperamos su tiempo.
+        if (cuerpo.mision) cuerpo.practicaSeg += delta;
         if (p.t >= p.dur) {
             raiz.position.y = 0;
             raiz.rotation.y = p.yawPrev;
+            raiz.rotation.x = INCLINACION_ETAPA[cuerpo.etapaCorporal];
             const fin = p.alTerminar;
             cuerpo.pose = null;
             if (fin) fin();
@@ -949,8 +1055,15 @@
         const avance = (cuerpo.pasoI + 1) + '/' + cuerpo.pasos.length;
         const avanzar = () => { cuerpo.pasoI += 1; siguientePasoCuerpo(); };
         if (POSES_CONOCER.includes(paso)) {
+            // M6: si esta pose DEFORMARÍA su cuerpo en su etapa → DOLOR.
+            if (DEFORMACION_POSE[paso] !== undefined &&
+                DEFORMACION_POSE[paso] > ENVOLVENTE_ETAPA[cuerpo.etapaCorporal]) {
+                dolorCuerpo(paso);
+                return;
+            }
             hudPinta('CONOCE TU CUERPO · ' + paso.toUpperCase() + ' (' + avance + ')', false);
-            iniciarPoseCuerpo(paso, paso === 'girar' ? 1.6 : 1.2, avanzar);
+            iniciarPoseCuerpo(paso, paso === 'girar' ? 1.6 : 1.2,
+                () => { cuerpo.poseOk += 1; avanzar(); });
         } else {
             hudPinta('TU MOVIMIENTO · ' + paso.toUpperCase() + ' (' + avance + ')', false);
             window.playGesture(paso);
@@ -970,16 +1083,26 @@
         const t = cuerpo.mision;
         if (!t) return;
         let medida = 1;
-        if (t === 'conocer') medida = 5;
+        // M6: conocer cuenta SOLO las poses que completó (las rechazadas
+        // por dolor no dan XP); si no completó ninguna, no hay misión.
+        if (t === 'conocer') medida = cuerpo.poseOk;
         else if (t === 'usar') medida = Math.max(1, cuerpo.usados.length);
         else if (t === 'caminar') medida = Math.max(10, Math.min(300, Math.round(cuerpo.caminandoSeg)));
+        if (t === 'conocer' && medida <= 0) {
+            cuerpo.mision = null;
+            hudPinta('HOY NADA ME SIRVIÓ · SIN XP', false);
+            return;
+        }
+        const seg = Math.round(cuerpo.practicaSeg);
         cuerpo.mision = null;
         cuerpo.pose = null;
+        cuerpo.practicaSeg = 0;
         caminata.alLlegar = null;
         hudPinta('¡MISIÓN DE CUERPO CUMPLIDA!', true);
         // La ÚNICA puerta de XP: el evento al motor (Kotlin mide y sella).
         if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onMisionCumplida) {
-            AndroidBridge.onMisionCumplida(JSON.stringify({ tipo: 'cuerpo_' + t, medida: medida }));
+            AndroidBridge.onMisionCumplida(JSON.stringify(
+                { tipo: 'cuerpo_' + t, medida: medida, seg: seg }));
         }
     }
 
@@ -993,11 +1116,15 @@
         if (!currentVrm) return { ok: false, motivo: 'sin avatar' };
         cuerpo.mision = t;
         cuerpo.caminandoSeg = 0;
+        cuerpo.caminoSeg = 0;
+        cuerpo.practicaSeg = 0;
+        cuerpo.poseOk = 0;
         cuerpo.usados = [];
         cuerpo.pasoI = 0;
         cuerpo.rutaI = 0;
         cuerpo.pose = null;
         cuerpo.react = null;
+        cuerpo.caida = null;
         if (t === 'conocer') {
             cuerpo.pasos = POSES_CONOCER.slice();
             siguientePasoCuerpo();
@@ -1005,7 +1132,11 @@
             hudPinta('APRENDE A CAMINAR · 0/30 s', false);
             siguienteTramoCaminar();
         } else if (t === 'usar') {
-            hudPinta('USA 3 OBJETOS DE TU CUARTO (tócalos o dime cuáles)', false);
+            // M6: si aún no llega a3 objetos, usa los que SÍ alcanza.
+            const alcanzables = Object.keys(ALCANCE_OBJETO)
+                .filter(o => cuerpo.etapaCorporal >= ALCANCE_OBJETO[o]).length;
+            cuerpo.metaUsar = Math.max(2, Math.min(3, alcanzables));
+            hudPinta('USA ' + cuerpo.metaUsar + ' OBJETOS DE TU CUARTO (tócalos o dime cuáles)', false);
         } else if (t === 'inventar') {
             const lista = Array.isArray(pasos) ? pasos.slice(0, 8) : [];
             if (!lista.length) return { ok: false, motivo: 'sin pasos que ejecutar' };
@@ -1020,23 +1151,29 @@
         cuerpo.mision = null;
         cuerpo.pose = null;
         cuerpo.react = null;
+        cuerpo.caida = null;
+        cuerpo.practicaSeg = 0;
         caminata.alLlegar = null;
         caminata.estado = 'quieta';
         if (currentVrm) {
             currentVrm.scene.position.y = 0;
             currentVrm.scene.rotation.y = initialAvatarYaw;
+            currentVrm.scene.rotation.x = INCLINACION_ETAPA[cuerpo.etapaCorporal];
+            aplicarPosturaCuerpo(currentVrm.scene);
         }
         hudOcultar();
         return true;
     };
 
     /** Nivel/etapa REALES que manda Kotlin (recalculados de práctica medida). */
-    window.cuerpoNivel = function(n, etapa) {
+    window.cuerpoNivel = function(n, etapa, etapaCorporal) {
         const v = Number(n);
         if (Number.isFinite(v)) cuerpo.nivel = Math.max(1, Math.min(10, Math.round(v)));
         const e = Number(etapa);
         if (Number.isFinite(e)) cuerpo.etapa = Math.max(0, Math.min(3, Math.round(e)));
-        return { nivel: cuerpo.nivel, etapa: cuerpo.etapa };
+        const ec = Number(etapaCorporal);
+        if (Number.isFinite(ec)) cuerpo.etapaCorporal = Math.max(0, Math.min(5, Math.round(ec)));
+        return { nivel: cuerpo.nivel, etapa: cuerpo.etapa, etapaCorporal: cuerpo.etapaCorporal };
     };
 
     /** Puntos de aproximación: camina HACIA el objeto antes de reaccionar. */
@@ -1067,6 +1204,18 @@
     function reaccionObjeto(obj, acc) {
         const G = mundoGrupo;
         let texto = '';
+        // M6: ALCANCE real — si su etapa no llega, lo intenta y FALLA
+        // (sin reacción, anotado en su diario; subir de etapa lo desbloquea).
+        if (ALCANCE_OBJETO[obj] !== undefined &&
+            cuerpo.etapaCorporal < ALCANCE_OBJETO[obj]) {
+            hudPinta('INTENTÉ… PERO NO LLEGO A ' + obj.toUpperCase() +
+                ' · ETAPA ' + cuerpo.etapaCorporal, false);
+            if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onCuerpoEvento) {
+                AndroidBridge.onCuerpoEvento(JSON.stringify(
+                    { tipo: 'alcance', objeto: obj, etapa: cuerpo.etapaCorporal }));
+            }
+            return;
+        }
         switch (obj) {
             case 'puerta': {
                 const grp = G.getObjectByName('obj_puerta');
@@ -1169,8 +1318,9 @@
         // Etapa USAR: cada objeto distinto cuenta (máx. 3 por misión).
         if (cuerpo.mision === 'usar' && !cuerpo.usados.includes(obj)) {
             cuerpo.usados.push(obj);
-            hudPinta('USA TU CUARTO · ' + cuerpo.usados.length + '/3', false);
-            if (cuerpo.usados.length >= 3) completarMisionCuerpo();
+            hudPinta('USA TU CUARTO · ' + cuerpo.usados.length + '/' +
+                cuerpo.metaUsar, false);
+            if (cuerpo.usados.length >= cuerpo.metaUsar) completarMisionCuerpo();
         }
     }
 
@@ -3163,6 +3313,9 @@
             cuerpo.mision = null;
             cuerpo.pose = null;
             cuerpo.react = null;
+            cuerpo.caida = null;
+            cuerpo.practicaSeg = 0;
+            cuerpo.caminoSeg = 0;
             caminata.alLlegar = null;
             caminata.estado = 'quieta';
             mundoLuzManual = null;
@@ -3193,7 +3346,9 @@
             gimnasio: juego.gim.estado(),
             gimFase: juego.fase,
             // M5: su cuerpo (nivel real) y con qué está tratando SU cuarto.
-            cuerpo: { nivel: cuerpo.nivel, etapa: cuerpo.etapa, mision: cuerpo.mision,
+            cuerpo: { nivel: cuerpo.nivel, etapa: cuerpo.etapa,
+                etapaCorporal: cuerpo.etapaCorporal, practica: Math.round(cuerpo.practicaSeg),
+                mision: cuerpo.mision, cayendo: !!cuerpo.caida,
                 caminando: Math.round(cuerpo.caminandoSeg * 10) / 10 }
         };
 
