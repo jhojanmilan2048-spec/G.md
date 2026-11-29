@@ -1,6 +1,6 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.36.3)  
+**Última actualización:** 2026-11-28 (1.36.4)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
@@ -45,6 +45,18 @@ prompts (bloque completo en Groq, corto <600 chars en Gemma, anexados en Tsunder
 Reglas: no añadir capacidades que no existan en el código (anti-fabulación con prueba);
 no recitar el bloque; cualquier capacidad nueva (p. ej. A16) debe añadirse a CUERPO.
 
+
+**Actualización 1.36.4 (A14.4 — reintento que relanza):** con el pre-wake
+de A14.3 el usuario siguió fallando en Shizuku **13.5** (#1198 no aplica).
+Leído `UserServiceManager`: un arranque muerto en silencio deja el registro
+`starting=true` **30 s** y en ese lapso todo `bindUserService` solo espera
+**sin relanzar** — el reintento de A14.2 era inútil en ese caso.
+`limpiarEnlace()` (unbind con `remove=true`) borra el registro antes de
+**cada** intento. El aviso manda el paso decisivo — **reiniciar Shizuku con
+la app ABIERTA** (el puente necesita el binder que el servidor le pasa al
+arrancar) — y pide la línea «ShizukuServiceStarter» del Registro de Shizuku
+(«provider is null» = puente; «NPE makeApplication» = ROM, #1198).
+`versionCode` 48; `ManosPolicy` y las 13 pruebas sin cambios.
 
 **Actualización 1.36.3 (A14.3 — puente del enlace):** con el servidor Shizuku
 en LISTO y permiso concedido, `bindUserService` no conectaba («sin conexión (2

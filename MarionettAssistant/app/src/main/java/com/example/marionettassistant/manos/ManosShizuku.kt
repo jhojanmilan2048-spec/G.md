@@ -170,21 +170,24 @@ object ManosShizuku {
     /**
      * A14.3 — Aviso de fallo de enlace con los pasos concretos.
      *
-     * «sin conexión» → el servidor y el permiso responden, pero el puente (la
-     * app Shizuku) no entregó el enlace: abrir la app Shizuku; si fue tras
-     * apagar el wifi o reiniciar Shizuku, revisar la versión (13.6.0, issue
-     * #2443, workaround 13.5.4); reiniciar Shizuku. «el proceso murió al
-     * ejecutar» → no se repite nada: solo reiniciar Shizuku.
+     * «sin conexión» → el servidor y el permiso responden, pero el proceso
+     * «manos» no arrancó: reiniciar Shizuku CON LA APP ABIERTA (el puente
+     * necesita el binder que el servidor le pasa al arrancar; issue #475) y,
+     * si insiste, pedir la línea «ShizukuServiceStarter» del Registro de
+     * Shizuku (distingue «provider is null» —puente roto— del NPE de ROM
+     * MediaTek/Xiaomi, issue #1198). «el proceso murió al ejecutar» → no se
+     * repite nada: solo reiniciar Shizuku.
      */
     private fun avisoFalloEnlace(causa: String): String =
         if (causa.startsWith("sin conexión")) {
             "No pude engancharme al proceso de Shizuku: $causa. El servidor responde " +
-                "y el permiso está bien, pero la app Shizuku —que hace de puente— no " +
-                "me pasó el enlace. Prueba, en este orden: (1) repite la orden en unos " +
-                "segundos; (2) abre la app Shizuku un momento —déjala abierta— y repite; " +
-                "(3) si pasó justo tras apagar el wifi o reiniciar Shizuku, mira su " +
-                "versión: en la 13.6.0 es un fallo conocido y se arregla reinstalando " +
-                "la 13.5.4; (4) reinicia Shizuku (Detener → Iniciar) y repite."
+                "y el permiso está bien, pero el proceso «manos» no llegó a arrancar. " +
+                "Hazlo en este orden: (1) abre la app Shizuku y déjala en pantalla; " +
+                "(2) con ella ABIERTA, toca Detener → Iniciar —así el servidor le " +
+                "pasa su binder al arrancar—; (3) sin cerrar Shizuku, vuelve aquí y " +
+                "repite la orden. Si vuelve a fallar: en Shizuku, menú ⋮ → Registro, " +
+                "busca «ShizukuServiceStarter» y pásame la línea exacta —eso me dice " +
+                "la causa real—."
         } else {
             "Se perdió el enlace en medio del comando: $causa. No lo repetí para no " +
                 "pulsar dos veces. Reinicia Shizuku (Detener → Iniciar) y repíteme la " +
@@ -199,6 +202,12 @@ object ManosShizuku {
         // en medio, no se vuelve a pulsar nada.
         var servicio = shell?.takeIf { it.asBinder().isBinderAlive }
         if (servicio == null) {
+            // A14.4 — un intento que murió en silencio deja el registro del
+            // servidor «starting=true» hasta 30 s y todos los enlaces de ese
+            // lapso solo esperan, sin relanzar nada. Se limpia ANTES de cada
+            // intento para que siempre se cree un registro nuevo y el proceso
+            // se relance de verdad.
+            limpiarEnlace()
             // A14.3 — el enlace pasa por la app Shizuku (su proveedor
             // «sendUserService», issue #475): si HyperOS la mató en segundo
             // plano, bindUserService no conecta aunque el servidor responda.
@@ -207,7 +216,11 @@ object ManosShizuku {
             servicio = enlazar()
             if (servicio == null) {
                 kotlinx.coroutines.delay(400)
-                servicio = shell?.takeIf { it.asBinder().isBinderAlive } ?: enlazar(5_000L)
+                servicio = shell?.takeIf { it.asBinder().isBinderAlive }
+                if (servicio == null) {
+                    limpiarEnlace()
+                    servicio = enlazar(5_000L)
+                }
             }
         }
         val brazo = servicio ?: return ResultadoShell.Fallo("sin conexión (2 intentos)")
@@ -217,6 +230,35 @@ object ManosShizuku {
             Log.w(TAG, "Fallo al ejecutar vía Shizuku: ${e.message}")
             shell = null
             ResultadoShell.Fallo("el proceso murió al ejecutar (${e.javaClass.simpleName})")
+        }
+    }
+
+    /** Argumentos del enlace —misma clave en el servidor: componente + tag—. */
+    private fun argsEnlace(): Shizuku.UserServiceArgs =
+        Shizuku.UserServiceArgs(
+            ComponentName(BuildConfig.APPLICATION_ID, ShizukuShellService::class.java.name)
+        )
+            .daemon(false)
+            .processNameSuffix("manos")
+            .debuggable(false)
+            .version(BuildConfig.VERSION_CODE)
+
+    /**
+     * A14.4 — Limpia el registro del servidor antes de (re)intentar.
+     *
+     * Al fallar un arranque, `UserServiceManager` conserva el registro con
+     * `starting=true` durante **30 s** (timeout del propio servidor) y
+     * mientras exista, cada `bindUserService` solo registra el callback y
+     * espera: nadie relanza el proceso. `unbindUserService(remove=true)`
+     * borra ese registro para que el intento siguiente cree uno nuevo y
+     * relance el proceso de verdad. Si no había registro, el servidor
+     * responde «ya no está» y no pasa nada.
+     */
+    private fun limpiarEnlace() {
+        try {
+            Shizuku.unbindUserService(argsEnlace(), null, true)
+        } catch (e: Throwable) {
+            Log.w(TAG, "No se pudo limpiar el enlace previo: ${e.message}")
         }
     }
 
@@ -251,13 +293,7 @@ object ManosShizuku {
     }
 
     private suspend fun enlazar(topeMs: Long = 8_000L): IShizukuShell? {
-        val args = Shizuku.UserServiceArgs(
-            ComponentName(BuildConfig.APPLICATION_ID, ShizukuShellService::class.java.name)
-        )
-            .daemon(false)
-            .processNameSuffix("manos")
-            .debuggable(false)
-            .version(BuildConfig.VERSION_CODE)
+        val args = argsEnlace()
 
         return withTimeoutOrNull(topeMs) {
             suspendCancellableCoroutine { cont ->

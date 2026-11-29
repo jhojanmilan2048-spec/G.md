@@ -1,6 +1,6 @@
 # A14 — Las manos de Marionett (Shizuku)
 
-**Versión:** 1.36.3 (A14.3) · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
+**Versión:** 1.36.4 (A14.4) · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
 
 ## Qué es
 
@@ -67,6 +67,22 @@ tardía; segundo intento con tope de 5 s).
 - El aviso distingue la causa: «sin conexión (2 intentos)» o «el proceso murió
   al ejecutar (…)». Si insiste: reiniciar Shizuku (Detener → Iniciar) y
   repetir la orden.
+
+## A14.4 — El reintento relanza de verdad (1.36.4)
+
+En el fuente del servidor (`UserServiceManager`): cuando un arranque muere en
+silencio, el registro queda `starting=true` hasta **30 s** y mientras exista
+cada `bindUserService` **solo registra el callback sin relanzar el proceso** —
+por eso el reintento de A14.2 no servía en el fallo real del POCO X7 Pro
+(Shizuku 13.5, donde #1198 no aplica). Ahora `limpiarEnlace()` ejecuta
+`unbindUserService(remove=true)` **antes de cada intento** (si no había
+registro, el servidor responde «ya no está»: inofensivo). El aviso de «sin
+conexión» manda el paso decisivo: **reiniciar Shizuku con la app ABIERTA** —
+el puente necesita el binder que el servidor le entrega al arrancar — y, si
+insiste, pide la línea «ShizukuServiceStarter» del Registro de Shizuku:
+«provider is null» = puente roto; «NullPointerException … makeApplication» =
+bug de ROM MediaTek (#1198). El aviso ya no menciona bajar a 13.5.4 (el
+usuario ya está en 13.5).
 
 ## A14.3 — El puente de la app Shizuku (1.36.3)
 

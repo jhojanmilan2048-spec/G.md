@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## 1.36.4 — A14.4: El reintento vuelve a lanzar el proceso y el aviso pide el registro
+
+- **Bug de reintento hallado en el fuente del servidor**: cuando un arranque
+  muere en silencio, `UserServiceManager` conserva el registro `starting=true`
+  durante **30 s** y mientras exista, cada `bindUserService` solo registra el
+  callback **sin volver a lanzar nada** — el reintento de A14.2 esperaba sobre
+  un registro muerto. Ahora `limpiarEnlace()` (`unbindUserService(remove=true)`)
+  borra el registro **antes de cada intento**, así el segundo intento crea uno
+  nuevo y relanza el proceso de verdad.
+- **Aviso con el paso decisivo**: el enlace depende de que la app Shizuku
+  tenga el binder del servidor (issue #475); la forma fiable de entregárselo
+  es reiniciar Shizuku **con la app abierta**. El aviso lo indica en ese orden
+  y, si el fallo insiste, pide la línea «ShizukuServiceStarter» del Registro
+  de Shizuku (distingue «provider is null» —puente roto— del NPE de ROM
+  MediaTek/Xiaomi, issue #1198).
+- `versionCode` 48. Sin cambios en `ManosPolicy` ni en las 13 pruebas.
+
+
 ## 1.36.3 — A14.3: El puente de Shizuku se despierta y el aviso explica el fallo
 
 - **Diagnóstico de campo**: con el servidor en LISTO y el permiso concedido,
