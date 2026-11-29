@@ -22,6 +22,9 @@
   código); el respaldo de tile de wifi asume HyperOS (fusiona notificaciones y QS);
   si Android bloquea el arranque en segundo plano se avisa por Toast. `BACK` solo se
   emite con Ajustes/Sistema encima: nunca cierra el chat.
+- **Fix de compilación**: `esVentanaShizuku` usaba `AccessibilityNodeInfo.root`,
+  que no existe (`root` es de `AccessibilityWindowInfo`) y el build fallaba en
+  Android Studio. Ahora se sube por los `parents` hasta la raíz de la ventana.
 - `versionCode` 52.
 ## 1.36.7 — A14.7: Apagar el wifi (o el modo avión) duerme a Shizuku — se avisa y se guía
 

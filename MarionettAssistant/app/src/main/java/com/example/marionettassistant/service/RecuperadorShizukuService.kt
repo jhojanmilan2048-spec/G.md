@@ -335,10 +335,25 @@ class RecuperadorShizukuService : AccessibilityService() {
     }
 
     @Suppress("DEPRECATION")
-    private fun esVentanaShizuku(n: AccessibilityNodeInfo): Boolean = try {
-        n.root?.packageName?.toString() == SHIZUKU_PKG
-    } catch (t: Throwable) {
-        false
+    /**
+     * true si el nodo vive en una ventana de Shizuku. Ojo: `AccessibilityNodeInfo` NO
+     * tiene `root` (ese método es de `AccessibilityWindowInfo`); se sube por los parents
+     * hasta la raíz de la ventana y se compara su paquete.
+     */
+    private fun esVentanaShizuku(n: AccessibilityNodeInfo): Boolean {
+        var actual: AccessibilityNodeInfo? = n
+        var raiz: AccessibilityNodeInfo = n
+        var nivel = 0
+        while (actual != null && nivel < 60) {
+            raiz = actual
+            actual = try {
+                actual.parent
+            } catch (t: Throwable) {
+                null
+            }
+            nivel++
+        }
+        return raiz.packageName?.toString() == SHIZUKU_PKG
     }
 
     private fun desplazarListas() {
