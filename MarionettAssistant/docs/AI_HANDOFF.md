@@ -53,7 +53,7 @@ Accesibilidad + `@xml/recuperador_shizuku_service` + strings label/descripción 
 (`Settings.Panel.ACTION_WIFI` → interruptor; respaldo notificaciones → tile corto),
 depuración inalámbrica (`adb_wifi_enabled==0` → Opciones de desarrollador → fila
 «Depuración inalámbrica» → switch) y el botón «Start»/«Iniciar» de Shizuku oficial
-hasta `pingBinder()` (en 13.5.4 «Iniciar» abre el diálogo mDNS de `AdbDialogFragment`: scroll al botón, clic, botón-puerto si aparece, espera de `StarterActivity`; trazas en `logcat -s Recuperador`); éxito → Toast + `REORDER_TO_FRONT` al chat (try/catch); fallo →
+hasta `pingBinder()` (en 13.5.4 «Iniciar» abre el diálogo mDNS de `AdbDialogFragment`: scroll al botón, clic, botón-puerto si aparece, espera de `StarterActivity`; trazas en `logcat -s Recuperador`; fix 3: cierra Ajustes y reordena el chat antes de lanzar — Android bloqueaba en silencio el arranque desde segundo plano (BAL)); éxito → Toast + `REORDER_TO_FRONT` al chat (try/catch); fallo →
 Toast con el paso exacto que se quedó. Matcher puro `service/RecuperadorNodos.kt`
 (textos verificados en RikkaApps/Shizuku 13.5.4: `home_start_wireless_adb.xml` y
 `WadbNotEnabledDialogFragment`; match por texto — «Reiniciar» no cuenta) con test

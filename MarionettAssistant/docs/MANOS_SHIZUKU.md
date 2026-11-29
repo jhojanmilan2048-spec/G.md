@@ -82,7 +82,9 @@ rehace la recuperación completa sin tocar nada:
 3. **Shizuku**: lanza la app oficial, hace scroll si hace falta y pulsa
    **«Start»/«Iniciar»** — que en Android 11+ abre el diálogo de descubrimiento
    mDNS; si aparece el botón con el puerto lo toca, y espera a que
-   `StarterActivity` arranque solo (`pingBinder()`). Entonces: Toast de éxito + vuelta al chat; si algo se
+   `StarterActivity` arranque solo (`pingBinder()`). Antes de lanzar cierra
+   Ajustes y pone el chat al frente: sin el chat visible, Android bloquea en
+   silencio el arranque desde segundo plano (BAL) y la ventana nunca aparece. Entonces: Toast de éxito + vuelta al chat; si algo se
    queda, avisa cuál de los tres pasos falló.
 
 - **Activación única**: Ajustes → Accesibilidad → «Marionett · Recuperador de Shizuku»

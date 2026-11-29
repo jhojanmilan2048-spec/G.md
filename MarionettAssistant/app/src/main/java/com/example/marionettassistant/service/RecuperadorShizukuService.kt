@@ -100,6 +100,7 @@ class RecuperadorShizukuService : AccessibilityService() {
     /** Fase 1: encender el wifi (panel rápido primero; tile de notificaciones como respaldo). */
     private suspend fun faseWifi() {
         if (wifiEncendido()) return
+        asegurarChatVisible()
         try {
             val panel = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 Intent(Settings.Panel.ACTION_WIFI)
@@ -152,6 +153,7 @@ class RecuperadorShizukuService : AccessibilityService() {
             ultimoFallo = "depuracion"
             return
         }
+        asegurarChatVisible()
         try {
             val dev = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -199,8 +201,9 @@ class RecuperadorShizukuService : AccessibilityService() {
      * muestra el botón con el puerto, se pulsa para arrancar sin esperar al descubrimiento.
      */
     private suspend fun faseIniciar() {
-        if (!lanzarShizuku()) {
+        if (!prepararYLanzarShizuku()) {
             ultimoFallo = "iniciar"
+            Log.i(TAG, "Shizuku no abrió en 2 intentos. Ventanas: ${nombresVentanas()}")
             return
         }
         repeat(4) {
@@ -244,6 +247,41 @@ class RecuperadorShizukuService : AccessibilityService() {
             Log.i(TAG, "no pude lanzar Shizuku: $t")
             false
         }
+    }
+
+    /**
+     * Cierra Ajustes/Sistema si quedaron encima y pone el chat de Marionett al frente.
+     * Sin el chat visible (Ajustes es opaco), Android/HyperOS bloquea EN SILENCIO los
+     * arranques de actividades desde segundo plano (BAL): `startActivity` no lanza error
+     * pero la ventana nunca aparece — exactamente el síntoma del log («Shizuku lanzado»
+     * + «sin ventana»).
+     */
+    private suspend fun asegurarChatVisible() {
+        var cierres = 0
+        while (hayAjustesOSistema() && cierres < 5) {
+            retroceder()
+            delay(300)
+            cierres++
+        }
+        volverAMarionett() // REORDER_TO_FRONT del chat (si Android lo permite)
+        delay(450)
+        Log.i(TAG, "chat al frente; ventanas: ${nombresVentanas()}")
+    }
+
+    /** Lanza Shizuku con el chat visible; reintenta una vez si la ventana no aparece. */
+    private suspend fun prepararYLanzarShizuku(): Boolean {
+        for (intento in 0 until 2) {
+            asegurarChatVisible()
+            if (lanzarShizuku()) {
+                val fin = SystemClock.uptimeMillis() + 4_000
+                while (SystemClock.uptimeMillis() < fin) {
+                    if (ventanaShizukuRoot() != null || Shizuku.pingBinder()) return true
+                    delay(300)
+                }
+                Log.i(TAG, "intento ${intento + 1}: Shizuku no abrió. Ventanas: ${nombresVentanas()}")
+            }
+        }
+        return ventanaShizukuRoot() != null || Shizuku.pingBinder()
     }
 
     /** Busca «Start»/«Iniciar»; si no está a la vista, hace scroll en el home de Shizuku. */
@@ -309,7 +347,7 @@ class RecuperadorShizukuService : AccessibilityService() {
 
     /** Textos visibles de la ventana de Shizuku, para el log cuando algo falla. */
     private fun textosDeShizuku(): String {
-        val raiz = ventanaShizukuRoot() ?: return "(sin ventana de Shizuku)"
+        val raiz = ventanaShizukuRoot() ?: return "(sin ventana) ventanas: ${nombresVentanas()}"
         val textos = ArrayList<String>()
         val cola = ArrayDeque<AccessibilityNodeInfo>()
         cola.addLast(raiz)
@@ -523,7 +561,8 @@ class RecuperadorShizukuService : AccessibilityService() {
             } catch (t: Throwable) {
                 null
             }
-            pkg == "com.android.settings" || pkg == "com.android.systemui" || pkg == "android"
+            // "android" fuera: los toasts (pkg android) no deben disparar BACK.
+            pkg == "com.android.settings" || pkg == "com.android.systemui"
         }
     } catch (t: Throwable) {
         false

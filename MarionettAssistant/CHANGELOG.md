@@ -31,6 +31,11 @@
   hace scroll hasta el botón, lo pulsa, toca el botón-puerto si aparece y espera;
   lanza Shizuku con respaldo MAIN/LAUNCHER y deja trazas en `logcat -s Recuperador`
   para diagnosticar (texto del botón no visible, ventana, etc.).
+- **Fix 3 (BAL)**: el log del usuario mostró «Shizuku lanzado» + «(sin ventana)» —
+  al llegar la fase 3, Opciones de desarrollador estaba encima (opaca) y Android
+  bloqueaba en silencio el arranque desde segundo plano. Ahora se cierran las
+  ventanas de Ajustes, se reordena el chat al frente y se reintenta una vez; si la
+  ventana no aparece se aborta rápido y el log lista todas las ventanas.
 - `versionCode` 52.
 ## 1.36.7 — A14.7: Apagar el wifi (o el modo avión) duerme a Shizuku — se avisa y se guía
 
