@@ -1,12 +1,17 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.38.0)  
+**Última actualización:** 2026-11-28 (1.38.1)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**Actualización 1.38.1 (fix):** `OrdenDeHabilidades` línea 53 — el
+`filter` del catálogo de primitivas no declaraba el parámetro del lambda
+(`$s` sin resolver). Único error de `compileDebugKotlin` de 1.38.0;
+`versionCode` 56.
 
 **Actualización 1.38.0 (M4 — capacidades, creación, identidad,
 autonomía):** entrenamiento de TODAS sus capacidades medibles: drills de

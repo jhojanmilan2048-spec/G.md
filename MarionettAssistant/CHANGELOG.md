@@ -1,5 +1,13 @@
 # Registro de cambios
 
+## 1.38.1 — Fix de compilación (M4)
+
+- `OrdenDeHabilidades.interpretar`: el lambda de `PRIMITIVAS.filter` no
+  declaraba su parámetro (`$s` sin resolver, `Unresolved reference 's'` en
+  la línea 53) → `filter { s -> … }`. Era el ÚNICO error del
+  `compileDebugKotlin` (reportado por Android Studio en la PC). `versionCode`
+  56.
+
 ## 1.38.0 — M4: entrena TODAS sus capacidades, crea habilidades, su diario y su autonomía
 
 - **Entrenamiento de capacidades (no solo cuerpo).** Nuevos tipos de XP en

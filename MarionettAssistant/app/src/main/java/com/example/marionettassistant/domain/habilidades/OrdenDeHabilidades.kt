@@ -50,7 +50,7 @@ object OrdenDeHabilidades {
         if (Regex("""\b(crea|creame|crearemos|inventa|programa|escribe)\b.*\bhabilidad\b""").containsMatchIn(t) ||
             Regex("""\bhabilidad nueva\b""").containsMatchIn(t)) {
             val esCodigo = Regex("""\b(codigo|javascript|script|funcion|programa|js)\b""").containsMatchIn(t)
-            val prims = PRIMITIVAS.filter { t.contains(Regex("""\b$s\b""")) }.toList()
+            val prims = PRIMITIVAS.filter { s -> t.contains(Regex("""\b${s}\b""")) }.toList()
             val nombre = nombreSugerido(t)
             val descripcion = t
             return when {

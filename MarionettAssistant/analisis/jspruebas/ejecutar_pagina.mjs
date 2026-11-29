@@ -92,5 +92,13 @@ ok(habStore.includes('filesDir') && habStore.includes('habilidades'),
 ok(idStore.includes('DiarioDeIdentidad.nueva'),
     'el diario solo acepta hechos que pasan por la puerta honesta');
 
+// Regresión del fix 1.38.1: el filter del catálogo declara su parámetro
+// (el bug «Unresolved reference 's'» rompía el compileDebugKotlin).
+const ordenSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/habilidades/OrdenDeHabilidades.kt'),
+    'utf8');
+ok(ordenSrc.includes('PRIMITIVAS.filter { s -> t.contains'),
+    'OrdenDeHabilidades: el lambda de PRIMITIVAS declara su parámetro (fix 1.38.1)');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);
