@@ -109,10 +109,16 @@ Al compartir resultados, elimina claves, tokens y datos personales de los logs.
     Shizuku y, con ella en pantalla, Detener → Iniciar** —sin cerrarla— y
     repetir (el puente necesita el binder que el servidor le pasa al arrancar);
     (c) si vuelve a fallar, en Shizuku: menú ⋮ → Registro → buscar
-    «ShizukuServiceStarter» y anotar la línea («provider is null» = puente
-    roto; «NullPointerException … makeApplication» = bug de ROM MediaTek,
-    issue #1198). Comprobar además que pedir la orden **no** abre la app
-    Shizuku sola (el despertar del puente es silencioso).
+    «ShizukuServiceStarter»: **«NullPointerException … makeApplicationInner»
+    = bug de la Shizuku 13.6.0 en ROMs MediaTek/Xiaomi** (#2629/#1198/#1171)
+    → instalar la 13.5.4 con `adb install -r -d
+    shizuku-v13.5.4.r1049.0e53409-release.apk` (GitHub Releases de
+    RikkaApps/Shizuku; verificar la versión instalada antes con `adb shell
+    dumpsys package moe.shizuku.privileged.api | findstr versionName`),
+    reabrir Shizuku, arrancar de nuevo y **re-conceder el permiso** a
+    MarionettAssistant; cualquier otra línea → anotarla y reportarla.
+    Comprobar además que pedir la orden **no** abre la app Shizuku sola (el
+    despertar del puente es silencioso).
 
 ## Prueba de la Consciencia (A15, 1.33.0)
 

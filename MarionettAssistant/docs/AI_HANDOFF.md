@@ -1,6 +1,6 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.36.4)  
+**Última actualización:** 2026-11-28 (1.36.5)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
@@ -45,6 +45,15 @@ prompts (bloque completo en Groq, corto <600 chars en Gemma, anexados en Tsunder
 Reglas: no añadir capacidades que no existan en el código (anti-fabulación con prueba);
 no recitar el bloque; cualquier capacidad nueva (p. ej. A16) debe añadirse a CUERPO.
 
+
+**Actualización 1.36.5 (A14.5 — diagnóstico cerrado):** el logcat del
+usuario confirmó el NPE de ROM (`LoadedApk.makeApplicationInner`, igual que
+#2629 —su mismo modelo—): la **Shizuku 13.6.0** falla en MediaTek/HyperOS
+porque el helper nace sin `bindApplication()` y `getProcessName()` es null
+(Shizuku-API **PR #80**; fix **PR #610** cerrado sin merge; sin release
+corregida). Solución: **Shizuku 13.5.4** (confirmada en HyperOS). El aviso
+de «sin conexión» ahora la indica cuando el Registro muestra ese NPE.
+`versionCode` 49; `ManosPolicy` y las 13 pruebas sin cambios.
 
 **Actualización 1.36.4 (A14.4 — reintento que relanza):** con el pre-wake
 de A14.3 el usuario siguió fallando en Shizuku **13.5** (#1198 no aplica).

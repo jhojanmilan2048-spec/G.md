@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## 1.36.5 — A14.5: El diagnóstico cerrado — NPE de ROM, la solución es la Shizuku 13.5.4
+
+- **Causa raíz confirmada con el registro del usuario** (logcat del POCO X7
+  Pro): `ShizukuServiceStarter: unable to start service … NullPointerException
+  at LoadedApk.makeApplicationInner`. Es el bug conocido de la **Shizuku
+  13.6.0** en ROMs MediaTek/Xiaomi: el proceso helper nace vía `app_process`
+  sin `ActivityThread.bindApplication()`, `Application.getProcessName()`
+  devuelve null y el parche de MediaTek hace `procName.equals(…)` sin
+  null-check (Shizuku-API **PR #80** lo introdujo; issues #2629 —tu mismo
+  modelo—, #1198 y #1171). El fix (**PR #610**) se cerró **sin merge** y no
+  existe release corregida: **13.6.0 sigue siendo la última** (2025-05-25).
+- **Solución**: instalar **Shizuku 13.5.4** (GitHub Releases; confirmada
+  funcionando en HyperOS/MediaTek por varios usuarios) — el aviso la indica
+  cuando el Registro muestra ese NPE. `MarionettAssistant` no necesita
+  cambios para funcionar: el fallo era aguas arriba.
+- `versionCode` 49. `ManosPolicy` y las 13 pruebas sin cambios.
+
+
 ## 1.36.4 — A14.4: El reintento vuelve a lanzar el proceso y el aviso pide el registro
 
 - **Bug de reintento hallado en el fuente del servidor**: cuando un arranque

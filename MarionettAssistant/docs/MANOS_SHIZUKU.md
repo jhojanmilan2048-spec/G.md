@@ -1,6 +1,6 @@
 # A14 — Las manos de Marionett (Shizuku)
 
-**Versión:** 1.36.4 (A14.4) · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
+**Versión:** 1.36.5 (A14.5) · **Estado:** implementado y con pruebas unitarias; pendiente de probar en el POCO X7 Pro.
 
 ## Qué es
 
@@ -67,6 +67,24 @@ tardía; segundo intento con tope de 5 s).
 - El aviso distingue la causa: «sin conexión (2 intentos)» o «el proceso murió
   al ejecutar (…)». Si insiste: reiniciar Shizuku (Detener → Iniciar) y
   repetir la orden.
+
+## A14.5 — Diagnóstico cerrado: NPE de ROM, solución Shizuku 13.5.4 (1.36.5)
+
+El logcat del POCO X7 Pro (`adb logcat -d | findstr ShizukuServiceStarter`)
+dio el veredicto: `NullPointerException at LoadedApk.makeApplicationInner`
+— idéntico a #2629 (mismo modelo), #1198 y #1171. Causa: la **Shizuku
+13.6.0** (Shizuku-API **PR #80**) inicializa la Application del proceso
+helper con `makeApplication` reflectivo; el helper nace vía `app_process`
+sin `ActivityThread.bindApplication()`, `Application.getProcessName()`
+devuelve null y el parche MediaTek/Xiaomi hace `procName.equals(mPackageName)`
+sin null-check → el proceso «manos» muere **antes** de entregar el binder (no
+es el puente). El fix (**PR #610**) se cerró sin merge y **no hay release
+corregida** (13.6.0 sigue siendo la última). **Solución: instalar la Shizuku
+13.5.4** (GitHub Releases, `shizuku-v13.5.4.r1049.0e53409-release.apk`;
+confirmada en HyperOS/MediaTek por varios usuarios) y re-conceder el permiso.
+El aviso de «sin conexión» la indica cuando el Registro muestra ese NPE.
+`MarionettAssistant` no cambia en su lógica: `versionCode` 49 solo toca el
+aviso.
 
 ## A14.4 — El reintento relanza de verdad (1.36.4)
 

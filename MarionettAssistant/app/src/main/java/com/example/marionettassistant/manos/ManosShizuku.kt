@@ -168,26 +168,30 @@ object ManosShizuku {
     }
 
     /**
-     * A14.3 — Aviso de fallo de enlace con los pasos concretos.
+     * A14.5 — Aviso de fallo de enlace con los pasos concretos.
      *
      * «sin conexión» → el servidor y el permiso responden, pero el proceso
-     * «manos» no arrancó: reiniciar Shizuku CON LA APP ABIERTA (el puente
-     * necesita el binder que el servidor le pasa al arrancar; issue #475) y,
-     * si insiste, pedir la línea «ShizukuServiceStarter» del Registro de
-     * Shizuku (distingue «provider is null» —puente roto— del NPE de ROM
-     * MediaTek/Xiaomi, issue #1198). «el proceso murió al ejecutar» → no se
-     * repite nada: solo reiniciar Shizuku.
+     * «manos» no arrancó. Pasos: (1)(2) reiniciar Shizuku CON LA APP ABIERTA
+     * (el puente necesita el binder que el servidor le pasa al arrancar;
+     * issue #475); (3) leer el Registro: «NullPointerException …
+     * makeApplicationInner» = bug confirmado de la Shizuku **13.6.0** en ROMs
+     * MediaTek/Xiaomi (Shizuku-API PR #80 lo introdujo; issues #2629/#1198/
+     * #1171; el fix PR #610 se cerró sin merge y no hay release corregida)
+     * → instalar la **13.5.4**; cualquier otra línea → pedirla tal cual.
+     * «el proceso murió al ejecutar» → no se repite nada: solo reiniciar
+     * Shizuku.
      */
     private fun avisoFalloEnlace(causa: String): String =
         if (causa.startsWith("sin conexión")) {
             "No pude engancharme al proceso de Shizuku: $causa. El servidor responde " +
                 "y el permiso está bien, pero el proceso «manos» no llegó a arrancar. " +
                 "Hazlo en este orden: (1) abre la app Shizuku y déjala en pantalla; " +
-                "(2) con ella ABIERTA, toca Detener → Iniciar —así el servidor le " +
-                "pasa su binder al arrancar—; (3) sin cerrar Shizuku, vuelve aquí y " +
-                "repite la orden. Si vuelve a fallar: en Shizuku, menú ⋮ → Registro, " +
-                "busca «ShizukuServiceStarter» y pásame la línea exacta —eso me dice " +
-                "la causa real—."
+                "(2) con ella ABIERTA, toca Detener → Iniciar y, sin cerrarla, repite " +
+                "la orden; (3) si vuelve a fallar, en Shizuku: menú ⋮ → Registro → " +
+                "busca «ShizukuServiceStarter»: si dice «NullPointerException … " +
+                "makeApplicationInner» es un bug conocido de la Shizuku 13.6.0 en ROMs " +
+                "MediaTek/Xiaomi y hay que instalar la 13.5.4 (guía de prueba, paso " +
+                "10); si dice otra cosa, pásame la línea exacta."
         } else {
             "Se perdió el enlace en medio del comando: $causa. No lo repetí para no " +
                 "pulsar dos veces. Reinicia Shizuku (Detener → Iniciar) y repíteme la " +
