@@ -78,6 +78,7 @@ class AvatarView @JvmOverloads constructor(
     var onAvatarError    : ((String) -> Unit)? = null
     var onEngineReady    : (() -> Unit)?       = null
     var onAnimacionIniciada: ((String) -> Unit)? = null
+    var onMisionCumplida  : ((String) -> Unit)? = null
     var onAnimacionError   : ((String) -> Unit)? = null
     var onDiagnosticoListo : ((String) -> Unit)? = null
     var onClipsMedidos     : ((String) -> Unit)? = null
@@ -248,6 +249,16 @@ class AvatarView @JvmOverloads constructor(
     /** M1: entra o sale de su mundo (el cuarto 3D con día/noche y paseo). */
     fun setMundo(encender: Boolean) =
         ejecutarComandoVisual("if(window.setMundo) window.setMundo($encender)")
+
+    /** M2: empieza una misión medible en el gimnasio (tipo + meta: reps o seg). */
+    fun entrenar(tipo: String, meta: Int) =
+        ejecutarComandoVisual(
+            "if(window.entrenar) window.entrenar(${JSONObject.quote(tipo)}, ${meta.coerceAtLeast(0)})"
+        )
+
+    /** M2: para la misión (abortar no da XP). */
+    fun entrenarParar() =
+        ejecutarComandoVisual("if(window.entrenarParar) window.entrenarParar()")
 
     /** Reproduce un gesto concreto (saludar, pensar, avergonzarse…). */
     fun playGesture(gesture: String) {
@@ -551,6 +562,13 @@ class AvatarView @JvmOverloads constructor(
             post { onAnimacionError?.invoke(mensaje) }
         }
 
+        @JavascriptInterface
+        fun onMisionCumplida(json: String) {
+            // M2: la única puerta de XP del universo (misión COMPLETADA).
+            if (released) return
+            post { if (!released) onMisionCumplida?.invoke(json) }
+        }
+
 
         @JavascriptInterface
         fun onEngineReady() {
@@ -593,6 +611,7 @@ class AvatarView @JvmOverloads constructor(
         onLoadProgress = null
         onAvatarError = null
         onEngineReady = null
+        onMisionCumplida = null
         (parent as? ViewGroup)?.removeView(this)
         destroy()
     }

@@ -57,6 +57,7 @@ class AvatarController(
     /** F4: la foto del avatar lista, como data URL PNG. */
     var onFotoLista: ((dataUrl: String) -> Unit)? = null
     var onAnimacionIniciada: ((info: String) -> Unit)? = null
+    var onMisionCumplida: ((json: String) -> Unit)? = null
 
     /** Error del motor de dibujo (no de un clip): el avatar puede no verse. */
     var onErrorMotor: ((String) -> Unit)? = null
@@ -136,6 +137,10 @@ class AvatarController(
 
         avatarView.onAnimacionIniciada = { info ->
             onAnimacionIniciada?.invoke(info)
+        }
+
+        avatarView.onMisionCumplida = { json ->
+            onMisionCumplida?.invoke(json)
         }
     }
 
@@ -279,6 +284,18 @@ class AvatarController(
     fun mundo(encender: Boolean) {
         if (!avatarListo) return
         avatarView.setMundo(encender)
+    }
+
+    /** M2: gimnasio — empieza una misión medible (tipo + meta: reps o seg). */
+    fun entrenar(tipo: String, meta: Int) {
+        if (!avatarListo) return
+        avatarView.entrenar(tipo, meta)
+    }
+
+    /** M2: para la misión; abortar no da XP. */
+    fun entrenarParar() {
+        if (!avatarListo) return
+        avatarView.entrenarParar()
     }
 
     fun interrumpirReposo() {

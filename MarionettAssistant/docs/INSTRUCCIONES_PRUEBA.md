@@ -164,6 +164,42 @@ en A14.7 (solo que en manual).
    el Recuperador se detiene y avisa (ese paso es manual). Anotar en qué pantalla se
    quedó el flujo y reportarla.
 
+## Prueba del gimnasio (M2/M3, 1.37.0)
+
+> La ruta del mundo cerró: M1 (cuarto 3D) → M2 (misiones medibles + XP
+> honesto) → M3 (ella elige + diario verificable).
+
+En el chat, con el avatar cargado:
+
+1. **«ve a tu mundo»** → aparece el cuarto con el **tapete del gimnasio**
+   (tapete + mancuernas al lado de la cama).
+2. **«entrena saltos»** → ella dice «va al gimnasio» y en pantalla entra a
+   su cuarto, camina al tapete (sin deslizar huesos) y salta con rebote.
+   Al terminar la meta (10 por defecto) aparece el Toast con los XP.
+3. **«entrena sentadillas 15»** y **«entrena correr 30 segundos»** → la
+   meta y la unidad cambian (reps reales / segundos reales).
+4. **«¿cuánto XP tienes?»** → respuesta INMEDIATA con la cifra y el sello
+   «Verificado» (sin modelo: nadie inventa números).
+5. **«muéstrame tu diario»** → lista lo de hoy: tipo, reps/seg y XP.
+6. **«entrena»** o **«ve al gimnasio»** (sin tipo) → la **elige ella**: el
+   Toast dice el tipo elegido (la que menos entrena hoy).
+7. **«para de entrenar»** → se detiene **sin ganar XP** (abortar no premia).
+8. **Honestidad**: el XP solo sube al COMPLETAR una misión; cierra y abre
+   la app → el XP de ayer sigue ahí (persiste y se recalcula al cargar).
+
+Si está hablando, bailando o con pausado activo, el entrenamiento se
+congela hasta que la dejes (mismas puertas que el paseo).
+
+Banco de pruebas en PC (Node ≥ 18; sin navegador: valida lógica, contrato
+JS↔Kotlin, invariantes del motor y sintaxis del módulo; la escena real la
+verifica el dispositivo):
+
+```bash
+node analisis/jspruebas/prueba_mundo.mjs     # 31 pruebas
+node analisis/jspruebas/ejecutar_pagina.mjs  # 18 pruebas
+./gradlew :app:testDebugUnitTest
+```
+
 ## Prueba de la Consciencia (A15, 1.33.0)
 
 1. Pregúntale «¿quién eres?», «¿qué te gusta?», «¿cuáles son tus ambiciones?»,

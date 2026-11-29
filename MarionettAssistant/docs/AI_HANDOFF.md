@@ -1,6 +1,6 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.36.8)  
+**Última actualización:** 2026-11-28 (1.37.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
@@ -8,14 +8,42 @@
 
 ## 1. Resumen ejecutivo y estado real
 
+**Actualización 1.37.0 (M2+M3 — su gimnasio):** rincón de gimnasio en
+`AvatarWebView.html` (tapete + mancuernas) + lógica pura `js/mundo_juego.js`
+(`MISIONES`, `xpDe`, `Gimnasio`). **M2 — misiones MEDIBLES + XP honesto:**
+«entrena saltos/sentadillas 15/correr 30 segundos» o «ve al gimnasio» (si
+fuera del mundo, entra sola); una rep = un ciclo REAL contado por el motor,
+correr cuenta segundos reales, meta acotada (3–60 reps / 5–300 s) y a la
+vista en `getMundoState`; el ÚNICO camino a XP es
+`AndroidBridge.onMisionCumplida` al completar, con fórmula única `xpDe`
+(saltos/sentadillas 2/rep, correr 1/seg) y `EntrenadorStore` que **recalcula
+al cargar** (prefs manipuladas no inflan); abortar (parar/salir) sin premio;
+mismas puertas de la vida propia (pausado/gesto/baile/habla congelan).
+**M3 — libertad + diario verificable:** «ve al gimnasio»/«entrena» sin tipo →
+`elegirTipo()` (la que menos entrena hoy; empates: rotación del día);
+«muéstrame tu diario» / «¿cuánto XP tienes?» →
+`ChatViewModel.interpretarEntrenamiento` con cifras del libro + sello
+«Verificado», SIEMPRE sin modelo. Nuevos puros con tests:
+`domain/entrenamiento/OrdenDeEntrenamiento.kt` + `Entrenador.kt` +
+`data/local/EntrenadorStore.kt`; tests `OrdenDeEntrenamientoTest` (6) +
+`EntrenadorTest` (7) → **275 tests**. Ganchos: `ChatActivity`
+(EMPEZAR/PARAR tras el bloque del mundo + wiring `onMisionCumplida`),
+`ChatViewModel` (DIARIO/XP), `Consciencia.CUERPO` + línea del gimnasio,
+`AvatarController/AvatarView` (callbacks con guard `released`).
+**Banco JS recreado y en verde** en `analisis/jspruebas/`:
+`prueba_mundo.mjs` (31/31: lógica, contrato JS↔Kotlin, invariantes TDZ/
+raíz-solo/salida limpia) + `ejecutar_pagina.mjs` (18/18: `node --check` del
+módulo + APIs + ganchos); **sin navegador en el sandbox** → la escena real
+la verifica el dispositivo. `versionCode` **53**.
+
 **Actualización 1.36.0 (M1 — su mundo):** modo cuarto 3D en AvatarWebView.html
 (`setMundo`/`getMundoState`), día/noche por hora real, deambular raíz-solo con las
 puertas de la vida propia. Reglas: los huesos NO se tocan al pasear (solo
 scene.position/rotation); variables del mundo declaradas ANTES de animate() (TDZ 1.15);
 al salir SIEMPRE posición origen + initialAvatarYaw + resetAvatarView; correr
 `analisis/jspruebas/prueba_mundo.mjs` y `ejecutar_pagina.mjs` ante cualquier cambio del
-motor. Pendiente de la ruta: M2 gimnasio (misiones medibles + XP honesto), M3 libertad
-(elige qué entrenar + diario verificable).
+motor. Ruta CERRADA en 1.37.0: M2 (misiones medibles + XP honesto) y M3 (libertad +
+diario verificable) hechos — ver Actualización 1.37.0.
 
 
 **Actualización 1.35.0 (A17 — iniciativa vital):** `IniciativaVital` (pura) decide avisos

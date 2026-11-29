@@ -1211,6 +1211,41 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 this,
                 if (mundo) "Marionett entró a su cuarto" else "Marionett volvió contigo",
                 Toast.LENGTH_SHORT
+).show()
+            return
+        }
+        // M2/M3 — gimnasio: «entrena saltos», «ve al gimnasio», «para de
+        // entrenar». Solo EMPEZAR/PARAR mueven el avatar; las consultas
+        // (diario/XP) las contesta el ChatViewModel con cifras verificadas.
+        val entreno = com.example.marionettassistant.domain.entrenamiento
+            .OrdenDeEntrenamiento.interpretar(texto)
+        if (entreno != null && entreno.accion ==
+            com.example.marionettassistant.domain.entrenamiento
+                .OrdenDeEntrenamiento.Accion.EMPEZAR
+        ) {
+            avatarController.interrumpirReposo()
+            val tipo = entreno.tipo ?: com.example.marionettassistant.data.local
+                .EntrenadorStore.elegirTipo(this)
+            val meta = entreno.meta ?: 0
+            avatarController.entrenar(tipo, meta)
+            Toast.makeText(
+                this,
+                if (meta > 0) "Marionett va al gimnasio: $tipo ×$meta"
+                else "Marionett va al gimnasio: $tipo",
+                Toast.LENGTH_SHORT
+            ).show()
+            return
+        }
+        if (entreno != null && entreno.accion ==
+            com.example.marionettassistant.domain.entrenamiento
+                .OrdenDeEntrenamiento.Accion.PARAR
+        ) {
+            avatarController.interrumpirReposo()
+            avatarController.entrenarParar()
+            Toast.makeText(
+                this,
+                "Marionett para de entrenar (abortar no da XP)",
+                Toast.LENGTH_SHORT
             ).show()
             return
         }
@@ -1289,6 +1324,11 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         avatarController.onDiagnostico = { informe ->
             runOnUiThread { mostrarInformeAnimaciones(informe) }
+        }
+        // M2: el motor acaba una misión → la única puerta de XP del libro.
+        avatarController.onMisionCumplida = { json ->
+            com.example.marionettassistant.data.local.EntrenadorStore
+                .registrarDesdeMotor(applicationContext, json)
         }
     }
 

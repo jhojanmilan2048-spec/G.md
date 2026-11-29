@@ -1,0 +1,70 @@
+// Recorrido del documento (M1 → M2/M3). Corre con:
+//     node analisis/jspruebas/ejecutar_pagina.mjs
+// Alcance HONESTO: este entorno no tiene navegador, así que aquí se valida
+// (1) que el script módulo del documento SINTÁCTICAMENTE válido (node --check)
+// y (2) la presencia de las APIs del mundo/gimnasio y del bucle animate.
+// Los renders (121 frames) los verifica el dispositivo — ver INSTRUCCIONES.
+import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const html = readFileSync(join(raiz, 'app/src/main/assets/AvatarWebView.html'), 'utf8');
+
+let fallos = 0;
+function ok(cond, nombre) {
+    if (cond) console.log(`  ok  ${nombre}`);
+    else { fallos += 1; console.error(`  FALLO  ${nombre}`); }
+}
+
+// ── 1) Sintaxis del script módulo ──
+const m = html.match(/<script type="module">([\s\S]*?)<\/script>/);
+ok(!!m, 'existe exactamente un <script type="module"> con cuerpo');
+if (m) {
+    const dir = mkdtempSync(join(tmpdir(), 'marionett-'));
+    const tmp = join(dir, 'pagina.mjs');
+    try {
+        writeFileSync(tmp, m[1]);
+        const r = spawnSync(process.execPath, ['--check', tmp], { encoding: 'utf8' });
+        ok(r.status === 0,
+            `el módulo pasa node --check${r.status === 0 ? '' : `\n${r.stderr}`}`);
+    } finally {
+        rmSync(dir, { recursive: true, force: true });
+    }
+}
+
+// ── 2) APIs del mundo y del gimnasio ──
+const apis = [
+    'window.setMundo = function',
+    'window.getMundoState = function',
+    'window.entrenar = function',
+    'window.entrenarParar = function',
+    'function construirMundo',
+    'function actualizarMundo',
+    'function actualizarGimnasio',
+    'requestAnimationFrame(animate)',
+    'AndroidBridge.onMisionCumplida',
+    "import { Gimnasio } from './js/mundo_juego.js'"
+];
+for (const api of apis) ok(html.includes(api), `API presente: ${api}`);
+
+// ── 3) Integración con el chat (los ganchos en Kotlin) ──
+const chat = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'),
+    'utf8');
+const vm = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/chat/ChatViewModel.kt'),
+    'utf8');
+const store = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/EntrenadorStore.kt'),
+    'utf8');
+ok(chat.includes('OrdenDeEntrenamiento.interpretar'), 'ChatActivity engancha las órdenes de gimnasio');
+ok(chat.includes('onMisionCumplida'), 'ChatActivity cablea el evento de misión al libro');
+ok(vm.includes('interpretarEntrenamiento'), 'ChatViewModel contesta diario/XP sin modelo');
+ok(store.includes('registrarDesdeMotor'), 'EntrenadorStore es la única puerta de XP');
+ok(store.includes('e.registrar(o.getString("fecha")'), 'al cargar se RECALCULA el XP (nunca se confía en lo guardado)');
+
+console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
+if (fallos > 0) process.exit(1);

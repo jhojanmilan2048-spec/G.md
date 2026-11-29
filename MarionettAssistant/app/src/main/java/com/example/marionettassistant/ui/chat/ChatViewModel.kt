@@ -1566,6 +1566,28 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
+     * M2/M3 — gimnasio: diario y XP se contestan SIEMPRE aquí, con el libro
+     * verificado y sin modelo: el modelo nunca inventa cifras de entrenamiento.
+     * EMPEZAR/PARAR devuelven null: las atiende el avatar (ChatActivity).
+     */
+    private fun interpretarEntrenamiento(texto: String): String? {
+        val orden = com.example.marionettassistant.domain.entrenamiento
+            .OrdenDeEntrenamiento.interpretar(texto) ?: return null
+        val contexto = getApplication<android.app.Application>()
+        return when (orden.accion) {
+            com.example.marionettassistant.domain.entrenamiento
+                .OrdenDeEntrenamiento.Accion.DIARIO ->
+                com.example.marionettassistant.data.local.EntrenadorStore.resumenHoy(contexto)
+
+            com.example.marionettassistant.domain.entrenamiento
+                .OrdenDeEntrenamiento.Accion.XP ->
+                com.example.marionettassistant.data.local.EntrenadorStore.resumenXP(contexto)
+
+            else -> null
+        }
+    }
+
+    /**
      * Si el mensaje es una orden de música, la ejecuta y devuelve la respuesta.
      * Si no lo es, devuelve `null` y el mensaje sigue su curso normal.
      */
@@ -1764,6 +1786,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // Ordenador de archivos (1.29): «ordena mis archivos», «deshacer el
         // orden», «vacía la papelera». También antes del modelo: son acciones.
         interpretarOrdenDeArchivos(original)?.let { return it }
+
+        // M2/M3 — gimnasio: diario y XP con cifras VERIFICADAS y sin modelo.
+        interpretarEntrenamiento(original)?.let { return it }
 
         // A15 — La Consciencia: «¿quién eres?», «¿qué te gusta?», «¿qué
         // quieres para ti?»… las responde ELLA, idéntica online y offline,

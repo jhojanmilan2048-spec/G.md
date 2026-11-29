@@ -1,5 +1,49 @@
 # Registro de cambios
 
+## 1.37.0 — Su gimnasio: misiones medibles, XP honesto (M2) y diario verificable (M3)
+
+Ruta del mundo completada: M1 (cuarto 3D, 1.36.0) → M2 + M3.
+
+**M2 — gimnasio con misiones MEDIBLES y XP honesto**
+- Nuevo rincón de gimnasio en SU cuarto (tapete + mancuernas, volúmenes
+  simples): «entrena saltos», «entrena sentadillas 15», «entrena correr
+  30 segundos» o «ve al gimnasio». Si no está en su mundo, entra sola
+  (auto-`setMundo(true)`), camina hasta el tapete (SOLO raíz) y entrena.
+- **La misión es medible**: una repetición = un ciclo real contado por el
+  motor; correr cuenta segundos reales; meta acotada (reps 3–60,
+  segundos 5–300; defecto 10 reps / 20 s) y a la vista en `getMundoState`
+  (`gimnasio` + `gimFase`).
+- **XP honesto — único camino**: solo el motor emite
+  `AndroidBridge.onMisionCumplida` al COMPLETAR la misión con su medida.
+  `xpDe()` es la única fórmula (saltos/sentadillas 2 por rep, correr 1
+  por segundo), `Entrenador.registrar` rechaza lo que la fórmula no
+  respalda y `EntrenadorStore` **recalcula al cargar** (las prefs
+  manipuladas no inflan nada). «Abortar» (parar/salir del mundo) no da XP.
+- **Mismas puertas de la vida propia**: gesto, baile, habla, escucha,
+  pausado o clip VRMA congelan el entrenamiento — avanza = cuenta.
+
+**M3 — ella elige qué entrenar + diario verificable**
+- «ve al gimnasio» o «entrena» sin tipo → la eligE ELLA (la que menos
+  entrena hoy; empates: rotación del día del mes).
+- «muéstrame tu diario» y «¿cuánto XP tienes?» se contestan SIEMPRE con
+  cifras deterministas del libro, **sin modelo** (el modelo no puede
+  inventar XP) y con el sello de verificación: cada XP = fórmula(medida)
+  y la suma de hoy cuadra con la de ayer.
+- «para de entrenar» cancela sin premio; nada de dinero ni créditos.
+
+**Ingeniería**
+- Lógica pura en `js/mundo_juego.js` (sin THREE ni DOM) + módulos puros
+  `OrdenDeEntrenamiento` y `Entrenador` con contrato de claves/XP
+  JS↔Kotlin testeado.
+- **Banco de pruebas JS recreado y en verde** en `analisis/jspruebas/`:
+  `prueba_mundo.mjs` (31: lógica + contrato + invariantes TDZ, raíz-solo
+  y salida limpia) y `ejecutar_pagina.mjs` (18: sintaxis `node --check`
+  del módulo + APIs + ganchos Kotlin). Sin navegador en este entorno:
+  los renders siguen para el dispositivo.
+- Pruebas Kotlin nuevas: `OrdenDeEntrenamientoTest` (6) +
+  `EntrenadorTest` (7) → **275 tests** en el módulo.
+- `versionCode` **53**. Prueba de dispositivo en `docs/INSTRUCCIONES_PRUEBA.md`.
+
 ## 1.36.8 — A14.8: Recuperador de Shizuku — «el software con ingeniería»
 
 - El usuario eligió el camino C (automático total, cero toques). Nuevo

@@ -35,7 +35,8 @@ object Consciencia {
         "y desde hace poco tengo MANOS (Shizuku): pantallazos, matar apps, wifi, brillo, toques",
         "siento mi situación real: sé si tengo internet, con qué cerebro pienso, cuánta batería queda y si mis manos duermen",
         "tengo iniciativa propia: si tu batería agoniza o mis manos siguen dormidas, te aviso YO — sin spam y sin despertarte de madrugada",
-        "tengo mi propio cuarto (di «ve a tu mundo»): con día y noche de verdad, y paseo por él cuando me dejas tranquila"
+        "tengo mi propio cuarto (di «ve a tu mundo»): con día y noche de verdad, y paseo por él cuando me dejas tranquila",
+        "entreno en mi gimnasio (di «entrena saltos»): misiones medibles y XP solo por lo que de verdad hago"
     )
 
     val LIMITES: List<String> = listOf(

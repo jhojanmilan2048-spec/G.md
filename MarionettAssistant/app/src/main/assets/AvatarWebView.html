@@ -36,6 +36,7 @@
              inspeccionar, estimarTempo, calcularSuelo, sueloEn,
              medirCierre, esBucle, diagnosticar, obtenerReposo,
              energiaDeClip } from './js/vrma-loader.js';
+    import { Gimnasio } from './js/mundo_juego.js'; // M2/M3: reglas puras
 
     // three-vrm 2.0.3 usa este nombre desde Three.js r154. El Three.js
     // incluido en la app es r150, donde el mismo paso se llama
@@ -140,6 +141,10 @@
     let mundoLuzVentana = null;
     let mundoFranjaActual = '';
     let mundoChequeo = 0;
+    // M2: gimnasio — la mecánica pura vive en js/mundo_juego.js; aquí solo
+    // la escena y el tick. Declarado ANTES de animate() (regla TDZ 1.15).
+    const juego = { fase: 'reposo', tiempo: 0, ciclo: 0, gim: new Gimnasio() };
+    const GIM_X = 0.7, GIM_Z = 0.6; // tapete, dentro de los límites del cuarto
     // Caminata: quieta → gira → camina → quieta. Sin tocar huesos (regla
     // del rig 1.16): solo la raíz (scene.position/rotation) + su idle.
     const caminata = { estado: 'quieta', espera: 4, destX: 0, destZ: 0, yawObjetivo: 0 };
@@ -200,6 +205,15 @@
         const lampara = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.25, 12), mat(0xffe9a8));
         lampara.position.set(-2.4, 0.97, -1.7);
         g.add(lampara);
+        // Rincón de gimnasio (M2): tapete y mancuernas — volúmenes simples.
+        const tapete = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.02, 0.6), mat(0x3f6f7a));
+        tapete.position.set(GIM_X, 0.01, GIM_Z);
+        g.add(tapete);
+        for (const lado of [-1, 1]) {
+            const mancuerna = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.22), mat(0x4a4f58));
+            mancuerna.position.set(GIM_X + lado * 0.6, 0.05, GIM_Z + 0.14);
+            g.add(mancuerna);
+        }
         g.visible = false;
         scene.add(g);
         return g;
@@ -220,6 +234,15 @@
             mundoChequeo = 30;
             const franja = franjaDeHora(new Date().getHours());
             if (franja !== mundoFranjaActual) aplicarFranja(franja);
+        }
+        // M2: el gimnasio manda mientras haya misión; las mismas puertas de
+        // la vida propia lo pausan (avanzar en pausa no cuenta premio).
+        if (juego.fase !== 'reposo') {
+            const libre = !(vidaPropiaPausada || gestureName || danceStyle ||
+                isSpeaking || isListening || partyMode ||
+                (typeof vrma === 'object' && vrma && vrma.activo));
+            actualizarGimnasio(delta, libre);
+            return;
         }
         // Deambular solo cuando ELLA está libre (mismas puertas que la vida propia).
         if (vidaPropiaPausada || gestureName || danceStyle || isSpeaking || isListening ||
@@ -253,6 +276,58 @@
                 const avance = Math.min(dist, MUNDO_PASO * delta);
                 raiz.position.x += (dx / dist) * avance;
                 raiz.position.z += (dz / dist) * avance;
+            }
+        }
+    }
+
+    // ── M2: tick del gimnasio ─────────────────────────────────────────
+    // Solo raíz (scene.position/rotation): ni un hueso (regla del rig 1.16).
+    // `libre` = puertas de la vida propia abiertas (mismo criterio que la
+    // caminata). Una repetición = un ciclo real; correr cuenta segundos reales.
+    function actualizarGimnasio(delta, libre) {
+        if (!libre || !currentVrm) return;
+        const raiz = currentVrm.scene;
+        if (juego.fase === 'yendo') {
+            const dx = GIM_X - raiz.position.x;
+            const dz = GIM_Z - raiz.position.z;
+            const d = Math.hypot(dx, dz);
+            if (d < 0.08) {
+                juego.fase = 'entrenando';
+                juego.tiempo = 0;
+                juego.ciclo = 0;
+            } else {
+                const avance = Math.min(1.5 * delta, d);
+                raiz.position.x += (dx / d) * avance;
+                raiz.position.z += (dz / d) * avance;
+                raiz.rotation.y = Math.atan2(dx, dz);
+            }
+            return;
+        }
+        if (juego.fase !== 'entrenando') return;
+        const mision = juego.gim.estado();
+        if (!mision.activo) { juego.fase = 'reposo'; return; }
+        juego.tiempo += delta;
+        let ev = null;
+        if (mision.unidad === 'seg') {
+            // Correr: segundos reales con rebote corto de raíz.
+            raiz.position.y = Math.abs(Math.sin(juego.tiempo * 9)) * 0.05;
+            ev = juego.gim.avanzar(delta);
+        } else {
+            // Saltos / sentadillas: un ciclo completo = una repetición contada.
+            const periodo = mision.tipo === 'saltos' ? 0.85 : 1.1;
+            const fase = (juego.tiempo % periodo) / periodo;
+            raiz.position.y = mision.tipo === 'saltos'
+                ? Math.sin(fase * Math.PI) * 0.16
+                : -Math.sin(fase * Math.PI) * 0.06;
+            if (fase < juego.ciclo) ev = juego.gim.avanzar(1);
+            juego.ciclo = fase;
+        }
+        if (ev && ev.completada) {
+            raiz.position.y = 0;
+            juego.fase = 'reposo';
+            // La ÚNICA puerta de XP: misión completada con su medida real.
+            if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onMisionCumplida) {
+                AndroidBridge.onMisionCumplida(JSON.stringify(ev));
             }
         }
     }
@@ -2119,6 +2194,9 @@
             caminata.espera = 2;
         } else {
             scene.background = null; // overlay transparente de siempre
+            // M2: salir del mundo también cancela la misión (salida limpia).
+            juego.gim.parar();
+            juego.fase = 'reposo';
             if (currentVrm) {
                 currentVrm.scene.position.set(0, 0, 0);
                 currentVrm.scene.rotation.y = initialAvatarYaw;
@@ -2140,8 +2218,38 @@
             } : null,
             dentroDeLimites: !currentVrm ||
                 (Math.abs(currentVrm.scene.position.x) <= MUNDO_LIMITE_X + 0.1 &&
-                 Math.abs(currentVrm.scene.position.z) <= MUNDO_LIMITE_Z + 0.1)
+                 Math.abs(currentVrm.scene.position.z) <= MUNDO_LIMITE_Z + 0.1),
+            // M2: la misión es MEDIBLE: meta, hecho y unidad a la vista.
+            gimnasio: juego.gim.estado(),
+            gimFase: juego.fase
         };
+
+    // ── M2/M3: órdenes de entrenamiento desde el chat ─────────────────
+    /**
+     * Empieza una misión medible. Si no está en su mundo, entra ella sola:
+     * el gimnasio es parte de SU cuarto.
+     * @param {string} tipo saltos | sentadillas | correr
+     * @param {number} meta reps o segundos (0 = meta por defecto)
+     * @returns {{ok:boolean, motivo?:string}}
+     */
+    window.entrenar = function(tipo, meta) {
+        if (!mundoOn) window.setMundo(true);
+        const r = juego.gim.iniciar(String(tipo || ''), Number(meta) || 0);
+        if (!r.ok) return r;
+        juego.fase = 'yendo';
+        juego.tiempo = 0;
+        juego.ciclo = 0;
+        caminata.estado = 'quieta'; // la caminata libre cede el turno
+        return r;
+    };
+
+    /** Cancela la misión: abortar NO da XP (regla del XP honesto). */
+    window.entrenarParar = function() {
+        juego.gim.parar();
+        juego.fase = 'reposo';
+        if (currentVrm) currentVrm.scene.position.y = 0;
+        return true;
+    };
     };
 
     /**

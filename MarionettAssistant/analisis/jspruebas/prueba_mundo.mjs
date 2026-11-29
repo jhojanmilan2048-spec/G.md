@@ -1,0 +1,112 @@
+// Banco de pruebas del MUNDO (M1 + M2 + M3). Corre con:
+//     node analisis/jspruebas/prueba_mundo.mjs
+// Cubre (1) la lógica pura del gimnasio y (2) invariantes ESTRUCTURALES
+// del motor: orden TDZ, salida limpia, raíz-solo y el contrato de claves
+// y XP entre JS (mundo_juego.js) y Kotlin (Entrenador). Sin navegador en
+// este entorno: los renders siguen para el dispositivo (ver INSTRUCCIONES).
+import { MISIONES, xpDe, Gimnasio } from '../../app/src/main/assets/js/mundo_juego.js';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const raiz = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const html = readFileSync(join(raiz, 'app/src/main/assets/AvatarWebView.html'), 'utf8');
+const kotlinEntrenador = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/entrenamiento/Entrenador.kt'),
+    'utf8');
+const kotlinOrden = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/entrenamiento/OrdenDeEntrenamiento.kt'),
+    'utf8');
+
+let total = 0;
+let fallos = 0;
+function ok(cond, nombre) {
+    total += 1;
+    if (cond) console.log(`  ok  ${nombre}`);
+    else { fallos += 1; console.error(`  FALLO  ${nombre}`); }
+}
+
+console.log('── Lógica pura (js/mundo_juego.js) ──');
+ok(xpDe('saltos', 10) === 20, 'xpDe saltos 10 → 20');
+ok(xpDe('sentadillas', 12) === 24, 'xpDe sentadillas 12 → 24');
+ok(xpDe('correr', 30) === 30, 'xpDe correr 30 s → 30');
+ok(xpDe('flexiones', 10) === 0, 'tipo fuera de catálogo → 0');
+ok(xpDe('saltos', -1) === 0, 'medida imposible → 0');
+
+const g1 = new Gimnasio();
+ok(g1.iniciar('flexiones').ok === false, 'inicia rechaza tipo desconocido');
+ok(g1.iniciar('saltos').ok === true, 'inicia acepta saltos (meta por defecto)');
+ok(g1.iniciar('correr').motivo === 'ocupada', 'una misión a la vez');
+ok(g1.estado().meta === 10 && g1.estado().unidad === 'reps', 'meta por defecto = 10 reps');
+g1.parar();
+ok(g1.estado().activo === false, 'parar deja la misión inactiva');
+
+const g2 = new Gimnasio();
+g2.iniciar('saltos', 999);
+ok(g2.estado().meta === 60, 'meta se acota al máximo (60)');
+let ev = null;
+for (let i = 0; i < 60 && !ev; i++) ev = g2.avanzar(1);
+ok(ev && ev.completada === true && ev.xp === 120, '60 reps reales → completada con 120 XP');
+ok(g2.estado().activo === false, 'completada = sin misión pendiente');
+
+const g3 = new Gimnasio();
+g3.iniciar('correr', 5);
+let ev3 = null;
+for (let i = 0; i < 10 && !ev3; i++) ev3 = g3.avanzar(1.2);
+ok(ev3 && ev3.medida === 5 && ev3.xp === 5, 'correr: 5 s reales → 5 XP');
+ok(new Gimnasio().avanzar(10) === null, 'avanzar sin misión = null');
+
+console.log('── Contrato JS ↔ Kotlin ──');
+const clavesJs = Object.keys(MISIONES).sort().join(',');
+const mOrden = kotlinOrden.match(/setOf\("([^"]+)", "([^"]+)", "([^"]+)"\)/);
+const clavesKt = mOrden ? [mOrden[1], mOrden[2], mOrden[3]].sort().join(',') : '';
+ok(clavesJs === clavesKt, `mismos tipos en JS y Kotlin (${clavesJs})`);
+for (const tipo of Object.keys(MISIONES)) {
+    const re = new RegExp(`"${tipo}" to (\\d+)`);
+    const m = kotlinEntrenador.match(re);
+    ok(m !== null && Number(m[1]) === MISIONES[tipo].xpPorUnidad,
+        `XP por unidad de "${tipo}" idéntica en JS (${MISIONES[tipo].xpPorUnidad}) y Kotlin`);
+}
+
+console.log('── Estructura del motor (AvatarWebView.html) ──');
+const idxMundoVars = html.indexOf('let mundoOn');
+const idxAnimate = html.indexOf('function animate');
+ok(idxMundoVars >= 0 && idxAnimate > idxMundoVars,
+    'variables del mundo declaradas ANTES de animate() (regla TDZ 1.15)');
+ok(html.includes("import { Gimnasio } from './js/mundo_juego.js'"),
+    'el motor importa la lógica pura del gimnasio');
+const idxPuerta = html.indexOf("juego.fase !== 'reposo'");
+const idxDeambular = html.indexOf('// Deambular solo');
+ok(idxPuerta >= 0 && idxDeambular > idxPuerta,
+    'la puerta del gimnasio va ANTES de la caminata libre');
+ok(html.includes('AndroidBridge.onMisionCumplida'),
+    'la misión completada avisa al puente (única puerta de XP)');
+ok(html.includes('window.entrenar = function') && html.includes('window.entrenarParar'),
+    'APIs window.entrenar / entrenarParar presentes');
+ok(html.includes('gimnasio: juego.gim.estado()'),
+    'getMundoState expone la misión MEDIBLE');
+ok(html.includes('Rincón de gimnasio'),
+    'la escena tiene el rincón de gimnasio (tapete + mancuernas)');
+ok(html.includes('juego.gim.parar();') && html.includes('resetAvatarView'),
+    'salir del mundo cancela la misión y resetea (salida limpia)');
+
+// Raíz-solo: ni un hueso en la caminata ni en el tick del gimnasio.
+const inicioTick = html.indexOf('function actualizarMundo');
+const finTick = html.indexOf('// ── Estado');
+const bloqueTick = html.slice(inicioTick, finTick);
+ok(inicioTick > 0 && finTick > inicioTick, 'localizado el bloque del mundo');
+ok(!/\.bones?\b|skeleton/i.test(bloqueTick),
+    'caminata + gimnasio sin tocar huesos (solo raíz, regla 1.16)');
+
+// El tapete debe caber dentro de los límites del cuarto.
+const mX = html.match(/MUNDO_LIMITE_X = ([\d.]+)/);
+const mZ = html.match(/MUNDO_LIMITE_Z = ([\d.]+)/);
+const gX = html.match(/GIM_X = ([\d.]+)/);
+const gZ = html.match(/GIM_Z = ([\d.]+)/);
+ok(mX && gX && Number(gX[1]) <= Number(mX[1]),
+    `GIM_X (${gX && gX[1]}) dentro del límite X (${mX && mX[1]})`);
+ok(mZ && gZ && Number(gZ[1]) <= Number(mZ[1]),
+    `GIM_Z (${gZ && gZ[1]}) dentro del límite Z (${mZ && mZ[1]})`);
+
+console.log(`\n${total - fallos}/${total} pruebas correctas`);
+if (fallos > 0) process.exit(1);
