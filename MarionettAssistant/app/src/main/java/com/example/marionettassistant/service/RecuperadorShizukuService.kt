@@ -6,6 +6,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
+import android.util.Log
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Toast
@@ -18,6 +19,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import rikka.shizuku.Shizuku
 import java.util.concurrent.atomic.AtomicBoolean
+
+private const val TAG = "Recuperador"
 
 /**
  * Recuperador de Shizuku (A14.8): servicio de accesibilidad que rehace SOLO la cadena
@@ -66,10 +69,19 @@ class RecuperadorShizukuService : AccessibilityService() {
         ultimoFallo = null
         try {
             if (Shizuku.pingBinder()) return
+            Log.i(TAG, "arranque: wifi=${wifiEncendido()} adb_wifi=${leerAdbWifi()}")
             avisar("Recuperador: Shizuku está caído. Lo reanudo solo…")
+            Log.i(TAG, "fase 1: wifi")
             faseWifi()
-            if (!Shizuku.pingBinder()) faseDepuracionInalambrica()
-            if (!Shizuku.pingBinder()) faseIniciar()
+            if (!Shizuku.pingBinder()) {
+                Log.i(TAG, "fase 2: depuración inalámbrica")
+                faseDepuracionInalambrica()
+            }
+            if (!Shizuku.pingBinder()) {
+                Log.i(TAG, "fase 3: iniciar Shizuku")
+                faseIniciar()
+            }
+            Log.i(TAG, "espera final; vivo=${Shizuku.pingBinder()}")
             if (esperarShizuku(14_000)) {
                 avisar("Recuperador: Shizuku vivo ✓ ya vuelve a funcionar el panel. Vuelve a pedirme la mano.")
                 volverAMarionett()
@@ -180,15 +192,14 @@ class RecuperadorShizukuService : AccessibilityService() {
     }
 
     /** Fase 3: lanzar Shizuku oficial y pulsar «Start»/«Iniciar». */
+    /**
+     * Fase 3: lanzar Shizuku oficial y pulsar «Start»/«Iniciar». En Android 11+ ese botón
+     * NO arranca el servidor: abre `AdbDialogFragment` («Buscando el servicio de depuración
+     * inalámbrica») que espera por mDNS y lanza `StarterActivity` solo; si el diálogo
+     * muestra el botón con el puerto, se pulsa para arrancar sin esperar al descubrimiento.
+     */
     private suspend fun faseIniciar() {
-        val intent = packageManager.getLaunchIntentForPackage(SHIZUKU_PKG) ?: run {
-            ultimoFallo = "iniciar"
-            return
-        }
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try {
-            startActivity(intent)
-        } catch (t: Throwable) {
+        if (!lanzarShizuku()) {
             ultimoFallo = "iniciar"
             return
         }
@@ -199,16 +210,137 @@ class RecuperadorShizukuService : AccessibilityService() {
             val ok = buscar(umbralMs = 600) { n ->
                 RecuperadorNodos.esAceptar(textoDe(n)) && n.isClickable && esVentanaShizuku(n)
             }
-            if (ok != null) clic(ok)
-            val boton = buscar(umbralMs = 2_500) { n ->
+            if (ok != null) {
+                Log.i(TAG, "diálogo con Aceptar → clic")
+                clic(ok)
+            }
+            val boton = buscarBotonInicio()
+            if (boton != null) {
+                Log.i(TAG, "botón de inicio detectado → clic")
+                clic(boton)
+                // Tras el clic corre el descubrimiento mDNS (o aparece el botón-puerto).
+                if (esperarArranque(9_000)) return
+            } else {
+                Log.i(TAG, "botón de inicio NO visible. Textos de Shizuku: ${textosDeShizuku()}")
+                if (esperarArranque(3_000)) return
+            }
+        }
+        if (!Shizuku.pingBinder()) {
+            Log.i(TAG, "fase iniciar agotada. Ventanas: ${nombresVentanas()}")
+            ultimoFallo = ultimoFallo ?: "iniciar"
+        }
+    }
+
+    /** Lanza la app Shizuku (con respaldo MAIN/LAUNCHER si el atajo normal falla). */
+    private fun lanzarShizuku(): Boolean {
+        val intent = packageManager.getLaunchIntentForPackage(SHIZUKU_PKG)
+            ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(SHIZUKU_PKG)
+        return try {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            startActivity(intent)
+            Log.i(TAG, "Shizuku lanzado")
+            true
+        } catch (t: Throwable) {
+            Log.i(TAG, "no pude lanzar Shizuku: $t")
+            false
+        }
+    }
+
+    /** Busca «Start»/«Iniciar»; si no está a la vista, hace scroll en el home de Shizuku. */
+    private suspend fun buscarBotonInicio(): AccessibilityNodeInfo? {
+        var encontrado: AccessibilityNodeInfo? = null
+        for (intento in 0 until 4) {
+            encontrado = buscar(umbralMs = 1_800) { n ->
                 RecuperadorNodos.esBotonInicio(textoDe(n)) && clickeable(n) && esVentanaShizuku(n)
-            } ?: buscar(umbralMs = 1_500) { n ->
+            } ?: buscar(umbralMs = 500) { n ->
                 RecuperadorNodos.esBotonInicio(textoDe(n)) && clickeable(n)
             }
-            if (boton != null) clic(boton)
-            if (esperarShizuku(7_000)) return
+            if (encontrado != null && encontrado.isVisibleToUser) return encontrado
+            scrollearEnShizuku()
+            delay(350)
         }
-        if (!Shizuku.pingBinder()) ultimoFallo = ultimoFallo ?: "iniciar"
+        return encontrado
+    }
+
+    /**
+     * Espera a que Shizuku arranque (mDNS → `StarterActivity`, automático) y, si aparece,
+     * toca el botón-puerto del diálogo de descubrimiento para no esperar.
+     */
+    private suspend fun esperarArranque(ms: Long): Boolean {
+        val fin = SystemClock.uptimeMillis() + ms
+        while (SystemClock.uptimeMillis() < fin) {
+            if (Shizuku.pingBinder()) return true
+            val puerto = buscar(umbralMs = 350) { n ->
+                RecuperadorNodos.esPuerto(textoDe(n)) && n.isClickable && esVentanaShizuku(n)
+            }
+            if (puerto != null) {
+                Log.i(TAG, "botón-puerto del diálogo de descubrimiento → clic")
+                clic(puerto)
+            }
+            delay(400)
+        }
+        return Shizuku.pingBinder()
+    }
+
+    private fun scrollearEnShizuku(): Boolean {
+        val raiz = ventanaShizukuRoot() ?: return false
+        val scroll = recorrer(raiz, { it.isScrollable }, 0) ?: return false
+        return try {
+            scroll.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+        } catch (t: Throwable) {
+            false
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun ventanaShizukuRoot(): AccessibilityNodeInfo? = try {
+        val ventanas = windows ?: emptyList()
+        ventanas.firstNotNullOfOrNull { v ->
+            val r = try {
+                v.root
+            } catch (t: Throwable) {
+                null
+            }
+            r?.takeIf { it.packageName?.toString() == SHIZUKU_PKG }
+        }
+    } catch (t: Throwable) {
+        null
+    }
+
+    /** Textos visibles de la ventana de Shizuku, para el log cuando algo falla. */
+    private fun textosDeShizuku(): String {
+        val raiz = ventanaShizukuRoot() ?: return "(sin ventana de Shizuku)"
+        val textos = ArrayList<String>()
+        val cola = ArrayDeque<AccessibilityNodeInfo>()
+        cola.addLast(raiz)
+        var visitados = 0
+        while (cola.isNotEmpty() && visitados < 220 && textos.size < 40) {
+            val n = cola.removeFirst()
+            visitados++
+            val t = textoDe(n)
+            if (!t.isNullOrBlank()) textos.add(t.replace('\n', ' ').take(48))
+            for (i in 0 until n.childCount) {
+                try {
+                    n.getChild(i)?.let { cola.addLast(it) }
+                } catch (t: Throwable) {
+                }
+            }
+        }
+        return textos.joinToString(" | ")
+    }
+
+    private fun nombresVentanas(): String = try {
+        val ventanas = windows ?: emptyList()
+        ventanas.joinToString(", ") { v ->
+            val pkg = try {
+                v.root?.packageName?.toString()
+            } catch (t: Throwable) {
+                null
+            } ?: "?"
+            "$pkg(${v.type})"
+        }
+    } catch (t: Throwable) {
+        "?"
     }
 
     // ------------------------------------------------------------------ estado

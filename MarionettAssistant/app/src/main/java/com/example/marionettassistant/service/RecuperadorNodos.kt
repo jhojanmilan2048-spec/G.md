@@ -41,6 +41,13 @@ object RecuperadorNodos {
         return n.contains("wifi") || n.contains("wi-fi") || n.contains("wi fi")
     }
 
+    /** Botón-puerto del diálogo de descubrimiento de Shizuku (p. ej. «37843»). */
+    fun esPuerto(texto: String?): Boolean {
+        val n = normal(texto) ?: return false
+        if (n.length !in 1..5 || !n.all { it in '0'..'9' }) return false
+        return n.toIntOrNull()?.let { it in 1..65535 } == true
+    }
+
     /** Como esWifi pero corto, para no morder notificaciones largas que contengan «wifi». */
     fun esWifiTile(texto: String?): Boolean {
         val n = normal(texto) ?: return false

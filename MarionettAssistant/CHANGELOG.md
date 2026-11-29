@@ -17,7 +17,7 @@
   la instrucción de activación y la petición queda **pendiente**: se ejecuta sola
   apenas habilites el servicio.
 - Matcher puro `RecuperadorNodos` (sin Android, testeable en JVM) +
-  `RecuperadorNodosTest` → **26 tests**.
+  `RecuperadorNodosTest` → **27 tests**.
 - Límites honestos: si se pierde el emparejado adb hay que rehacerlo a mano (pide
   código); el respaldo de tile de wifi asume HyperOS (fusiona notificaciones y QS);
   si Android bloquea el arranque en segundo plano se avisa por Toast. `BACK` solo se
@@ -25,6 +25,12 @@
 - **Fix de compilación**: `esVentanaShizuku` usaba `AccessibilityNodeInfo.root`,
   que no existe (`root` es de `AccessibilityWindowInfo`) y el build fallaba en
   Android Studio. Ahora se sube por los `parents` hasta la raíz de la ventana.
+- **Fix de comportamiento**: en Android 11+ el botón «Iniciar» de Shizuku NO arranca
+  el servidor: abre el diálogo de descubrimiento mDNS (`AdbDialogFragment`), que
+  lanza `StarterActivity` solo o muestra el botón con el puerto. La fase 3 ahora
+  hace scroll hasta el botón, lo pulsa, toca el botón-puerto si aparece y espera;
+  lanza Shizuku con respaldo MAIN/LAUNCHER y deja trazas en `logcat -s Recuperador`
+  para diagnosticar (texto del botón no visible, ventana, etc.).
 - `versionCode` 52.
 ## 1.36.7 — A14.7: Apagar el wifi (o el modo avión) duerme a Shizuku — se avisa y se guía
 

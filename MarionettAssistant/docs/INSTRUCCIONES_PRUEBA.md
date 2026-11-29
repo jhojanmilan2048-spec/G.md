@@ -154,7 +154,10 @@ en A14.7 (solo que en manual).
    (cero toques fantasma).
 3. **Pendiente diferido:** con el servicio OFF, pide una mano (quedará pendiente),
    actívalo después → debe arrancar solo apenas se habilite.
-4. **Emparejado perdido:** si en mitad de la cadena aparece un código de vinculación,
+4. **Diagnóstico si algo falla:** con el teléfono y USB, `adb logcat -d -s Recuperador`
+   y pasar la salida: cada paso queda registrado (wifi, depuración, lanzamiento de
+   Shizuku, si encontró el botón, clic de puerto, error).
+5. **Emparejado perdido:** si en mitad de la cadena aparece un código de vinculación,
    el Recuperador se detiene y avisa (ese paso es manual). Anotar en qué pantalla se
    quedó el flujo y reportarla.
 

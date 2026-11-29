@@ -79,8 +79,10 @@ rehace la recuperación completa sin tocar nada:
 2. **Depuración inalámbrica**: si `Settings.Global.adb_wifi_enabled` sigue en 0, abre
    Opciones de desarrollador, busca la fila «Depuración inalámbrica» (con scroll si
    hace falta) y activa el switch.
-3. **Shizuku**: lanza la app oficial y pulsa **«Start»/«Iniciar»** hasta que
-   `pingBinder()` responde. Entonces: Toast de éxito + vuelta al chat; si algo se
+3. **Shizuku**: lanza la app oficial, hace scroll si hace falta y pulsa
+   **«Start»/«Iniciar»** — que en Android 11+ abre el diálogo de descubrimiento
+   mDNS; si aparece el botón con el puerto lo toca, y espera a que
+   `StarterActivity` arranque solo (`pingBinder()`). Entonces: Toast de éxito + vuelta al chat; si algo se
    queda, avisa cuál de los tres pasos falló.
 
 - **Activación única**: Ajustes → Accesibilidad → «Marionett · Recuperador de Shizuku»

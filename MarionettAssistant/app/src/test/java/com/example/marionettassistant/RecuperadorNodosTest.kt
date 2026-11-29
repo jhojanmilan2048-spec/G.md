@@ -53,4 +53,14 @@ class RecuperadorNodosTest {
         assertFalse(RecuperadorNodos.esAceptar("Cancelar"))
         assertFalse(RecuperadorNodos.esAceptar("Iniciar"))
     }
+
+    @Test
+    fun puerto_detectaBotonDelDialogoDeDescubrimiento() {
+        // AdbDialogFragment: botón neutro con el puerto (1..65553) si ya se conoce.
+        assertTrue(RecuperadorNodos.esPuerto("37843"))
+        assertTrue(RecuperadorNodos.esPuerto("4096"))
+        assertFalse(RecuperadorNodos.esPuerto("Iniciar"))
+        assertFalse(RecuperadorNodos.esPuerto("13.5.4")) // versión, no puerto
+        assertFalse(RecuperadorNodos.esPuerto(null))
+    }
 }

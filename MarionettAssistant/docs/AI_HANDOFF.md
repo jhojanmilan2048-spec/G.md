@@ -53,11 +53,11 @@ Accesibilidad + `@xml/recuperador_shizuku_service` + strings label/descripción 
 (`Settings.Panel.ACTION_WIFI` → interruptor; respaldo notificaciones → tile corto),
 depuración inalámbrica (`adb_wifi_enabled==0` → Opciones de desarrollador → fila
 «Depuración inalámbrica» → switch) y el botón «Start»/«Iniciar» de Shizuku oficial
-hasta `pingBinder()`; éxito → Toast + `REORDER_TO_FRONT` al chat (try/catch); fallo →
+hasta `pingBinder()` (en 13.5.4 «Iniciar» abre el diálogo mDNS de `AdbDialogFragment`: scroll al botón, clic, botón-puerto si aparece, espera de `StarterActivity`; trazas en `logcat -s Recuperador`); éxito → Toast + `REORDER_TO_FRONT` al chat (try/catch); fallo →
 Toast con el paso exacto que se quedó. Matcher puro `service/RecuperadorNodos.kt`
 (textos verificados en RikkaApps/Shizuku 13.5.4: `home_start_wireless_adb.xml` y
 `WadbNotEnabledDialogFragment`; match por texto — «Reiniciar» no cuenta) con test
-`RecuperadorNodosTest` → **26 tests**. Disparador: `ManosShizuku` rama APAGADO →
+`RecuperadorNodosTest` → **27 tests**. Disparador: `ManosShizuku` rama APAGADO →
 `solicitar()`; sin servicio activo la petición queda pendiente y la guía añade la
 línea de activación (Ajustes → Accesibilidad). Límites: emparejado perdido = manual;
 tile de respaldo asume HyperOS; `BACK` solo con Ajustes/Sistema encima. `versionCode` 52.
