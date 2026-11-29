@@ -108,5 +108,36 @@ ok(mX && gX && Number(gX[1]) <= Number(mX[1]),
 ok(mZ && gZ && Number(gZ[1]) <= Number(mZ[1]),
     `GIM_Z (${gZ && gZ[1]}) dentro del límite Z (${mZ && mZ[1]})`);
 
+console.log('── Calidad visual (ronda 1.37.1) ──');
+ok(html.includes('id="hud-gim"') && html.includes('#hud-gim'),
+    'contador de misión en pantalla (HUD)');
+ok(html.includes('hudPinta') && html.includes('hudCompletada'),
+    'HUD pinta avance y celebración al completar');
+ok(html.includes('shadowMap.enabled = true') && html.includes('PCFSoftShadowMap'),
+    'sombras suaves del cuarto');
+ok(html.includes('mundoSol') && html.includes('mundoSol.castShadow = true'),
+    'sol del cuarto con sombras (solo en modo mundo)');
+ok(html.includes('actualizarCamaraMundo') && html.includes('CAM_GIM'),
+    'cámara suave al encuadre del gimnasio');
+const idxVista = html.indexOf('function actualizarVista');
+const corteVista = html.slice(idxVista, idxVista + 120);
+ok(idxVista > 0 && corteVista.includes('if (mundoOn) return;'),
+    'la vista ociosa NO roba la cámara del modo mundo');
+ok(html.includes('reiniciarPoseGim'),
+    'pose neutra al pausar/parar/salir (nada de media sentadilla)');
+ok(html.includes('raiz.scale.set') && html.includes('arco * 0.26'),
+    'ejercicio VISIBLE: squash & stretch y salto alto (0.26 m)');
+ok(html.includes('caminataFase') && html.includes('* 0.035'),
+    'la caminata da pasos (rebote), no se desliza');
+ok(html.includes('texMadera') && html.includes('texPoster') && html.includes('texAlfombra'),
+    'texturas procedurales: madera, póster y alfombra');
+ok(html.includes('Librero') && html.includes('cortina') && html.includes('espalderas'),
+    'muebles detallados: librero, cortinas y espalderas');
+ok(html.includes('sombraMundo'),
+    'la sombra del avatar se activa al entrar al mundo');
+ok(html.includes('luzAmbienteBase.intensity = 0.3') &&
+    html.includes('luzAmbienteBase.intensity = 0.8'),
+    'las luces base se apartan en el cuarto y vuelven al salir');
+
 console.log(`\n${total - fallos}/${total} pruebas correctas`);
 if (fallos > 0) process.exit(1);

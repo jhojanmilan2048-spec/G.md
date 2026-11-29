@@ -1,12 +1,26 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.37.0)  
+**Última actualización:** 2026-11-28 (1.37.1)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**Actualización 1.37.1 (calidad visual del cuarto):** cuarto rediseñado
+CON DETALLE (piso de madera texturizado, zócalos, ventana con montantes y
+cortinas, puerta con picaporte, librero con libros, cama completa, escritorio
+con laptop y silla, planta, reloj, póster, alfombra, lámpara colgante; rincón
+de gimnasio con espalderas, rack con barra y discos, pesas, espejo) + luz
+real (sol con sombras que sombrea también a ella, lámparas de noche, paletas
+de franja con sol/lámparas). Entrenamiento VISIBLE: paso vivo en la caminata
+(nada de deslizarse), salto 0.26 m con squash & stretch, sentadilla profunda
+y correr con rodillas; cámara encuadrada SOLO durante la misión (con fix del
+drift de la vista ociosa), ella se gira de frente y un **HUD** cuenta
+«SALTOS 7/10» + celebración «¡MISIÓN CUMPLIDA! +XP». Pausa/salir → pose
+neutra. Pruebas **44/44** y **22/22** (+17 checks de calidad). `versionCode`
+54.
 
 **Actualización 1.37.0 (M2+M3 — su gimnasio):** rincón de gimnasio en
 `AvatarWebView.html` (tapete + mancuernas) + lógica pura `js/mundo_juego.js`

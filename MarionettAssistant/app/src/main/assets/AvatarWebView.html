@@ -21,11 +21,36 @@
             display: block;
             background: transparent;
         }
+        /* M2: contador de misión visible mientras entrena. */
+        #hud-gim {
+            position: fixed; left: 50%; bottom: 13%;
+            transform: translateX(-50%);
+            padding: 8px 18px; border-radius: 999px;
+            background: rgba(12, 16, 24, 0.78); color: #eaf2ff;
+            font: 600 14px/1.2 system-ui, -apple-system, "Segoe UI", sans-serif;
+            letter-spacing: 0.06em; text-transform: uppercase;
+            border: 1px solid rgba(255,255,255,0.14);
+            box-shadow: 0 6px 24px rgba(0,0,0,0.35);
+            opacity: 0; transition: opacity 0.25s ease;
+            pointer-events: none; z-index: 6;
+            max-width: 88%; text-align: center;
+        }
+        #hud-gim.hud-ok {
+            background: rgba(18, 84, 46, 0.92); color: #c9ffdb;
+            border-color: rgba(120, 255, 170, 0.35);
+            animation: hud-pop 0.45s ease;
+        }
+        @keyframes hud-pop {
+            0%   { transform: translateX(-50%) scale(0.85); }
+            60%  { transform: translateX(-50%) scale(1.06); }
+            100% { transform: translateX(-50%) scale(1); }
+        }
     </style>
 </head>
 <body>
 
 <div id="canvas-container"></div>
+<div id="hud-gim" role="status" aria-live="polite"></div>
 
 <script type="module">
 
@@ -90,6 +115,9 @@
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     container.appendChild(renderer.domElement);
+    // M3 visual: sombras suaves en el cuarto (un solo sol, mapa 1024).
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     // ── Escena + Cámara ───────────────────────────────────────────────
     const scene  = new THREE.Scene();
@@ -102,7 +130,8 @@
     camera.lookAt(0, 0.9, 0);
 
     // ── Iluminación ───────────────────────────────────────────────────
-    scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+    const luzAmbienteBase = new THREE.AmbientLight(0xffffff, 0.8);
+    scene.add(luzAmbienteBase);
     const dirLight = new THREE.DirectionalLight(0xffffff, 0.8);
     dirLight.position.set(1, 2, 2);
     scene.add(dirLight);
@@ -145,16 +174,28 @@
     // la escena y el tick. Declarado ANTES de animate() (regla TDZ 1.15).
     const juego = { fase: 'reposo', tiempo: 0, ciclo: 0, gim: new Gimnasio() };
     const GIM_X = 0.7, GIM_Z = 0.6; // tapete, dentro de los límites del cuarto
+    // Cámara del modo mundo y del gimnasio (se interpola, nunca salta).
+    const CAM_MUNDO = { x: 0, y: 1.35, z: 6.4, lookY: 0.95 };
+    const CAM_GIM   = { x: GIM_X - 0.25, y: 1.15, z: GIM_Z + 2.35 };
+    // Referencias de la escena del cuarto y del HUD (se toman al construir).
+    let mundoSol = null, mundoHemi = null, mundoPendiente = null;
+    let mundoBombilla = null, mundoMesaLuz = null, mundoMesaBombilla = null;
+    let hudGim = null, hudClave = '';
+    let caminataFase = 0; // paso bailarín de la caminata (raíz, sin huesos)
     // Caminata: quieta → gira → camina → quieta. Sin tocar huesos (regla
     // del rig 1.16): solo la raíz (scene.position/rotation) + su idle.
     const caminata = { estado: 'quieta', espera: 4, destX: 0, destZ: 0, yawObjetivo: 0 };
     const MUNDO_LIMITE_X = 1.6, MUNDO_LIMITE_Z = 0.7, MUNDO_PASO = 0.32;
 
     const MUNDO_PALETAS = {
-        madrugada: { cielo: 0x0b1026, ambiente: 0.25, ventana: 0x223055 },
-        manana:    { cielo: 0xbfe3ff, ambiente: 0.85, ventana: 0xfff3c0 },
-        tarde:     { cielo: 0xffd9a0, ambiente: 0.75, ventana: 0xffc078 },
-        noche:     { cielo: 0x1a2140, ambiente: 0.38, ventana: 0x5a6bb0 }
+        madrugada: { cielo: 0x0b1026, ventana: 0x223055, sol: 0.16, solColor: 0x8fa8ff,
+                     hemi: 0.26, lampara: 0.9 },
+        manana:    { cielo: 0xbfe3ff, ventana: 0xfff3c0, sol: 1.05, solColor: 0xfff2d8,
+                     hemi: 0.55, lampara: 0 },
+        tarde:     { cielo: 0xffd9a0, ventana: 0xffc078, sol: 0.8, solColor: 0xffd2a4,
+                     hemi: 0.45, lampara: 0.15 },
+        noche:     { cielo: 0x1a2140, ventana: 0x5a6bb0, sol: 0.14, solColor: 0x7d8cd8,
+                     hemi: 0.2, lampara: 1 }
     };
     function franjaDeHora(h) {
         if (h <= 5) return 'madrugada';
@@ -163,57 +204,479 @@
         return 'noche';
     }
 
+    // ── Texturas procedurales del cuarto (sin archivos externos) ──────
+    function texProcedural(an, al, pinta, repX, repY) {
+        const c = document.createElement('canvas');
+        c.width = an; c.height = al;
+        pinta(c.getContext('2d'));
+        const t = new THREE.CanvasTexture(c);
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.repeat.set(repX || 1, repY || 1);
+        if (THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
+        else if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+        t.anisotropy = 4;
+        return t;
+    }
+
+    function texMadera() {
+        return texProcedural(256, 256, (g) => {
+            g.fillStyle = '#b0875f'; g.fillRect(0, 0, 256, 256);
+            const cortes = [0, 64, 128, 192, 256];
+            for (let i = 0; i < 4; i++) {
+                const y = cortes[i];
+                g.fillStyle = i % 2 ? '#b98d63' : '#a87e57';
+                g.fillRect(0, y + 1, 256, 62);
+                for (let v = 0; v < 8; v++) {
+                    g.strokeStyle = 'rgba(90, 60, 35, 0.16)';
+                    g.beginPath();
+                    const vy = y + 6 + ((v * 13 + i * 7) % 50);
+                    g.moveTo(0, vy);
+                    g.bezierCurveTo(80, vy + 3, 170, vy - 3, 256, vy + 1);
+                    g.stroke();
+                }
+                g.strokeStyle = 'rgba(60, 40, 25, 0.5)';
+                g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
+                const corte = (i % 2) ? 90 : 180;
+                g.beginPath(); g.moveTo(corte, y); g.lineTo(corte, y + 64); g.stroke();
+            }
+        }, 3.5, 2.5);
+    }
+
+    function texAlfombra() {
+        return texProcedural(160, 160, (g) => {
+            g.fillStyle = '#e8d3b0'; g.fillRect(0, 0, 160, 160);
+            const anillos = [[74, '#d9b48c'], [58, '#c96f8a'], [42, '#e8d3b0'],
+                             [26, '#6f9fc9'], [12, '#c96f8a']];
+            for (const d of anillos) {
+                g.fillStyle = d[1];
+                g.beginPath(); g.arc(80, 80, d[0], 0, Math.PI * 2); g.fill();
+            }
+        });
+    }
+
+    function texTapete() {
+        return texProcedural(128, 96, (g) => {
+            g.fillStyle = '#2f3540'; g.fillRect(0, 0, 128, 96);
+            for (let i = 0; i < 240; i++) {
+                g.fillStyle = (i % 2) ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.14)';
+                g.fillRect((i * 37) % 128, (i * 53) % 96, 2, 2);
+            }
+            g.strokeStyle = '#4a5568'; g.lineWidth = 5;
+            g.strokeRect(3, 3, 122, 90);
+            g.strokeStyle = 'rgba(120, 220, 220, 0.5)'; g.lineWidth = 2;
+            g.beginPath(); g.arc(64, 48, 20, 0, Math.PI * 2); g.stroke();
+        });
+    }
+
+    function texPoster() {
+        return texProcedural(128, 170, (g) => {
+            const grad = g.createLinearGradient(0, 0, 0, 170);
+            grad.addColorStop(0, '#2b3a67');
+            grad.addColorStop(0.6, '#c96f8a');
+            grad.addColorStop(1, '#f2b26b');
+            g.fillStyle = grad; g.fillRect(0, 0, 128, 170);
+            g.fillStyle = '#ffe9a8';
+            g.beginPath(); g.arc(64, 74, 26, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#1d2a4a';
+            g.beginPath(); g.moveTo(0, 170); g.lineTo(38, 108); g.lineTo(74, 170); g.fill();
+            g.beginPath(); g.moveTo(52, 170); g.lineTo(96, 118); g.lineTo(128, 170); g.fill();
+            g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 4;
+            g.strokeRect(6, 6, 116, 158);
+        });
+    }
+
+    function texEspejo() {
+        return texProcedural(96, 144, (g) => {
+            const grad = g.createLinearGradient(0, 0, 96, 144);
+            grad.addColorStop(0, '#dfeaf2');
+            grad.addColorStop(0.5, '#b8c9d6');
+            grad.addColorStop(1, '#e8f0f6');
+            g.fillStyle = grad; g.fillRect(0, 0, 96, 144);
+            g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 7;
+            g.beginPath(); g.moveTo(14, 120); g.lineTo(70, 18); g.stroke();
+            g.beginPath(); g.moveTo(40, 132); g.lineTo(88, 46); g.stroke();
+        });
+    }
+
     function construirMundo() {
         const g = new THREE.Group();
         const mat = (color) => new THREE.MeshLambertMaterial({ color });
-        // Suelo y alfombra.
-        const suelo = new THREE.Mesh(new THREE.CircleGeometry(4.2, 36), mat(0x8a6f55));
+        const sombra = (m) => { m.castShadow = true; m.receiveShadow = true; return m; };
+        const caja = (w, h, d, material) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+
+        // ── Piso de madera (textura procedural con vetas y juntas) ──
+        const suelo = new THREE.Mesh(
+            new THREE.PlaneGeometry(6.6, 4.8),
+            new THREE.MeshLambertMaterial({ map: texMadera() })
+        );
         suelo.rotation.x = -Math.PI / 2;
+        suelo.receiveShadow = true;
         g.add(suelo);
-        const alfombra = new THREE.Mesh(new THREE.CircleGeometry(1.5, 28), mat(0xc96f8a));
-        alfombra.rotation.x = -Math.PI / 2;
-        alfombra.position.y = 0.005;
-        g.add(alfombra);
-        // Pared del fondo con ventana (la ventana ES la luz del día/noche).
-        const pared = new THREE.Mesh(new THREE.PlaneGeometry(8, 3.2), mat(0xf2e4d8));
-        pared.position.set(0, 1.6, -2.2);
-        g.add(pared);
+
+        // ── Paredes con zócalo y cornisa ──
+        const matPared = mat(0xf3e7db);
+        const trasera = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 2.9), matPared);
+        trasera.position.set(0, 1.45, -2.2);
+        trasera.receiveShadow = true;
+        g.add(trasera);
+        for (const lado of [-1, 1]) {
+            const lateral = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 2.9), matPared);
+            lateral.position.set(lado * 3.3, 1.45, 0);
+            lateral.rotation.y = -lado * Math.PI / 2;
+            lateral.receiveShadow = true;
+            g.add(lateral);
+            const zocalo = caja(0.06, 0.13, 4.8, mat(0xfaf6ef));
+            zocalo.position.set(lado * 3.27, 0.065, 0);
+            g.add(zocalo);
+            const cornisa = caja(0.06, 0.07, 4.8, mat(0xfaf6ef));
+            cornisa.position.set(lado * 3.27, 2.86, 0);
+            g.add(cornisa);
+        }
+        const zocaloFondo = caja(6.6, 0.13, 0.06, mat(0xfaf6ef));
+        zocaloFondo.position.set(0, 0.065, -2.17);
+        g.add(zocaloFondo);
+        const cornisaFondo = caja(6.6, 0.07, 0.06, mat(0xfaf6ef));
+        cornisaFondo.position.set(0, 2.86, -2.17);
+        g.add(cornisaFondo);
+
+        // ── Ventana: marco, montantes, vidrio, repisa, cortinas y barra ──
+        const ventanaX = -1.55, ventanaY = 1.55;
         mundoLuzVentana = new THREE.Mesh(
             new THREE.PlaneGeometry(1.5, 1.1),
             new THREE.MeshBasicMaterial({ color: 0xfff3c0 })
         );
-        mundoLuzVentana.position.set(-1.6, 1.7, -2.19);
+        mundoLuzVentana.position.set(ventanaX, ventanaY, -2.185);
         g.add(mundoLuzVentana);
-        const marco = new THREE.Mesh(new THREE.PlaneGeometry(1.64, 1.24), mat(0x7a5c3e));
-        marco.position.set(-1.6, 1.7, -2.195);
-        g.add(marco);
-        // Cama, escritorio y lámpara (volúmenes simples con cariño).
-        const cama = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.4, 0.9), mat(0xd9a7c7));
-        cama.position.set(1.9, 0.2, -1.5);
-        g.add(cama);
-        const almohada = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.6), mat(0xfff6fa));
-        almohada.position.set(2.5, 0.47, -1.5);
-        g.add(almohada);
-        const escritorio = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.08, 0.6), mat(0x9a7b5f));
-        escritorio.position.set(-2.1, 0.72, -1.6);
-        g.add(escritorio);
-        for (const lado of [-1, 1]) {
-            const pata = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.72, 0.07), mat(0x7a5c3e));
-            pata.position.set(-2.1 + lado * 0.5, 0.36, -1.6);
-            g.add(pata);
+        const matMarco = mat(0xfdfaf4);
+        const piezasMarco = [
+            [1.7, 0.09, 0, 0.6], [1.7, 0.09, 0, -0.6],
+            [0.09, 1.3, -0.8, 0], [0.09, 1.3, 0.8, 0]
+        ];
+        for (const pz of piezasMarco) {
+            const pieza = caja(pz[0], pz[1], 0.07, matMarco);
+            pieza.position.set(ventanaX + pz[2], ventanaY + pz[3], -2.15);
+            g.add(pieza);
         }
-        const lampara = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.25, 12), mat(0xffe9a8));
-        lampara.position.set(-2.4, 0.97, -1.7);
-        g.add(lampara);
-        // Rincón de gimnasio (M2): tapete y mancuernas — volúmenes simples.
-        const tapete = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.02, 0.6), mat(0x3f6f7a));
-        tapete.position.set(GIM_X, 0.01, GIM_Z);
+        const montanteV = caja(0.05, 1.14, 0.05, matMarco);
+        montanteV.position.set(ventanaX, ventanaY, -2.13);
+        g.add(montanteV);
+        const montanteH = caja(1.54, 0.05, 0.05, matMarco);
+        montanteH.position.set(ventanaX, ventanaY, -2.13);
+        g.add(montanteH);
+        const vidrio = new THREE.Mesh(
+            new THREE.PlaneGeometry(1.5, 1.1),
+            new THREE.MeshLambertMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.22 })
+        );
+        vidrio.position.set(ventanaX, ventanaY, -2.12);
+        g.add(vidrio);
+        const repisa = caja(1.8, 0.06, 0.16, matMarco);
+        repisa.position.set(ventanaX, ventanaY - 0.68, -2.1);
+        sombra(repisa); g.add(repisa);
+        for (const lado of [-1, 1]) {
+            const cortina = caja(0.34, 1.45, 0.05, mat(0xd98f9f));
+            cortina.position.set(ventanaX + lado * 1.0, ventanaY + 0.08, -2.1);
+            cortina.rotation.y = lado * 0.18;
+            sombra(cortina); g.add(cortina);
+        }
+        const barraCortina = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.025, 0.025, 2.3, 8), mat(0x8a6f4f));
+        barraCortina.rotation.z = Math.PI / 2;
+        barraCortina.position.set(ventanaX, ventanaY + 0.78, -2.08);
+        g.add(barraCortina);
+
+        // ── Puerta con marco, relieves y picaporte ──
+        const puertaX = 2.55;
+        const hoja = caja(0.92, 2.05, 0.07, mat(0xc9a06a));
+        hoja.position.set(puertaX, 1.03, -2.16);
+        sombra(hoja); g.add(hoja);
+        for (const dy of [0.45, -0.35]) {
+            const relieve = caja(0.6, 0.5, 0.03, mat(0xb8905c));
+            relieve.position.set(puertaX, 1.03 + dy, -2.11);
+            g.add(relieve);
+        }
+        for (const lado of [-1, 1]) {
+            const jamba = caja(0.08, 2.2, 0.1, mat(0xfaf6ef));
+            jamba.position.set(puertaX + lado * 0.52, 1.1, -2.14);
+            g.add(jamba);
+        }
+        const dintel = caja(1.12, 0.08, 0.1, mat(0xfaf6ef));
+        dintel.position.set(puertaX, 2.22, -2.14);
+        g.add(dintel);
+        const picaporte = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), mat(0xd8b25a));
+        picaporte.position.set(puertaX - 0.34, 1.02, -2.09);
+        g.add(picaporte);
+
+        // ── Librero con libros de colores ──
+        const libX = 0.35;
+        for (const lado of [-1, 1]) {
+            const costado = caja(0.04, 1.78, 0.26, mat(0x9a7b5f));
+            costado.position.set(libX + lado * 0.4, 0.89, -2.05);
+            sombra(costado); g.add(costado);
+        }
+        const colores = [0xc96f8a, 0x6f9fc9, 0xc9b46f, 0x7fb08a, 0xa78bc9, 0xcf8f6f];
+        for (let estante = 0; estante < 4; estante++) {
+            const tabla = caja(0.84, 0.03, 0.26, mat(0xa8886a));
+            const yT = 0.15 + estante * 0.4;
+            tabla.position.set(libX, yT, -2.05);
+            g.add(tabla);
+            let bx = libX - 0.36;
+            for (let b = 0; b < 7; b++) {
+                const alto = 0.2 + ((b * 7 + estante * 5) % 10) * 0.012;
+                const libro = caja(0.055, alto, 0.2,
+                    mat(colores[(estante * 7 + b) % colores.length]));
+                libro.position.set(bx, yT + 0.02 + alto / 2, -2.05);
+                g.add(libro);
+                bx += 0.068;
+            }
+        }
+        const coronal = caja(0.88, 0.04, 0.28, mat(0x8a6f4f));
+        coronal.position.set(libX, 1.74, -2.05);
+        g.add(coronal);
+
+        // ── Cama: cabecera, colchón, cobija, almohadas y manta doblada ──
+        const camaX = 1.85, camaZ = -1.45;
+        const cabecera = caja(1.9, 0.6, 0.07, mat(0xb8834f));
+        cabecera.position.set(camaX, 0.55, -2.05);
+        sombra(cabecera); g.add(cabecera);
+        const baseCama = caja(1.9, 0.18, 1.1, mat(0x8a6f4f));
+        baseCama.position.set(camaX, 0.18, camaZ);
+        sombra(baseCama); g.add(baseCama);
+        const colchon = caja(1.84, 0.22, 1.04, mat(0xfdfaf2));
+        colchon.position.set(camaX, 0.38, camaZ);
+        sombra(colchon); g.add(colchon);
+        const cobija = caja(1.86, 0.1, 0.72, mat(0xd9a7c7));
+        cobija.position.set(camaX, 0.52, camaZ + 0.16);
+        sombra(cobija); g.add(cobija);
+        const franjaCobija = caja(1.86, 0.105, 0.16, mat(0xc98fb3));
+        franjaCobija.position.set(camaX, 0.52, camaZ - 0.14);
+        g.add(franjaCobija);
+        for (const lado of [-1, 1]) {
+            const almohada = caja(0.5, 0.13, 0.3, mat(0xfff6fa));
+            almohada.position.set(camaX + lado * 0.42, 0.55, -1.85);
+            almohada.rotation.y = lado * 0.12;
+            g.add(almohada);
+        }
+        const mantaDoblada = caja(0.9, 0.09, 0.3, mat(0x8fc3c9));
+        mantaDoblada.position.set(camaX, 0.57, camaZ + 0.38);
+        g.add(mantaDoblada);
+
+        // ── Mesita de noche con lámpara encendida de noche ──
+        const mesita = caja(0.42, 0.4, 0.36, mat(0x9a7b5f));
+        mesita.position.set(3.0, 0.2, -1.9);
+        sombra(mesita); g.add(mesita);
+        const tirador = caja(0.16, 0.03, 0.03, mat(0xd8b25a));
+        tirador.position.set(3.0, 0.24, -1.71);
+        g.add(tirador);
+        const pieLampara = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.18, 8), mat(0x6a5a4a));
+        pieLampara.position.set(3.0, 0.49, -1.9);
+        g.add(pieLampara);
+        mundoMesaBombilla = new THREE.Mesh(
+            new THREE.SphereGeometry(0.05, 10, 8),
+            new THREE.MeshLambertMaterial({ color: 0xfff1c2, emissive: 0xffe9a8, emissiveIntensity: 0 })
+        );
+        mundoMesaBombilla.position.set(3.0, 0.6, -1.9);
+        g.add(mundoMesaBombilla);
+        const pantallaMesa = new THREE.Mesh(
+            new THREE.ConeGeometry(0.11, 0.14, 12, 1, true), mat(0xf2e6c8));
+        pantallaMesa.position.set(3.0, 0.68, -1.9);
+        g.add(pantallaMesa);
+        mundoMesaLuz = new THREE.PointLight(0xffd9a0, 0, 2.6, 2);
+        mundoMesaLuz.position.set(3.0, 0.62, -1.9);
+        g.add(mundoMesaLuz);
+
+        // ── Escritorio con laptop encendida, taza y silla ──
+        const escX = -3.0, escZ = -0.45;
+        const tablero = caja(0.55, 0.05, 1.1, mat(0xa8886a));
+        tablero.position.set(escX, 0.74, escZ);
+        sombra(tablero); g.add(tablero);
+        for (const dx of [-0.2, 0.2]) {
+            for (const dz of [-0.48, 0.48]) {
+                const pata = caja(0.05, 0.72, 0.05, mat(0x8a6f4f));
+                pata.position.set(escX + dx, 0.36, escZ + dz);
+                g.add(pata);
+            }
+        }
+        const baseLaptop = caja(0.3, 0.02, 0.24, mat(0x5a6068));
+        baseLaptop.position.set(escX + 0.05, 0.775, escZ);
+        g.add(baseLaptop);
+        const pantallaLaptop = caja(0.02, 0.2, 0.3, mat(0x5a6068));
+        pantallaLaptop.position.set(escX - 0.1, 0.88, escZ);
+        pantallaLaptop.rotation.z = -0.12;
+        g.add(pantallaLaptop);
+        const brilloPantalla = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.26, 0.16),
+            new THREE.MeshBasicMaterial({ color: 0x9fd0ff })
+        );
+        brilloPantalla.position.set(escX - 0.085, 0.88, escZ);
+        brilloPantalla.rotation.y = Math.PI / 2;
+        brilloPantalla.rotation.z = 0.12;
+        g.add(brilloPantalla);
+        const taza = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.09, 10), mat(0xe8e2d6));
+        taza.position.set(escX + 0.1, 0.81, escZ + 0.35);
+        g.add(taza);
+        const asiento = caja(0.4, 0.05, 0.4, mat(0x6f8fa8));
+        asiento.position.set(escX + 0.75, 0.45, escZ);
+        sombra(asiento); g.add(asiento);
+        const respaldo = caja(0.05, 0.45, 0.4, mat(0x6f8fa8));
+        respaldo.position.set(escX + 0.95, 0.68, escZ);
+        g.add(respaldo);
+        for (const dx of [-0.15, 0.15]) {
+            for (const dz of [-0.15, 0.15]) {
+                const pataSilla = caja(0.04, 0.43, 0.04, mat(0x444a52));
+                pataSilla.position.set(escX + 0.75 + dx, 0.22, escZ + dz);
+                g.add(pataSilla);
+            }
+        }
+
+        // ── Planta en la esquina ──
+        const maceta = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.26, 12), mat(0xc96f5a));
+        maceta.position.set(-3.0, 0.13, -1.8);
+        sombra(maceta); g.add(maceta);
+        const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.5, 8), mat(0x7a5c3e));
+        tronco.position.set(-3.0, 0.5, -1.8);
+        g.add(tronco);
+        const copas = [[0, 0.85, 0, 0.26], [0.14, 0.7, 0.06, 0.18],
+                       [-0.13, 0.72, -0.05, 0.17], [0.04, 1.02, -0.08, 0.15]];
+        for (const cp of copas) {
+            const copa = new THREE.Mesh(new THREE.SphereGeometry(cp[3], 10, 8), mat(0x4f9e6a));
+            copa.position.set(-3.0 + cp[0], cp[1], -1.8 + cp[2]);
+            sombra(copa); g.add(copa);
+        }
+
+        // ── Reloj de pared y póster ──
+        const reloj = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 20), mat(0xfdfaf2));
+        reloj.rotation.x = Math.PI / 2;
+        reloj.position.set(1.4, 2.2, -2.16);
+        g.add(reloj);
+        const agujaM = caja(0.015, 0.1, 0.01, mat(0x333333));
+        agujaM.position.set(1.4, 2.24, -2.13);
+        g.add(agujaM);
+        const agujaH = caja(0.08, 0.015, 0.01, mat(0x333333));
+        agujaH.position.set(1.44, 2.2, -2.13);
+        g.add(agujaH);
+        const marcoPoster = caja(0.03, 1.0, 0.76, mat(0x3a2f28));
+        marcoPoster.position.set(-3.29, 1.7, -0.45);
+        g.add(marcoPoster);
+        const poster = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.7, 0.95),
+            new THREE.MeshLambertMaterial({ map: texPoster() })
+        );
+        poster.position.set(-3.27, 1.7, -0.45);
+        poster.rotation.y = Math.PI / 2;
+        g.add(poster);
+
+        // ── Alfombra central ──
+        const alfombra = new THREE.Mesh(
+            new THREE.CircleGeometry(1.0, 40),
+            new THREE.MeshLambertMaterial({ map: texAlfombra() })
+        );
+        alfombra.rotation.x = -Math.PI / 2;
+        alfombra.position.set(-0.5, 0.007, 0.55);
+        alfombra.receiveShadow = true;
+        g.add(alfombra);
+
+        // ── Lámpara colgante con bombilla ──
+        const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.5, 6), mat(0x333333));
+        cable.position.set(0.2, 2.55, 0.1);
+        g.add(cable);
+        const pantallaColgante = new THREE.Mesh(
+            new THREE.ConeGeometry(0.24, 0.2, 16, 1, true), mat(0xe8dcc8));
+        pantallaColgante.position.set(0.2, 2.28, 0.1);
+        g.add(pantallaColgante);
+        mundoBombilla = new THREE.Mesh(
+            new THREE.SphereGeometry(0.06, 10, 8),
+            new THREE.MeshLambertMaterial({ color: 0xfff1c2, emissive: 0xffe6a0, emissiveIntensity: 0 })
+        );
+        mundoBombilla.position.set(0.2, 2.24, 0.1);
+        g.add(mundoBombilla);
+        mundoPendiente = new THREE.PointLight(0xffd9a0, 0, 7.5, 2);
+        mundoPendiente.position.set(0.2, 2.15, 0.1);
+        g.add(mundoPendiente);
+
+        // ── Rincón de gimnasio (M2): tapete de goma, espalderas, barra… ──
+        const tapete = new THREE.Mesh(
+            new THREE.BoxGeometry(1.35, 0.035, 0.95),
+            new THREE.MeshLambertMaterial({ map: texTapete() })
+        );
+        tapete.position.set(GIM_X, 0.018, GIM_Z);
+        tapete.receiveShadow = true;
         g.add(tapete);
+        const espX = -0.55;
         for (const lado of [-1, 1]) {
-            const mancuerna = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.08, 0.22), mat(0x4a4f58));
-            mancuerna.position.set(GIM_X + lado * 0.6, 0.05, GIM_Z + 0.14);
-            g.add(mancuerna);
+            const montanteGim = caja(0.06, 1.6, 0.06, mat(0x9a7b5f));
+            montanteGim.position.set(espX + lado * 0.28, 0.85, -2.12);
+            sombra(montanteGim); g.add(montanteGim);
         }
+        for (let r = 0; r < 6; r++) {
+            const travesanio = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.022, 0.022, 0.56, 8), mat(0xb8905c));
+            travesanio.rotation.z = Math.PI / 2;
+            travesanio.position.set(espX, 0.3 + r * 0.24, -2.12);
+            g.add(travesanio);
+        }
+        const toalla = caja(0.3, 0.5, 0.03, mat(0x9fd4c9));
+        toalla.position.set(espX + 0.1, 1.1, -2.07);
+        g.add(toalla);
+        const rackX = GIM_X + 1.05, rackZ = GIM_Z + 0.1;
+        for (const lado of [-1, 1]) {
+            const pieRack = caja(0.08, 0.3, 0.3, mat(0x4a4f58));
+            pieRack.position.set(rackX + lado * 0.3, 0.15, rackZ);
+            sombra(pieRack); g.add(pieRack);
+        }
+        const barraGim = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 10), mat(0xb9c0c8));
+        barraGim.rotation.z = Math.PI / 2;
+        barraGim.position.set(rackX, 0.36, rackZ);
+        g.add(barraGim);
+        for (const lado of [-1, 1]) {
+            for (const fuera of [0.36, 0.43]) {
+                const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 16), mat(0x33383f));
+                disco.rotation.z = Math.PI / 2;
+                disco.position.set(rackX + lado * fuera, 0.36, rackZ);
+                g.add(disco);
+            }
+        }
+        const pesas = [[0.0, 1.05, 0.1], [0.28, 1.1, 0.08]];
+        for (const kp of pesas) {
+            const bola = new THREE.Mesh(new THREE.SphereGeometry(kp[2], 12, 10), mat(0x3f6f7a));
+            bola.position.set(kp[0], kp[2] + 0.02, kp[1]);
+            sombra(bola); g.add(bola);
+            const asa = new THREE.Mesh(
+                new THREE.TorusGeometry(kp[2] * 0.7, 0.02, 8, 14, Math.PI), mat(0x355f68));
+            asa.position.set(kp[0], kp[2] * 2 + 0.02, kp[1]);
+            g.add(asa);
+        }
+        const botella = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 10), mat(0x9fd4c9));
+        botella.position.set(1.3, 0.13, 1.15);
+        sombra(botella); g.add(botella);
+        const marcoEspejo = caja(0.05, 1.1, 0.7, mat(0x8a6f4f));
+        marcoEspejo.position.set(3.27, 1.5, 0.35);
+        g.add(marcoEspejo);
+        const espejo = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.6, 1.0),
+            new THREE.MeshLambertMaterial({ map: texEspejo() })
+        );
+        espejo.position.set(3.24, 1.5, 0.35);
+        espejo.rotation.y = -Math.PI / 2;
+        g.add(espejo);
+
+        // ── Luces del cuarto (solo existen en modo mundo) ──
+        mundoHemi = new THREE.HemisphereLight(0xdfeaff, 0x6a5340, 0.5);
+        g.add(mundoHemi);
+        mundoSol = new THREE.DirectionalLight(0xfff2d8, 1.0);
+        mundoSol.position.set(-1.5, 3.3, -0.4);
+        mundoSol.castShadow = true;
+        mundoSol.shadow.mapSize.set(1024, 1024);
+        mundoSol.shadow.camera.near = 0.5;
+        mundoSol.shadow.camera.far = 12;
+        mundoSol.shadow.camera.left = -4;
+        mundoSol.shadow.camera.right = 4;
+        mundoSol.shadow.camera.top = 4;
+        mundoSol.shadow.camera.bottom = -4;
+        mundoSol.shadow.bias = -0.0004;
+        mundoSol.target.position.set(0.4, 0, 0.4);
+        g.add(mundoSol);
+        g.add(mundoSol.target);
+
         g.visible = false;
         scene.add(g);
         return g;
@@ -223,7 +686,30 @@
         const p = MUNDO_PALETAS[franja] || MUNDO_PALETAS.tarde;
         scene.background = new THREE.Color(p.cielo);
         if (mundoLuzVentana) mundoLuzVentana.material.color.setHex(p.ventana);
+        if (mundoSol) {
+            mundoSol.intensity = p.sol;
+            mundoSol.color.setHex(p.solColor);
+        }
+        if (mundoHemi) mundoHemi.intensity = p.hemi;
+        if (mundoPendiente) mundoPendiente.intensity = p.lampara * 1.5;
+        if (mundoBombilla) mundoBombilla.material.emissiveIntensity = p.lampara;
+        if (mundoMesaLuz) mundoMesaLuz.intensity = p.lampara * 0.8;
+        if (mundoMesaBombilla) mundoMesaBombilla.material.emissiveIntensity = p.lampara;
         mundoFranjaActual = franja;
+    }
+
+    /** Cámara del modo mundo: vista general o encuadre del gimnasio, suave. */
+    function actualizarCamaraMundo(delta) {
+        const enGim = juego.fase !== 'reposo';
+        const tx = enGim ? CAM_GIM.x : CAM_MUNDO.x;
+        const ty = enGim ? CAM_GIM.y : CAM_MUNDO.y;
+        const tz = enGim ? CAM_GIM.z : CAM_MUNDO.z;
+        const a = 1 - Math.exp(-2.6 * delta);
+        camera.position.x += (tx - camera.position.x) * a;
+        camera.position.y += (ty - camera.position.y) * a;
+        camera.position.z += (tz - camera.position.z) * a;
+        if (enGim) camera.lookAt(GIM_X, 0.85, GIM_Z);
+        else camera.lookAt(0, CAM_MUNDO.lookY, 0);
     }
 
     function actualizarMundo(delta) {
@@ -235,6 +721,7 @@
             const franja = franjaDeHora(new Date().getHours());
             if (franja !== mundoFranjaActual) aplicarFranja(franja);
         }
+        actualizarCamaraMundo(delta);
         // M2: el gimnasio manda mientras haya misión; las mismas puertas de
         // la vida propia lo pausan (avanzar en pausa no cuenta premio).
         if (juego.fase !== 'reposo') {
@@ -244,11 +731,17 @@
             actualizarGimnasio(delta, libre);
             return;
         }
+        const raiz = currentVrm.scene;
         // Deambular solo cuando ELLA está libre (mismas puertas que la vida propia).
         if (vidaPropiaPausada || gestureName || danceStyle || isSpeaking || isListening ||
-            partyMode || (typeof vrma === 'object' && vrma && vrma.activo)) return;
-        const raiz = currentVrm.scene;
+            partyMode || (typeof vrma === 'object' && vrma && vrma.activo)) {
+            raiz.position.y = 0;
+            raiz.rotation.z = 0;
+            return;
+        }
         if (caminata.estado === 'quieta') {
+            raiz.position.y = 0;
+            raiz.rotation.z = 0;
             caminata.espera -= delta;
             if (caminata.espera <= 0) {
                 caminata.destX = (Math.random() * 2 - 1) * MUNDO_LIMITE_X;
@@ -259,6 +752,8 @@
                 caminata.estado = 'gira';
             }
         } else if (caminata.estado === 'gira') {
+            raiz.position.y = 0;
+            raiz.rotation.z = 0;
             const dif = caminata.yawObjetivo - raiz.rotation.y;
             const paso = Math.sign(dif) * Math.min(Math.abs(dif), delta * 2.4);
             raiz.rotation.y += paso;
@@ -271,60 +766,142 @@
                 // Llegó: respira un rato y vuelve a mirar al frente a veces.
                 caminata.estado = 'quieta';
                 caminata.espera = 3 + Math.random() * 7;
+                raiz.position.y = 0;
+                raiz.rotation.z = 0;
                 if (Math.random() < 0.5) caminata.yawObjetivo = initialAvatarYaw;
             } else {
-                const avance = Math.min(dist, MUNDO_PASO * delta);
+                const avance = Math.min(MUNDO_PASO * delta, dist);
                 raiz.position.x += (dx / dist) * avance;
                 raiz.position.z += (dz / dist) * avance;
+                // Paso vivo: rebote corto en vez de deslizarse por el suelo.
+                caminataFase += delta * 9;
+                raiz.position.y = Math.abs(Math.sin(caminataFase)) * 0.035;
+                raiz.rotation.z = Math.sin(caminataFase) * 0.02;
             }
         }
     }
 
     // ── M2: tick del gimnasio ─────────────────────────────────────────
-    // Solo raíz (scene.position/rotation): ni un hueso (regla del rig 1.16).
-    // `libre` = puertas de la vida propia abiertas (mismo criterio que la
-    // caminata). Una repetición = un ciclo real; correr cuenta segundos reales.
+    // Solo raíz (scene.position/rotation/scale): ni un hueso (regla 1.16).
+    // El ejercicio se VE: salto alto con squash & stretch, sentadilla
+    // profunda, correr con rodillas; cámara encuadrada y contador en pantalla.
+    function reiniciarPoseGim(raiz) {
+        raiz.position.y = 0;
+        raiz.rotation.x = 0;
+        raiz.rotation.z = 0;
+        raiz.scale.set(1, 1, 1);
+    }
+
+    function hudNodo() {
+        if (!hudGim) hudGim = document.getElementById('hud-gim');
+        return hudGim;
+    }
+    function hudPinta(texto, ok) {
+        const n = hudNodo();
+        if (!n) return;
+        const clave = texto + (ok ? '!' : '');
+        if (clave === hudClave) return;
+        hudClave = clave;
+        n.textContent = texto;
+        n.className = ok ? 'hud-ok' : '';
+        n.style.opacity = '1';
+    }
+    function hudOcultar() {
+        const n = hudNodo();
+        hudClave = '';
+        if (n) n.style.opacity = '0';
+    }
+    function hudCompletada(ev) {
+        hudPinta('¡Misión cumplida! +' + ev.xp + ' XP', true);
+        setTimeout(hudOcultar, 2600);
+    }
+
     function actualizarGimnasio(delta, libre) {
-        if (!libre || !currentVrm) return;
+        if (!currentVrm) return;
         const raiz = currentVrm.scene;
+        if (!libre) {
+            // Pausa (habla/baile/pausa): neutra, sin premio y sin pose a medias.
+            reiniciarPoseGim(raiz);
+            return;
+        }
         if (juego.fase === 'yendo') {
             const dx = GIM_X - raiz.position.x;
             const dz = GIM_Z - raiz.position.z;
             const d = Math.hypot(dx, dz);
+            const mision = juego.gim.estado();
+            hudPinta('Va al gimnasio · ' + mision.tipo + ' 0/' + mision.meta, false);
             if (d < 0.08) {
                 juego.fase = 'entrenando';
                 juego.tiempo = 0;
                 juego.ciclo = 0;
+                // Se vuelve de frente a la cámara para que el ejercicio se VEA.
+                juego.yawGim = initialAvatarYaw +
+                    Math.atan2(CAM_GIM.x - GIM_X, CAM_GIM.z - GIM_Z);
             } else {
+                juego.tiempo += delta;
                 const avance = Math.min(1.5 * delta, d);
                 raiz.position.x += (dx / d) * avance;
                 raiz.position.z += (dz / d) * avance;
-                raiz.rotation.y = Math.atan2(dx, dz);
+                const yawObj = initialAvatarYaw + Math.atan2(dx, dz);
+                const dif = yawObj - raiz.rotation.y;
+                raiz.rotation.y += Math.sign(dif) * Math.min(Math.abs(dif), delta * 6);
+                // Paso vivo: nada de deslizarse por el suelo.
+                raiz.position.y = Math.abs(Math.sin(juego.tiempo * 9)) * 0.04;
+                raiz.rotation.z = 0;
+                raiz.scale.set(1, 1, 1);
             }
             return;
         }
         if (juego.fase !== 'entrenando') return;
         const mision = juego.gim.estado();
-        if (!mision.activo) { juego.fase = 'reposo'; return; }
+        if (!mision.activo) {
+            reiniciarPoseGim(raiz);
+            juego.fase = 'reposo';
+            hudOcultar();
+            return;
+        }
+        // Giro suave hasta quedar de frente a la cámara.
+        const difYaw = juego.yawGim - raiz.rotation.y;
+        raiz.rotation.y += Math.sign(difYaw) * Math.min(Math.abs(difYaw), delta * 3);
         juego.tiempo += delta;
         let ev = null;
         if (mision.unidad === 'seg') {
-            // Correr: segundos reales con rebote corto de raíz.
-            raiz.position.y = Math.abs(Math.sin(juego.tiempo * 9)) * 0.05;
+            // Correr: rodillas altas (rebote fuerte) + balanceo, seg reales.
+            raiz.position.y = Math.abs(Math.sin(juego.tiempo * 11)) * 0.1;
+            raiz.rotation.z = Math.sin(juego.tiempo * 11) * 0.05;
+            raiz.rotation.x = 0;
+            raiz.scale.set(1, 1, 1);
             ev = juego.gim.avanzar(delta);
         } else {
-            // Saltos / sentadillas: un ciclo completo = una repetición contada.
-            const periodo = mision.tipo === 'saltos' ? 0.85 : 1.1;
+            const periodo = mision.tipo === 'saltos' ? 0.9 : 1.15;
             const fase = (juego.tiempo % periodo) / periodo;
-            raiz.position.y = mision.tipo === 'saltos'
-                ? Math.sin(fase * Math.PI) * 0.16
-                : -Math.sin(fase * Math.PI) * 0.06;
+            const arco = Math.sin(fase * Math.PI);
+            if (mision.tipo === 'saltos') {
+                // Salto alto + squash & stretch: se ve desde cualquier sitio.
+                raiz.position.y = arco * 0.26;
+                const aplasta = 1 - arco;
+                raiz.scale.set(
+                    1 + aplasta * 0.07,
+                    1 - aplasta * 0.15 + arco * 0.05,
+                    1 + aplasta * 0.07
+                );
+            } else {
+                // Sentadilla profunda: se acorta desde los pies (sin hundir el suelo).
+                raiz.position.y = -arco * 0.05;
+                raiz.scale.set(1 + arco * 0.05, 1 - arco * 0.22, 1 + arco * 0.05);
+            }
+            raiz.rotation.z = 0;
+            raiz.rotation.x = 0;
             if (fase < juego.ciclo) ev = juego.gim.avanzar(1);
             juego.ciclo = fase;
         }
+        const hecha = mision.unidad === 'seg' ? Math.floor(mision.hecha) : mision.hecha;
+        hudPinta(mision.tipo + '  ' + hecha + '/' + mision.meta +
+            (mision.unidad === 'seg' ? ' s' : ''), false);
         if (ev && ev.completada) {
-            raiz.position.y = 0;
+            reiniciarPoseGim(raiz);
             juego.fase = 'reposo';
+            hudCompletada(ev);
             // La ÚNICA puerta de XP: misión completada con su medida real.
             if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onMisionCumplida) {
                 AndroidBridge.onMisionCumplida(JSON.stringify(ev));
@@ -2155,6 +2732,7 @@
 
     /** Devuelve la vista a su sitio poco a poco cuando nadie toca el avatar. */
     function actualizarVista(delta) {
+        if (mundoOn) return; // la cámara del mundo la gobierna el mundo
         if (!currentVrm?.scene) return;
         vistaOciosa += delta;
         if (vistaOciosa < SEGUNDOS_PARA_RECENTRAR) return;
@@ -2187,17 +2765,34 @@
         mundoOn = on;
         if (mundoGrupo) mundoGrupo.visible = on;
         if (on) {
+            // El cuarto tiene SUS luces: las base se apartan para que se vea
+            // la luz del día/noche y las sombras del sol.
+            luzAmbienteBase.intensity = 0.3;
+            dirLight.intensity = 0.3;
+            if (currentVrm && !currentVrm.userData.sombraMundo) {
+                currentVrm.scene.traverse((o) => {
+                    if (o.isMesh || o.isSkinnedMesh) {
+                        o.castShadow = true;
+                        o.receiveShadow = true;
+                    }
+                });
+                currentVrm.userData.sombraMundo = true;
+            }
             aplicarFranja(franjaDeHora(new Date().getHours()));
-            camera.position.set(0, 1.35, 6.4);
-            camera.lookAt(0, 0.95, 0);
+            camera.position.set(CAM_MUNDO.x, CAM_MUNDO.y, CAM_MUNDO.z);
+            camera.lookAt(0, CAM_MUNDO.lookY, 0);
             caminata.estado = 'quieta';
             caminata.espera = 2;
         } else {
             scene.background = null; // overlay transparente de siempre
+            luzAmbienteBase.intensity = 0.8;
+            dirLight.intensity = 0.8;
             // M2: salir del mundo también cancela la misión (salida limpia).
             juego.gim.parar();
             juego.fase = 'reposo';
+            hudOcultar();
             if (currentVrm) {
+                reiniciarPoseGim(currentVrm.scene);
                 currentVrm.scene.position.set(0, 0, 0);
                 currentVrm.scene.rotation.y = initialAvatarYaw;
             }
@@ -2240,6 +2835,10 @@
         juego.tiempo = 0;
         juego.ciclo = 0;
         caminata.estado = 'quieta'; // la caminata libre cede el turno
+        caminataFase = 0;
+        if (currentVrm) reiniciarPoseGim(currentVrm.scene);
+        const est = juego.gim.estado();
+        hudPinta('Va al gimnasio · ' + est.tipo + ' 0/' + est.meta, false);
         return r;
     };
 
@@ -2247,7 +2846,8 @@
     window.entrenarParar = function() {
         juego.gim.parar();
         juego.fase = 'reposo';
-        if (currentVrm) currentVrm.scene.position.y = 0;
+        hudOcultar();
+        if (currentVrm) reiniciarPoseGim(currentVrm.scene);
         return true;
     };
     };

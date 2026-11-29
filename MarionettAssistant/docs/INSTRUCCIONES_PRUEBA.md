@@ -164,20 +164,27 @@ en A14.7 (solo que en manual).
    el Recuperador se detiene y avisa (ese paso es manual). Anotar en qué pantalla se
    quedó el flujo y reportarla.
 
-## Prueba del gimnasio (M2/M3, 1.37.0)
+## Prueba del gimnasio (M2/M3, 1.37.1)
 
 > La ruta del mundo cerró: M1 (cuarto 3D) → M2 (misiones medibles + XP
 > honesto) → M3 (ella elige + diario verificable).
 
 En el chat, con el avatar cargado:
 
-1. **«ve a tu mundo»** → aparece el cuarto con el **tapete del gimnasio**
-   (tapete + mancuernas al lado de la cama).
-2. **«entrena saltos»** → ella dice «va al gimnasio» y en pantalla entra a
-   su cuarto, camina al tapete (sin deslizar huesos) y salta con rebote.
-   Al terminar la meta (10 por defecto) aparece el Toast con los XP.
-3. **«entrena sentadillas 15»** y **«entrena correr 30 segundos»** → la
-   meta y la unidad cambian (reps reales / segundos reales).
+1. **«ve a tu mundo»** → el cuarto DETALLADO: piso de madera, cama,
+   librero, ventana con cortinas, escritorio con laptop, planta, reloj,
+   alfombra y el **rincón de gimnasio** (tapete, espalderas, rack con
+   barra). De día entra sol con sombras; de noche se encienden las
+   lámparas.
+2. **«entrena saltos»** → ella dice «va al gimnasio», camina al tapete
+   **con paso vivo** (no se desliza), la cámara se acerca y verás el
+   contador **«SALTOS 0/10»** en pantalla; salta ALTO con aplomo
+   (squash & stretch). Al terminar: «¡MISIÓN CUMPLIDA! +20 XP» en el
+   HUD + Toast.
+3. **«entrena sentadillas 15»** y **«entrena correr 30 segundos»** →
+   sentadilla profunda visible y correr con rodillas; la meta y la
+   unidad cambian (reps reales / segundos reales). La cámara vuelve
+   sola al terminar.
 4. **«¿cuánto XP tienes?»** → respuesta INMEDIATA con la cifra y el sello
    «Verificado» (sin modelo: nadie inventa números).
 5. **«muéstrame tu diario»** → lista lo de hoy: tipo, reps/seg y XP.
@@ -195,8 +202,8 @@ JS↔Kotlin, invariantes del motor y sintaxis del módulo; la escena real la
 verifica el dispositivo):
 
 ```bash
-node analisis/jspruebas/prueba_mundo.mjs     # 31 pruebas
-node analisis/jspruebas/ejecutar_pagina.mjs  # 18 pruebas
+node analisis/jspruebas/prueba_mundo.mjs     # 44 pruebas
+node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 ./gradlew :app:testDebugUnitTest
 ```
 

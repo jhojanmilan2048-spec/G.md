@@ -46,7 +46,11 @@ const apis = [
     'function actualizarGimnasio',
     'requestAnimationFrame(animate)',
     'AndroidBridge.onMisionCumplida',
-    "import { Gimnasio } from './js/mundo_juego.js'"
+    "import { Gimnasio } from './js/mundo_juego.js'",
+    'function actualizarCamaraMundo',
+    'function reiniciarPoseGim',
+    'id="hud-gim"',
+    'renderer.shadowMap.enabled = true'
 ];
 for (const api of apis) ok(html.includes(api), `API presente: ${api}`);
 

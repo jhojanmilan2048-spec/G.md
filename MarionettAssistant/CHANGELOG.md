@@ -1,5 +1,39 @@
 # Registro de cambios
 
+## 1.37.1 — El cuarto bien hecho: diseño detallado + entrenamiento que se VE
+
+**Cuarto rediseñado (mucho más detallado):**
+- Piso de madera con vetas y juntas (textura procedural), paredes con
+  zócalo y cornisa.
+- Ventana con marco, montantes, vidrio, repisa, cortinas y barra; puerta
+  con relieves y picaporte; librero con libros de colores; cama completa
+  (cabecera, colchón, cobija, almohadas, manta doblada); mesita con
+  lámpara; escritorio con laptop encendida, taza y silla; planta, reloj
+  de pared, póster pintado y alfombra con anillos.
+- Rincón de gimnasio digno: tapete de goma texturizado, espalderas con
+  toalla, rack con barra y discos, pesas rusas, botella y espejo.
+- Luz real: sol con sombras suaves que también sombrea a ella, lámpara
+  colgante y de mesita encendidas de noche, luces base atenuadas dentro
+  del cuarto; día/noche por hora real con paletas de sol + lámparas.
+
+**Entrenamiento que se VE (ya no se desliza):**
+- Caminata con paso vivo (rebote + balanceo) hacia el tapete — nada de
+  deslizarse (arregla también el paseo del cuarto).
+- Saltos con salto alto (0.26 m) + squash & stretch; sentadillas
+  profundas (se acorta desde los pies, sin hundir el suelo); correr con
+  rodillas altas y balanceo.
+- La cámara se acerca SOLO al gimnasio (encuadre de la misión) y vuelve
+  sola; ella se gira de frente a la cámara para que el ejercicio se vea.
+- **Contador en pantalla** (HUD): «SALTOS 7/10» en vivo y celebración
+  «¡MISIÓN CUMPLIDA! +20 XP» al terminar.
+- Pausa (habla/baile/pausa) → pose neutra; salir del mundo → pose limpia.
+- Fix: la vista ociosa ya no roba la cámara del modo mundo (drift).
+
+- Pruebas: **44/44** (`prueba_mundo.mjs`, +13 de calidad visual) y
+  **22/22** (`ejecutar_pagina.mjs`, +4 APIs). Sin navegador en el
+  sandbox: la escena real la verifica el dispositivo.
+- `versionCode` **54** / 1.37.1.
+
 ## 1.37.0 — Su gimnasio: misiones medibles, XP honesto (M2) y diario verificable (M3)
 
 Ruta del mundo completada: M1 (cuarto 3D, 1.36.0) → M2 + M3.
