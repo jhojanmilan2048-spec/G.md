@@ -989,6 +989,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 Herramienta(getString(R.string.tools_music_reactions)) { mostrarMusicaYReacciones() },
                 Herramienta(getString(R.string.tools_animations)) { mostrarAnimaciones() },
                 Herramienta(getString(R.string.tools_import_animations)) { importarAnimaciones() },
+                Herramienta(getString(R.string.tools_delete_animations)) { mostrarBorrarAnimaciones() },
                 Herramienta(getString(R.string.tools_sync_music)) { mostrarRitmoYCancion() },
                 Herramienta(getString(R.string.tools_animo)) { mostrarAnimoAfectivo() },
                 Herramienta(getString(R.string.tools_foto)) { tomarFotoAvatar() },
@@ -2035,6 +2036,53 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             Toast.makeText(this@ChatActivity, mensaje, Toast.LENGTH_LONG).show()
             if (resultado.agregadas > 0) mostrarAnimaciones()
         }
+    }
+
+    /**
+     * M7 — apartado para BORRAR las animaciones importadas (solo las de
+     * filesDir/anim; las incluidas en el APK no se tocan). Tras borrar se
+     * refresca el catálogo del motor con la misma rutina de la importación.
+     */
+    private fun mostrarBorrarAnimaciones() {
+        val importados = VrmaLibrary.listar(this).filter { !it.incluida }
+        if (importados.isEmpty()) {
+            Toast.makeText(this, R.string.animations_delete_empty, Toast.LENGTH_LONG).show()
+            return
+        }
+        val nombres = importados.map { "${it.nombre} · ${it.tamanoKb} KB" }.toTypedArray()
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.animations_delete_title)
+            .setItems(nombres) { _, cual ->
+                val clip = importados[cual]
+                MaterialAlertDialogBuilder(this)
+                    .setTitle(R.string.animations_delete_title)
+                    .setMessage(getString(R.string.animations_delete_confirm, clip.nombre))
+                    .setPositiveButton(android.R.string.ok) { _, _ ->
+                        lifecycleScope.launch {
+                            val ok = withContext(Dispatchers.IO) {
+                                VrmaLibrary.borrar(applicationContext, clip.archivo)
+                            }
+                            if (ok) {
+                                actualizarCatalogoAnimaciones()
+                                Toast.makeText(
+                                    this@ChatActivity,
+                                    getString(R.string.animations_delete_ok, clip.nombre),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            } else {
+                                Toast.makeText(
+                                    this@ChatActivity,
+                                    R.string.animations_delete_failed,
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        }
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
     }
 
     /** Mantiene la lista del motor al día tras importar o borrar. */

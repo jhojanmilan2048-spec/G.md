@@ -123,10 +123,11 @@ ok(actM5.includes('Por su cuenta: cuerpo'),
 // ── 6) M6: bebé → corredor, dolor, caídas (paridad Kotlin ↔ motor) ──
 ok(cuerpoSrc.includes('EtapaCorporal') &&
     cuerpoSrc.includes('UMBRALES_ETAPA_CORPORAL = intArrayOf(0, 60, 180, 360, 600, 900)') &&
-    html.includes('ESCALA_ETAPA = [1, 1, 1, 1, 1, 1]') &&
-    cuerpoSrc.includes('fun escalaEtapa(@Suppress("UNUSED_PARAMETER") i: Int): Float = 1f') &&
-    cuerpoSrc.includes('0 -> 0.8f'),
-    'paridad: etapa corporal y posturas iguales en Cuerpo.kt y en el motor');
+    html.includes('ESCALA_ETAPA = [0.55, 0.7, 0.87, 1, 1, 1]') &&
+    cuerpoSrc.includes('0 -> 0.55f') &&
+    cuerpoSrc.includes('0 -> -0.3f') &&
+    cuerpoSrc.includes('0 -> 0.4f'),
+    'paridad: progresión bebé→humano iguales en Cuerpo.kt y en el motor');
 ok(cuerpoSrc.includes('fun deformaria') && html.includes('DEFORMACION_POSE[paso] > ENVOLVENTE_ETAPA'),
     'paridad: la regla de dolor es la misma de lado a lado');
 ok(cuerpoSrc.includes('fun noLlega') && html.includes('cuerpo.etapaCorporal < ALCANCE_OBJETO[obj]'),
@@ -168,6 +169,42 @@ const ordenSrc = readFileSync(
     'utf8');
 ok(ordenSrc.includes('PRIMITIVAS.filter { s -> t.contains'),
     'OrdenDeHabilidades: el lambda de PRIMITIVAS declara su parámetro (fix 1.38.1)');
+
+// ── M7: su mundo sin clips importados, física real, bebé→humano, cámara ──
+ok(html.includes('ESCALA_ETAPA = [0.55, 0.7, 0.87, 1, 1, 1]') &&
+    html.includes('INCLINACION_ETAPA = [-0.3, -0.18, -0.07, 0, 0, 0]') &&
+    html.includes('VELOCIDAD_ETAPA = [0.4, 0.6, 0.75, 0.95, 1.1, 1.5]'),
+    'M7: constantes bebé → humano normal restauradas en el motor');
+ok(html.includes("hudPinta('EN MI MUNDO USO MIS PROPIOS MOVIMIENTOS'") &&
+    html.includes('if (vrma.activo) detenerVrma(true);') &&
+    html.includes('if (!mundoOn) {'),
+    'M7: en su mundo no corre idle ni clips importados (y se corta al entrar)');
+ok(html.includes('function pasoFisica(dt)') && html.includes('f.vy -= 9.8 * dt') &&
+    html.includes('f.vx *= 0.986'),
+    'M7: física real (gravedad 9.8, rozamiento, rebote) en actualizarMundo');
+ok(html.includes('MUNDO_CAM') && html.includes("__cam.arrastrando") &&
+    html.includes("addEventListener('wheel'") && html.includes("__dedos"),
+    'M7: cámara orbitable (arrastre + rueda/pellizco) con tap = interactuar');
+const chatSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'),
+    'utf8');
+const stringsSrc = readFileSync(
+    join(raiz, 'app/src/main/res/values/strings.xml'), 'utf8');
+ok(chatSrc.includes('mostrarBorrarAnimaciones') &&
+    chatSrc.includes('VrmaLibrary.borrar') &&
+    chatSrc.includes('actualizarCatalogoAnimaciones()'),
+    'M7: herramienta para borrar animaciones importadas (refresca el catálogo)');
+ok(stringsSrc.includes('tools_delete_animations') &&
+    stringsSrc.includes('animations_delete_confirm'),
+    'M7: strings del borrado de animaciones importadas');
+ok(cuerpoSrc.includes('ARRASTRARSE') &&
+    cuerpoSrc.includes('fun nombreEtapaCorporal'),
+    'M7: progresión corporal ARRASTRARSE→CORRER restaurada en Cuerpo.kt');
+const cuerpoTestSrc = readFileSync(
+    join(raiz, 'app/src/test/java/com/example/marionettassistant/CuerpoTest.kt'),
+    'utf8');
+ok(cuerpoTestSrc.includes('DeBebéAHumanoNormalPorEtapa'),
+    'M7: CuerpoTest verifica que ARRANCA de bebé y LLEGA a humano normal');
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

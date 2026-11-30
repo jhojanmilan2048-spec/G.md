@@ -180,10 +180,21 @@
     const GIM_X = 0.7, GIM_Z = 0.6; // tapete, dentro de los límites del cuarto
     // Cámara del modo mundo y del gimnasio (se interpola, nunca salta).
     const CAM_MUNDO = { x: 0, y: 1.35, z: 6.4, lookY: 0.95 };
+    // M7: cámara ORBITABLE en su mundo (arrastrar gira, rueda/pellizco zoom).
+    // Defaults = exactamente CAM_MUNDO (radio/pitch derivados del offset).
+    const MUNDO_CAM = { yaw: 0, pitch: 0.0624, radio: 6.41 };
+    const MUNDO_CAM_DEF = { yaw: 0, pitch: 0.0624, radio: 6.41 };
     const CAM_GIM   = { x: GIM_X - 0.25, y: 1.15, z: GIM_Z + 2.35 };
     // Referencias de la escena del cuarto y del HUD (se toman al construir).
     let mundoSol = null, mundoHemi = null, mundoPendiente = null;
     let mundoBombilla = null, mundoMesaLuz = null, mundoMesaBombilla = null;
+    // M7: física del mundo — pelota suelta con LEYES REALES (gravedad,
+    // rebote, rozamiento, empuje al chocar). Todo determinista: sin azar.
+    let mundoPelota = null;
+    const pelotaFis = { vx: 0, vy: 0, vz: 0, r: 0.13 };
+    let fisicaAcum = 0;
+    const raizVel = { x: 0, z: 0 };
+    const raizPrev = { x: 0, z: 0, t: 0 };
     let hudGim = null, hudClave = '';
     let caminataFase = 0; // paso bailarín de la caminata (raíz, sin huesos)
     // M4: autonomía — segundos libres acumulados en el mundo (pide entrenar).
@@ -198,11 +209,11 @@
         poseOk: 0, metaUsar: 3, caminoSeg: 0, caida: null };
 
     // M6 — constantes del cuerpo (espejo de Cuerpo.kt; paridad con pruebas).
-    // M6.3: postura humana SIEMPRE (nada de achatarse/inclinarse); la
-    // progresión se ve en la VELOCIDAD: camina normal → corre.
-    const ESCALA_ETAPA = [1, 1, 1, 1, 1, 1];
-    const INCLINACION_ETAPA = [0, 0, 0, 0, 0, 0];
-    const VELOCIDAD_ETAPA = [0.8, 0.95, 1.1, 1.3, 1.5, 1.8];
+    // M7: arranque de BEBÉ (etapas 0-2) que LLEGA a caminar humano normal
+    // (3+ = escala 1 / inclinación 0). La progresión se ve en todo.
+    const ESCALA_ETAPA = [0.55, 0.7, 0.87, 1, 1, 1];
+    const INCLINACION_ETAPA = [-0.3, -0.18, -0.07, 0, 0, 0];
+    const VELOCIDAD_ETAPA = [0.4, 0.6, 0.75, 0.95, 1.1, 1.5];
     const ENVOLVENTE_ETAPA = [0.08, 0.12, 0.20, 0.35, 0.35, 0.35];
     const DEFORMACION_POSE = { estirarse: 0.06, rebotar: 0.05, girar: 0,
         agacharse: 0.14, sentarse: 0.28 };
@@ -272,13 +283,42 @@
     }
 
     function texAlfombra() {
-        return texProcedural(160, 160, (g) => {
-            g.fillStyle = '#e8d3b0'; g.fillRect(0, 0, 160, 160);
-            const anillos = [[74, '#d9b48c'], [58, '#c96f8a'], [42, '#e8d3b0'],
-                             [26, '#6f9fc9'], [12, '#c96f8a']];
-            for (const d of anillos) {
-                g.fillStyle = d[1];
-                g.beginPath(); g.arc(80, 80, d[0], 0, Math.PI * 2); g.fill();
+        // M7: alfombra VINTAGE (foto de referencia): crema, guarda terracota,
+        // motivos romboidales y medallón central.
+        return texProcedural(192, 192, (g) => {
+            g.fillStyle = '#e6dcc6'; g.fillRect(0, 0, 192, 192);
+            g.strokeStyle = '#b56a4a'; g.lineWidth = 10;
+            g.strokeRect(8, 8, 176, 176);
+            g.strokeStyle = '#4a4a6a'; g.lineWidth = 3;
+            g.strokeRect(18, 18, 156, 156);
+            g.fillStyle = '#b56a4a';
+            for (let i = 0; i < 8; i++) {
+                const t = 26 + i * 20;
+                for (const [x, y] of [[t, 30], [t, 162], [30, t], [162, t]]) {
+                    g.beginPath();
+                    g.moveTo(x, y - 5); g.lineTo(x + 5, y);
+                    g.lineTo(x, y + 5); g.lineTo(x - 5, y);
+                    g.closePath(); g.fill();
+                }
+            }
+            g.fillStyle = '#d9c9a8';
+            g.beginPath(); g.ellipse(96, 96, 52, 40, 0, 0, Math.PI * 2); g.fill();
+            g.strokeStyle = '#4a4a6a'; g.lineWidth = 4; g.stroke();
+            g.fillStyle = '#b56a4a';
+            g.beginPath(); g.ellipse(96, 96, 34, 24, 0, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#e6dcc6';
+            g.beginPath(); g.ellipse(96, 96, 16, 11, 0, 0, Math.PI * 2); g.fill();
+        });
+    }
+
+    function texRatan() {
+        // M7 (referencia real): tejido de ratán para la lámpara colgante.
+        return texProcedural(96, 96, (g) => {
+            g.fillStyle = '#d8b98a'; g.fillRect(0, 0, 96, 96);
+            g.strokeStyle = 'rgba(120, 86, 50, 0.5)'; g.lineWidth = 3;
+            for (let i = -96; i < 192; i += 12) {
+                g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 96, 96); g.stroke();
+                g.beginPath(); g.moveTo(i, 96); g.lineTo(i + 96, 0); g.stroke();
             }
         });
     }
@@ -327,6 +367,77 @@
         });
     }
 
+    /**
+     * M7: un paso de física con leyes reales — gravedad 9.8 m/s², rebote
+     * con pérdida, rozamiento de rodadura, límites de pared y empuje al
+     * chocar con Marionett. Sin azar: mismas entradas → mismas salidas.
+     */
+    function pasoFisica(dt) {
+        if (!mundoOn || !mundoPelota) return;
+        const m = mundoPelota;
+        const f = pelotaFis;
+        // Gravedad y salto del suelo (rebote con pérdida 0.45).
+        f.vy -= 9.8 * dt;
+        m.position.y += f.vy * dt;
+        if (m.position.y <= f.r) {
+            m.position.y = f.r;
+            f.vy = -f.vy * 0.45;
+            if (Math.abs(f.vy) < 0.6) f.vy = 0;
+        }
+        // Rozamiento de rodadura (los frenos de verdad).
+        f.vx *= 0.986;
+        f.vz *= 0.986;
+        m.position.x += f.vx * dt;
+        m.position.z += f.vz * dt;
+        // Paredes del cuarto: rebote con pérdida (0.6).
+        const lx = 3.3 - f.r, lz = 2.2 - f.r;
+        if (m.position.x > lx) { m.position.x = lx; f.vx = -Math.abs(f.vx) * 0.6; }
+        if (m.position.x < -lx) { m.position.x = -lx; f.vx = Math.abs(f.vx) * 0.6; }
+        if (m.position.z > lz) { m.position.z = lz; f.vz = -Math.abs(f.vz) * 0.6; }
+        if (m.position.z < -lz) { m.position.z = -lz; f.vz = Math.abs(f.vz) * 0.6; }
+        // Choque contra su cuerpo: al caminar la empuja (y si va rápida,
+        // la pega un rebote hacia arriba — como en el mundo real).
+        if (currentVrm) {
+            const raiz = currentVrm.scene;
+            const dx = m.position.x - raiz.position.x;
+            const dz = m.position.z - raiz.position.z;
+            const d = Math.hypot(dx, dz);
+            const minD = f.r + 0.28;
+            if (d < minD && d > 0.0001) {
+                const nx = dx / d, nz = dz / d;
+                m.position.x = raiz.position.x + nx * minD;
+                m.position.z = raiz.position.z + nz * minD;
+                const vHer = Math.hypot(raizVel.x, raizVel.z);
+                const empuje = 0.9 + vHer * 1.4;
+                f.vx = nx * empuje + raizVel.x * 0.5;
+                f.vz = nz * empuje + raizVel.z * 0.5;
+                if (vHer > 0.4) f.vy = Math.max(f.vy, 1.1);
+            }
+        }
+        // Rodadura visual (sin deslizar): el giro sale de la velocidad.
+        m.rotation.z -= f.vx * dt / f.r;
+        m.rotation.x += f.vz * dt / f.r;
+    }
+
+    /** Diagnóstico M7: estado de la pelota (lo usa carga_real.mjs). */
+    window.__fisicaPelota = function() {
+        if (!mundoPelota) return null;
+        return {
+            x: mundoPelota.position.x, y: mundoPelota.position.y,
+            z: mundoPelota.position.z,
+            vx: pelotaFis.vx, vy: pelotaFis.vy, vz: pelotaFis.vz
+        };
+    };
+    /** Diagnóstico M7: coloca la pelota para los ensayos deterministas. */
+    window.__fisicaPoner = function(x, y, z, vx, vy, vz) {
+        if (!mundoPelota) return false;
+        mundoPelota.position.set(x, y, z);
+        pelotaFis.vx = vx || 0;
+        pelotaFis.vy = vy || 0;
+        pelotaFis.vz = vz || 0;
+        return true;
+    };
+
     function construirMundo() {
         const g = new THREE.Group();
         const mat = (color) => new THREE.MeshLambertMaterial({ color });
@@ -367,6 +478,12 @@
         const cornisaFondo = caja(6.6, 0.07, 0.06, mat(0xfaf6ef));
         cornisaFondo.position.set(0, 2.86, -2.17);
         g.add(cornisaFondo);
+        // M7 (referencia real): vigas de madera en el techo.
+        for (const vz of [-1.1, 0.3, 1.6]) {
+            const viga = caja(6.6, 0.14, 0.18, mat(0x9a7b5f));
+            viga.position.set(0, 2.82, vz);
+            g.add(viga);
+        }
 
         // ── Ventana: marco, montantes, vidrio, repisa, cortinas y barra ──
         const ventanaX = -1.55, ventanaY = 1.55;
@@ -403,7 +520,7 @@
         repisa.position.set(ventanaX, ventanaY - 0.68, -2.1);
         sombra(repisa); g.add(repisa);
         for (const lado of [-1, 1]) {
-            const cortina = caja(0.34, 1.45, 0.05, mat(0xd98f9f));
+            const cortina = caja(0.34, 1.45, 0.05, mat(0xd8cbb4));
             cortina.position.set(ventanaX + lado * 1.0, ventanaY + 0.08, -2.1);
             cortina.rotation.y = lado * 0.18;
             sombra(cortina); g.add(cortina);
@@ -461,20 +578,57 @@
             const yT = 0.15 + estante * 0.4;
             tabla.position.set(libX, yT, -2.05);
             g.add(tabla);
-            let bx = libX - 0.36;
-            for (let b = 0; b < 7; b++) {
+            let bx = libX - 0.38;
+            for (let b = 0; b < 10; b++) {
                 const alto = 0.2 + ((b * 7 + estante * 5) % 10) * 0.012;
                 const libro = caja(0.055, alto, 0.2,
                     mat(colores[(estante * 7 + b) % colores.length]));
                 libro.position.set(bx, yT + 0.02 + alto / 2, -2.05);
                 g.add(libro);
                 if (estante === 0 && b === 0) libro.name = 'obj_libro';
-                bx += 0.068;
+                bx += 0.075;
             }
         }
         const coronal = caja(0.88, 0.04, 0.28, mat(0x8a6f4f));
         coronal.position.set(libX, 1.74, -2.05);
         g.add(coronal);
+        // M7 (referencia real): repisa iluminada + cuadros + maceta.
+        const franjaLuz = new THREE.Mesh(
+            new THREE.BoxGeometry(0.84, 0.015, 0.02),
+            new THREE.MeshBasicMaterial({ color: 0xffe6b0 })
+        );
+        franjaLuz.position.set(libX, 1.71, -1.92);
+        g.add(franjaLuz);
+        const luzEstante = new THREE.PointLight(0xffd9a0, 0.35, 2.4, 2);
+        luzEstante.position.set(libX, 1.6, -1.75);
+        g.add(luzEstante);
+        const miniMarco = caja(0.03, 0.17, 0.13, mat(0x3a2f28));
+        miniMarco.position.set(libX - 0.2, 1.85, -2.05);
+        g.add(miniMarco);
+        const miniCuadro = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.11, 0.14),
+            new THREE.MeshLambertMaterial({ map: texPoster() })
+        );
+        miniCuadro.position.set(libX - 0.18, 1.85, -2.05);
+        g.add(miniCuadro);
+        const macetaShelf = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.05, 0.04, 0.09, 10), mat(0xc96f5a));
+        macetaShelf.position.set(libX + 0.26, 1.8, -2.05);
+        g.add(macetaShelf);
+        const hojasShelf = new THREE.Mesh(
+            new THREE.SphereGeometry(0.07, 8, 6), mat(0x4f9e6a));
+        hojasShelf.position.set(libX + 0.26, 1.9, -2.05);
+        g.add(hojasShelf);
+        // Cuadro en la pared sobre el librero.
+        const marcoAlto = caja(0.5, 0.36, 0.03, mat(0x3a2f28));
+        marcoAlto.position.set(libX, 2.35, -2.16);
+        g.add(marcoAlto);
+        const cuadroAlto = new THREE.Mesh(
+            new THREE.PlaneGeometry(0.44, 0.3),
+            new THREE.MeshLambertMaterial({ map: texPoster() })
+        );
+        cuadroAlto.position.set(libX, 2.35, -2.13);
+        g.add(cuadroAlto);
 
         // ── Cama: cabecera, colchón, cobija, almohadas y manta doblada ──
         const camaX = 1.85, camaZ = -1.45;
@@ -488,10 +642,10 @@
         colchon.position.set(camaX, 0.38, camaZ);
         sombra(colchon); g.add(colchon);
         colchon.name = 'obj_cama';
-        const cobija = caja(1.86, 0.1, 0.72, mat(0xd9a7c7));
+        const cobija = caja(1.86, 0.1, 0.72, mat(0xe9dfc9));
         cobija.position.set(camaX, 0.52, camaZ + 0.16);
         sombra(cobija); g.add(cobija);
-        const franjaCobija = caja(1.86, 0.105, 0.16, mat(0xc98fb3));
+        const franjaCobija = caja(1.86, 0.105, 0.16, mat(0xb56a4a));
         franjaCobija.position.set(camaX, 0.52, camaZ - 0.14);
         g.add(franjaCobija);
         for (const lado of [-1, 1]) {
@@ -503,6 +657,11 @@
         const mantaDoblada = caja(0.9, 0.09, 0.3, mat(0x8fc3c9));
         mantaDoblada.position.set(camaX, 0.57, camaZ + 0.38);
         g.add(mantaDoblada);
+        // M7 (referencia real): cojín de acento terracota delante de los blancos.
+        const almohadaAcento = caja(0.46, 0.13, 0.24, mat(0xb56a4a));
+        almohadaAcento.position.set(camaX, 0.55, -1.7);
+        almohadaAcento.rotation.y = -0.07;
+        g.add(almohadaAcento);
 
         // ── Mesita de noche con lámpara encendida de noche ──
         const mesita = caja(0.42, 0.4, 0.36, mat(0x9a7b5f));
@@ -631,7 +790,8 @@
         cable.position.set(0.2, 2.55, 0.1);
         g.add(cable);
         const pantallaColgante = new THREE.Mesh(
-            new THREE.ConeGeometry(0.24, 0.2, 16, 1, true), mat(0xe8dcc8));
+            new THREE.CylinderGeometry(0.19, 0.27, 0.26, 18, 1, true),
+            new THREE.MeshLambertMaterial({ map: texRatan(), side: THREE.DoubleSide }));
         pantallaColgante.position.set(0.2, 2.28, 0.1);
         g.add(pantallaColgante);
         mundoBombilla = new THREE.Mesh(
@@ -701,6 +861,15 @@
         const botella = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 10), mat(0x9fd4c9));
         botella.position.set(1.3, 0.13, 1.15);
         sombra(botella); g.add(botella);
+        // M7: PELOTA con física real (cae, rebota, rueda, ella la empuja).
+        mundoPelota = new THREE.Mesh(
+            new THREE.SphereGeometry(pelotaFis.r, 16, 12),
+            new THREE.MeshLambertMaterial({ color: 0xcf8f6f })
+        );
+        mundoPelota.position.set(0.9, pelotaFis.r, 1.35);
+        sombra(mundoPelota);
+        mundoPelota.name = 'obj_pelota';
+        g.add(mundoPelota);
         const marcoEspejo = caja(0.05, 1.1, 0.7, mat(0x8a6f4f));
         marcoEspejo.position.set(3.27, 1.5, 0.35);
         g.add(marcoEspejo);
@@ -756,9 +925,17 @@
     /** Cámara del modo mundo: vista general o encuadre del gimnasio, suave. */
     function actualizarCamaraMundo(delta) {
         const enGim = juego.fase !== 'reposo';
-        const tx = enGim ? CAM_GIM.x : CAM_MUNDO.x;
-        const ty = enGim ? CAM_GIM.y : CAM_MUNDO.y;
-        const tz = enGim ? CAM_GIM.z : CAM_MUNDO.z;
+        let tx, ty, tz;
+        if (enGim) {
+            tx = CAM_GIM.x; ty = CAM_GIM.y; tz = CAM_GIM.z;
+        } else {
+            // M7: posición desde la órbita (yaw/pitch/radio) alrededor del
+            // centro de la habitación — el usuario la mueve con el dedo.
+            const c = Math.cos(MUNDO_CAM.pitch);
+            tx = Math.sin(MUNDO_CAM.yaw) * c * MUNDO_CAM.radio;
+            ty = CAM_MUNDO.lookY + Math.sin(MUNDO_CAM.pitch) * MUNDO_CAM.radio;
+            tz = Math.cos(MUNDO_CAM.yaw) * c * MUNDO_CAM.radio;
+        }
         const a = 1 - Math.exp(-2.6 * delta);
         camera.position.x += (tx - camera.position.x) * a;
         camera.position.y += (ty - camera.position.y) * a;
@@ -777,6 +954,23 @@
             if (franja !== mundoFranjaActual) aplicarFranja(franja);
         }
         actualizarCamaraMundo(delta);
+        // M7: velocidad real de su raíz (para empujar la pelota al chocar).
+        if (currentVrm) {
+            const rp = currentVrm.scene.position;
+            const dtR = Math.max(0.001, delta);
+            raizVel.x = (rp.x - raizPrev.x) / dtR;
+            raizVel.z = (rp.z - raizPrev.z) / dtR;
+            raizPrev.x = rp.x; raizPrev.z = rp.z;
+        }
+        // M7: integración física a paso fijo (1/60 s) — determinista.
+        fisicaAcum += delta;
+        let pasosFis = 0;
+        while (fisicaAcum >= 1 / 60 && pasosFis < 4) {
+            pasoFisica(1 / 60);
+            fisicaAcum -= 1 / 60;
+            pasosFis += 1;
+        }
+        if (pasosFis === 4) fisicaAcum = 0;
         // M2: el gimnasio manda mientras haya misión; las mismas puertas de
         // la vida propia lo pausan (avanzar en pausa no cuenta premio).
         if (juego.fase !== 'reposo') {
@@ -1372,11 +1566,60 @@
         }
     }
 
-    // M5: TOCAR un objeto del cuarto = interactuar con él (raycast propio).
+    // M5/M7: TOCAR un objeto = interactuar (raycast); ARRASTRAR mueve la
+    // cámara (órbita); RUEDA o PELLIZCO hace zoom. Todo determinista.
     const __rayo = new THREE.Raycaster();
     const __puntero = new THREE.Vector2();
+    const __cam = { activo: false, arrastrando: false, x0: 0, y0: 0, id: -1 };
+    const __dedos = new Map();
+    let __pellizcoBase = 0;
     renderer.domElement.addEventListener('pointerdown', (ev) => {
         if (!mundoOn || !mundoGrupo || !currentVrm) return;
+        __dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        if (__dedos.size === 2) {
+            const pts = [...__dedos.values()];
+            __pellizcoBase = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            __cam.arrastrando = false;
+            return;
+        }
+        __cam.activo = true;
+        __cam.arrastrando = false;
+        __cam.x0 = ev.clientX;
+        __cam.y0 = ev.clientY;
+        __cam.id = ev.pointerId;
+    });
+    renderer.domElement.addEventListener('pointermove', (ev) => {
+        if (!mundoOn) return;
+        if (__dedos.has(ev.pointerId)) __dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+        // Pellizco (2 dedos) → zoom.
+        if (__dedos.size === 2) {
+            const pts = [...__dedos.values()];
+            const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            if (__pellizcoBase > 0) {
+                MUNDO_CAM.radio = Math.max(3.0, Math.min(9.5,
+                    MUNDO_CAM.radio * (__pellizcoBase / Math.max(1, d))));
+                __pellizcoBase = d;
+            }
+            return;
+        }
+        if (!__cam.activo || ev.pointerId !== __cam.id) return;
+        const dx = ev.clientX - __cam.x0;
+        const dy = ev.clientY - __cam.y0;
+        if (!__cam.arrastrando && Math.hypot(dx, dy) < 8) return;
+        __cam.arrastrando = true;
+        MUNDO_CAM.yaw -= dx * 0.006;
+        MUNDO_CAM.pitch = Math.max(-0.05, Math.min(0.85, MUNDO_CAM.pitch + dy * 0.004));
+        __cam.x0 = ev.clientX;
+        __cam.y0 = ev.clientY;
+    });
+    function __finPuntero(ev) {
+        __dedos.delete(ev.pointerId);
+        if (!__cam.activo || ev.pointerId !== __cam.id) return;
+        const eraDrag = __cam.arrastrando;
+        __cam.activo = false;
+        __cam.arrastrando = false;
+        if (eraDrag || !mundoOn || !mundoGrupo || !currentVrm) return;
+        // TAP sin arrastrar = tocar el objeto (el raycast de siempre).
         const r = renderer.domElement.getBoundingClientRect();
         __puntero.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
         __puntero.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
@@ -1387,7 +1630,14 @@
             while (o && !(o.name && o.name.indexOf('obj_') === 0)) o = o.parent;
             if (o) { window.interactuar(o.name.slice(4), 'tocar'); break; }
         }
-    }, { passive: true });
+    }
+    renderer.domElement.addEventListener('pointerup', __finPuntero);
+    renderer.domElement.addEventListener('pointercancel', __finPuntero);
+    renderer.domElement.addEventListener('wheel', (ev) => {
+        if (!mundoOn) return;
+        ev.preventDefault();
+        MUNDO_CAM.radio = Math.max(3.0, Math.min(9.5, MUNDO_CAM.radio + ev.deltaY * 0.004));
+    }, { passive: false });
 
     function actualizarGimnasio(delta, libre) {
         if (!currentVrm) return;
@@ -3153,10 +3403,14 @@
             updateEmotion(delta);
             updateTapReaction(delta);
             // 3. Animación absoluta: idle o clip. Escribe encima de la base.
-            if (idleMixer) idleMixer.update(delta);
-            updateIdle(delta);
-            actualizarVrma(delta);
-            actualizarReposoAutomatico(delta);
+            // M7: en SU MUNDO no se reproduce NADA importado ni el idle —
+            // solo sus propios movimientos (misiones, paseo, poses, caídas).
+            if (!mundoOn) {
+                if (idleMixer) idleMixer.update(delta);
+                updateIdle(delta);
+                actualizarVrma(delta);
+                actualizarReposoAutomatico(delta);
+            }
             // 4. Sumas sobre lo que dejó la animación: antes iban ANTES del idle,
             //    que las sobrescribía, así que el baile procedural no se veía.
             updateGesture(delta);
@@ -3347,10 +3601,15 @@
                 (currentVrm.userData = currentVrm.userData || {}).sombraMundo = true;
             }
             aplicarFranja(franjaDeHora(new Date().getHours()));
+            MUNDO_CAM.yaw = MUNDO_CAM_DEF.yaw;
+            MUNDO_CAM.pitch = MUNDO_CAM_DEF.pitch;
+            MUNDO_CAM.radio = MUNDO_CAM_DEF.radio;
             camera.position.set(CAM_MUNDO.x, CAM_MUNDO.y, CAM_MUNDO.z);
             camera.lookAt(0, CAM_MUNDO.lookY, 0);
             caminata.estado = 'quieta';
             caminata.espera = 2;
+            // M7: nada de clips importados en su mundo — si había uno, se corta.
+            if (vrma.activo) detenerVrma(true);
             // M6.1: pide su nivel/etapa REALES (si no, el motor quedaría
             // «atascado» en etapa 0 y la escala la aplastaría sin motivo).
             if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onCuerpoEvento) {
@@ -3927,6 +4186,11 @@
     };
 
     window.playVrma = function(url, nombre, bucle, bpm, motivo) {
+        // M7: en su mundo NO usa animaciones importadas — solo las suyas.
+        if (mundoOn) {
+            hudPinta('EN MI MUNDO USO MIS PROPIOS MOVIMIENTOS', false);
+            return Promise.resolve(false);
+        }
         const motivoLlamada = motivo || 'manual';
         return reproducirVrma(url, nombre, bucle, bpm, motivoLlamada, 0).then(info => {
             // false = se descartó a propósito (reposo que ya no viene a cuento,

@@ -236,6 +236,12 @@ try {
         ['cuerpoMision (entra al mundo)', () => window.cuerpoMision && window.cuerpoMision('caminar', null)],
         ['setMundo(true)', () => window.setMundo && window.setMundo(true)],
         ['getMundoState (mundo)', () => window.getMundoState && window.getMundoState()],
+        // M7: en su mundo NO acepta animaciones importadas.
+        ['playVrma rechazado en su mundo', async () => {
+            const r = await window.playVrma('fake://importada.vrma', 'importada');
+            if (r !== false)
+                throw new Error('playVrma debió rechazar en su mundo (vino ' + r + ')');
+        }],
         ['interactuar', () => window.interactuar && window.interactuar('reloj', 'mirar')],
         ['setMundo(false)', () => window.setMundo && window.setMundo(false)],
         ['cuerpoNivel etapa 0', () => window.cuerpoNivel && window.cuerpoNivel(1, 0, 0)],
@@ -255,7 +261,7 @@ try {
     ];
     for (const [nombre, fn] of pasos) {
         const antes = errores.length;
-        try { fn(); } catch (e) { registrar('paso:' + nombre, e.message, e.stack); }
+        try { await fn(); } catch (e) { registrar('paso:' + nombre, e.message, e.stack); }
         await pump(6, 10);
         const nuevos = errores.length - antes;
         ok(nuevos === 0, `paso «${nombre}» sin errores${nuevos ? ` (+${nuevos})` : ''}`);
@@ -278,6 +284,23 @@ try {
         const sinc = eventos.filter(e =>
             e.n === 'onCuerpoEvento' && String(e.a[0]).includes('"sincronizar"')).length;
         ok(sinc > antes - 1, 'setMundo(true) pide sincronización');
+
+        // M7: física real — cae, se asienta en el suelo y rebota en la pared.
+        if (typeof window.__fisicaPoner === 'function') {
+            window.__fisicaPoner(0, 2.5, 0, 0, 0, 0);
+            await pump(6, 10);
+            let p = window.__fisicaPelota();
+            ok(!!p && p.y < 2.5, `la pelota cae con gravedad (y=${p && p.y.toFixed(3)})`);
+            await pump(24, 10);
+            p = window.__fisicaPelota();
+            ok(!!p && Math.abs(p.y - 0.13) < 0.06 && Math.abs(p.vy) < 0.9,
+               `la pelota se asienta en el suelo (y=${p && p.y.toFixed(3)} vy=${p && p.vy.toFixed(3)})`);
+            window.__fisicaPoner(3.6, 0.13, 0, 0, 0, 0);
+            await pump(6, 10);
+            p = window.__fisicaPelota();
+            ok(!!p && p.x <= 3.3,
+               `la pelota rebota contra la pared (x=${p && p.x.toFixed(3)})`);
+        }
         await window.setMundo(false);
         await pump(10, 1);
     } else {

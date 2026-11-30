@@ -211,9 +211,26 @@ ok(html.includes('mundoLuzManual'),
     'M5: la lámpara obedece su decisión (no el azar del cielo)');
 
 console.log('── M6: bebé, dolor, caídas y alcance ──');
-ok(html.includes('ESCALA_ETAPA = [1, 1, 1, 1, 1, 1]') &&
-    html.includes('VELOCIDAD_ETAPA = [0.8, 0.95, 1.1, 1.3, 1.5, 1.8]'),
-    'M6.3: postura humana siempre + caminata humana desde la etapa 0');
+ok(html.includes('ESCALA_ETAPA = [0.55, 0.7, 0.87, 1, 1, 1]') &&
+    html.includes('VELOCIDAD_ETAPA = [0.4, 0.6, 0.75, 0.95, 1.1, 1.5]') &&
+    html.includes('INCLINACION_ETAPA = [-0.3, -0.18, -0.07, 0, 0, 0]'),
+    'M7: escala bebé→humano restaurada (arranca arrastrando, llega a caminar)');
+
+// M7: en SU MUNDO no hay clips importados ni idle.
+ok(html.includes("if (mundoOn) {") &&
+    html.includes("hudPinta('EN MI MUNDO USO MIS PROPIOS MOVIMIENTOS'") &&
+    html.includes('if (vrma.activo) detenerVrma(true);'),
+    'M7: playVrma se niega en su mundo y entrar corta el clip activo');
+ok(html.includes('if (!mundoOn) {') &&
+    html.includes('if (idleMixer) idleMixer.update(delta);'),
+    'M7: ni idleMixer ni reposos corren dentro de su mundo');
+
+// M7: física real + cámara movible.
+ok(html.includes('function pasoFisica(dt)') && html.includes('f.vy -= 9.8 * dt'),
+    'M7: física real con gravedad, rebote y rozamiento (sin azar)');
+ok(html.includes('MUNDO_CAM') && html.includes('__fisicaPelota') &&
+    html.includes("addEventListener('wheel'"),
+    'M7: cámara orbitable con zoom y estado de la pelota para pruebas');
 ok(html.includes('PASEO_PUNTOS') && html.includes('PASEO_ESPERAS') &&
     html.includes("tipo: 'practica'"),
     'M6.3: paseo autónomo determinista que acumula práctica real'

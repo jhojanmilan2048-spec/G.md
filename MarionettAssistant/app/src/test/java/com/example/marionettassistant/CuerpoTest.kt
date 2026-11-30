@@ -35,14 +35,13 @@ class CuerpoTest {
 
     @Test
     fun etapasEnOrdenYFueraDeRangoCaeALaPrimera() {
-        // M6.3: LO PRIMERO ES CAMINAR; conocer/usar/inventar después.
-        assertEquals(Cuerpo.Etapa.CAMINAR, Cuerpo.etapa(0))
-        assertEquals(Cuerpo.Etapa.CONOCER, Cuerpo.etapa(1))
-        assertEquals(Cuerpo.Etapa.USAR, Cuerpo.etapa(2))
+        assertEquals(Cuerpo.Etapa.CONOCER, Cuerpo.etapa(0))
+        assertEquals(Cuerpo.Etapa.USAR, Cuerpo.etapa(1))
+        assertEquals(Cuerpo.Etapa.CAMINAR, Cuerpo.etapa(2))
         assertEquals(Cuerpo.Etapa.INVENTAR, Cuerpo.etapa(3))
-        assertEquals(Cuerpo.Etapa.CAMINAR, Cuerpo.etapa(-1))
-        assertEquals(Cuerpo.Etapa.CAMINAR, Cuerpo.etapa(42))
-        assertTrue(Cuerpo.nombreDe(0).contains("caminar"))
+        assertEquals(Cuerpo.Etapa.CONOCER, Cuerpo.etapa(-1))
+        assertEquals(Cuerpo.Etapa.CONOCER, Cuerpo.etapa(42))
+        assertTrue(Cuerpo.nombreDe(0).contains("conocer"))
     }
 
     @Test
@@ -97,20 +96,19 @@ class CuerpoTest {
     }
 
     @Test
-    fun posturaHumanaSiempreYVelocidadProgresiva() {
-        // M6.3: NUNCA se achata ni se inclina — la progresión es la velocidad.
-        assertEquals(1f, Cuerpo.escalaEtapa(0), 0.001f)
+    fun DeBebéAHumanoNormalPorEtapa() {
+        // M7: arranca como bebé (baja e inclinada)…
+        assertTrue(Cuerpo.escalaEtapa(0) < 1f)
+        assertTrue(Cuerpo.inclinacionEtapa(0) < 0f)
+        // …y LLEGA a caminar como un humano común y corriente (3+ = normal).
         assertEquals(1f, Cuerpo.escalaEtapa(3), 0.001f)
         assertEquals(1f, Cuerpo.escalaEtapa(5), 0.001f)
-        assertEquals(0f, Cuerpo.inclinacionEtapa(0), 0.001f)
+        assertEquals(0f, Cuerpo.inclinacionEtapa(3), 0.001f)
         assertEquals(0f, Cuerpo.inclinacionEtapa(5), 0.001f)
-        // Caminata humana desde el etapa 0 (no arrastre) → corre al final.
-        assertTrue(Cuerpo.velocidadEtapa(0) >= 0.7f)
-        assertTrue(Cuerpo.velocidadEtapa(0) < Cuerpo.velocidadEtapa(5))
-        assertTrue(Cuerpo.velocidadEtapa(5) <= 2f)
-        // Etapa corporal 0 se llama «caminar», no «arrastrarse».
-        assertTrue(Cuerpo.nombreEtapaCorporal(0).contains("caminar"))
-        assertFalse(Cuerpo.nombreEtapaCorporal(0).contains("arrastr"))
+        assertTrue(Cuerpo.velocidadEtapa(0) < Cuerpo.velocidadEtapa(3))
+        assertTrue(Cuerpo.velocidadEtapa(3) < Cuerpo.velocidadEtapa(5))
+        assertTrue(Cuerpo.nombreEtapaCorporal(0).contains("arrastr"))
+        assertTrue(Cuerpo.nombreEtapaCorporal(3).contains("camin"))
     }
 
     @Test

@@ -364,6 +364,12 @@
     <!-- Animaciones .vrma importadas -->
     <string name="tools_animations">Animaciones importadas</string>
     <string name="tools_import_animations">Importar animaciones (.vrma o .zip)</string>
+    <string name="tools_delete_animations">Borrar animaciones importadas</string>
+    <string name="animations_delete_title">Borrar animaciones importadas</string>
+    <string name="animations_delete_empty">No hay animaciones importadas en este teléfono (las incluidas en la app no se pueden borrar).</string>
+    <string name="animations_delete_confirm">¿Borrar «%1$s»? Esta acción no se puede deshacer.</string>
+    <string name="animations_delete_ok">Se borró «%1$s».</string>
+    <string name="animations_delete_failed">No se pudo borrar ese archivo.</string>
     <string name="animations_title">Animaciones</string>
     <string name="animations_empty">Todavía no hay animaciones. Marionett no incluye animaciones de terceros: importá las tuyas desde el teléfono, en archivos .vrma o en un .zip.</string>
     <string name="animations_import">Importar</string>
