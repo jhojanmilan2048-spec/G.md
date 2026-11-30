@@ -1,5 +1,43 @@
 # Registro de cambios
 
+## 1.42.0 — M7: su mundo (sin clips importados), físicas reales, bebé→humano y cámara
+
+- **En SU MUNDO no se reproduce NADA importado ni el idle**: con
+  `mundoOn` no corren `idleMixer`, `updateIdle`, `actualizarVrma` ni los
+  reposos automáticos; `window.playVrma`/`window.ensayarClip` rechazan con
+  el motivo «en su mundo solo usa sus propios movimientos» (HUD incluido)
+  y entrar al mundo **corta el clip activo**. Bailar, coreografías,
+  gestos procedurales, poses, misiones y el paseo siguen siendo SUYOS.
+- **Progresión bebé → humano normal restaurada** (reversión explícita del
+  aplanado de M6.3): arranca arrastrándose (escala 0.55 / inclinación
+  −0.3 / velocidad 0.4) y **llega a caminar como un humano común y
+  corriente** (etapas 3+: escala 1, inclinación 0, velocidad 0.95→1.5).
+  `Etapa` misión vuelve a CONOCER→USAR→CAMINAR→INVENTAR. Se conservan
+  paseo autónomo, práctica libre, sync, dolor, caídas y alcance.
+- **Físicas reales en el mundo (deterministas, sin azar)**: gravedad
+  9.8 m/s², suelo con rebote y pérdida, rozamiento de rodadura, rebote en
+  las paredes y **empuje cuando su cuerpo choca con la pelota suelta**
+  (integración a paso fijo 1/60 dentro de `actualizarMundo`).
+- **Cámara movible en su mundo**: arrastrar orbita (yaw/pitch con
+  límites), rueda o pellizco hace zoom (radio con límites), tap sin
+  arrastrar sigue siendo interacción con el objeto de siempre, y al
+  entrar al mundo la cámara se reinicia. En el gimnasio no cambia.
+- **Habitación mejorada con referencia de fotos reales**: vigas de madera
+  en el techo, alfombra vintage (guarda terracota + medallón), repisa del
+  librero iluminada con cuadros y maceta, libros más densos, cama en
+  capas crema/terracota con cojín de acento, cortinas de lino, lámpara
+  colgante de tejido ratán y cuadro sobre el librero.
+- **«Borrar animaciones importadas»** (apartado nuevo en Herramientas,
+  junto a «Importar animaciones»): lista SOLO las importadas (las
+  incluidas en el APK no se tocan), pide confirmación, borra con
+  `VrmaLibrary.borrar` y refresca el catálogo del motor.
+- **VRM intacto**: cero modificaciones de huesos/articulaciones; las
+  emociones faciales siguen disponibles vía `expressionManager`.
+- Tests: paridad Kotlin↔motor exige la escalera bebé→humano;
+  `CuerpoTest.DeBebéAHumanoNormalPorEtapa`; `carga_real` ensaya la
+  negativa de clip en su mundo y la física de la pelota (caída,
+  asentado y rebote de pared).
+
 ## 1.41.0 — M6.3: empieza CAMINANDO (postura humana + paseo autónomo)
 
 Spec del usuario: «que comience exactamente caminar, usar su cuerpo para

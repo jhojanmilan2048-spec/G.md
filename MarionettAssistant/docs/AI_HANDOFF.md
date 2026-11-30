@@ -1,6 +1,6 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.40.0)  
+**Última actualización:** 2026-11-28 (1.42.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
@@ -8,7 +8,24 @@
 
 ## 1. Resumen ejecutivo y estado real
 
-**v1.41.0 — M6.3 (spec del usuario)**: ella **empieza caminando** con
+**v1.42.0 — M7 (spec del usuario)**: en **su mundo** no corre NADA
+importado ni el idle (solo movimientos propios: misiones, paseo, poses,
+gestos; `playVrma`/`ensayarClip` rechazan con motivo y entrar corta el
+clip activo); **progresión bebé → humano normal restaurada** (arranca
+arrastrándose 0.55/−0.3/0.4 y llega a caminar humano en etapas 3+, con
+`Etapa` CONOCER→USAR→CAMINAR→INVENTAR); **físicas reales** en el cuarto
+(gravedad, rebote, rozamiento, empuje al chocar con ella — deterministas,
+paso fijo 1/60); **cámara movible** (arrastre = órbita, rueda/pellizco =
+zoom, tap = interactuar, reset al entrar); habitación mejorada con
+**fotos de referencia reales** (vigas, alfombra vintage, repisa
+iluminada, cama crema/terracota, ratán); **«Borrar animaciones
+importadas»** en Herramientas (solo `!incluida`, confirmación, `borrar` +
+refresco del catálogo). VRM sin tocar (raíz + emociones faciales).
+Pruebas: `prueba_mundo` 85/85, `ejecutar_pagina` todo correcto,
+`carga_real` SIN ERRORES (incluye negativa de clip y física de la
+pelota: caída, asentado, rebote de pared).
+
+**Estado anterior — v1.41.0 — M6.3 (histórico)**: ella **empieza caminando** con
 postura humana normal (escala 1 / inclinación 0 siempre; la progresión es
 velocidad 0.8→1.8), **se mueve AUTÓNOMA por su cuarto** (paseo determinista
 de6 puntos/esperas fijas) y esos segundos se acumulan como práctica real

@@ -357,3 +357,33 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 3. «vuelve conmigo»: overlay de siempre, ella centrada como antes.
 4. Rendimiento: si en tu X7 Pro el modo mundo calienta o va a tirones, repórtalo
    (el cuarto son ~12 mallas simples; no debería).
+
+## Prueba de M7 — su mundo, físicas, bebé→humano y cámara (1.42.0)
+
+1. **Nada importado en su mundo**: con ella en el cuarto, pedí desde el
+   chat una animación importada (p. ej. «baila X» con un .vrma
+   importado): debe responder en el HUD «EN MI MUNDO USO MIS PROPIOS
+   MOVIMIENTOS» y NO arrancar el clip. En el chat normal, fuera del
+   mundo, esas animaciones siguen funcionando.
+2. **Ella se mueve solo con lo suyo**: en el mundo no debe verse el
+   reposo idle típico ni clips importados; bailar (música), coreografías,
+   gestos, poses del gimnasio y el paseo autónomo deben seguir normales.
+3. **Bebé → humano**: en un nivel bajo (etapa corporal 0) se le ve
+   arrastrarse/inclinada y lenta; sube con práctica (paseo/práctica
+   libre) hasta verse humana normal (escala 1, erguida, caminata 0.95+).
+   En el chat, «desarrollo: …» debe reflejar esa escalera
+   (arrastrarme → gatear → incorporarme → caminar → de pie → correr).
+4. **Borrar animaciones importadas**: Herramientas → «Borrar animaciones
+   importadas» → lista SOLO las tuyas; confirma una → se borra, aparece
+   el toast y la lista «Animaciones» queda sin ese archivo. Las
+   incluidas en la app no aparecen en esa lista.
+5. **Físicas**: en el cuarto hay una pelota suelta; camina hacia ella:
+   debe empujarse al chocar, rodar con rozamiento, rebotar en paredes y
+   asentarse en el suelo (nada de flotar ni atravesar).
+6. **Cámara**: arrastra el dedo sobre el cuarto → orbita (con límites);
+   rueda/pellizco → zoom (con límites); un tap sobre un objeto sigue
+   interactuando; al salir y reentrar al mundo la cámara vuelve al
+   encuadre inicial. En el gimnasio la cámara no cambia.
+7. **Habitación**: debe verse más cálida y «de revista» que antes —
+   vigas en el techo, alfombra vintage, repisa con luz y cuadros/maceta,
+   cama en capas crema/terracota, cortinas de lino, lámpara de ratán.
