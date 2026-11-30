@@ -173,11 +173,23 @@ const anclaRenderer = 'const renderer  = new THREE.WebGLRenderer({ antialias:tru
 if (!cuerpo.includes(anclaRenderer)) { console.error('FALLO: ancla renderer'); process.exit(1); }
 cuerpo = stubRenderer + cuerpo.replace(anclaRenderer, 'const renderer  = __crearRendererStub();');
 
+// Reloj falso: permite simular ~90 s de paseo autónomo en milisegundos
+// reales. Si el runtime no deja parchear performance.now, la fase de paseo
+// se salta (el resto de la batería sigue valiendo).
+let relojFalso = null;
+try {
+    const realNow = performance.now.bind(performance);
+    let t = 0;
+    relojFalso = { avanzar(ms) { t += ms; }, real: realNow };
+    Object.defineProperty(performance, 'now', { value: () => t, configurable: true });
+} catch (_) { relojFalso = null; }
+
 const tmp = join(assets, '__carga_tmp.mjs');
 writeFileSync(tmp, cuerpo);
 
 async function pump(n, ms) {
     for (let i = 0; i < n; i++) {
+        if (relojFalso) relojFalso.avanzar(100); // 100 ms simulados por frame
         const fns = rafq.splice(0, rafq.length);
         for (const f of fns) {
             try { f(performance.now()); }
@@ -253,6 +265,24 @@ try {
     const cuerpoEv = eventos.filter(e => e.n === 'onCuerpoEvento');
     console.log(`  · eventos onCuerpoEvento: ${cuerpoEv.length} → ` +
         cuerpoEv.map(e => e.a[0]).join(' | ').slice(0, 300));
+
+    // ── Fase M6.3: PASEO AUTÓNOMO (tiempo simulado) ──────────────────
+    if (relojFalso) {
+        const antes = eventos.filter(e => e.n === 'onCuerpoEvento').length;
+        window.setMundo(true);
+        await pump(900, 1); // ~90 s simulados: espera → camina → espera → …
+        const practicas = eventos.filter(e =>
+            e.n === 'onCuerpoEvento' && String(e.a[0]).includes('"practica"'));
+        ok(practicas.length >= 1,
+            `paseo autónomo acumula práctica real (${practicas.length} trozo/s)`);
+        const sinc = eventos.filter(e =>
+            e.n === 'onCuerpoEvento' && String(e.a[0]).includes('"sincronizar"')).length;
+        ok(sinc > antes - 1, 'setMundo(true) pide sincronización');
+        await window.setMundo(false);
+        await pump(10, 1);
+    } else {
+        console.log('  · (sin reloj falso: fase de paseo omitida)');
+    }
 
     ok(errores.length === 0, `TOTAL: sin errores de ventana (${errores.length})`);
 } catch (e) {

@@ -211,9 +211,13 @@ ok(html.includes('mundoLuzManual'),
     'M5: la lámpara obedece su decisión (no el azar del cielo)');
 
 console.log('── M6: bebé, dolor, caídas y alcance ──');
-ok(html.includes('ESCALA_ETAPA = [0.55, 0.7, 0.87, 1, 1, 1]') &&
-    html.includes('VELOCIDAD_ETAPA = [0.4, 0.6, 0.75, 0.95, 1.1, 1.5]'),
-    'M6: etapas de bebé (arrastrarse→correr) con postura y velocidad propias');
+ok(html.includes('ESCALA_ETAPA = [1, 1, 1, 1, 1, 1]') &&
+    html.includes('VELOCIDAD_ETAPA = [0.8, 0.95, 1.1, 1.3, 1.5, 1.8]'),
+    'M6.3: postura humana siempre + caminata humana desde la etapa 0');
+ok(html.includes('PASEO_PUNTOS') && html.includes('PASEO_ESPERAS') &&
+    html.includes("tipo: 'practica'"),
+    'M6.3: paseo autónomo determinista que acumula práctica real'
+    + ' · postura humana siempre');
 ok(html.includes('aplicarPosturaCuerpo') && html.includes('INCLINACION_ETAPA'),
     'M6: postura visible por etapa (escala + inclinación, raíz sin huesos)');
 ok(html.includes('ENVOLVENTE_ETAPA') && html.includes('DEFORMACION_POSE') &&

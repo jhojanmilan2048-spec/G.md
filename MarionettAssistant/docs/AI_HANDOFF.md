@@ -8,6 +8,15 @@
 
 ## 1. Resumen ejecutivo y estado real
 
+**v1.41.0 — M6.3 (spec del usuario)**: ella **empieza caminando** con
+postura humana normal (escala 1 / inclinación 0 siempre; la progresión es
+velocidad 0.8→1.8), **se mueve AUTÓNOMA por su cuarto** (paseo determinista
+de6 puntos/esperas fijas) y esos segundos se acumulan como práctica real
+(`CuerpoStore.acumularPractica`, sin XP) → `Etapa` reordenada a
+CAMINAR→CONOCER→USAR→INVENTAR (motorDe y XP `cuerpo_+id` siguen cuadrando).
+Dolor/caídas/alcance/umbrales intactos («lo demás»). El harness
+`carga_real.mjs` ya simula ~90 s con reloj falso y verifica el
+`{"tipo":"practica"}` del paseo.
 **v1.40.2 — dos bugs críticos cazados con el nuevo test de carga real**
 (`carga_real.mjs`, ejecuta la página en Node): (1) `getMundoState` sin cerrar
 desde M2 → bloque M4 entero muerto tras `return` (gimnasio/HUD/habilidades

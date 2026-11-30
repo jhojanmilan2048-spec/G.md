@@ -254,6 +254,23 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 
 ## Prueba del BEBÉ y sus límites (M6, 1.40.0)
 
+### M6.3 — «empieza caminando, sola» (1.41.0)
+
+1. **Cuenta nueva**: al entrar a su mundo se ve **erguida, proporciones
+   normales** (nada achicada ni inclinada) y **camina a paso humano** —
+   no se arrastra.
+2. **Déjala quieta en su cuarto ~10 s**: sola, **elige un punto y camina
+   hasta él**, espera, y sigue (paseo autónomo; sin azar: siempre el mismo
+   ciclo).
+3. Tras ~30-60 s de paseo, dile «¿cómo va mi cuerpo?» → **la práctica
+   total sube** (ej. «70 s de práctica real») y puede avanzar de etapa
+   corporal sin que tú ordenes nada.
+4. Las etapas de misión ahora empiezan por **«aprender a caminar»**;
+   conocer/usar/inventar vienen después. Dolor, caídas y alcance siguen
+   ahí («lo demás»).
+5. Banco: `node analisis/jspruebas/carga_real.mjs` → SIN ERRORES +
+   «paseo autónomo acumula práctica real (≥1 trozo)».
+
 ### M6.2 — «TypeError al iniciar» + gimnasio vivo (1.40.2)
 
 1. **Al abrir la app NO debe aparecer** «El avatar no se pudo dibujar: motor:

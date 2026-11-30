@@ -1512,6 +1512,13 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         return@runOnUiThread
                     }
                     val texto = when (o.optString("tipo")) {
+                        "practica" -> {
+                            // M6.3: paseo autónomo — sin XP, solo práctica real.
+                            com.example.marionettassistant.data.local.CuerpoStore
+                                .acumularPractica(this, o.optInt("seg", 0))
+                            sincronizarCuerpo()
+                            ""
+                        }
                         "dolor" -> "Me lastimé intentando «${o.optString("pose")}» " +
                             "en la etapa corporal ${o.optInt("etapa")} (me pasé del límite)"
                         "caida" -> "Me caí caminando (etapa corporal " +

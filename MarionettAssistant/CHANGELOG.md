@@ -1,5 +1,32 @@
 # Registro de cambios
 
+## 1.41.0 — M6.3: empieza CAMINANDO (postura humana + paseo autónomo)
+
+Spec del usuario: «que comience exactamente caminar, usar su cuerpo para
+movilizarse autónomamente, luego lo demás» — se acabó verse «achacada y
+ensanchada».
+
+- **Postura humana SIEMPRE**: `ESCALA_ETAPA = [1×6]` e
+  `INCLINACION_ETAPA = [0×6]` (Kotlin + motor, paridad testeada) — nada de
+  achatarse ni inclinarse por etapa; la progresión se ve en la VELOCIDAD.
+- **Caminata humana desde la etapa 0**: `VELOCIDAD_ETAPA =
+  [0.8, 0.95, 1.1, 1.3, 1.5, 1.8]` (antes 0.4 = arrastre) → camina normal,
+  luego más rápido, luego corre («lo demás»).
+- **Etapa corporal renombrada** a escalera de locomoción: `caminar → caminar
+  seguro → caminar rápido → trotar → correr → correr veloz` (umbrales,
+  dolor, caídas y alcance intactos).
+- **La misión empieza por CAMINAR**: `Cuerpo.Etapa` reordenada
+  (`CAMINAR, CONOCER, USAR, INVENTAR`) — `motorDe(0)` devuelve «caminar» y
+  el XP (`cuerpo_ + etapa.id`) sigue cuadrando solo.
+- **PASEO AUTÓNOMO**: en su cuarto, si nadie la manda, ella elige destino
+  (ciclo fijo de 6 puntos y esperas — SIN azar) y **camina sola**; cada
+  segundo caminado cuenta como práctica real → `CuerpoStore.acumularPractica`
+  (sin XP, sin diario) + re-sync de etapa. Trozos de 10 s; al salir del
+  mundo o parar, se vuelca el pendiente.
+- Harness `carga_real.mjs` con **tiempo simulado**: fase E2E que comprueba
+  que su paseo autónomo emite `{"tipo":"practica"}` (4 trozos/90 s).
+- Pruebas: **81/81 + 37/37 + carga real 0 errores (con paseo E2E)**.
+
 ## 1.40.2 — Fix crítico: el motor entero volvía a arrancar (TypeError al iniciar)
 
 - **`getMundoState` estaba SIN cerrar** (regresión desde M2): `window.entrenar`,

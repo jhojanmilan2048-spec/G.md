@@ -1,7 +1,7 @@
 package com.example.marionettassistant.domain.cuerpo
 
 /**
- * M5 — «Mi primera misión es mi cuerpo».
+ * M5 — «Mi primera misión es mi cuerpo» (M6.3: empieza por CAMINAR).
  * Conocerlo, usarlo, aprender a caminar y, por último, inventar movimientos
  * propios. Puro (sin Android), con progresión REAL: el nivel sale SOLO de
  * práctica medida (segundos de caminata de verdad), nunca de azar ni de
@@ -11,14 +11,18 @@ object Cuerpo {
 
     // ── M6 — desarrollo corporal como un bebé humano ──────────────────
 
-    /** Etapas de desarrollo (se sube SOLO con práctica medida). */
+    /**
+     * Etapas de locomoción (se sube SOLO con práctica medida).
+     * M6.3: empieza CAMINANDO como un humano — nada de arrastrarse — y
+     * «lo demás» (más rápido → correr) viene después.
+     */
     enum class EtapaCorporal(val id: String, val titulo: String) {
-        ARRASTRARSE("arrastrarse", "arrastrarme"),
-        GATEAR("gatear", "gatear"),
-        INCORPORARSE("incorporarse", "incorporarme"),
         CAMINAR("caminar", "caminar"),
-        DE_PIE("de_pie", "estar de pie"),
-        CORRER("correr", "correr")
+        CAMINAR_SEGURO("caminar_seguro", "caminar seguro"),
+        CAMINAR_RAPIDO("caminar_rapido", "caminar rápido"),
+        TROTAR("trotar", "trotar"),
+        CORRER("correr", "correr"),
+        CORRER_VELOZ("correr_veloz", "correr veloz")
     }
 
     /** Segundos acumulados de práctica REAL por etapa (cotas inferiores). */
@@ -35,32 +39,25 @@ object Cuerpo {
     }
 
     fun nombreEtapaCorporal(i: Int): String =
-        EtapaCorporal.entries.getOrElse(i.coerceIn(0, 5)) { EtapaCorporal.ARRASTRARSE }.titulo
+        EtapaCorporal.entries.getOrElse(i.coerceIn(0, 5)) { EtapaCorporal.CAMINAR }.titulo
 
-    /** Postura visible por etapa (la aplica el motor; raíz, sin huesos). */
-    fun escalaEtapa(i: Int): Float = when (i.coerceIn(0, 5)) {
-        0 -> 0.55f  // arrastrándose: baja, pero con proporciones legibles
-        1 -> 0.7f   // gateando
-        2 -> 0.87f  // incorporándose (todavía insegura)
-        else -> 1f
-    }
+    /**
+     * M6.3: postura humana SIEMPRE (raíz, sin huesos). Nada de achatarse:
+     * la progresión se ve en la VELOCIDAD, no en deformar su cuerpo.
+     */
+    fun escalaEtapa(@Suppress("UNUSED_PARAMETER") i: Int): Float = 1f
 
-    /** Inclinación hacia adelante por etapa (rad). */
-    fun inclinacionEtapa(i: Int): Float = when (i.coerceIn(0, 5)) {
-        0 -> -0.3f
-        1 -> -0.18f
-        2 -> -0.07f
-        else -> 0f
-    }
+    /** M6.3: sin inclinación por etapa — erguida desde el primer paso. */
+    fun inclinacionEtapa(@Suppress("UNUSED_PARAMETER") i: Int): Float = 0f
 
-    /** Velocidad de desplazamiento por etapa (bebé lento → corre). */
+    /** Velocidad de desplazamiento: caminata humana desde el inicio → corre. */
     fun velocidadEtapa(i: Int): Float = when (i.coerceIn(0, 5)) {
-        0 -> 0.4f
-        1 -> 0.6f
-        2 -> 0.75f
-        3 -> 0.95f
-        4 -> 1.1f
-        else -> 1.5f
+        0 -> 0.8f
+        1 -> 0.95f
+        2 -> 1.1f
+        3 -> 1.3f
+        4 -> 1.5f
+        else -> 1.8f
     }
 
     // ── M6 — dolor: límites reales del cuerpo ─────────────────────────
@@ -117,16 +114,20 @@ object Cuerpo {
         else -> null
     }
 
-    /** Las cuatro etapas, en orden. */
+    /**
+     * Las cuatro etapas, en orden. M6.3: LO PRIMERO ES CAMINAR (usar su
+     * cuerpo para movilizarse, autónomamente); conocer/usar/inventar
+     * vienen después («luego lo demás»).
+     */
     enum class Etapa(val id: String, val titulo: String) {
+        CAMINAR("caminar", "aprender a caminar"),
         CONOCER("conocer", "conocer mi cuerpo"),
         USAR("usar", "usar mi cuerpo"),
-        CAMINAR("caminar", "aprender a caminar"),
         INVENTAR("inventar", "inventar mis propios movimientos")
     }
 
     /** La etapa i (fuera de rango → primera). */
-    fun etapa(i: Int): Etapa = Etapa.entries.getOrElse(i.coerceIn(0, 3)) { Etapa.CONOCER }
+    fun etapa(i: Int): Etapa = Etapa.entries.getOrElse(i.coerceIn(0, 3)) { Etapa.CAMINAR }
 
     fun nombreDe(i: Int): String = etapa(i).titulo
 

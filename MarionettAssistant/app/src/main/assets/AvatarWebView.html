@@ -194,12 +194,15 @@
     // poses, reacciones del cuarto. Sin azar: todo con propósito.
     const cuerpo = { nivel: 1, etapa: 0, etapaCorporal: 0, mision: null, pose: null,
         pasos: [], pasoI: 0, caminandoSeg: 0, usados: [], react: null, rutaI: 0,
-        practicaSeg: 0, poseOk: 0, metaUsar: 3, caminoSeg: 0, caida: null };
+        practicaSeg: 0, practicaLibre: 0, paseoEspera: 0, paseoI: 0,
+        poseOk: 0, metaUsar: 3, caminoSeg: 0, caida: null };
 
     // M6 — constantes del cuerpo (espejo de Cuerpo.kt; paridad con pruebas).
-    const ESCALA_ETAPA = [0.55, 0.7, 0.87, 1, 1, 1];
-    const INCLINACION_ETAPA = [-0.3, -0.18, -0.07, 0, 0, 0];
-    const VELOCIDAD_ETAPA = [0.4, 0.6, 0.75, 0.95, 1.1, 1.5];
+    // M6.3: postura humana SIEMPRE (nada de achatarse/inclinarse); la
+    // progresión se ve en la VELOCIDAD: camina normal → corre.
+    const ESCALA_ETAPA = [1, 1, 1, 1, 1, 1];
+    const INCLINACION_ETAPA = [0, 0, 0, 0, 0, 0];
+    const VELOCIDAD_ETAPA = [0.8, 0.95, 1.1, 1.3, 1.5, 1.8];
     const ENVOLVENTE_ETAPA = [0.08, 0.12, 0.20, 0.35, 0.35, 0.35];
     const DEFORMACION_POSE = { estirarse: 0.06, rebotar: 0.05, girar: 0,
         agacharse: 0.14, sentarse: 0.28 };
@@ -806,6 +809,20 @@
             // M6: la pose/dolor/caída gobiernan la raíz este frame.
         } else if (caminata.estado === 'quieta') {
             aplicarPosturaCuerpo(raiz);
+            // M6.3: paseo autónomo (determinista) — se mueve sola cuando
+            // nadie la manda; al llegar, espera y toma el siguiente punto.
+            if (mundoOn && juego.fase === 'reposo' && !cuerpo.mision &&
+                caminata.alLlegar === null) {
+                cuerpo.paseoEspera += delta;
+                if (cuerpo.paseoEspera >= PASEO_ESPERAS[cuerpo.paseoI % PASEO_ESPERAS.length]) {
+                    cuerpo.paseoEspera = 0;
+                    const p = PASEO_PUNTOS[cuerpo.paseoI % PASEO_PUNTOS.length];
+                    cuerpo.paseoI += 1;
+                    caminataHacia(p[0], p[1]);
+                }
+            } else {
+                cuerpo.paseoEspera = 0;
+            }
         } else if (caminata.estado === 'gira') {
             aplicarPosturaCuerpo(raiz);
             const dif = caminata.yawObjetivo - raiz.rotation.y;
@@ -837,7 +854,21 @@
                 const amp = 0.010 - suav * 0.008;
                 raiz.position.y = Math.max(0, (Math.sin(caminataFase) * 0.5 + 0.5) * amp);
                 raiz.rotation.z = Math.sin(caminataFase) * (0.014 - suav * 0.010);
-                if (cuerpo.mision) cuerpo.practicaSeg += delta;
+                if (cuerpo.mision) {
+                    cuerpo.practicaSeg += delta;
+                } else {
+                    // M6.3: su paseo autónomo también es práctica REAL
+                    // (en trozos de 10 s; Kotlin la acumula sin XP).
+                    cuerpo.practicaLibre += delta;
+                    if (cuerpo.practicaLibre >= 10) {
+                        const segs = Math.floor(cuerpo.practicaLibre);
+                        cuerpo.practicaLibre -= segs;
+                        if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onCuerpoEvento) {
+                            AndroidBridge.onCuerpoEvento(JSON.stringify(
+                                { tipo: 'practica', seg: segs }));
+                        }
+                    }
+                }
                 // M6: equilibrio inmaduro → caída DETERMINISTA (sin dado).
                 const intv = INTERVALO_CAIDA[cuerpo.etapaCorporal];
                 if (intv && !cuerpo.caida) {
@@ -1051,6 +1082,11 @@
 
     const POSES_CONOCER = ['estirarse', 'agacharse', 'girar', 'sentarse', 'rebotar'];
     const RUTA_CAMINAR = [[-1.2, 1.1], [1.2, 1.1], [1.4, -0.4], [-1.2, -0.4]];
+    // M6.3: PASEO AUTÓNOMO — ciclos fijos de puntos y esperas (SIN azar):
+    // usa su cuerpo para movilizarse sola; cada segundo caminado es práctica.
+    const PASEO_PUNTOS = [[-1.2, 1.1], [1.2, 1.1], [1.4, -0.4],
+        [-1.2, -0.4], [0, 0.6], [0.7, -1.0]];
+    const PASEO_ESPERAS = [3.5, 5, 4, 6, 4.5, 5.5];
 
     function siguientePasoCuerpo() {
         if (!cuerpo.mision) return;
@@ -1121,6 +1157,7 @@
         cuerpo.mision = t;
         cuerpo.caminandoSeg = 0;
         cuerpo.caminoSeg = 0;
+        cuerpo.paseoEspera = 0;
         cuerpo.practicaSeg = 0;
         cuerpo.poseOk = 0;
         cuerpo.usados = [];
@@ -1156,6 +1193,13 @@
         cuerpo.pose = null;
         cuerpo.react = null;
         cuerpo.caida = null;
+        if (cuerpo.practicaLibre >= 1 && typeof AndroidBridge !== 'undefined' &&
+            AndroidBridge.onCuerpoEvento) {
+            AndroidBridge.onCuerpoEvento(JSON.stringify(
+                { tipo: 'practica', seg: Math.floor(cuerpo.practicaLibre) }));
+        }
+        cuerpo.practicaLibre = 0;
+        cuerpo.paseoEspera = 0;
         cuerpo.practicaSeg = 0;
         caminata.alLlegar = null;
         caminata.estado = 'quieta';
@@ -3326,6 +3370,13 @@
             cuerpo.pose = null;
             cuerpo.react = null;
             cuerpo.caida = null;
+            if (cuerpo.practicaLibre >= 1 && typeof AndroidBridge !== 'undefined' &&
+                AndroidBridge.onCuerpoEvento) {
+                AndroidBridge.onCuerpoEvento(JSON.stringify(
+                    { tipo: 'practica', seg: Math.floor(cuerpo.practicaLibre) }));
+            }
+            cuerpo.practicaLibre = 0;
+            cuerpo.paseoEspera = 0;
             cuerpo.practicaSeg = 0;
             cuerpo.caminoSeg = 0;
             caminata.alLlegar = null;
@@ -3367,7 +3418,8 @@
             cuerpo: { nivel: cuerpo.nivel, etapa: cuerpo.etapa,
                 etapaCorporal: cuerpo.etapaCorporal, practica: Math.round(cuerpo.practicaSeg),
                 mision: cuerpo.mision, cayendo: !!cuerpo.caida,
-                caminando: Math.round(cuerpo.caminandoSeg * 10) / 10 }
+                caminando: Math.round(cuerpo.caminandoSeg * 10) / 10,
+                practicaLibre: Math.round(cuerpo.practicaLibre) }
         };
     };
 

@@ -92,6 +92,18 @@ object CuerpoStore {
         return avanzo
     }
 
+    /**
+     * M6.3: práctica AUTÓNOMA (su paseo libre por el cuarto). Sin XP y sin
+     * diario — solo suma segundos reales de movimiento → etapa corporal.
+     * @returns la etapa corporal resultante.
+     */
+    fun acumularPractica(context: Context, seg: Int): Int {
+        val e = cargar(context)
+        e.practicaSeg += seg.coerceAtLeast(0)
+        guardar(context, e)
+        return Cuerpo.etapaCorporal(e.practicaSeg)
+    }
+
     /** Guarda un movimiento inventado por ella (la más reciente primero). */
     fun registrarMovimiento(context: Context, pasos: List<String>): Int {
         val e = cargar(context)

@@ -123,8 +123,9 @@ ok(actM5.includes('Por su cuenta: cuerpo'),
 // ── 6) M6: bebé → corredor, dolor, caídas (paridad Kotlin ↔ motor) ──
 ok(cuerpoSrc.includes('EtapaCorporal') &&
     cuerpoSrc.includes('UMBRALES_ETAPA_CORPORAL = intArrayOf(0, 60, 180, 360, 600, 900)') &&
-    html.includes('ESCALA_ETAPA = [0.55, 0.7, 0.87, 1, 1, 1]') &&
-    cuerpoSrc.includes('0.55f'),
+    html.includes('ESCALA_ETAPA = [1, 1, 1, 1, 1, 1]') &&
+    cuerpoSrc.includes('fun escalaEtapa(@Suppress("UNUSED_PARAMETER") i: Int): Float = 1f') &&
+    cuerpoSrc.includes('0 -> 0.8f'),
     'paridad: etapa corporal y posturas iguales en Cuerpo.kt y en el motor');
 ok(cuerpoSrc.includes('fun deformaria') && html.includes('DEFORMACION_POSE[paso] > ENVOLVENTE_ETAPA'),
     'paridad: la regla de dolor es la misma de lado a lado');
@@ -144,10 +145,19 @@ ok(html.includes("tipo: 'sincronizar'") && actM5.includes('sincronizar'),
 // Regresión M6.2: getMundoState debe CERRAR antes del bloque M4. Si no,
 // window.entrenar/hudMundo/habilidad quedan tras un return = código muerto
 // (pasó desde M2: el gimnasio entero dejó de existir en silencio).
-ok(html.includes('/ 10 }\n        };\n    };\n\n    // ── M2/M3'),
+ok(html.includes('practicaLibre: Math.round(cuerpo.practicaLibre) }\n        };\n    };\n\n    // ── M2/M3'),
     'getMundoState cerrado: el bloque M4 vive en top-level');
 ok(html.includes('!(currentVrm.userData || {}).sombraMundo'),
     'sombraMundo con guard de userData (three-vrm no lo crea)');
+const cuerpoStoreSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/CuerpoStore.kt'),
+    'utf8');
+ok(cuerpoSrc.indexOf('CAMINAR("caminar"') < cuerpoSrc.indexOf('CONOCER("conocer"'),
+    'M6.3: la primera etapa de misión es CAMINAR (motorDe la hereda)');
+ok(cuerpoStoreSrc.includes('fun acumularPractica') && actM6.includes('acumularPractica'),
+    'la práctica autónoma del paseo se persiste sin XP');
+ok(html.includes('PASEO_PUNTOS') && chat.includes('"practica" ->'),
+    'paseo autónomo cableado al store (caso practica)');
 ok(html.includes("tipo: 'sincronizar'") && html.includes('window.entrenar = function'),
     'sync M6.1 + bloque M4 coexistentes');
 
