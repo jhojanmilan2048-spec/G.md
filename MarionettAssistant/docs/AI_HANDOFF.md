@@ -8,6 +8,16 @@
 
 ## 1. Resumen ejecutivo y estado real
 
+**v1.40.2 — dos bugs críticos cazados con el nuevo test de carga real**
+(`carga_real.mjs`, ejecuta la página en Node): (1) `getMundoState` sin cerrar
+desde M2 → bloque M4 entero muerto tras `return` (gimnasio/HUD/habilidades
+fantasma); (2) `currentVrm.userData` undefined (three-vrm no lo crea) →
+`setMundo(true)` tiraba en `sombraMundo` = el «Uncaught TypeError: Can…» del
+usuario y **mató el sync M6.1** (por eso las proporciones seguían mal).
+Restaurados ambos cierres/guards; el toast ahora muestra stack (2 líneas).
+Reglas para el futuro: **cualquier cambio en el motor pasa por
+`carga_real.mjs`** (no basta node --check: este bug sobrevivía a pruebas
+estáticas porque solo se ve ejecutando la página).
 **v1.40.1 — fix visual de proporciones** (bug «se ve cortada / proporciones
 raras»): `cuerpoNivel` solo se mandaba en algunos caminos — entrar al mundo
 desde gimnasio/objetos/autonomía la dejaba en etapa 0 (escala 0.45 + inclinación

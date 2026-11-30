@@ -1,5 +1,27 @@
 # Registro de cambios
 
+## 1.40.2 — Fix crítico: el motor entero volvía a arrancar (TypeError al iniciar)
+
+- **`getMundoState` estaba SIN cerrar** (regresión desde M2): `window.entrenar`,
+  `entrenarParar`, `hudMundo`, `hudMundoOcultar`, `entrenarHabilidad` y
+  `entrenarHabilidadParar` quedaban **tras un `return` = código muerto** — el
+  gimnasio, el HUD y las habilidades no existían (los guards `if(window.…)`
+  los callings silenciosamente). Restaurado el cierre + quitado el `};`
+  huérfano que lo tapaba.
+- **«Motor: Uncaught TypeError: Can…» al entrar a su mundo**: three-vrm **no
+  crea `userData`**, así que `currentVrm.userData.sombraMundo` tiraba
+  `Cannot read properties of undefined` y **abortaba** `setMundo(true)`
+  (franja, cámara y el **sync de etapa M6.1 nunca corría** → proporciones
+  atascadas en etapa 0). Guard + inicialización de `userData`.
+- `setMundo(false)` ahora comprueba `entrenarHabilidadParar` antes de llamarla.
+- El toast de error incluye las **2 primeras líneas del stack** (la próxima vez
+  se verá completo).
+- **Nuevo test de carga real** `analisis/jspruebas/carga_real.mjs`: ejecuta la
+  página completa en Node (renderer stub + VRM real + fotogramas + la secuencia
+  de arranque de Kotlin) y falla ante cualquier error de ventana — el bug de
+  esta versión habría saltado ahí.
+- Pruebas: **80/80 + 36/36 + carga real 0 errores**.
+
 ## 1.40.1 — Fix visual: proporciones correctas en su mundo
 
 - **Nunca más aplastada «sin motivo»**: al entrar al mundo el motor pide su

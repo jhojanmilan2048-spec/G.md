@@ -254,6 +254,16 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 
 ## Prueba del BEBÉ y sus límites (M6, 1.40.0)
 
+### M6.2 — «TypeError al iniciar» + gimnasio vivo (1.40.2)
+
+1. **Al abrir la app NO debe aparecer** «El avatar no se pudo dibujar: motor:
+   Uncaught TypeError…» (ni al entrar/salir de su mundo).
+2. «entrena saltos» → **ella va al gimnasio y el HUD dice «Va al gimnasio ·
+   saltos 0/3»** (antes: silencio total — el bloque estaba muerto).
+3. «ve a tu mundo» con etapa alta → postura de **tu etapa real** (el sync
+   ahora sí llega) y sin toast.
+4. Bancos: `node analisis/jspruebas/carga_real.mjs` → **SIN ERRORES**.
+
 ### M6.1 — proporciones correctas (1.40.1)
 
 1. Con etapa corporal **avanzada**, sal del mundo y entra **por otra vía**

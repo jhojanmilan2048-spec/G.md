@@ -96,7 +96,11 @@
     }
 
     window.addEventListener('error', (evento) => {
-        avisarErrorAlApp('motor', (evento && evento.message) || 'error desconocido');
+        const pila = evento && evento.error && evento.error.stack
+            ? String(evento.error.stack).split('\n').slice(0, 2).join(' | ')
+            : '';
+        avisarErrorAlApp('motor',
+            ((evento && evento.message) || 'error desconocido') + (pila ? ' @ ' + pila : ''));
     });
     window.addEventListener('unhandledrejection', (evento) => {
         const motivo = evento && evento.reason;
@@ -3286,14 +3290,17 @@
             // la luz del día/noche y las sombras del sol.
             luzAmbienteBase.intensity = 0.3;
             dirLight.intensity = 0.3;
-            if (currentVrm && !currentVrm.userData.sombraMundo) {
+            // three-vrm NO crea userData: sin este guard, entrar al mundo
+            // tiraba «Cannot read properties of undefined (reading 'sombraMundo')»
+            // y abortaba el resto (franja, cámara y el sync de etapa M6.1).
+            if (currentVrm && !(currentVrm.userData || {}).sombraMundo) {
                 currentVrm.scene.traverse((o) => {
                     if (o.isMesh || o.isSkinnedMesh) {
                         o.castShadow = true;
                         o.receiveShadow = true;
                     }
                 });
-                currentVrm.userData.sombraMundo = true;
+                (currentVrm.userData = currentVrm.userData || {}).sombraMundo = true;
             }
             aplicarFranja(franjaDeHora(new Date().getHours()));
             camera.position.set(CAM_MUNDO.x, CAM_MUNDO.y, CAM_MUNDO.z);
@@ -3314,7 +3321,7 @@
             juego.fase = 'reposo';
             hudOcultar();
             mundoLibreTiempo = 0;
-            window.entrenarHabilidadParar();
+            if (window.entrenarHabilidadParar) window.entrenarHabilidadParar();
             cuerpo.mision = null;
             cuerpo.pose = null;
             cuerpo.react = null;
@@ -3362,6 +3369,7 @@
                 mision: cuerpo.mision, cayendo: !!cuerpo.caida,
                 caminando: Math.round(cuerpo.caminandoSeg * 10) / 10 }
         };
+    };
 
     // ── M2/M3: órdenes de entrenamiento desde el chat ─────────────────
     /**
@@ -3452,7 +3460,6 @@
             habilidadWorker = null;
         }
         return true;
-    };
     };
 
     /**

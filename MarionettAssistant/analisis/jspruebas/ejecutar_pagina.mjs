@@ -141,6 +141,16 @@ ok(actM6.includes('sincronizarCuerpo') && actM6.includes('etapaCorporal(this)'),
 ok(html.includes("tipo: 'sincronizar'") && actM5.includes('sincronizar'),
     'al entrar al mundo pide la sincronización (nunca se queda en etapa 0)');
 
+// Regresión M6.2: getMundoState debe CERRAR antes del bloque M4. Si no,
+// window.entrenar/hudMundo/habilidad quedan tras un return = código muerto
+// (pasó desde M2: el gimnasio entero dejó de existir en silencio).
+ok(html.includes('/ 10 }\n        };\n    };\n\n    // ── M2/M3'),
+    'getMundoState cerrado: el bloque M4 vive en top-level');
+ok(html.includes('!(currentVrm.userData || {}).sombraMundo'),
+    'sombraMundo con guard de userData (three-vrm no lo crea)');
+ok(html.includes("tipo: 'sincronizar'") && html.includes('window.entrenar = function'),
+    'sync M6.1 + bloque M4 coexistentes');
+
 // Regresión del fix 1.38.1: el filter del catálogo declara su parámetro
 // (el bug «Unresolved reference 's'» rompía el compileDebugKotlin).
 const ordenSrc = readFileSync(
