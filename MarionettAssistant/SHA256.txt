@@ -1,3 +1,6 @@
+MarionettAssistant-v1.41.0.zip
+SHA-256: 32e825c33d374f8bb61fd40316071e89b3f88fa576af75e11619c9e4115a4b0d
+
 MarionettAssistant-v1.40.2.zip
 SHA-256: 36cf3e311d9ea1980ba8ed6e7416aa1bb826ec1d5602bd36eababc6a92c96ea7
 
