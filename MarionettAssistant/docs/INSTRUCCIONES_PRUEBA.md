@@ -537,3 +537,20 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    rosácea.
 6. **Las 3 suites**: 104/104 · todo correcto · SIN ERRORES.
 
+## Prueba de M7.8 — vida auténtica (1.50.0)
+
+1. **Bug de expresiones**: mándale un mensaje con emoción (una
+   bromada → cara alegre). Deja de hablarle un rato: la emoción del
+   mensaje debe durar ~25 s sin que se le resetee la cara al caminar
+   o parar (antes se perdía al instante).
+2. **Ríe sola**: déjala tranquila con el ánimo alto (varios toques
+   cariñosos o mensajes alegres). En unos segundos ríe **sola**:
+   cuerpo tembloroso + cara HAPPY.
+3. **Llora sola**: si el ánimo está bajo (caídas, mensajes tristes),
+   al rato **llora sola** (manos a la cara, cabeza abajo) o suspira.
+4. **La vida no se para**: mientras ríe o llora, su paseo y el
+   gimnasio siguen (los gestos de vida ya no congelan su mundo).
+5. **Postura**: con cara triste se ve **encorvada**; alegre,
+   **erguida**; enojada, **tensa** — en el chat y en su mundo.
+6. **Las 3 suites**: 105/105 · todo correcto · SIN ERRORES.
+

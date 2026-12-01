@@ -482,6 +482,38 @@ try {
         console.log('  · (sin reloj falso: fase de paseo omitida)');
     }
 
+    // ── M7.8: prioridad de emoción + vida autónoma (comportamiento real) ──
+    try {
+        window.setEmotion('ANGRY');
+        let ev = window.__vidaEstado();
+        ok(ev.actual === 'ANGRY' && ev.explicita > 0,
+            'M7.8: la emoción del chat se aplica como explícita');
+        window.__vidaInterna('NEUTRAL');
+        ev = window.__vidaEstado();
+        ok(ev.actual === 'ANGRY',
+            `M7.8: la emoción interna NO pisa la explícita (actual=${ev.actual})`);
+        ev = window.__vidaAvanzar(30);
+        ok(ev.actual === 'NEUTRAL' && ev.explicita === 0,
+            `M7.8: al vencer la ventana vuelve a su estado interno (actual=${ev.actual})`);
+        window.__vidaPoner('animo', 0.9);
+        window.__vidaPoner('gesto', null);
+        ev = window.__vidaPulso();
+        ok(ev.gesto === 'reir' && ev.actual === 'HAPPY',
+            `M7.8: con ánimo alto RÍE sola (gesto=${ev.gesto}, cara=${ev.actual})`);
+        window.__vidaPoner('animo', 0.1);
+        window.__vidaPoner('ciclos', 2); //3+1 →3%3===0 → llorar
+        window.__vidaPoner('gesto', null);
+        ev = window.__vidaPulso();
+        ok(ev.gesto === 'llorar' && ev.actual === 'WORRIED',
+            `M7.8: con ánimo bajo LLORA sola (gesto=${ev.gesto}, cara=${ev.actual})`);
+        window.__vidaPoner('gesto', null);
+        window.__vidaPoner('animo', 0.5);
+        window.__vidaInterna('NEUTRAL');
+    } catch (e) {
+        registrar('vida', e.message, e.stack);
+        fallo += 1;
+    }
+
     ok(errores.length === 0, `TOTAL: sin errores de ventana (${errores.length})`);
 } catch (e) {
     registrar('import', e.message, e.stack);

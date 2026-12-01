@@ -1862,8 +1862,8 @@
         if (juego.fase !== 'reposo') {
             mundoLibreTiempo = 0;
             if (cuerpo.caida) return; // mientras se levanta, el gym espera
-            const libre = !(vidaPropiaPausada || gestureName || danceStyle ||
-                isSpeaking || isListening || partyMode ||
+            const libre = !(vidaPropiaPausada || (gestureName && !gestoDeVida) ||
+                danceStyle || isSpeaking || isListening || partyMode ||
                 (typeof vrma === 'object' && vrma && vrma.activo));
             actualizarGimnasio(delta, libre);
             return;
@@ -1880,7 +1880,8 @@
         }
         // Deambular solo cuando ELLA está libre (mismas puertas que la vida propia).
         // (M7.2: cuerpoPoseTick ya corrió arriba — antes del return del gimnasio.)
-        if (!cuerpo.pose && (vidaPropiaPausada || gestureName || danceStyle || isSpeaking ||
+        if (!cuerpo.pose && (vidaPropiaPausada || (gestureName && !gestoDeVida) ||
+            danceStyle || isSpeaking ||
             isListening || partyMode || (typeof vrma === 'object' && vrma && vrma.activo))) {
             raiz.position.y = 0;
             raiz.rotation.z = 0;
@@ -2070,6 +2071,9 @@
         // siempre. El bucle de caída ya no ejecuta la caminata (la rama de
         // caída manda), así que al levantarse sigue hacia el mismo destino.
         hudPinta('¡ME CAÍ! … ME LEVANTO', false);
+        // M7.8: la caída la afecta de verdad.
+        VIDA.animo = Math.max(0, VIDA.animo - 0.08);
+        aplicarEmocionInterna('SURPRISED');
         if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onCuerpoEvento) {
             AndroidBridge.onCuerpoEvento(JSON.stringify(
                 { tipo: 'caida', etapa: cuerpo.etapaCorporal }));
@@ -2229,6 +2233,9 @@
     function completarMisionCuerpo() {
         const t = cuerpo.mision;
         if (!t) return;
+        // M7.8: logro → emoción interna + ánimo.
+        VIDA.animo = Math.min(1, VIDA.animo + 0.07);
+        aplicarEmocionInterna('EXCITED');
         let medida = 1;
         // M6: conocer cuenta SOLO las poses que completó (las rechazadas
         // por dolor no dan XP); si no completó ninguna, no hay misión.
@@ -2667,9 +2674,12 @@
         else if (caminando && (cuerpo.mision || cuerpo.practicaLibre > 0)) {
             em = 'HAPPY';
         }
+        // M7.8 FIX «se bugueo sus expresiones»: antes esta sincronía llamaba
+        // setEmotion y en cada cambio de estado (caminar/parar/fatiga) reiniciaba
+        // la cara perdiendo la emoción del mensaje. Ahora es emoción INTERNA.
         if (em !== cuerpoPropio.emocion) {
             cuerpoPropio.emocion = em;
-            window.setEmotion(em);
+            aplicarEmocionInterna(em);
         }
     }
 
@@ -2874,7 +2884,8 @@
                evolucion.practicaBruta >= UMBRAL_RANGO[evolucion.rango + 1]) {
             evolucion.rango += 1;
             hudPinta('SUBO DE RANGO · EFICIENCIA ×' + eficienciaEvolucion(), true);
-            if (window.setEmotion) window.setEmotion('HAPPY');
+            aplicarEmocionInterna('HAPPY');
+            VIDA.animo = Math.min(1, VIDA.animo + 0.04);
             guardarEvolucion();
         }
     }
@@ -2888,7 +2899,8 @@
             evolucion.metasCumplidas += 1;
             evolucion.practicaBruta += 60;
             hudPinta('META DE VIDA ✓ ' + m.txt + ' · +60 s', true);
-            if (window.setEmotion) window.setEmotion('HAPPY');
+            aplicarEmocionInterna('HAPPY');
+            VIDA.animo = Math.min(1, VIDA.animo + 0.04);
             guardarEvolucion();
         }
     }
@@ -2961,6 +2973,7 @@
 
     // ── Gestos, baile y fiesta ────────────────────────────────────────
     let gestureName      = null;
+    let gestoDeVida      = false; // M7.8: gesto del pulso vital (no congela)
     let gestureTime      = 0;
     let gestureDuration  = 1.6;
     let gesturePose      = {};      // pose calculada para el gesto activo
@@ -3031,7 +3044,10 @@
         asentir:   { duration: 1.4, parts: ['head'] },
         encogerse: { duration: 1.9, parts: ['leftUpperArm','rightUpperArm','head','chest'] },
         estirar:   { duration: 2.4, parts: ['leftUpperArm','rightUpperArm','chest','head'] },
-        confundida:{ duration: 2.6, parts: ['head','chest'] }
+        confundida:{ duration: 2.6, parts: ['head','chest'] },
+        // M7.8: vida auténtica — emociones físicas de verdad.
+        llorar:  { duration: 3.4, parts: ['head','chest','leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm'] },
+        suspirar:{ duration: 2.2, parts: ['chest','head'] }
     };
 
     const DANCES = {
@@ -3527,6 +3543,22 @@
                     head: { z: 0.20 * e + Math.sin(t * Math.PI * 3) * 0.05 * e, x: 0.04 * e },
                     chest: { z: 0.04 * e }
                 };
+            case 'llorar':
+                // Sollozos: cabeza abajo, pecho hundido y manos a la cara.
+                return {
+                    head: { x: 0.26 * e + Math.sin(t * Math.PI * 6) * 0.03 * e, z: 0.05 * e },
+                    chest: { x: 0.12 * e + Math.abs(Math.sin(t * Math.PI * 6)) * 0.02 * e },
+                    leftUpperArm:  { x: -0.75 * e, z: 0.45 * e },
+                    rightUpperArm: { x: -0.75 * e, z: -0.45 * e },
+                    leftLowerArm:  { x: -0.95 * e },
+                    rightLowerArm: { x: -0.95 * e }
+                };
+            case 'suspirar':
+                // Inhala (pecho sube) y exhala cayendo la cabeza.
+                return {
+                    chest: { x: -0.09 * Math.sin(Math.min(1, t) * Math.PI) * e + 0.05 * e },
+                    head:  { x: -0.06 * Math.sin(Math.min(1, t) * Math.PI) * e + 0.14 * e * t }
+                };
             default:
                 return {};
         }
@@ -3553,6 +3585,7 @@
             gesturePose = gesturePoseFor(gestureName, t);
             if (gestureTime >= gestureDuration) {
                 gestureName = null;
+                gestoDeVida = false;
                 gesturePose = {};
             }
         }
@@ -3659,6 +3692,25 @@
             chest.rotation.z += (isSpeaking ? Math.sin(speechClock * 1.1) * 0.003 : 0)
                 + currentReactionRoll * 0.2;
         }
+        // M7.8: la emoción se SIENTE en el cuerpo, no solo en la cara.
+        if (!gestureName && !(cuerpo && cuerpo.pose) && chest) {
+            const mapa = EMOTION_MAP[currentEmotion];
+            const lArm = humanoid.getRawBoneNode('leftUpperArm');
+            const rArm = humanoid.getRawBoneNode('rightUpperArm');
+            if (mapa === 'sad') {
+                chest.rotation.x += 0.09; // encorvada, pesada
+                if (lArm) { lArm.rotation.x -= 0.10; lArm.rotation.z += 0.08; }
+                if (rArm) { rArm.rotation.x -= 0.10; rArm.rotation.z -= 0.08; }
+            } else if (mapa === 'happy') {
+                chest.rotation.x -= 0.045; // erguida, liviana
+                if (lArm) lArm.rotation.z += 0.05;
+                if (rArm) rArm.rotation.z -= 0.05;
+            } else if (mapa === 'angry') {
+                chest.rotation.x -= 0.02; // tensa
+                if (lArm) lArm.rotation.z -= 0.06;
+                if (rArm) rArm.rotation.z += 0.06;
+            }
+        }
     }
 
     // ── Emociones ─────────────────────────────────────────────────────
@@ -3672,6 +3724,8 @@
     function updateEmotion(delta) {
         if (!currentVrm) return;
         emotionTimer += delta;
+        // M7.8: la ventana de la emoción EXPLÍCITA (chat) se consume aquí.
+        descontarEmocionExplicita(delta);
         // La pedida sube con suavidad…
         const subiendo = expresionesActivas[targetExpression] || 0;
         expresionesActivas[targetExpression] =
@@ -4143,6 +4197,7 @@
         vrma.saliendo = 0;
         vrma.ultimo = null;
         gestureName = null;
+        gestoDeVida = false;
         gestureTime = 0;
         if (vrma.bpmObjetivo > 0) danceBpm = Math.max(60, Math.min(180, vrma.bpmObjetivo));
         console.info(
@@ -4603,6 +4658,7 @@
             updateLipSync(delta);
             updateEmotion(delta);
             updateTapReaction(delta);
+            vidaPulso(delta); // M7.8: vida autónoma (reír/llorar/micro)
             // 3. Animación absoluta: idle o clip. Escribe encima de la base.
             // M7: en SU MUNDO no se reproduce NADA importado ni el idle —
             // solo sus propios movimientos (misiones, paseo, poses, caídas).
@@ -4675,7 +4731,26 @@
     });
 
     // ── API pública para Kotlin ───────────────────────────────────────
-    window.setEmotion = function(emotion) {
+    // ── M7.8: VIDA AUTÉNTICA — prioridad de emoción + pulso autónomo ──
+    // Dos dueños de la cara:
+    //  • EXPLÍCITA (Kotlin/chat): manda25 s; nadie la pisa.
+    //  • INTERNA (cuerpo, logros, vida): pinta cuando no hay explícita.
+    let emocionExplicitaRestante = 0;
+    let emocionInterna = 'NEUTRAL';
+    const VIDA_EMOCION_EXPLICTA = 25;
+
+    // Estado vital (determinista: sin azar; solo reloj, eventos y sin()).
+    const VIDA = { animo: 0.5, reloj: 0, proxima: 16, ciclos: 0 };
+
+    // Valentía de cada emoción del chat sobre su ánimo (mensajes reales).
+    const VIDA_VALENCIA = {
+        HAPPY: 0.05, EXCITED: 0.07, EMBARRASSED: 0.03, SHY: 0.03,
+        SURPRISED: 0.02, TSUNDERE: 0.01, THINKING: 0, NEUTRAL: 0,
+        CONFUSED: -0.01, SARCASTIC: -0.02, SLEEPY: -0.03,
+        IMPATIENT: -0.04, WORRIED: -0.05, ANGRY: -0.06,
+    };
+
+    function fijarEmocion(emotion) {
         const pedida = EMOTION_MAP[emotion] ? emotion : 'NEUTRAL';
         // M3: el ánimo tiñe la emoción pedida. Se sigue guardando cuál se pidió,
         // para poder volver a modularla si el ánimo cambia mientras dura.
@@ -4684,12 +4759,109 @@
         baseExpression = EMOTION_MAP[currentEmotion] || 'neutral';
         if (tapExpressionTimer <= 0) targetExpression = baseExpression;
         emotionTimer = 0;
+    }
+
+    /** Emoción INTERNA: solo pinta la cara si no hay explícita vigente. */
+    function aplicarEmocionInterna(emotion) {
+        emocionInterna = emotion;
+        if (emocionExplicitaRestante <= 0) fijarEmocion(emotion);
+    }
+
+    function descontarEmocionExplicita(seg) {
+        if (emocionExplicitaRestante <= 0) return;
+        emocionExplicitaRestante =
+            Math.max(0, emocionExplicitaRestante - seg);
+        if (emocionExplicitaRestante === 0) fijarEmocion(emocionInterna);
+    }
+
+    /** API pública para Kotlin: la emoción del mensaje MANDA (25 s). */
+    window.setEmotion = function(emotion) {
+        emocionExplicitaRestante = VIDA_EMOCION_EXPLICTA;
+        const v = VIDA_VALENCIA[emotion];
+        if (v) VIDA.animo = Math.max(0, Math.min(1, VIDA.animo + v));
+        fijarEmocion(emotion);
+    };
+
+    /** Elige la reacción vital de ahora (libre de ocupación). */
+    function vidaElegir() {
+        VIDA.ciclos += 1;
+        const a = VIDA.animo;
+        if (a >= 0.62) {
+            // RISA: cuerpo tembloroso + cara alegre.
+            aplicarEmocionInterna('HAPPY');
+            window.playGesture('reir', true);
+            VIDA.proxima = 34 + Math.sin(VIDA.reloj * 0.07) * 8;
+        } else if (a <= 0.36) {
+            // TRISTEZA: llorar de verdad o suspiro, con cara triste.
+            const llorar = VIDA.ciclos % 3 === 0;
+            aplicarEmocionInterna(llorar ? 'WORRIED' : 'SLEEPY');
+            window.playGesture(llorar ? 'llorar' : 'suspirar', true);
+            VIDA.proxima = 44 + Math.sin(VIDA.reloj * 0.05) * 10;
+        } else {
+            // Micro-vida: pensar, estirar, aburrirse, confundirse…
+            const micro = ['pensar', 'estirar', 'aburrirse', 'confundida'];
+            window.playGesture(micro[VIDA.ciclos % micro.length], true);
+            VIDA.proxima = 28 + Math.sin(VIDA.reloj * 0.09) * 7;
+        }
+    }
+
+    // Pulso autónomo: cada fotograma mira si está LIBRE y si ya tocó; decide
+    // por banda de ánimo (sin azar: periodos fijos modulados por sin()).
+    function vidaPulso(delta) {
+        if (!currentVrm) return;
+        VIDA.reloj += delta;
+        // Deriva del ánimo: la fatiga la baja, la calma la acerca a0.5.
+        if (instinto.energia < 20) {
+            VIDA.animo = Math.max(0, VIDA.animo - delta * 0.012);
+        } else {
+            VIDA.animo += (0.5 - VIDA.animo) * Math.min(1, delta * 0.004);
+        }
+        if (VIDA.proxima > 0) { VIDA.proxima -= delta; return; }
+        // Libre de verdad: sin habla, gesto, pose, misión, baile, clip o toque.
+        const ocupada = vidaPropiaPausada || vrma.activo || gestureName ||
+            (cuerpo && (cuerpo.pose || cuerpo.mision || cuerpo.caida)) ||
+            isSpeaking || isListening || danceStyle || partyMode ||
+            tapExpressionTimer > 0 || juego.fase !== 'reposo';
+        if (ocupada) { VIDA.proxima = 2; return; }
+        vidaElegir();
+    }
+
+    // Hooks de prueba (M7.8), mismo criterio que __fisicaPoner.
+    window.__vidaEstado = function() {
+        return {
+            actual: currentEmotion, explicita: emocionExplicitaRestante,
+            interna: emocionInterna, animo: VIDA.animo,
+            gesto: gestureName, proxima: VIDA.proxima, ciclos: VIDA.ciclos,
+        };
+    };
+    window.__vidaPoner = function(campo, valor) {
+        if (campo === 'animo') VIDA.animo = Math.max(0, Math.min(1, valor));
+        else if (campo === 'proxima') VIDA.proxima = valor;
+        else if (campo === 'ciclos') VIDA.ciclos = Math.round(valor);
+        else if (campo === 'explicita') emocionExplicitaRestante = Math.max(0, valor);
+        else if (campo === 'gesto') {
+            gestureName = null; gestoDeVida = false; gesturePose = {};
+        }
+        return window.__vidaEstado();
+    };
+    window.__vidaInterna = function(em) {
+        aplicarEmocionInterna(em);
+        return window.__vidaEstado();
+    };
+    window.__vidaAvanzar = function(seg) {
+        descontarEmocionExplicita(seg);
+        return window.__vidaEstado();
+    };
+    window.__vidaPulso = function() {
+        vidaElegir();
+        return window.__vidaEstado();
     };
 
     window.reactToTap = function(x = 0.5, y = 0.5) {
         const safeX = Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0.5;
         const safeY = Number.isFinite(y) ? Math.max(0, Math.min(1, y)) : 0.5;
         if (mundoOn && tocarObjetoMundo(safeX, safeY)) return;
+        VIDA.animo = Math.min(1, VIDA.animo + 0.02); // M7.8: la caricia cuenta
         const reactionSet = safeY < 0.42
             ? ['surprised', 'happy', 'relaxed']
             : safeY < 0.72
@@ -5154,7 +5326,7 @@
         const accion = String(paso.accion || '').toLowerCase();
         switch (accion) {
             case 'emocion':
-                window.setEmotion(paso.nombre);
+                aplicarEmocionInterna(paso.nombre);
                 await esperarMs(paso.ms || 400);
                 return true;
             case 'gesto':
@@ -5407,9 +5579,10 @@
     };
 
     // ── API de gestos, baile y fiesta ─────────────────────────────────
-    window.playGesture = function(name) {
+    window.playGesture = function(name, deVida) {
         if (!GESTURES[name]) return false;
         gestureName = name;
+        gestoDeVida = !!deVida;
         gestureTime = 0;
         gestureDuration = GESTURES[name].duration;
         gesturePose = gesturePoseFor(name, 0);

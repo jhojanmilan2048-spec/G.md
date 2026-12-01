@@ -274,6 +274,10 @@ ok(html.includes('MUNDO_CAM') && html.includes('__fisicaPelota') &&
         html.includes('bisagras, placa de cerradura') &&
         html.includes('capitoné') && html.includes('flecos alrededor del borde'),
         'M7.7: detalle extremo en los muebles (bisagras, costuras, cajones, flecos…)');
+    ok(html.includes('M7.8: VIDA AUTÉNTICA') &&
+        html.includes("window.playGesture(llorar ? 'llorar' : 'suspirar', true)") &&
+        html.includes('vidaElegir'),
+        'M7.8: vida auténtica (prioridad de emoción + pulso reír/llorar)');
     ok(html.includes("'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'"),
         'M7.3: piernas restauradas cada frame (fin del split imposible)');
     ok(html.includes('function vigilarDeformacion') &&

@@ -1,12 +1,27 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-01 (1.49.0)  
+**Última actualización:** 2026-12-01 (1.50.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.50.0 — M7.8 VIDA AUTÉNTICA**: fix «se bugueo sus expresiones»
+(la sincronía del cuerpo pisaba la emoción del mensaje) + prioridad
+`emocionExplicitaRestante` (Kotlin25 s) vs `emocionInterna` +
+`fijarEmocion/aplicarEmocionInterna/descontarEmocionExplicita`.
+Motor `VIDA` (animo0..1 con valencia por emoción, eventos ±, deriva):
+`vidaPulso` en animate → `vidaElegir` por banda (≥0.62 ríe `reir`,
+≤0.36 llora `llorar`/`suspirar` — gestos NUEVOS con pose de sollozo —,
+medio micro-gestos), periodos por sin() SIN azar. Postura emocional en
+`applyInteractiveHeadPose` (sad encorvada/happy erguida/angry tensa).
+`playGesture(name, deVida)`: los gestos de vida no congelan paseo/
+gym (`gestoDeVida` excluido de las puertas L1865/L1883). Hooks
+`__vidaEstado/__vidaPoner/__vidaInterna/__vidaAvanzar/__vidaPulso`.
+Pruebas:105/105 + todo correcto + SIN ERRORES (5 tests de
+comportamiento M7.8 en carga_real).
 
 **v1.49.0 — M7.7**: detalle EXTREMO en los muebles — sub-piezas por
 mueble en `construirMundo` (bloque «M7.7: DETALLE EXTREMO» + puerta

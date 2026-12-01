@@ -1,5 +1,35 @@
 # Registro de cambios
 
+## 1.50.0 — M7.8: VIDA AUTÉNTICA (2026-12-01)
+
+**Bug corregido**: «se bugueo sus expresiones» — la sincronía del
+cuerpo llamaba `setEmotion` en cada cambio de estado (caminar/parar/
+fatiga) y **reiniciaba la cara perdiendo la emoción del mensaje**.
+
+**Sistema de prioridad (dos dueños de la cara):**
+- **Explícita** (Kotlin/chat): manda **25 s**; nadie la pisa.
+- **Interna** (cuerpo, logros, vida): pinta cuando no hay explícita;
+  al vencer la ventana vuelve a su estado interno sola.
+
+**Motor de vida autónoma `VIDA` (determinista, SIN azar):**
+- **Ánimo0..1** con valencia por emoción del mensaje (+alegrías,
+  −enojos), **+** por toques/logros/**−** por caídas y fatiga; deriva
+  suave hacia la calma.
+- **Pulso autónomo**: cuando está LIBRE, por reloj y banda de ánimo:
+  - **ánimo alto → RÍE sola** (gesto `reir` + cara HAPPY);
+  - **ánimo bajo → LLORA sola** (gesto nuevo `llorar`: sollozos,
+    manos a la cara + cara sad) o `suspirar` (nuevo);
+  - **estado medio → micro-vida**: pensar/estirar/aburrirse/
+    confundirse en ciclo fijo.
+- **Postura emocional física** (chat y mundo): triste **encorvada**
+  con brazos caídos, alegre **erguida**, enojada **tensa**.
+- **Los gestos de vida NO congelan su mundo**: caminata, gimnasio y
+  metas siguen mientras ríe/llora (antes un gesto pausaba el paseo).
+
+**Pruebas**: `prueba_mundo` **105/105** · `ejecutar_pagina` «todo
+correcto» · `carga_real` «SIN ERRORES» con **5 tests de
+comportamiento** (prioridad, ventana, risa y llanto autónomos).
+
 ## 1.49.0 — M7.7: detalle EXTREMO en los muebles (2026-12-01)
 
 Los muebles ya no son cajas: cada uno lleva sus **sub-piezas reales**

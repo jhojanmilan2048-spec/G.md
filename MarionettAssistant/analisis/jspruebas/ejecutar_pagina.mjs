@@ -350,5 +350,23 @@ ok(html.includes('GUARDARROPA: paneles entrantes') &&
     html.includes('RACK DEL GIMNASIO: bujes'),
     'M7.7: guardarropa, sillón capitoné, flecos de alfombra y bujes del rack');
 
+// ── M7.8: vida auténtica ──
+ok(html.includes('M7.8: VIDA AUTÉNTICA — prioridad de emoción + pulso autónomo') &&
+    html.includes('function aplicarEmocionInterna') &&
+    html.includes('emocionExplicitaRestante'),
+    'M7.8: prioridad de emoción (fix «se bugueo sus expresiones»)');
+ok(html.includes('llorar:  { duration: 3.4') && html.includes("case 'llorar':") &&
+    html.includes("case 'suspirar':"),
+    'M7.8: gestos físicos llorar y suspirar');
+ok(html.includes('function vidaPulso(delta)') && html.includes('function vidaElegir()') &&
+    html.includes('VIDA.animo') && html.includes('vidaPulso(delta);'),
+    'M7.8: pulso autónomo reír/llorar/micro cableado en animate');
+const bloqueVida = html.slice(html.indexOf('M7.8: VIDA AUTÉNTICA'),
+    html.indexOf('Hooks de prueba (M7.8)'));
+ok(bloqueVida.length > 500 && !bloqueVida.includes('Math.random'),
+    'M7.8: determinismo — el motor de vida no usa azar');
+ok(html.includes('la emoción se SIENTE en el cuerpo'),
+    'M7.8: postura física por emoción (encorvada/erguida/tensa)');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);
