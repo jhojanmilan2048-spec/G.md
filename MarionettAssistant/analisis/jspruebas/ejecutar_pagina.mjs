@@ -146,7 +146,7 @@ ok(html.includes("tipo: 'sincronizar'") && actM5.includes('sincronizar'),
 // Regresión M6.2: getMundoState debe CERRAR antes del bloque M4. Si no,
 // window.entrenar/hudMundo/habilidad quedan tras un return = código muerto
 // (pasó desde M2: el gimnasio entero dejó de existir en silencio).
-ok(html.includes('practicaLibre: Math.round(cuerpo.practicaLibre) }\n        };\n    };\n\n    // ── M2/M3'),
+ok(html.includes('reacciones: instinto.reacciones\n            }\n        };\n    };\n\n    // ── M2/M3'),
     'getMundoState cerrado: el bloque M4 vive en top-level');
 ok(html.includes('!(currentVrm.userData || {}).sombraMundo'),
     'sombraMundo con guard de userData (three-vrm no lo crea)');
@@ -232,6 +232,25 @@ ok(html.includes("texPared('#c9714f')") && html.includes('mantaPunto') &&
 ok(html.includes('salirDeCajas(rp0, 0.22)') &&
     html.includes('MUNDO_LIMITE_X'),
     'M7.1: ella respeta sus límites y los muebles tras cualquier empujón');
+
+// ── M7.2: cámara táctil real, caída sin trabar, cuerpo con huesos e
+// instinto de supervivencia ──
+ok(html.includes("window.addEventListener('pointerdown', camAbajo, { capture: true })") &&
+    html.includes('touch-action: none'),
+    'M7.2: los gestos se escuchan en window (la cámara SÍ se mueve en el teléfono)');
+ok(html.includes('M7.2: la máquina de caída SIEMPRE avanza') &&
+    html.includes('if (cuerpo.caida) return;'),
+    'M7.2: la caída avanza también en el gimnasio (nunca se queda tirada)');
+ok(html.includes('function updateCuerpoPropio') &&
+    html.includes('function calibrarBrazos') &&
+    html.includes('cuerpoPropio.piernasVistas = true'),
+    'M7.2: caminata con HUESOS (piernas+brazos) y pose natural sin pose T');
+ok(html.includes('const instinto = { equilibrio') &&
+    html.includes('ESQUIVÉ') && html.includes('equilibrio >= 0.35'),
+    'M7.2: instinto de supervivencia (esquiva, equilibrio y energía)');
+ok(html.includes('BUENAS NOCHES · LA CASA ES NUESTRA') &&
+    html.includes('window.__instintoPoner'),
+    'M7.2: saludo según la hora real + hooks de ensayo del instinto');
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

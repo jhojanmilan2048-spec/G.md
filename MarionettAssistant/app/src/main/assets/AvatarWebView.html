@@ -15,11 +15,14 @@
         #canvas-container {
             width: 100%;
             height: 100%;
+            /* M7.2: el navegador no debe comerse el arrastre (scroll/zoom). */
+            touch-action: none;
             background: transparent;
         }
         canvas {
             display: block;
             background: transparent;
+            touch-action: none;
         }
         /* M2: contador de misión visible mientras entrena. */
         #hud-gim {
@@ -207,6 +210,11 @@
     // (raíz, sin huesos) y tombos (sistema de caídas ya existente), más
     // los muebles sólidos que NADIE atraviesa. Determinista: sin azar.
     let fisicaEmpujes = 0;
+    // M7.2: INSTINTO DE SUPERVIVENCIA (determinista, sin azar). Siente el
+    // peligro (esquiva), aguanta el golpe (equilibrio) y se cansa (energía):
+    // sin energía el instinto se apaga y un golpe fuerte la tumba.
+    const instinto = { equilibrio: 1, energia: 100, esquivas: 0,
+        reacciones: 0, cansadaAviso: 0 };
     const MUNDO_CAJAS = [
         [0.93, 2.77, -1.97, -0.93],   // cama
         [-0.09, 0.79, -2.19, -1.91],  // librero
@@ -555,22 +563,56 @@
         // la pega un rebote hacia arriba — como en el mundo real).
         if (currentVrm) {
             const raiz = currentVrm.scene;
-            const dx = m.position.x - raiz.position.x;
-            const dz = m.position.z - raiz.position.z;
-            const d = Math.hypot(dx, dz);
+            let dx = m.position.x - raiz.position.x;
+            let dz = m.position.z - raiz.position.z;
+            let d = Math.hypot(dx, dz);
             const minD = f.r + 0.28;
+            const cierre0 = d > 0.0001 ? -(f.vx * (dx / d) + f.vz * (dz / d)) : 0;
+            // M7.2 ESQUIVA (instinto): algo viene rápido y ella tiene
+            // energía → se aparta ANES del choque (lateral determinista:
+            // la dirección que la acerca al centro del cuarto).
+            if (cierre0 > 2.2 && d < minD + 0.4 && d > 0.0001 &&
+                instinto.energia > 8 && !cuerpo.caida) {
+                const nx0 = dx / d, nz0 = dz / d;
+                let px = -nz0, pz = nx0;
+                if (Math.hypot(raiz.position.x + px, raiz.position.z + pz) >
+                    Math.hypot(raiz.position.x - px, raiz.position.z - pz)) {
+                    px = -px; pz = -pz;
+                }
+                raiz.position.x += px * 0.22;
+                raiz.position.z += pz * 0.22;
+                instinto.energia = Math.max(0, instinto.energia - 2.5);
+                instinto.esquivas += 1;
+                instinto.reacciones += 1;
+                hudPinta('ESQUIVÉ ✓', false);
+                dx = m.position.x - raiz.position.x;
+                dz = m.position.z - raiz.position.z;
+                d = Math.hypot(dx, dz);
+            }
             if (d < minD && d > 0.0001) {
                 const nx = dx / d, nz = dz / d;
-                // M7.1: la física la afecta A ELLA — la velocidad propia de
-                // la pelota (no la de ella) la empuja y, si es fuerte, la
-                // tumba con el sistema de caídas de siempre (raíz, sin huesos).
+                // M7.1/M7.2: la física la afecta A ELLA — pero el INSTINTO
+                // manda: si tiene equilibrio absorbe (empujón suave, sin
+                // caerse); si se agota, cae de verdad (raíz, sin huesos).
                 const cierreBola = -(f.vx * nx + f.vz * nz);
                 if (cierreBola > 1.0) {
-                    const empujeHer = Math.min(0.05, (cierreBola - 1.0) * 0.025);
+                    instinto.reacciones += 1;
+                    const absorbe = instinto.equilibrio >= 0.35 &&
+                        instinto.energia > 5;
+                    const escala = absorbe ? 0.35 : 1;
+                    const empujeHer =
+                        Math.min(0.05, (cierreBola - 1.0) * 0.025) * escala;
                     raiz.position.x -= nx * empujeHer;
                     raiz.position.z -= nz * empujeHer;
                     fisicaEmpujes += 1;
-                    if (cierreBola >= 3.8 && !cuerpo.caida) iniciarCaida();
+                    if (absorbe) {
+                        instinto.equilibrio =
+                            Math.max(0, instinto.equilibrio - 0.3);
+                    } else {
+                        instinto.equilibrio = 0;
+                        if (cierreBola >= 3.8 && !cuerpo.caida) iniciarCaida();
+                    }
+                    instinto.energia = Math.max(0, instinto.energia - 1.5);
                 }
                 m.position.x = raiz.position.x + nx * minD;
                 m.position.z = raiz.position.z + nz * minD;
@@ -602,6 +644,26 @@
             vx: pelotaFis.vx, vy: pelotaFis.vy, vz: pelotaFis.vz
         };
     };
+    /** Diagnóstico M7.2: estado del instinto (lo usan las pruebas). */
+    window.__instinto = function() {
+        return { equilibrio: instinto.equilibrio, energia: instinto.energia,
+            esquivas: instinto.esquivas, reacciones: instinto.reacciones };
+    };
+    /** Diagnóstico M7.2: fija equilibrio/energía (ensayos deterministas). */
+    window.__instintoPoner = function(eq, en) {
+        if (Number.isFinite(eq)) {
+            instinto.equilibrio = Math.max(0, Math.min(1, eq));
+        }
+        if (Number.isFinite(en)) instinto.energia = Math.max(0, Math.min(100, en));
+        return true;
+    };
+    /** Diagnóstico M7.2: ¿usa brazos abajo y piernas al caminar? */
+    window.__poseEstado = function() {
+        return { brazosAbajo: cuerpoPropio.brazosAbajo,
+            piernasVistas: cuerpoPropio.piernasVistas,
+            calibL: cuerpoPropio.calibL, calibR: cuerpoPropio.calibR };
+    };
+
     /** Diagnóstico M7.1: pelota + raíz + impactos sufridos por ELLA. */
     window.__fisicaEstado = function() {
         return {
@@ -1252,6 +1314,21 @@
             rp0.z = Math.max(-MUNDO_LIMITE_Z, Math.min(MUNDO_LIMITE_Z, rp0.z));
             salirDeCajas(rp0, 0.22);
         }
+        // M7.2: instinto — se cansa al caminar, recupera quieta; el
+        // equilibrio se rehace solo (tasas fijas: sin azar).
+        if (!cuerpo.caida) {
+            instinto.equilibrio = Math.min(1, instinto.equilibrio + delta * 0.05);
+        }
+        if (caminata.estado === 'camina') {
+            instinto.energia = Math.max(0, instinto.energia - delta * 0.7);
+        } else {
+            instinto.energia = Math.min(100, instinto.energia + delta * 0.9);
+        }
+        instinto.cansadaAviso -= delta;
+        if (instinto.energia < 18 && instinto.cansadaAviso <= 0) {
+            instinto.cansadaAviso = 60;
+            hudPinta('ESTOY CANSAADA · QUIERO DESCANSAR', false);
+        }
         // M7: velocidad real de su raíz (para empujar la pelota al chocar).
         if (currentVrm) {
             const rp = currentVrm.scene.position;
@@ -1269,10 +1346,14 @@
             pasosFis += 1;
         }
         if (pasosFis === 4) fisicaAcum = 0;
+        // M7.2: la máquina de caída SIEMPRE avanza — antes el return del
+        // gimnasio la congelaba para siempre («se cayó y no se levantaba»).
+        cuerpoPoseTick(delta);
         // M2: el gimnasio manda mientras haya misión; las mismas puertas de
         // la vida propia lo pausan (avanzar en pausa no cuenta premio).
         if (juego.fase !== 'reposo') {
             mundoLibreTiempo = 0;
+            if (cuerpo.caida) return; // mientras se levanta, el gym espera
             const libre = !(vidaPropiaPausada || gestureName || danceStyle ||
                 isSpeaking || isListening || partyMode ||
                 (typeof vrma === 'object' && vrma && vrma.activo));
@@ -1290,7 +1371,7 @@
             }
         }
         // Deambular solo cuando ELLA está libre (mismas puertas que la vida propia).
-        cuerpoPoseTick(delta);
+        // (M7.2: cuerpoPoseTick ya corrió arriba — antes del return del gimnasio.)
         if (!cuerpo.pose && (vidaPropiaPausada || gestureName || danceStyle || isSpeaking ||
             isListening || partyMode || (typeof vrma === 'object' && vrma && vrma.activo))) {
             raiz.position.y = 0;
@@ -1897,7 +1978,7 @@
             try { renderer.domElement.setPointerCapture(ev.pointerId); } catch (_) {}
         }
     }
-    renderer.domElement.addEventListener('pointerdown', camAbajo);
+    window.addEventListener('pointerdown', camAbajo, { capture: true });
     function camMover(ev) {
         if (!mundoOn) return;
         if (__dedos.has(ev.pointerId)) __dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
@@ -1922,7 +2003,7 @@
         __cam.x0 = ev.clientX;
         __cam.y0 = ev.clientY;
     }
-    renderer.domElement.addEventListener('pointermove', camMover);
+    window.addEventListener('pointermove', camMover, { capture: true });
     function __finPuntero(ev) {
         __dedos.delete(ev.pointerId);
         if (!__cam.activo || ev.pointerId !== __cam.id) return;
@@ -1942,14 +2023,14 @@
             if (o) { window.interactuar(o.name.slice(4), 'tocar'); break; }
         }
     }
-    renderer.domElement.addEventListener('pointerup', __finPuntero);
-    renderer.domElement.addEventListener('pointercancel', __finPuntero);
+    window.addEventListener('pointerup', __finPuntero, { capture: true });
+    window.addEventListener('pointercancel', __finPuntero, { capture: true });
     function camRueda(ev) {
         if (!mundoOn) return;
         ev.preventDefault();
         MUNDO_CAM.radio = Math.max(3.0, Math.min(9.5, MUNDO_CAM.radio + ev.deltaY * 0.004));
     }
-    renderer.domElement.addEventListener('wheel', camRueda, { passive: false });
+    window.addEventListener('wheel', camRueda, { passive: false, capture: true });
     /** Diagnóstico M7.1: estado de la órbita (lo usan las pruebas). */
     window.__camOrbit = function() {
         return { yaw: MUNDO_CAM.yaw, pitch: MUNDO_CAM.pitch, radio: MUNDO_CAM.radio };
@@ -1958,6 +2039,96 @@
     window.__camSim = {
         abajo: camAbajo, mover: camMover, arriba: __finPuntero, rueda: camRueda
     };
+
+    // ── M7.2: CUERPO PROPIO — huesos del VRM animados por código ──────
+    // Sin clips importados ni idle: ella «caminata» de verdad (piernas,
+    // brazos alternos, pelvis) y mantiene los brazos ABAJO cuando está
+    // quieta (el VRM en reposo es pose T: eso no es un cuerpo vivo).
+    const cuerpoPropio = { calibL: 0, calibR: 0, calibrado: false,
+        faseVida: 0, brazosAbajo: false, piernasVistas: false, emocion: '' };
+
+    /** Elige el signo que REALMENTE baja cada brazo (funciona en T o A). */
+    function calibrarBrazos() {
+        if (!currentVrm?.humanoid) return;
+        const yMano = (nombre, signo) => {
+            const n = bone(nombre);
+            if (!n) return 0;
+            const antes = n.rotation.z;
+            n.rotation.z = signo * 1.15;
+            currentVrm.scene.updateMatrixWorld(true);
+            const mano = bone(nombre.indexOf('left') === 0 ? 'leftHand' : 'rightHand');
+            let y = 0;
+            if (mano) {
+                const v = new THREE.Vector3()
+                    .setFromMatrixPosition(mano.matrixWorld);
+                y = v.y;
+            }
+            n.rotation.z = antes;
+            currentVrm.scene.updateMatrixWorld(true);
+            return y;
+        };
+        cuerpoPropio.calibL =
+            yMano('leftUpperArm', 1) < yMano('leftUpperArm', -1) ? 1 : -1;
+        cuerpoPropio.calibR =
+            yMano('rightUpperArm', 1) < yMano('rightUpperArm', -1) ? 1 : -1;
+        cuerpoPropio.calibrado = true;
+    }
+
+    function updateCuerpoPropio(delta) {
+        if (!mundoOn || !currentVrm?.humanoid) return;
+        if (!cuerpoPropio.calibrado) calibrarBrazos();
+        cuerpoPropio.faseVida += delta;
+        const caminando = (caminata.estado === 'camina' ||
+            caminata.estado === 'gira') && !cuerpo.caida;
+        // 1) Pose natural: brazos ABAJO + respiración (adiós pose T).
+        const lArm = bone('leftUpperArm'), rArm = bone('rightUpperArm');
+        const bajar = caminando ? 1.0 : 1.15;
+        if (lArm) {
+            lArm.rotation.z += cuerpoPropio.calibL * bajar;
+            lArm.rotation.x += Math.sin(cuerpoPropio.faseVida * 1.6) * 0.02;
+        }
+        if (rArm) {
+            rArm.rotation.z += cuerpoPropio.calibR * bajar;
+            rArm.rotation.x += Math.sin(cuerpoPropio.faseVida * 1.6 + 1) * 0.02;
+        }
+        const lFore = bone('leftLowerArm'), rFore = bone('rightLowerArm');
+        if (lFore) lFore.rotation.x += -0.12;
+        if (rFore) rFore.rotation.x += -0.12;
+        const chest = bone('upperChest') || bone('chest');
+        if (chest) chest.rotation.x += Math.sin(cuerpoPropio.faseVida * 1.6) * 0.02;
+        cuerpoPropio.brazosAbajo = true;
+        // 2) Caminata con PIERNAS y brazos alternos: no se arrastra.
+        if (caminando && !cuerpo.pose) {
+            const f = caminataFase;
+            const lLeg = bone('leftUpperLeg'), rLeg = bone('rightUpperLeg');
+            const lKnee = bone('leftLowerLeg'), rKnee = bone('rightLowerLeg');
+            if (lLeg) lLeg.rotation.x += Math.sin(f) * 0.5;
+            if (rLeg) rLeg.rotation.x += Math.sin(f + Math.PI) * 0.5;
+            if (lKnee) lKnee.rotation.x += Math.max(0, Math.sin(f + 2.2)) * 0.55;
+            if (rKnee) {
+                rKnee.rotation.x +=
+                    Math.max(0, Math.sin(f + 2.2 + Math.PI)) * 0.55;
+            }
+            if (lArm) lArm.rotation.x += Math.sin(f + Math.PI) * 0.35;
+            if (rArm) rArm.rotation.x += Math.sin(f) * 0.35;
+            const hips = bone('hips');
+            if (hips) hips.rotation.y += Math.sin(f) * 0.07;
+            const spine = bone('spine');
+            if (spine) spine.rotation.y -= Math.sin(f) * 0.05;
+            cuerpoPropio.piernasVistas = true;
+        }
+        // 3) Emoción coherente con lo que siente (cambia SOLO al cambiar
+        //    el estado — la cara acompaña a la compañera, sin spam).
+        let em = 'NEUTRAL';
+        if (instinto.energia < 20) em = 'WORRIED';
+        else if (caminando && (cuerpo.mision || cuerpo.practicaLibre > 0)) {
+            em = 'HAPPY';
+        }
+        if (em !== cuerpoPropio.emocion) {
+            cuerpoPropio.emocion = em;
+            window.setEmotion(em);
+        }
+    }
 
     function actualizarGimnasio(delta, libre) {
         if (!currentVrm) return;
@@ -3731,6 +3902,10 @@
                 actualizarVrma(delta);
                 actualizarReposoAutomatico(delta);
             }
+            // M7.2: sus PROPIOS movimientos con los HUESOS del VRM (sin
+            // clips importados): pose natural (¡adiós a la pose T!),
+            // caminata con piernas y brazos, respiración y emoción viva.
+            if (mundoOn) updateCuerpoPropio(delta);
             // 4. Sumas sobre lo que dejó la animación: antes iban ANTES del idle,
             //    que las sobrescribía, así que el baile procedural no se veía.
             updateGesture(delta);
@@ -3921,6 +4096,16 @@
                 (currentVrm.userData = currentVrm.userData || {}).sombraMundo = true;
             }
             aplicarFranja(franjaDeHora(new Date().getHours()));
+            // M7.2: ella te recibe según la HORA REAL (su mundo es real).
+            const saludos = {
+                madrugada: '¿DESPIERTA? ES DE MADRUGADA',
+                amanecer: 'BUENOS DÍAS · SE VIENE EL SOL',
+                manana: 'HOLA, QUÉ TAL · A PONERSE EN MARCHA',
+                tarde: 'BUENAS TARDES · SIGUE EL DÍA',
+                atardecer: 'SE ESTÁ PONIENDO BONITA LA TARDE',
+                noche: 'BUENAS NOCHES · LA CASA ES NUESTRA'
+            };
+            hudPinta(saludos[mundoFranjaActual] || 'AQUÍ ESTOY', false);
             MUNDO_CAM.yaw = MUNDO_CAM_DEF.yaw;
             MUNDO_CAM.pitch = MUNDO_CAM_DEF.pitch;
             MUNDO_CAM.radio = MUNDO_CAM_DEF.radio;
@@ -3999,7 +4184,14 @@
                 etapaCorporal: cuerpo.etapaCorporal, practica: Math.round(cuerpo.practicaSeg),
                 mision: cuerpo.mision, cayendo: !!cuerpo.caida,
                 caminando: Math.round(cuerpo.caminandoSeg * 10) / 10,
-                practicaLibre: Math.round(cuerpo.practicaLibre) }
+                practicaLibre: Math.round(cuerpo.practicaLibre) },
+            // M7.2: instinto de supervivencia (equilibrio/energía/esquivas).
+            instinto: {
+                equilibrio: Math.round(instinto.equilibrio * 100) / 100,
+                energia: Math.round(instinto.energia),
+                esquivas: instinto.esquivas,
+                reacciones: instinto.reacciones
+            }
         };
     };
 

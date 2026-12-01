@@ -245,6 +245,18 @@ ok(html.includes('MUNDO_CAM') && html.includes('__fisicaPelota') &&
     ok(html.includes("texPared('#c9714f')") && html.includes('mantaPunto') &&
         html.includes('mundoColgantes') && html.includes('texRunner'),
         'M7.1: habitación con detalle de las fotos de referencia');
+    // M7.2: cámara en window, caída libre, huesos propios e instinto.
+    ok(html.includes("window.addEventListener('pointerdown', camAbajo") &&
+        html.includes('touch-action: none'),
+        'M7.2: gestos en window + touch-action (la cámara funciona en el celular)');
+    ok(html.includes('if (cuerpo.caida) return;'),
+        'M7.2: la caída no se congela en el gimnasio');
+    ok(html.includes('function updateCuerpoPropio') &&
+        html.includes('calibrarBrazos') && html.includes('leftUpperLeg'),
+        'M7.2: ella anima sus propios huesos (sin clips importados)');
+    ok(html.includes('const instinto = { equilibrio') &&
+        html.includes('ESQUIVÉ') && html.includes('WORRIED'),
+        'M7.2: instinto de supervivencia + emoción coherente');
 ok(html.includes('PASEO_PUNTOS') && html.includes('PASEO_ESPERAS') &&
     html.includes("tipo: 'practica'"),
     'M6.3: paseo autónomo determinista que acumula práctica real'

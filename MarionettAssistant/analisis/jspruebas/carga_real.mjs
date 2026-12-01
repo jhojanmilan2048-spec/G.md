@@ -309,14 +309,38 @@ try {
                 pe.pelota.z > -1.97 && pe.pelota.z < -0.93;
             ok(!enCama, `la pelota NO atraviesa la cama (x=${pe.pelota.x.toFixed(2)}, z=${pe.pelota.z.toFixed(2)})`);
 
-            // M7.1: un impacto fuerte la empuja a ELLA (raíz, sin huesos).
+            // M7.2: el instinto REACCIONA (esquiva o empuje) al impacto.
             const antes = window.__fisicaEstado();
             if (antes.raiz && antes.pelota) {
                 window.__fisicaPoner(antes.raiz.x, 0.13, antes.raiz.z + 0.5, 0, 0, -5);
+                await pump(8, 10);
+                const ins0 = window.__instinto();
+                const antes2 = ins0.reacciones; // leer antes no era fiable: el
+                // golpe ya pudo reaccionar en frames previos del mismo ensayo.
+                ok(antes2 >= 1,
+                   `su instinto reacciona al impacto (reacciones=${antes2}, esquivas=${ins0.esquivas})`);
+            }
+        }
+
+        // M7.2: la caída NUNCA se congela ni en el gimnasio (bug reportado:
+        // «se tropezó y no se volvió a levantar»).
+        if (window.__instintoPoner) {
+            window.__instintoPoner(0, 5); // sin equilibrio y sin energía: cae
+            window.entrenar('saltos', 3);
+            await pump(4, 10);
+            const antesCa = window.getMundoState();
+            if (antesCa.pos) {
+                window.__fisicaPoner(antesCa.pos.x, 0.13, antesCa.pos.z + 0.5, 0, 0, -5);
                 await pump(6, 10);
-                const pe2 = window.__fisicaEstado();
-                ok(pe2.empujes > antes.empujes,
-                   `la física la afecta a ella (empujes ${antes.empujes}→${pe2.empujes})`);
+                const cayo = window.getMundoState();
+                ok(cayo.cuerpo.cayendo === true,
+                   `un golpe fuerte la tumba (equilibrio agotado)`);
+                await pump(45, 10); // > 2.2 s de recuperación
+                const levanto = window.getMundoState();
+                ok(levanto.cuerpo.cayendo === false,
+                   `se levanta sola incluso en pleno gimnasio (cayendo=${levanto.cuerpo.cayendo})`);
+                ok(levanto.gimFase !== 'reposo',
+                   `la misión del gimnasio sigue viva (${levanto.gimFase})`);
             }
         }
 
@@ -333,6 +357,17 @@ try {
             const a2 = window.__camOrbit();
             ok(Math.abs(a2.radio - a1.radio) > 0.01,
                `la rueda hace zoom (radio ${a1.radio.toFixed(2)}→${a2.radio.toFixed(2)})`);
+        }
+
+        // M7.2: usa los HUESOS — brazos abajo (nada de pose T) y piernas
+        // al caminar (no se arrastra).
+        if (window.__poseEstado) {
+            const po = window.__poseEstado();
+            ok(po.brazosAbajo === true,
+               `brazos ABAJO en su mundo (pose natural, calib ${po.calibL}/${po.calibR})`);
+            const po2 = window.__poseEstado();
+            ok(po2.piernasVistas === true,
+               'caminata con PIERNAS (no se arrastra el cuerpo)');
         }
 
         // M7.1: hay una franja de día/noche activa con la hora real.
