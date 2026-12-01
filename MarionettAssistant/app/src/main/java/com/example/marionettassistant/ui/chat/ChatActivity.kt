@@ -246,6 +246,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var avatarTouchStartX = 0f
     private var avatarTouchStartY = 0f
     private var avatarLastX = 0f
+    private var avatarLastY = 0f
     private var avatarTouchStartedAt = 0L
     private var avatarLastPinchDistance = 0f
     private var avatarLastLookUpdateAt = 0L
@@ -467,6 +468,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 avatarTouchStartX = event.rawX
                 avatarTouchStartY = event.rawY
                 avatarLastX = event.rawX
+                avatarLastY = event.rawY
                 avatarTouchStartedAt = event.eventTime
                 avatarLastPinchDistance = 0f
                 actualizarMiradaAvatar(event.rawX, event.rawY, event.eventTime, force = true)
@@ -532,6 +534,12 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
                 if (avatarGestureAxis == 2) {
                     if (axisBeforeDetection != 2) avatarView.clearInteractionFocus()
+                    // M7.3: el arrastre vertical inclina la cámara del mundo
+                    // (en el chat no hace nada: el motor lo ignora).
+                    val height = avatarView.height.coerceAtLeast(1).toFloat()
+                    val deltaPitch = (event.rawY - avatarLastY) / height *
+                        Math.PI.toFloat() * 0.9f
+                    if (abs(deltaPitch) >= 0.002f) avatarView.inclinarCamara(deltaPitch)
                 } else {
                     actualizarMiradaAvatar(event.rawX, event.rawY, event.eventTime)
                 }
@@ -541,6 +549,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     if (abs(deltaRadians) >= 0.002f) avatarView.rotateBy(deltaRadians)
                 }
                 avatarLastX = event.rawX
+                avatarLastY = event.rawY
             }
 
             MotionEvent.ACTION_POINTER_UP -> {
@@ -993,7 +1002,8 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 Herramienta(getString(R.string.tools_sync_music)) { mostrarRitmoYCancion() },
                 Herramienta(getString(R.string.tools_animo)) { mostrarAnimoAfectivo() },
                 Herramienta(getString(R.string.tools_foto)) { tomarFotoAvatar() },
-                Herramienta(getString(R.string.tools_ensayo)) { ensayarBaileConCancion() }
+                Herramienta(getString(R.string.tools_ensayo)) { ensayarBaileConCancion() },
+                Herramienta(getString(R.string.tools_extreme)) { mostrarModoExtremo() }
             ),
             getString(R.string.tools_cat_orden) to listOf(
                 Herramienta(getString(R.string.orden_menu_ordenar)) { ordenarArchivosAhora() },
@@ -2069,6 +2079,29 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    /** M7.3: modo entrenamiento extremo — progreso ×3 y dolor más frecuente. */
+    private fun mostrarModoExtremo() {
+        avatarView.leerModoExtremo { actual ->
+            val opciones = arrayOf(
+                getString(R.string.extreme_normal),
+                getString(R.string.extreme_on)
+            )
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.extreme_title)
+                .setSingleChoiceItems(opciones, if (actual) 1 else 0) { dialog, i ->
+                    avatarView.modoExtremo(i == 1)
+                    Toast.makeText(
+                        this,
+                        if (i == 1) R.string.extreme_enabled else R.string.extreme_disabled,
+                        Toast.LENGTH_LONG
+                    ).show()
+                    dialog.dismiss()
+                }
+                .setNegativeButton(android.R.string.cancel, null)
+                .show()
+        }
     }
 
     /** M7.1: UNA confirmación para toda la tanda (nada de una por una). */

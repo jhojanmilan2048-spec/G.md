@@ -250,6 +250,24 @@ class AvatarView @JvmOverloads constructor(
 
     fun resetView() = ejecutarComandoVisual("if(window.resetAvatarView) window.resetAvatarView()")
 
+    /** M7.3: arrastre vertical nativo → inclinación de la cámara del mundo. */
+    fun inclinarCamara(deltaRad: Float) {
+        if (!deltaRad.isFinite()) return
+        ejecutarComandoVisual("if(window.inclinarCamara) window.inclinarCamara($deltaRad)")
+    }
+
+    /** M7.3: modo entrenamiento extremo (práctica ×3, dolor ×2). */
+    fun modoExtremo(on: Boolean) =
+        ejecutarComandoVisual("if(window.modoExtremo) window.modoExtremo($on)")
+
+    /** M7.3: lee el estado persistido del modo extremo (diálogo de Herramientas). */
+    fun leerModoExtremo(callback: (Boolean) -> Unit) {
+        evaluateJavascript(
+            "(function(){try{return localStorage.getItem('mundoExtremo')==='1'?'1':'0';}" +
+                "catch(e){return '0';}})()"
+        ) { callback(it.trim('"') == "1") }
+    }
+
     /** M1: entra o sale de su mundo (el cuarto 3D con día/noche y paseo). */
     fun setMundo(encender: Boolean) =
         ejecutarComandoVisual("if(window.setMundo) window.setMundo($encender)")

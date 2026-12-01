@@ -1,12 +1,27 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.44.0)  
+**Última actualización:** 2026-11-28 (1.45.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.45.0 — M7.3 (feedback del usuario)**: (1) **la cámara por fin
+se mueve en el celular** — causa raíz: `AvatarView` es un `WebView` con
+`onTouchEvent=false`, así que el navegador nunca ve toques y todo debe
+entrar por la capa nativa de `ChatActivity`; ahora horizontal orbita,
+vertical inclina (eje 2, que no se usaba), pellizco hace zoom, doble
+toque resetea y el toque hace raycast de objetos (`tocarObjetoMundo`).
+(2) **La deformación imposible murió**: `HUESOS_CON_OFFSET` no tenía
+piernas (el `+=` acumulaba cada frame → split de las capturas); además
+`vigilarDeformacion` compara cada hueso contra `LIMITES_ANATOMICOS` y,
+si se pasa → `dolorCuerpo('posición imposible')` (diario + cara + 5 s
+de enfriamiento). (3) **Modo entrenamiento extremo**
+(Herramientas→Avatar, persistido): práctica ×3, envolvente ×0.55,
+caídas cada mitad. Pruebas: 98/98 + todo correcto + carga_real SIN
+ERRORES.
 
 **v1.44.0 — M7.2 (feedback del usuario)**: la cámara se mueve de
 verdad en el celular (gestos en `window` + `touch-action:none`); la

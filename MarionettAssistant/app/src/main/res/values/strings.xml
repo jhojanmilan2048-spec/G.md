@@ -365,6 +365,12 @@
     <string name="tools_animations">Animaciones importadas</string>
     <string name="tools_import_animations">Importar animaciones (.vrma o .zip)</string>
     <string name="tools_delete_animations">Borrar animaciones importadas</string>
+    <string name="tools_extreme">Modo entrenamiento extremo</string>
+    <string name="extreme_title">Modo de entrenamiento</string>
+    <string name="extreme_normal">Normal · a tu ritmo, dolor completo</string>
+    <string name="extreme_on">Extremo · práctica ×3, todo duele más</string>
+    <string name="extreme_enabled">⚡ Modo extremo activado: avanzas el triple y casi todo lastima</string>
+    <string name="extreme_disabled">Modo normal: sin prisa, el dolor va completo</string>
     <string name="animations_delete_title">Borrar animaciones importadas</string>
     <string name="animations_delete_empty">No hay animaciones importadas en este teléfono (las incluidas en la app no se pueden borrar).</string>
     <string name="animations_delete_confirm_n">¿Borrar %1$d animaciones importadas? Esta acción no se puede deshacer.</string>

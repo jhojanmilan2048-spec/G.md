@@ -257,6 +257,17 @@ ok(html.includes('MUNDO_CAM') && html.includes('__fisicaPelota') &&
     ok(html.includes('const instinto = { equilibrio') &&
         html.includes('ESQUIVÉ') && html.includes('WORRIED'),
         'M7.2: instinto de supervivencia + emoción coherente');
+    ok(html.includes('window.inclinarCamara = function') &&
+        html.includes('MUNDO_CAM.yaw = Math.max(-2.6, Math.min(2.6, MUNDO_CAM.yaw - paso))'),
+        'M7.3: la capa nativa mueve la cámara del mundo (rotate/inclinar)');
+    ok(html.includes("'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'"),
+        'M7.3: piernas restauradas cada frame (fin del split imposible)');
+    ok(html.includes('function vigilarDeformacion') &&
+        html.includes("dolorCuerpo('posición imposible')"),
+        'M7.3: deformación > límites humanos → dolor real');
+    ok(html.includes('mundoExtremo ? 3 : 1') &&
+        html.includes('window.modoExtremo = function'),
+        'M7.3: modo extremo (práctica ×3 y más dolor)');
 ok(html.includes('PASEO_PUNTOS') && html.includes('PASEO_ESPERAS') &&
     html.includes("tipo: 'practica'"),
     'M6.3: paseo autónomo determinista que acumula práctica real'

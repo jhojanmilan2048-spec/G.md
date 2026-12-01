@@ -1,5 +1,34 @@
 # Registro de cambios
 
+## 1.45.0 — M7.3: la cámara se mueve de verdad, le duele deformarse y modo extremo (2026-11-28)
+
+**Cámara arreglada en el celular (causa raíz)**. El hallazgo: `AvatarView` ES un
+`WebView` con `onTouchEvent = false` → **el navegador nunca ve toques**; todo
+entra por la capa nativa de `ChatActivity` (`rotateBy`/`zoomAvatarBy`/…). Por
+eso el fix M7.2 (listeners en `window`) no servía en el teléfono. Ahora:
+- arrastre **horizontal** → `rotateAvatarBy` → en el mundo **orbita el yaw**;
+- arrastre **vertical** (eje 2, que no se usaba) → `inclinarCamara` → pitch;
+- **pellizco** → `zoomAvatarBy` → radio de la cámara;
+- **doble toque** → `resetAvatarView` → vista inicial del mundo;
+- **toque** → `reactToTap` → en el mundo, **raycast de objetos**
+  (`tocarObjetoMundo`, compartido con el puntero del navegador).
+
+**Deformación imposible: dos arreglos**. (1) Raíz: `HUESOS_CON_OFFSET` no
+tenía PIERNAS → `updateCuerpoPropio` hacía `+=` cada frame sin restaurar → el
+split horizontal de las capturas («ningún humano puede hacer eso»). Ahora
+muslos, rodillas y pies se restauran como todo. (2) Vigilancia anatómica por
+frame (`vigilarDeformacion`): si un hueso pasa sus límites humanos (rodilla
+1.6 rad, cadera 1.5, brazo 2.6… desde el reposo) → **le DUELE**: diario,
+cara de dolor, se detiene y enfria 5 s.
+
+**Modo de entrenamiento extremo** (Herramientas → Avatar): práctica **×3**,
+envolvente de dolor **×0.55** (doble de fácil lastimarse), caídas **cada
+mitad de tiempo**; persistido en `localStorage`, HUD al conmutar.
+
+**Pruebas**: `prueba_mundo` 98/98 · `ejecutar_pagina` «todo correcto» ·
+`carga_real` «SIN ERRORES» (órbita por comando nativo, inclinar, zoom,
+extremo on/off, deformación 169° detectada, piernas al caminar intactas).
+
 ## 1.44.0 — M7.2: cámara real en el celular, caída que se levanta, cuerpo con HUESOS e instinto de supervivencia
 
 - **La cámara SÍ se mueve en el teléfono (causa raíz)**: los gestos

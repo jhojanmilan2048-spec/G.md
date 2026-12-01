@@ -252,5 +252,33 @@ ok(html.includes('BUENAS NOCHES · LA CASA ES NUESTRA') &&
     html.includes('window.__instintoPoner'),
     'M7.2: saludo según la hora real + hooks de ensayo del instinto');
 
+// ── M7.3: cámara por la capa NATIVA, piernas, dolor y modo extremo ──
+ok(html.includes('window.inclinarCamara = function') &&
+    html.includes('MUNDO_CAM.yaw = Math.max(-2.6, Math.min(2.6, MUNDO_CAM.yaw - paso))'),
+    'M7.3: rotateAvatarBy/orbita y inclinarCamara mueven la cámara del mundo por la capa nativa');
+ok(html.includes("'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'") &&
+    html.includes("'leftFoot', 'rightFoot'"),
+    'M7.3: las PIERNAS están en HUESOS_CON_OFFSET (se restauran: sin split imposible)');
+ok(html.includes('function vigilarDeformacion') &&
+    html.includes("dolorCuerpo('posición imposible')") &&
+    html.includes('const LIMITES_ANATOMICOS'),
+    'M7.3: deformación imposible → le duele (vigilancia anatómica por frame)');
+ok(html.includes('mundoExtremo ? 3 : 1') &&
+    html.includes('mundoExtremo ? 0.55 : 1') &&
+    html.includes('mundoExtremo ? 0.5 : 1') &&
+    html.includes('window.modoExtremo = function'),
+    'M7.3: modo extremo (práctica ×3, envolvente ×0.55, caídas cada mitad)');
+ok(html.includes('if (mundoOn && tocarObjetoMundo(safeX, safeY)) return;') &&
+    html.includes('function tocarObjetoMundo'),
+    'M7.3: el toque nativo toca objetos del mundo (raycast compartido)');
+ok(chat.includes('avatarView.inclinarCamara(deltaPitch)') &&
+    chat.includes('private var avatarLastY'),
+    'M7.3: ChatActivity reenvía el arrastre vertical (eje 2) a la cámara');
+ok(chat.includes('mostrarModoExtremo') && chat.includes('leerModoExtremo'),
+    'M7.3: Herramientas tiene el diálogo de modo extremo');
+const strings73 = readFileSync(join(raiz, 'app/src/main/res/values/strings.xml'), 'utf8');
+ok(strings73.includes('tools_extreme') && strings73.includes('extreme_on'),
+    'M7.3: strings del modo extremo');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

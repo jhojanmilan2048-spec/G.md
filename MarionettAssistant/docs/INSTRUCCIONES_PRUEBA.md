@@ -433,3 +433,30 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 5. **Saludo por la hora**: sal y vuelve a entrar a su mundo a otra
    hora: te recibe distinto («BUENOS DÍAS…», «BUENAS NOCHES · LA CASA
    ES NUESTRA»…) con la hora real en el HUD.
+
+## Prueba de M7.3 — cámara nativa, dolor por deformación y modo extremo (1.45.0)
+
+1. **La cámara YA se mueve en el celular** (causa raíz: el navegador no
+   recibía toques; todo entra por la capa nativa): arrastra el dedo en
+   **horizontal** → la cámara gira a su alrededor; en **vertical** →
+   sube y baja el encuadre; **pellizca** → acerca/aleja; **doble
+   toque** → vuelve a la vista inicial; **un toque sobre un objeto**
+   (libro, foto, pelota…) lo toca de verdad. Antes el arrastre no
+   hacía nada en el mundo: ahora orbita por los mismos comandos que
+   usa la app (`rotateAvatarBy`/`inclinarCamara`/`zoomAvatarBy`).
+2. **La deformación imposible ya no existe**: la cámara y el cuerpo
+   ya no pueden partirle las piernas (las piernas se restauran cada
+   fotograma como el resto: adiós al split horizontal flotando).
+3. **Le DUELE si se pasa**: si un hueso supera los límites humanos
+   (rodilla/cadera/brazo…), el motor dispara el dolor completo:
+   «ME LASTIMÉ! POSICIÓN IMPOSIBLE», diario, cara de dolor y se
+   detiene 5 s. Prueba con `window.__forzarDeformacion('leftLowerLeg', 3)`
+   en la consola del motor: debe reaccionar con `__ultimaDeformacion`.
+4. **Modo entrenamiento extremo**: Herramientas → Avatar → «Modo
+   entrenamiento extremo» → elige **Extremo**: la práctica acumula
+   **×3** (avanzas el triple), el umbral de dolor baja a **×0.55**
+   (casi todo lastima) y cae **cada mitad de tiempo**. Se guarda entre
+   sesiones y el HUD avisa al activarlo. «Normal» lo devuelve todo.
+5. **Nada de M7.2 se rompió**: brazos abajo, piernas al caminar,
+   esquiva, levantarse sola y saludo por la hora siguen en pie
+   (las 3 suites: 98/98 · todo correcto · SIN ERRORES).

@@ -359,6 +359,38 @@ try {
                `la rueda hace zoom (radio ${a1.radio.toFixed(2)}→${a2.radio.toFixed(2)})`);
         }
 
+        // M7.3: la capa NATIVA es la que manda en el celular — mismos
+        // comandos que llama ChatActivity (rotateBy/zoom/inclinar).
+        if (window.rotateAvatarBy && window.__camOrbit) {
+            const n0 = window.__camOrbit();
+            window.rotateAvatarBy(0.3);
+            const n1 = window.__camOrbit();
+            ok(Math.abs(n1.yaw - n0.yaw) > 0.01,
+               `rotateAvatarBy orbita en el mundo (yaw ${n0.yaw.toFixed(3)}→${n1.yaw.toFixed(3)})`);
+            window.inclinarCamara(0.1);
+            ok(Math.abs(window.__camOrbit().pitch - n1.pitch) > 0.001,
+               'inclinarCamara cambia el pitch (eje vertical nativo)');
+            const rBase = window.__camOrbit().radio;
+            window.zoomAvatarBy(1.05);
+            ok(window.__camOrbit().radio < rBase,
+               `zoomAvatarBy acerca (radio ${rBase.toFixed(2)}→${window.__camOrbit().radio.toFixed(2)})`);
+        }
+
+        // M7.3: modo extremo — conmutable y visible en el estado.
+        if (window.modoExtremo) {
+            ok(window.modoExtremo(true) === true && window.getMundoState().extremo === true,
+               'modo extremo activado y reflejado en getMundoState');
+            ok(window.modoExtremo(false) === false && window.getMundoState().extremo === false,
+               'se vuelve al modo normal');
+        }
+
+        // M7.3: una deformación imposible le DUELE (no la tolera).
+        if (window.__forzarDeformacion) {
+            const def = window.__forzarDeformacion('leftLowerLeg', 3.0);
+            ok(!!def && def.grados > 90,
+               `deformación imposible detectada y reaccionada (${def ? def.grados + '° en ' + def.hueso : 'nada'})`);
+        }
+
         // M7.2: usa los HUESOS — brazos abajo (nada de pose T) y piernas
         // al caminar (no se arrastra).
         if (window.__poseEstado) {

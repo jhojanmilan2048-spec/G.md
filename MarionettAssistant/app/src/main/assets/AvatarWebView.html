@@ -1428,11 +1428,11 @@
                 raiz.position.y = Math.max(0, (Math.sin(caminataFase) * 0.5 + 0.5) * amp);
                 raiz.rotation.z = Math.sin(caminataFase) * (0.014 - suav * 0.010);
                 if (cuerpo.mision) {
-                    cuerpo.practicaSeg += delta;
+                    cuerpo.practicaSeg += delta * (mundoExtremo ? 3 : 1);
                 } else {
                     // M6.3: su paseo autónomo también es práctica REAL
                     // (en trozos de 10 s; Kotlin la acumula sin XP).
-                    cuerpo.practicaLibre += delta;
+                    cuerpo.practicaLibre += delta * (mundoExtremo ? 3 : 1);
                     if (cuerpo.practicaLibre >= 10) {
                         const segs = Math.floor(cuerpo.practicaLibre);
                         cuerpo.practicaLibre -= segs;
@@ -1443,7 +1443,7 @@
                     }
                 }
                 // M6: equilibrio inmaduro → caída DETERMINISTA (sin dado).
-                const intv = INTERVALO_CAIDA[cuerpo.etapaCorporal];
+                const intv = INTERVALO_CAIDA[cuerpo.etapaCorporal] * (mundoExtremo ? 0.5 : 1);
                 if (intv && !cuerpo.caida) {
                     cuerpo.caminoSeg += delta;
                     if (cuerpo.caminoSeg >= intv) iniciarCaida();
@@ -1649,7 +1649,7 @@
             raiz.rotation.y = p.yawPrev + k * Math.PI * 2;
         }
         // 'gesto': el gesto procedural hace el trabajo; solo esperamos su tiempo.
-        if (cuerpo.mision) cuerpo.practicaSeg += delta;
+        if (cuerpo.mision) cuerpo.practicaSeg += delta * (mundoExtremo ? 3 : 1);
         if (p.t >= p.dur) {
             raiz.position.y = 0;
             raiz.rotation.y = p.yawPrev;
@@ -1677,7 +1677,7 @@
         if (POSES_CONOCER.includes(paso)) {
             // M6: si esta pose DEFORMARÍA su cuerpo en su etapa → DOLOR.
             if (DEFORMACION_POSE[paso] !== undefined &&
-                DEFORMACION_POSE[paso] > ENVOLVENTE_ETAPA[cuerpo.etapaCorporal]) {
+                DEFORMACION_POSE[paso] > ENVOLVENTE_ETAPA[cuerpo.etapaCorporal] * (mundoExtremo ? 0.55 : 1)) {
                 dolorCuerpo(paso);
                 return;
             }
@@ -2013,15 +2013,27 @@
         if (eraDrag || !mundoOn || !mundoGrupo || !currentVrm) return;
         // TAP sin arrastrar = tocar el objeto (el raycast de siempre).
         const r = renderer.domElement.getBoundingClientRect();
-        __puntero.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
-        __puntero.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+        tocarObjetoMundo((ev.clientX - r.left) / r.width,
+            (ev.clientY - r.top) / r.height);
+    }
+
+    /**
+     * M7.3: toque normalizado (0..1, ya sea del dedo nativo o del puntero del
+     * navegador) → interactúa con el objeto bajo el dedo. Devuelve true si
+     * puso la mano en algo.
+     */
+    function tocarObjetoMundo(nx, ny) {
+        if (!mundoOn || !mundoGrupo || !currentVrm) return false;
+        __puntero.x = Math.max(0, Math.min(1, nx)) * 2 - 1;
+        __puntero.y = -(Math.max(0, Math.min(1, ny)) * 2 - 1);
         __rayo.setFromCamera(__puntero, camera);
         const hits = __rayo.intersectObjects(mundoGrupo.children, true);
         for (const h of hits) {
             let o = h.object;
             while (o && !(o.name && o.name.indexOf('obj_') === 0)) o = o.parent;
-            if (o) { window.interactuar(o.name.slice(4), 'tocar'); break; }
+            if (o) { window.interactuar(o.name.slice(4), 'tocar'); return true; }
         }
+        return false;
     }
     window.addEventListener('pointerup', __finPuntero, { capture: true });
     window.addEventListener('pointercancel', __finPuntero, { capture: true });
@@ -2257,6 +2269,17 @@
     const YAW_MAXIMO = Math.PI * 0.75;  // no se puede girar más de 135°
     const SEGUNDOS_PARA_RECENTRAR = 7;
     let vistaOciosa = 0;
+    /** M7.3: modo entrenamiento extremo — más rápido y más dolor. */
+    let mundoExtremo = false;
+    try { mundoExtremo = localStorage.getItem('mundoExtremo') === '1'; } catch (e) { mundoExtremo = false; }
+    window.modoExtremo = function(on) {
+        mundoExtremo = !!on;
+        try { localStorage.setItem('mundoExtremo', mundoExtremo ? '1' : '0'); } catch (e) { /* sin storage */ }
+        hudPinta(mundoExtremo
+            ? '⚡ MODO EXTREMO · PRÁCTICA ×3 · TODO DOLE MÁS'
+            : 'MODO NORMAL · A TU RITMO', false);
+        return mundoExtremo;
+    };
 
     // Tamaño ya aplicado al lienzo. Debe declararse AQUÍ, arriba: el bucle lo
     // lee desde el primer fotograma y, si se declara más abajo, el motor lanza
@@ -2608,8 +2631,60 @@
     // empezar cada fotograma, y después el idle o el clip escriben encima.
     const HUESOS_CON_OFFSET = [
         'hips', 'spine', 'chest', 'upperChest', 'neck', 'head',
-        'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm'
+        'leftUpperArm', 'rightUpperArm', 'leftLowerArm', 'rightLowerArm',
+        // M7.3: SIN PIERNAS el += acumulaba cada frame → split imposible
+        // («ningún humano puede hacer eso»). Ahora se restauran como todo.
+        'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg',
+        'leftFoot', 'rightFoot'
     ];
+
+    // ── M7.3: DOLOR POR DEFORMACIÓN — un cuerpo humano no se dobla sin más ─
+    /** Límites de rotación articular (rad) desde la pose de reposo. */
+    const LIMITES_ANATOMICOS = {
+        hips: 1.0, spine: 1.0, chest: 1.0, upperChest: 1.0,
+        neck: 1.3, head: 1.4,
+        leftUpperArm: 2.6, rightUpperArm: 2.6,
+        leftLowerArm: 2.3, rightLowerArm: 2.3,
+        leftUpperLeg: 1.5, rightUpperLeg: 1.5,
+        leftLowerLeg: 1.6, rightLowerLeg: 1.6,
+        leftFoot: 0.9, rightFoot: 0.9
+    };
+    let deformDolorT = 0;
+    /** Recorre los huesos; si uno pasa su límite → le DUELE (para todo). */
+    function vigilarDeformacion(delta) {
+        if (deformDolorT > 0) { deformDolorT -= delta; return; }
+        const reposo = obtenerReposo(currentVrm);
+        if (!reposo?.huesos || !currentVrm?.humanoid) return;
+        for (const nombre in LIMITES_ANATOMICOS) {
+            const base = reposo.huesos[nombre];
+            const nodo = currentVrm.humanoid.getRawBoneNode?.(nombre);
+            if (!base?.quatLocal || !nodo) continue;
+            const a = base.quatLocal;
+            const b = nodo.quaternion;
+            const punto = Math.abs(a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w);
+            const angulo = 2 * Math.acos(Math.min(1, punto));
+            if (angulo > LIMITES_ANATOMICOS[nombre]) {
+                deformDolorT = 5;
+                window.__ultimaDeformacion = {
+                    hueso: nombre, grados: Math.round(angulo * 180 / Math.PI)
+                };
+                // Diario + cara de dolor + se detiene: ella REACCIONA.
+                dolorCuerpo('posición imposible');
+                break;
+            }
+        }
+    }
+
+    /** M7.3: las pruebas fuerzan una deformación para ver que REACCIONA. */
+    window.__forzarDeformacion = function(nombre = 'leftLowerLeg', rad = 3.0) {
+        const nodo = currentVrm?.humanoid?.getRawBoneNode?.(nombre);
+        if (!nodo) return null;
+        nodo.rotation.x = rad;
+        vigilarDeformacion(0.01);
+        const out = window.__ultimaDeformacion || null;
+        window.__ultimaDeformacion = null;
+        return out;
+    };
 
     function restaurarBaseOffsets() {
         if (!currentVrm?.humanoid) return;
@@ -3914,6 +3989,7 @@
             updateInteractionMotion(delta);
             applyInteractiveHeadPose();
             applyGesturePose();
+        if (mundoOn) vigilarDeformacion(delta);
             actualizarVista(delta);
             currentVrm.update(delta);
         }
@@ -3978,6 +4054,7 @@
     window.reactToTap = function(x = 0.5, y = 0.5) {
         const safeX = Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0.5;
         const safeY = Number.isFinite(y) ? Math.max(0, Math.min(1, y)) : 0.5;
+        if (mundoOn && tocarObjetoMundo(safeX, safeY)) return;
         const reactionSet = safeY < 0.42
             ? ['surprised', 'happy', 'relaxed']
             : safeY < 0.72
@@ -4015,8 +4092,16 @@
     };
 
     window.rotateAvatarBy = function(radians) {
-        if (!currentVrm?.scene || !Number.isFinite(radians)) return;
+        if (!Number.isFinite(radians)) return;
         vistaOciosa = 0;
+        if (mundoOn) {
+            // M7.3: en el mundo el arrastre horizontal ORBITA la cámara (el
+            // toque llega solo por la capa nativa: el WebView no ve eventos).
+            const paso = Math.max(-0.45, Math.min(0.45, radians));
+            MUNDO_CAM.yaw = Math.max(-2.6, Math.min(2.6, MUNDO_CAM.yaw - paso));
+            return;
+        }
+        if (!currentVrm?.scene) return;
         const paso = Math.max(-0.45, Math.min(0.45, radians));
         // Nunca más allá de ±135°: el avatar no termina de espaldas sin querer.
         const yaw = currentVrm.scene.rotation.y - initialAvatarYaw + paso;
@@ -4027,6 +4112,11 @@
     window.zoomAvatarBy = function(scale) {
         if (!Number.isFinite(scale) || scale <= 0) return;
         vistaOciosa = 0;
+        if (mundoOn) {
+            const bounded = Math.max(0.90, Math.min(1.10, scale));
+            MUNDO_CAM.radio = Math.max(3.0, Math.min(9.5, MUNDO_CAM.radio / bounded));
+            return;
+        }
         const boundedScale = Math.max(0.90, Math.min(1.10, scale));
         camera.position.z = Math.max(
             CAMARA_Z_MIN,
@@ -4035,7 +4125,20 @@
         camera.lookAt(0, 0.9, 0);
     };
 
+    /** M7.3: arrastre vertical nativo → inclinación de la cámara del mundo. */
+    window.inclinarCamara = function(deltaRad) {
+        if (!mundoOn || !Number.isFinite(deltaRad)) return;
+        MUNDO_CAM.pitch = Math.max(-0.05, Math.min(0.85,
+            MUNDO_CAM.pitch + Math.max(-0.3, Math.min(0.3, deltaRad))));
+    };
+
     window.resetAvatarView = function() {
+        if (mundoOn) {
+            MUNDO_CAM.yaw = MUNDO_CAM_DEF.yaw;
+            MUNDO_CAM.pitch = MUNDO_CAM_DEF.pitch;
+            MUNDO_CAM.radio = MUNDO_CAM_DEF.radio;
+            return;
+        }
         if (currentVrm?.scene) currentVrm.scene.rotation.y = initialAvatarYaw;
         camera.position.x = 0;
         camera.position.y = 1.1;
@@ -4167,6 +4270,7 @@
     window.getMundoState = function() {
         return {
             on: mundoOn,
+            extremo: mundoExtremo,
             franja: mundoFranjaActual,
             estado: caminata.estado,
             pos: currentVrm ? {
