@@ -4978,6 +4978,10 @@
             AndroidBridge.onPensamiento(JSON.stringify({
                 texto: texto, emocion: em, tipo: tipo,
                 s: Math.round(CONC.reloj),
+                // M7.10: contexto real para que la LLM lo piense.
+                animo: VIDA.animo,
+                franja: mundoFranjaActual ||
+                    franjaDeHora(new Date().getHours()),
             }));
         }
         CONC.dijo += 1;

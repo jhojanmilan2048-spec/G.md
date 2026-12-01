@@ -1,5 +1,28 @@
 # Registro de cambios
 
+## 1.52.0 — M7.10: MEMORIA VIVA (2026-12-01)
+
+«Sigue» → las dos palancas del siguiente nivel:
+
+- **Pensamientos con CONTEXTO REAL (LLM)**: cuando la conciencia va a
+  hablar, el JSON que manda lleva ahora **tipo, ánimo y franja horaria**
+  + su **diario reciente**; `GroqRepository.generarPensamiento` hace un
+  turno corto (sin historial ni herramientas) y la frase sale de lo que
+  de verdad pasa. **Sin red/clave → frase de respaldo fija**: ella no se
+  queda muda por la nube.
+- **Diario de VIDA con fechas** (`DiarioStore`, nuevo): entradas
+  `fecha + tipo + texto` (máx.60) escritas por **caídas, logros de
+  misión y sus propios pensamientos**. Su bloque (últimas8 con fecha)
+  se inyecta en el **prompt online** (`llamarAPI`) y en el **offline**
+  (`construirSystemPromptLocal`) → **entre sesiones recuerda lo
+  vivido** en lugar de empezar de cero.
+- Se distingue de los diarios existentes: `IdentidadStore` («qué he
+  aprendido»), `EntrenadorStore` (XP) — este cuenta **QUÉ PASÓ**.
+
+**Pruebas**: `prueba_mundo` **107/107** · `ejecutar_pagina` «todo
+correcto» · `carga_real` «SIN ERRORES» (payload con `animo`+`franja`
+verificado en el ensayo real).
+
 ## 1.51.0 — M7.9: CONCIENCIA (2026-12-01)
 
 «No se siente viva, se siente sin conciencia» → tres capacidades

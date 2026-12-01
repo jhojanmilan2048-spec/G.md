@@ -1,12 +1,25 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-01 (1.51.0)  
+**Última actualización:** 2026-12-01 (1.52.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.52.0 — M7.10 MEMORIA VIVA**: (1) payload de `onPensamiento`
+gana `animo`+`franja`; (2) `GroqRepository.generarPensamiento(contexto)`
+— turno corto vía `llamarAPI` con instrucción «PIENSO EN VOZ ALTA…»,
+sin historial/herramientas; (3) `DiarioStore` (nuevo,
+`data/local/DiarioStore.kt`: SharedPreferences JSON, máx.60 entradas
+fecha+tipo+texto, `bloque()` para prompt) escrito desde ChatActivity
+(cuerpo/caída y logro de misión) y desde
+`ChatViewModel.pensamientoAutonomo(json)` (pensamiento final, tras la
+LLM con respaldo fijo); (4) `bloque(DiarioStore)` inyectado en
+`llamarAPI` (online) y `construirSystemPromptLocal` (offline) →
+continuidad entre sesiones. Pruebas:107/107 + todo correcto + SIN
+ERRORES (assert de contexto real en carga_real).
 
 **v1.51.0 — M7.9 CONCIENCIA**: «se siente sin conciencia» →
 iniciativa+atención+continuidad. JS: `CONC`/`concienciaPulso`/

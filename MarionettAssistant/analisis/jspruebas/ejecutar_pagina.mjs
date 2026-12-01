@@ -385,5 +385,10 @@ const bloqueConc = html.slice(html.indexOf('M7.9: CONCIENCIA'),
 ok(bloqueConc.length > 800 && !bloqueConc.includes('Math.random'),
     'M7.9: determinismo — la conciencia no usa azar');
 
+// ── M7.10: memoria viva ──
+ok(html.includes('M7.10: contexto real para que la LLM lo piense') &&
+    html.includes('animo: VIDA.animo') && html.includes('franja:'),
+    'M7.10: el pensamiento lleva contexto real (animo + franja) a la LLM');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

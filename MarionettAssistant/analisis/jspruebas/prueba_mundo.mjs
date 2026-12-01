@@ -281,6 +281,9 @@ ok(html.includes('MUNDO_CAM') && html.includes('__fisicaPelota') &&
     ok(html.includes('M7.9: CONCIENCIA') &&
         html.includes('onPensamiento') && html.includes('concienciaPulso(delta);'),
         'M7.9: conciencia — ella inicia, prioriza y habla sola');
+    ok(html.includes('M7.10: contexto real para que la LLM lo piense') &&
+        html.includes('animo: VIDA.animo'),
+        'M7.10: memoria viva — pensamiento con contexto real');
     ok(html.includes("'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'"),
         'M7.3: piernas restauradas cada frame (fin del split imposible)');
     ok(html.includes('function vigilarDeformacion') &&

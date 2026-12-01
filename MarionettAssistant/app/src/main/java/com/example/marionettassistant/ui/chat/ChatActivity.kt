@@ -1444,6 +1444,10 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     val o = org.json.JSONObject(json)
                     val tipo = o.optString("tipo", "")
                     val medida = o.optInt("medida", 0)
+                    com.example.marionettassistant.data.local.DiarioStore.agregar(
+                        applicationContext, "logro",
+                        "Misión $tipo ×$medida (+$xpNuevo XP)"
+                    )
                     if (tipo.startsWith("cuerpo_")) {
                         // M5: su cuerpo acumula práctica REAL y decide etapa.
                         if (tipo == "cuerpo_inventar" && movimientoEnCurso.isNotEmpty()) {
@@ -1544,6 +1548,9 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     }
                     if (texto.isNotBlank()) {
                         com.example.marionettassistant.data.local.IdentidadStore.registrar(
+                            this, "cuerpo", texto
+                        )
+                        com.example.marionettassistant.data.local.DiarioStore.agregar(
                             this, "cuerpo", texto
                         )
                         Toast.makeText(this, texto, Toast.LENGTH_LONG).show()
@@ -1722,7 +1729,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     com.example.marionettassistant.domain.model.Emotion.valueOf(em)
                 )
             }
-            viewModel.pensamientoAutonomo(texto, em)
+            viewModel.pensamientoAutonomo(json)
         } catch (_: Exception) {
             // Un pensamiento malformado no debe romper el chat.
         }

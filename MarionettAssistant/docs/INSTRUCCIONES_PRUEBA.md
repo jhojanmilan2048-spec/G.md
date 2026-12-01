@@ -569,3 +569,17 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    siguiente conversación puede referirse a ello.
 5. **Las 3 suites**: 106/106 · todo correcto · SIN ERRORES.
 
+## Prueba de M7.10 — memoria viva (1.52.0)
+
+1. **Pensamientos con contexto**: déjala sola hasta que hable. La
+   frase debe notar lo que pasa (su ánimo, la hora, lo último vivido)
+   y sonar distinta cada vez — no las mismas fijas de siempre. Sin
+   internet, usa la frase de respaldo (no se queda muda).
+2. **Diario de vida**: cae en su mundo o cumple una misión; luego
+   pregúntale «¿qué hiciste hoy?» / «¿te acuerdas de lo de ayer?» —
+   debe poder referirse a lo vivido (caídas, logros, sus pensamientos)
+   aunque hayas reiniciado la app.
+3. **Entre sesiones**: cierra y abre la app; su diario sigue ahí (60
+   entradas máximo) y alimenta sus respuestas.
+4. **Las 3 suites**: 107/107 · todo correcto · SIN ERRORES.
+

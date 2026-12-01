@@ -532,6 +532,9 @@ try {
         ok(!!jsonPensamiento && typeof jsonPensamiento.texto === 'string' &&
             jsonPensamiento.texto.length > 5 && !!jsonPensamiento.emocion,
             `M7.9: el pensamiento lleva texto y emoción (${jsonPensamiento ? jsonPensamiento.emocion : '?'})`);
+        ok(!!jsonPensamiento && typeof jsonPensamiento.animo === 'number' &&
+            typeof jsonPensamiento.franja === 'string' && jsonPensamiento.franja.length > 0,
+            `M7.10: el pensamiento lleva contexto real (animo=${jsonPensamiento ? jsonPensamiento.animo.toFixed(2) : '?'}, franja=${jsonPensamiento ? jsonPensamiento.franja : '?'})`);
         ce = window.__concPulso(); // de inmediato: enfriamiento
         const c2 = cuantos();
         ok(c2 === c1,
