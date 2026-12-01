@@ -62,6 +62,7 @@ class AvatarController(
     var onEntrenamientoAutonomo: (() -> Unit)? = null
     var onObjetoTocado: ((json: String) -> Unit)? = null
     var onCuerpoEvento: ((json: String) -> Unit)? = null
+    var onPensamiento: ((json: String) -> Unit)? = null   // M7.9
 
     /** Error del motor de dibujo (no de un clip): el avatar puede no verse. */
     var onErrorMotor: ((String) -> Unit)? = null
@@ -161,6 +162,10 @@ class AvatarController(
 
         avatarView.onCuerpoEvento = { json ->
             onCuerpoEvento?.invoke(json)
+        }
+
+        avatarView.onPensamiento = { json ->
+            onPensamiento?.invoke(json)
         }
     }
 

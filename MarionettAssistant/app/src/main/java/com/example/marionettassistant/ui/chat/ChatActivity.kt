@@ -1512,6 +1512,10 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         // M4/autonomía: pide entrenar cuando está libre en su mundo.
         avatarController.onEntrenamientoAutonomo = { autonomiaSolicitada() }
+        // M7.9: conciencia — ella inicia conversación sola.
+        avatarController.onPensamiento = { json ->
+            runOnUiThread { pensamientoLlegado(json) }
+        }
         // M6: dolor, caída o alcance fallido → HECHO REAL en su diario.
         avatarController.onCuerpoEvento = { json ->
             runOnUiThread {
@@ -1694,6 +1698,36 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     /** M4/autonomía: el motor avisa que está libre en su mundo → ella elige. */
+    // M7.9: sus pensamientos autónomos. Enfriamiento defensivo aquí; el
+    // ritmo fino lo lleva el motor. La burbuja y el TTS son los de
+    // siempre: cualquier mensaje suyo nuevo se pinta y se lee en voz
+    // alta, y queda en el historial (continuidad: la próxima vez
+    // recordará lo que dijo sin que se lo pidan).
+    private var ultimoPensamiento = 0L
+    private fun pensamientoLlegado(json: String) {
+        try {
+            val o = org.json.JSONObject(json)
+            val texto = o.optString("texto").trim()
+            if (texto.isEmpty() || ttsHablando) return
+            val ahora = System.currentTimeMillis()
+            if (ahora - ultimoPensamiento < 45_000L) return
+            val estadoAhora = viewModel.estado.value
+            if (estadoAhora is ConversationState.Loading ||
+                estadoAhora is ConversationState.Speaking
+            ) return
+            ultimoPensamiento = ahora
+            val em = o.optString("emocion", "NEUTRAL")
+            runCatching {
+                avatarController.setEmotion(
+                    com.example.marionettassistant.domain.model.Emotion.valueOf(em)
+                )
+            }
+            viewModel.pensamientoAutonomo(texto, em)
+        } catch (_: Exception) {
+            // Un pensamiento malformado no debe romper el chat.
+        }
+    }
+
     private fun autonomiaSolicitada() {
         if (com.example.marionettassistant.data.local.HabilidadStore.drill != null) return
         if (com.example.marionettassistant.data.local.HabilidadStore.cola.isNotEmpty()) return

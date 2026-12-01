@@ -238,6 +238,26 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun csvField(value: String): String = "\"" + value.replace("\"", "\"\"") + "\""
 
+    /**
+     * M7.9: pensamiento autónomo de ella (conciencia). Se guarda como
+     * mensaje suyo → burbuja + TTS automáticos y queda en el historial:
+     * la próxima conversación tendrá continuidad con lo que dijo sola.
+     */
+    fun pensamientoAutonomo(texto: String, emocion: String) {
+        viewModelScope.launch {
+            runCatching {
+                groqRepository.saveMessage(
+                    ChatMessage(
+                        content = texto,
+                        sender = ChatMessage.Sender.MARIONETT,
+                        emotion = runCatching { Emotion.valueOf(emocion) }
+                            .getOrDefault(Emotion.NEUTRAL)
+                    )
+                )
+            }
+        }
+    }
+
     fun enviarMensaje(texto: String) {
         val textoLimpio = texto.trim()
 

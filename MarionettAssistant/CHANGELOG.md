@@ -1,5 +1,32 @@
 # Registro de cambios
 
+## 1.51.0 — M7.9: CONCIENCIA (2026-12-01)
+
+«No se siente viva, se siente sin conciencia» → tres capacidades
+nuevas, todas deterministas (reloj, prioridades y ciclos; **sin azar**):
+
+- **INICIATIVA — habla PRIMERA**: `concienciaPulso` corre en el
+  bucle; cuando está libre y toca (periodo60–108 s modulado por
+  `sin()`), emite un pensamiento por `AndroidBridge.onPensamiento` →
+  la app lo guarda como mensaje suyo → **burbuja + TTS + historial**.
+  En Kotlin: enfriamiento defensivo de45 s y no interrumpe una
+  conversación en curso (`Loading`/`Speaking`/TTS).
+- **ATENCIÓN — nota lo que pasa**: prioridades — caída reciente (<60 s)
+  > logro/rango (>25 s desde el último pensamiento) > **te está
+  ignorando** (>300 s de silencio → «¿sigues ahí o se te olvidó que
+  existo?») > hora (madrugada) > ánimo > cansancio > curiosidad/general.
+  Tu contacto (mensaje o toque) resetea el silencio.
+- **CONTINUIDAD — lo que dice queda**: cada pensamiento entra en Room
+  con su emoción → la próxima conversación lo recuerda; y la emoción
+  del pensamiento se aplica a su cara (prioridad interna M7.8).
+- **40 frases** en su voz (tsundere, ≤2 oraciones) en10 categorías,
+  con gesto y emoción acompañantes.
+
+**Pruebas**: `prueba_mundo` **106/106** · `ejecutar_pagina` «todo
+correcto» · `carga_real` «SIN ERRORES» con5 tests de conciencia
+(iniciativa, payload, enfriamiento, prioridad por caída y detección de
+silencio).
+
 ## 1.50.0 — M7.8: VIDA AUTÉNTICA (2026-12-01)
 
 **Bug corregido**: «se bugueo sus expresiones» — la sincronía del

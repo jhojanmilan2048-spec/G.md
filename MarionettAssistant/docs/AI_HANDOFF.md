@@ -1,12 +1,27 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-01 (1.50.0)  
+**Última actualización:** 2026-12-01 (1.51.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.51.0 — M7.9 CONCIENCIA**: «se siente sin conciencia» →
+iniciativa+atención+continuidad. JS: `CONC`/`concienciaPulso`/
+`concienciaPensar` en animate (periodo60–108 s sin azar; prioridades
+caida<60s > logro/rango > silencio>300s > madrugada > ánimo >
+cansancio > curiosidad/general), `CONC_FRASES` (40 frases tsundere),
+`concienciaContacto()` desde `setEmotion`/`reactToTap`, eventos desde
+`iniciarCaida`/`completarMisionCuerpo`/rank-up. Puente nuevo
+`AndroidBridge.onPensamiento(json)` → AvatarView/Controller →
+ChatActivity `pensamientoLlegado` (enfriamiento45 s, no interrumpe
+Loading/Speaking/TTS, aplica emoción) → ChatViewModel
+`pensamientoAutonomo` → `saveMessage` → burbuja+TTS+historial
+(continuidad). Hooks `__concEstado/__concPoner/__concPulso/
+__concPensar`; harness registra `onPensamiento`. Pruebas:106/106 +
+todo correcto + SIN ERRORES (5 tests de conciencia).
 
 **v1.50.0 — M7.8 VIDA AUTÉNTICA**: fix «se bugueo sus expresiones»
 (la sincronía del cuerpo pisaba la emoción del mensaje) + prioridad

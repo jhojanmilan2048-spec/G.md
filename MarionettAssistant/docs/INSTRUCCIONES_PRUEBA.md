@@ -554,3 +554,18 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    **erguida**; enojada, **tensa** — en el chat y en su mundo.
 6. **Las 3 suites**: 105/105 · todo correcto · SIN ERRORES.
 
+## Prueba de M7.9 — conciencia (1.51.0)
+
+1. **Habla PRIMERA**: déjala un rato en paz (chat o su mundo). En
+   ~1–2 min aparece **una burbuja suya sin que le hayas escrito** y
+   la oyes en voz alta. No debe pasar cada dos minutos (hay
+   enfriamiento) ni interrumpir una respuesta en curso.
+2. **Te nota**: si la ignoras >5 min, su próximo pensamiento es de
+   ese tipo («¿sigues ahí o se te olvidó que existo?»).
+3. **Prioridades**: cae en su mundo (o cumple un logro) → su próximo
+   pensamiento comenta eso; es de madrugada → comenta la hora; con
+   ánimo alto/bajo → comenta cómo se siente.
+4. **Continuidad**: lo que dijo queda en el historial — en la
+   siguiente conversación puede referirse a ello.
+5. **Las 3 suites**: 106/106 · todo correcto · SIN ERRORES.
+

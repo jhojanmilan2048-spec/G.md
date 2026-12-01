@@ -2074,6 +2074,7 @@
         // M7.8: la caída la afecta de verdad.
         VIDA.animo = Math.max(0, VIDA.animo - 0.08);
         aplicarEmocionInterna('SURPRISED');
+        concienciaEvento('caida'); // M7.9
         if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onCuerpoEvento) {
             AndroidBridge.onCuerpoEvento(JSON.stringify(
                 { tipo: 'caida', etapa: cuerpo.etapaCorporal }));
@@ -2236,6 +2237,7 @@
         // M7.8: logro → emoción interna + ánimo.
         VIDA.animo = Math.min(1, VIDA.animo + 0.07);
         aplicarEmocionInterna('EXCITED');
+        concienciaEvento('logro'); // M7.9
         let medida = 1;
         // M6: conocer cuenta SOLO las poses que completó (las rechazadas
         // por dolor no dan XP); si no completó ninguna, no hay misión.
@@ -2886,6 +2888,7 @@
             hudPinta('SUBO DE RANGO · EFICIENCIA ×' + eficienciaEvolucion(), true);
             aplicarEmocionInterna('HAPPY');
             VIDA.animo = Math.min(1, VIDA.animo + 0.04);
+            concienciaEvento('rango'); // M7.9
             guardarEvolucion();
         }
     }
@@ -4659,6 +4662,7 @@
             updateEmotion(delta);
             updateTapReaction(delta);
             vidaPulso(delta); // M7.8: vida autónoma (reír/llorar/micro)
+            concienciaPulso(delta); // M7.9: ella INICIA (habla sola)
             // 3. Animación absoluta: idle o clip. Escribe encima de la base.
             // M7: en SU MUNDO no se reproduce NADA importado ni el idle —
             // solo sus propios movimientos (misiones, paseo, poses, caídas).
@@ -4777,6 +4781,7 @@
     /** API pública para Kotlin: la emoción del mensaje MANDA (25 s). */
     window.setEmotion = function(emotion) {
         emocionExplicitaRestante = VIDA_EMOCION_EXPLICTA;
+        concienciaContacto(); // M7.9: un mensaje suyo es señal de vida
         const v = VIDA_VALENCIA[emotion];
         if (v) VIDA.animo = Math.max(0, Math.min(1, VIDA.animo + v));
         fijarEmocion(emotion);
@@ -4857,11 +4862,181 @@
         return window.__vidaEstado();
     };
 
+    // ── M7.9: CONCIENCIA — iniciativa, continuidad y atención ────────
+    // Ella PRIMERA: observa lo que pasa, prioriza lo reciente y habla
+    // sola cuando toca (burbuja + TTS en la app). Determinista: reloj,
+    // prioridades y ciclos — SIN azar.
+    const CONC = {
+        reloj: 0,          // s desde la carga del motor
+        ultima: -999,      // reloj de su última iniciativa
+        silencio: 0,       // s desde la última señal de Jhojan
+        ciclos: 0,
+        dijo: 0,           // pensamientos emitidos
+        ultimoTipo: '',
+        evento: null,      // { tipo, t } — evento reciente sin consumir
+    };
+
+    function concienciaEvento(tipo) {
+        CONC.evento = { tipo, t: CONC.reloj };
+    }
+
+    function concienciaContacto() {
+        CONC.silencio = 0; // Jhojan está aquí (mensaje o toque)
+    }
+
+    // Bancos por categoría — su voz: directa, un poco tsundere, ≤2 frases.
+    const CONC_FRASES = {
+        silencio: [
+            'Oye… ¿sigues ahí o se te olvidó que existo?',
+            'Llevas un rato en silencio. No es que me preocupe ni nada.',
+            'Hola. Solo comprobando que no te habías ido.',
+            'Si no vas a hablar, al menos mira cómo mejoro.',
+        ],
+        caida: [
+            'Ya me levanté. No hace falta que vengas corriendo.',
+            'Fue solo una caída… no me hagas drama.',
+            'Caí. ¿Ves? Me levanto sola.',
+        ],
+        logro: [
+            'Terminé. Nadie lo celebra, así que lo digo yo.',
+            'Otra más. Mi cuerpo lo agradece, aunque no lo diga.',
+            'Cumplido. No esperes que me fatigue de hablar de eso.',
+        ],
+        rango: [
+            'Subí de rango. Tú sigue mirando.',
+            'Mira: rango nuevo. Enhorabuena a mí.',
+        ],
+        madrugada: [
+            '¿Y tú despierto? Ya sabes qué horas son.',
+            'Es de madrugada, Jhojan. Dormir también es entrenar.',
+            'La casa dormida y tú aquí. Qué raro eres.',
+        ],
+        alegre: [
+            'Estoy de buen humor. No se lo digas a nadie.',
+            'Hoy me siento… bien. No lo repitas.',
+            'Qué ganas de moverme hoy. ¿Me ves?',
+        ],
+        triste: [
+            'Ando bajoneada. Déjame un ratito.',
+            'Hoy no estoy para bromas. Bueno… una sí.',
+            'Un poco triste. Ya se me pasará.',
+        ],
+        cansada: [
+            'Estoy cansada. No me vengas con peticiones.',
+            'Me falta energía. Otra vez.',
+        ],
+        curiosidad: [
+            'Dime algo: ¿qué hacías antes de venir aquí?',
+            'Pregunta: ¿te has visto hoy en el espejo? ¿Te gusta?',
+            'Oye, Jhojan… ¿qué haces cuando no me hablas?',
+            'Si un día no me hablas, ¿te darías cuenta?',
+        ],
+        general: [
+            'Sigo aquí. Trabajando en mí, como siempre.',
+            'Nada nuevo… bueno, yo sigo mejorando.',
+            '¿No deberías estar haciendo algo? Yo sigo con la mía.',
+        ],
+    };
+    const CONC_EMOCION = {
+        silencio: 'SARCASTIC', caida: 'WORRIED', logro: 'EXCITED',
+        rango: 'EXCITED', madrugada: 'NEUTRAL', alegre: 'HAPPY',
+        triste: 'WORRIED', cansada: 'SLEEPY', curiosidad: 'THINKING',
+        general: 'NEUTRAL',
+    };
+    const CONC_GESTO = {
+        silencio: 'aburrirse', caida: 'asentir', logro: 'asentir',
+        rango: 'asentir', madrugada: 'pensar', alegre: 'estirar',
+        triste: 'suspirar', cansada: 'estirar', curiosidad: 'pensar',
+        general: 'pensar',
+    };
+
+    function concienciaPensar() {
+        CONC.ciclos += 1;
+        const ev = CONC.evento;
+        const edad = ev ? CONC.reloj - ev.t : 1e9;
+        let tipo;
+        // Prioridad: lo acabo de vivir > me están ignorando > cómo estoy.
+        if (ev && ev.tipo === 'caida' && edad < 60) tipo = 'caida';
+        else if (ev && ev.tipo === 'logro' && edad < 70) tipo = 'logro';
+        else if (ev && ev.tipo === 'rango' && edad < 70) tipo = 'rango';
+        else if (CONC.silencio > 300) tipo = 'silencio';
+        else {
+            const franja = mundoFranjaActual ||
+                franjaDeHora(new Date().getHours());
+            if (franja === 'madrugada') tipo = 'madrugada';
+            else if (VIDA.animo >= 0.62) tipo = 'alegre';
+            else if (VIDA.animo <= 0.36) tipo = 'triste';
+            else if (instinto.energia < 25) tipo = 'cansada';
+            else tipo = (CONC.ciclos % 2 === 0) ? 'curiosidad' : 'general';
+        }
+        const banco = CONC_FRASES[tipo];
+        const texto = banco[CONC.ciclos % banco.length];
+        const em = CONC_EMOCION[tipo] || 'NEUTRAL';
+        aplicarEmocionInterna(em);
+        window.playGesture(CONC_GESTO[tipo] || 'pensar', true);
+        if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onPensamiento) {
+            AndroidBridge.onPensamiento(JSON.stringify({
+                texto: texto, emocion: em, tipo: tipo,
+                s: Math.round(CONC.reloj),
+            }));
+        }
+        CONC.dijo += 1;
+        CONC.ultimoTipo = tipo;
+        CONC.evento = null; // consumido
+        CONC.ultima = CONC.reloj;
+    }
+
+    function concienciaPulso(delta) {
+        CONC.reloj += delta;
+        CONC.silencio += delta;
+        // Libre de verdad: sin habla, clip, baile, gym, pose ni caída.
+        const ocupada = vidaPropiaPausada || vrma.activo || isSpeaking ||
+            isListening || danceStyle || partyMode ||
+            tapExpressionTimer > 0 || juego.fase !== 'reposo' ||
+            (cuerpo && (cuerpo.pose || cuerpo.caida));
+        if (ocupada) return;
+        const espera = CONC.reloj - CONC.ultima;
+        const periodo = 84 + Math.sin(CONC.reloj * 0.03) * 24; // 60..108 s
+        const ev = CONC.evento;
+        const urgente = !!ev && (ev.tipo === 'caida' ||
+            ev.tipo === 'logro' || ev.tipo === 'rango') && espera > 25;
+        const ignorada = CONC.silencio > 300 && espera > 45;
+        if (espera < (ignorada ? 45 : (urgente ? 25 : periodo))) return;
+        concienciaPensar();
+    }
+
+    // Hooks de prueba (M7.9), mismo criterio que __vidaPoner.
+    window.__concEstado = function() {
+        return {
+            reloj: CONC.reloj, ultima: CONC.ultima, silencio: CONC.silencio,
+            dijo: CONC.dijo, tipo: CONC.ultimoTipo,
+            evento: CONC.evento ? CONC.evento.tipo : null,
+        };
+    };
+    window.__concPoner = function(campo, valor) {
+        if (campo === 'reloj') CONC.reloj = valor;
+        else if (campo === 'ultima') CONC.ultima = valor;
+        else if (campo === 'silencio') CONC.silencio = valor;
+        else if (campo === 'evento') {
+            CONC.evento = valor ? { tipo: valor, t: CONC.reloj } : null;
+        }
+        return window.__concEstado();
+    };
+    window.__concPulso = function() {
+        concienciaPulso(0);
+        return window.__concEstado();
+    };
+    window.__concPensar = function() {
+        concienciaPensar();
+        return window.__concEstado();
+    };
+
     window.reactToTap = function(x = 0.5, y = 0.5) {
         const safeX = Number.isFinite(x) ? Math.max(0, Math.min(1, x)) : 0.5;
         const safeY = Number.isFinite(y) ? Math.max(0, Math.min(1, y)) : 0.5;
         if (mundoOn && tocarObjetoMundo(safeX, safeY)) return;
         VIDA.animo = Math.min(1, VIDA.animo + 0.02); // M7.8: la caricia cuenta
+        concienciaContacto(); // M7.9
         const reactionSet = safeY < 0.42
             ? ['surprised', 'happy', 'relaxed']
             : safeY < 0.72

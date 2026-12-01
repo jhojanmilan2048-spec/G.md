@@ -368,5 +368,22 @@ ok(bloqueVida.length > 500 && !bloqueVida.includes('Math.random'),
 ok(html.includes('la emoción se SIENTE en el cuerpo'),
     'M7.8: postura física por emoción (encorvada/erguida/tensa)');
 
+// ── M7.9: conciencia ──
+ok(html.includes('M7.9: CONCIENCIA — iniciativa, continuidad y atención') &&
+    html.includes('function concienciaPulso(delta)') &&
+    html.includes('function concienciaPensar()'),
+    'M7.9: motor de conciencia (iniciativa con reloj y prioridades)');
+ok(html.includes("AndroidBridge.onPensamiento(JSON.stringify") &&
+    html.includes('concienciaEvento(\'caida\')') &&
+    html.includes('concienciaContacto()'),
+    'M7.9: emite pensamientos, registra eventos y nota tu contacto');
+ok(html.includes('Oye… ¿sigues ahí o se te olvidó que existo?') &&
+    html.includes('¿qué haces cuando no me hablas?'),
+    'M7.9: frases con su voz (te nota cuando la ignoras y te pregunta)');
+const bloqueConc = html.slice(html.indexOf('M7.9: CONCIENCIA'),
+    html.indexOf('Hooks de prueba (M7.9)'));
+ok(bloqueConc.length > 800 && !bloqueConc.includes('Math.random'),
+    'M7.9: determinismo — la conciencia no usa azar');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

@@ -142,7 +142,8 @@ const eventos = [];
 const nombres = ['onAvatarError', 'onAvatarLoaded', 'onClipsMedidos', 'onCuerpoEvento',
     'onDiagnostico', 'onEngineReady', 'onFoto', 'onHabilidadEvento', 'onLoadProgress',
     'onMisionCumplida', 'onObjetoTocado', 'onRutinaPaso', 'onRutinaTerminada',
-    'onVrmaError', 'onVrmaStarted', 'solicitarEntrenamientoAutonomo'];
+    'onVrmaError', 'onVrmaStarted', 'solicitarEntrenamientoAutonomo',
+    'onPensamiento'];
 const bridge = {};
 for (const n of nombres) bridge[n] = (...a) => { eventos.push({ n, a }); };
 globalThis.AndroidBridge = bridge;
@@ -511,6 +512,54 @@ try {
         window.__vidaInterna('NEUTRAL');
     } catch (e) {
         registrar('vida', e.message, e.stack);
+        fallo += 1;
+    }
+
+    // ── M7.9: conciencia — ella INICIA, prioriza y no spamea ─────────
+    try {
+        const cuantos = () => eventos.filter(e => e.n === 'onPensamiento').length;
+        window.__concPoner('ultima', -999);
+        window.__concPoner('silencio', 0);
+        window.__concPoner('evento', null);
+        const c0 = cuantos();
+        let ce = window.__concPulso();
+        const c1 = cuantos();
+        ok(c1 === c0 + 1 && ce.dijo > 0 && ce.tipo !== '',
+            `M7.9: ella INICIA un pensamiento sola (tipo=${ce.tipo}, dijo=${ce.dijo})`);
+        const pensamiento = eventos.filter(e => e.n === 'onPensamiento').pop();
+        let jsonPensamiento = null;
+        try { jsonPensamiento = JSON.parse(pensamiento.a[0]); } catch (_) {}
+        ok(!!jsonPensamiento && typeof jsonPensamiento.texto === 'string' &&
+            jsonPensamiento.texto.length > 5 && !!jsonPensamiento.emocion,
+            `M7.9: el pensamiento lleva texto y emoción (${jsonPensamiento ? jsonPensamiento.emocion : '?'})`);
+        ce = window.__concPulso(); // de inmediato: enfriamiento
+        const c2 = cuantos();
+        ok(c2 === c1,
+            `M7.9: enfriamiento — no spamea (emitió ${c2 - c1} en el2.º pulso)`);
+        // Evento prioritario: la caída manda sobre el ánimo.
+        window.__concPoner('ultima', -999);
+        window.__concPoner('silencio', 0);
+        window.__concPoner('evento', 'caida');
+        window.__concPulso();
+        const trasCaida = eventos.filter(e => e.n === 'onPensamiento').pop();
+        let tipoCaida = '';
+        try { tipoCaida = JSON.parse(trasCaida.a[0]).tipo; } catch (_) {}
+        ok(tipoCaida === 'caida',
+            `M7.9: la caída dispara su pensamiento prioritario (tipo=${tipoCaida})`);
+        // Silencio largo → comentario de que la estás ignorando.
+        window.__concPoner('ultima', -999);
+        window.__concPoner('silencio', 400);
+        window.__concPoner('evento', null);
+        window.__concPulso();
+        const trasSilencio = eventos.filter(e => e.n === 'onPensamiento').pop();
+        let tipoSilencio = '';
+        try { tipoSilencio = JSON.parse(trasSilencio.a[0]).tipo; } catch (_) {}
+        ok(tipoSilencio === 'silencio',
+            `M7.9: si la ignoras, lo nota y comenta (tipo=${tipoSilencio})`);
+        window.__concPoner('silencio', 0);
+        window.__concPoner('evento', null);
+    } catch (e) {
+        registrar('conciencia', e.message, e.stack);
         fallo += 1;
     }
 

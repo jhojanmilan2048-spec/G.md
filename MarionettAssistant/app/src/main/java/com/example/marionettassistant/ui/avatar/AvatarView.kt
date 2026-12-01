@@ -83,6 +83,7 @@ class AvatarView @JvmOverloads constructor(
     var onEntrenamientoAutonomo: (() -> Unit)? = null
     var onObjetoTocado: ((String) -> Unit)? = null
     var onCuerpoEvento: ((String) -> Unit)? = null
+    var onPensamiento: ((String) -> Unit)? = null   // M7.9: conciencia
     var onAnimacionError   : ((String) -> Unit)? = null
     var onDiagnosticoListo : ((String) -> Unit)? = null
     var onClipsMedidos     : ((String) -> Unit)? = null
@@ -696,6 +697,13 @@ class AvatarView @JvmOverloads constructor(
             post { if (!released) onCuerpoEvento?.invoke(json) }
         }
 
+        @JavascriptInterface
+        fun onPensamiento(json: String) {
+            // M7.9: conciencia — ella inicia conversación sola.
+            if (released) return
+            post { if (!released) onPensamiento?.invoke(json) }
+        }
+
 
         @JavascriptInterface
         fun onEngineReady() {
@@ -743,6 +751,7 @@ class AvatarView @JvmOverloads constructor(
         onEntrenamientoAutonomo = null
         onObjetoTocado = null
         onCuerpoEvento = null
+        onPensamiento = null
         (parent as? ViewGroup)?.removeView(this)
         destroy()
     }
