@@ -412,3 +412,24 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    cabecera y banco de ratán, manta de punto y duvet terracota en la
    cama, dos bombillas colgantes, runner de yute, pampas en la mesita,
    repisa con libros sobre el escritorio.
+
+## Prueba de M7.2 — cámara, levantarse, huesos e instinto (1.44.0)
+
+1. **Cámara en el celular**: en su mundo, arrastra el dedo por
+   cualquier parte de la pantalla → la cámara orbita; pellizca → zoom;
+   un tap sobre un objeto lo sigue tocando. (Antes no giraba: el
+   navegador se comía el gesto.)
+2. **Se levanta sola**: provoca que se caiga (o entrénala y que la
+   pelota la golpee fuerte) → se tumba y en ~2 segundos se levanta y
+   sigue, incluso en pleno gimnasio. Ya no puede quedarse tirada.
+3. **Camina de verdad**: al moverse debe verse mover PIERNAS y brazos
+   alternos (no deslizarse parada) y al estar quieta tiene los brazos
+   bajados (nada de pose de avión T). La cara la acompaña: preocupada
+   si está cansada, contenta mientras camina o practica.
+4. **Instinto**: láncele la pelota — debe ESQUIVAR (paso lateral) o
+   absorber el golpe sin caerse; con la energía baja avisa «ESTOY
+   CANSAADA». En Herramientas→no hay menú: el estado se ve en el
+   diagnóstico del motor (`getMundoState().instinto`).
+5. **Saludo por la hora**: sal y vuelve a entrar a su mundo a otra
+   hora: te recibe distinto («BUENOS DÍAS…», «BUENAS NOCHES · LA CASA
+   ES NUESTRA»…) con la hora real en el HUD.

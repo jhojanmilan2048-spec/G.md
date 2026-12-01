@@ -1,12 +1,27 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.43.0)  
+**Última actualización:** 2026-11-28 (1.44.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.44.0 — M7.2 (feedback del usuario)**: la cámara se mueve de
+verdad en el celular (gestos en `window` + `touch-action:none`); la
+caída **nunca se congela** (poseTick antes del return del gimnasio);
+ella anima **sus propios huesos** (`updateCuerpoPropio`: piernas,
+brazos al paso, pelvis/columna; brazos abajo con calibración del signo
+— adiós pose T y adiós arrastre) sin clips importados; **instinto de
+supervivencia** determinista (esquiva con energía, absorbe con
+equilibrio, cae si se agota, avisa cansancio) expuesto en
+`getMundoState().instinto`; saludo por la hora real al entrar y
+emoción facial coherente con su estado (WORRIED si cansada, HAPPY
+caminando). **No hay redes neuronales** en el producto (el LLM del chat
+no controla el cuerpo); la ruta de aprendizaje motor está descrita en
+la sección «Ruta de aprendizaje motor» de este documento.
+Pruebas: 94/94 + todo correcto + carga_real SIN ERRORES.
 
 **v1.43.0 — M7.1 (feedback del usuario)**: la física **ya la afecta a
 ella** (empujón/tombo por la pelota con raíz intacta, muebles sólidos
@@ -468,6 +483,37 @@ Reglas de esta función que no deben romperse:
 - «Marionett, actívate»: palabra clave/transcripción on-device, servicio de micrófono foreground, notificación persistente, overlay Chibi, diálogo temporal con Groq tras la palabra clave, TTS español local si existe, comandos de dormir, cierre/tacto y reposición del micrófono habitual.
 - La boca del Chibi se dibuja proceduralmente en `ShimejiLipSyncView.kt`; usa rangos de texto `UtteranceProgressListener.onRangeStart` y un pulso aproximado si el motor TTS no informa rangos. El cuerpo mantiene un balanceo leve. No es lip-sync fonema por fonema y no analiza audio entrante.
 - Se añadió un parser independiente `ShimejiWakePhraseParser.kt` y tests JUnit para frases de activación/extracción/sueño. Esos tests nuevos no se confirmaron en una compilación completa.
+
+## 1.1 Ruta de aprendizaje motor (pregunta del usuario: ¿redes neuronales?)
+
+**Estado actual: NO hay redes neuronales controlando el cuerpo.** El
+cuerpo es código determinista (física, caminata procedural con huesos,
+instinto); el único modelo de ML en producción es el LLM del chat
+(LITERT local o Groq), que NO toca el motor. El «entrenamiento» del
+cuerpo es progreso medido en stores (segundos reales de práctica), no
+actualización de pesos.
+
+**Cómo se mejoraría «increíblemente» (plan realista, por orden):**
+1. **Imitación (behavior cloning)**: grabar/demostrar mocap o clips de
+   referencia, mapear observaciones (fase del paso, velocidad, inclinación)
+   → objetivos de articulaciones; una MLP pequeña (2×64) entrena en
+   minutos–horas con MSE. Épocas típicas: **50–300 épocas** sobre
+   ~10⁴–10⁵ muestras hasta converger.
+2. **Refuerzo (PPO/SAC) en un simulador propio** (física ya escrita:
+   pelota, gravedad, colisiones): recompensa = avanzar sin caerse +
+   gasto energético mínimo. Pasos necesarios: **10⁶–10⁷** (horas en GPU);
+   épocas de actualización ~**1000–5000**. Da andares que la imitación
+   no cubre (recuperarse de empujones = ya tenemos el ensayo).
+3. **Ensamblado en el APK**: la política final es una red de pocos KB
+   (pesos float32 cuantizados) que corre en el hilo del motor de forma
+   **determinista** (mismas entradas → mismos pasos), sin azar y sin
+   enviar datos afuera. Entrenamiento NUNCA en el teléfono: se entrena
+   fuera y se publica con la app (como los pesos de un modelo).
+
+**Tendones/huesos del VRM**: three-vrm ya expone todos los huesos
+humanoides (los usa `updateCuerpoPropio`) y los **spring bones**
+(pelo/skirt con física de resorte = «tendones» secundarios) corren
+automáticos en `currentVrm.update()`; se pueden modular por expresión.
 
 ## 2. Reglas de producto, privacidad y costo
 

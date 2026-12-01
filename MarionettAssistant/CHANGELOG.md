@@ -1,5 +1,35 @@
 # Registro de cambios
 
+## 1.44.0 — M7.2: cámara real en el celular, caída que se levanta, cuerpo con HUESOS e instinto de supervivencia
+
+- **La cámara SÍ se mueve en el teléfono (causa raíz)**: los gestos
+  ahora se escuchan en `window` (fase capture) y el canvas/contenedor
+  declaran `touch-action: none` — antes el navegador se comía el
+  arrastre. Arrastrar orbita, rueda/pellizco hace zoom, tap = tocar.
+- **Nunca más se queda tirada**: la máquina de caída corre ANTES del
+  return del gimnasio (antes un golpe durante una misión la congelaba
+  en el suelo para siempre). Ensayo automático: golpe fuerte en pleno
+  entrenamiento → se tumba → se levanta sola y la misión sigue.
+- **Se mueve con sus HUESOS (el VRM tiene los que usa)**: `updateCuerpoPropio`
+  anima piernas (muslo+rodilla alternos), brazos al paso, pelvis y
+  columna con `caminataFase` — adiós al arrastre; y mantiene los
+  **brazos ABAJO** con calibración automática del signo (funciona en
+  cualquier VRM: T-pose o A-pose) — adiós a la pose T. Cero clips
+  importados: todo es código propio (sus movimientos).
+- **Instinto de supervivencia (determinista)**: si algo viene rápido,
+  **ESQUIVA** (paso lateral hacia el centro, gasta energía); si recibe
+  el golpe con **equilibrio** lo absorbe sin caerse; si se agota,
+  cae de verdad. La energía baja al caminar, sube quieta; sin energía
+  no esquiva y avisa «ESTOY CANSAADA». Todo visible en `getMundoState`.
+- **Compañera, no chatbot**: al entrar a su mundo te saluda según la
+  HORA REAL («BUENOS DÍAS…», «BUENAS NOCHES · LA CASA ES NUESTRA»…) y
+  su cara acompaña lo que siente (preocupada si está cansada, contenta
+  mientras camina/practica) vía `expressionManager`.
+- Pruebas: `prueba_mundo` 94/94, `ejecutar_pagina` todo correcto,
+  `carga_real` SIN ERRORES con la batería nueva (gestos en window,
+  reacción del instinto, caída→levantarse en gimnasio, brazos abajo,
+  piernas al caminar).
+
 ## 1.43.0 — M7.1: la física LA AFECTA a ella, hay día/noche/hora reales, la cámara sí se mueve y borrado múltiple
 
 - **La física ahora la afecta a ELLA**: un impacto de la pelota con
