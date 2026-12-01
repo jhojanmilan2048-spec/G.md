@@ -276,6 +276,8 @@ try {
     if (relojFalso) {
         const antes = eventos.filter(e => e.n === 'onCuerpoEvento').length;
         window.setMundo(true);
+        // M7.4: el paseo corre en MODO EVOLUCIÓN — debe ganar rango y metas.
+        if (window.modoEntrenamiento) window.modoEntrenamiento('evolucion');
         await pump(900, 1); // ~90 s simulados: espera → camina → espera → …
         const practicas = eventos.filter(e =>
             e.n === 'onCuerpoEvento' && String(e.a[0]).includes('"practica"'));
@@ -284,6 +286,15 @@ try {
         const sinc = eventos.filter(e =>
             e.n === 'onCuerpoEvento' && String(e.a[0]).includes('"sincronizar"')).length;
         ok(sinc > antes - 1, 'setMundo(true) pide sincronización');
+        if (window.getMundoState) {
+            const ev = window.getMundoState().evolucion;
+            ok(!!ev && ev.practicaBruta >= 60,
+               `evolución acumula práctica bruta (${ev ? ev.practicaBruta : '?'} s)`);
+            ok(!!ev && ev.rango >= 2 && ev.eficiencia >= 10,
+               `el rango sube con la práctica (rango ${ev ? ev.rango : '?'} → ×${ev ? ev.eficiencia : '?'})`);
+            ok(!!ev && ev.metasCumplidas >= 1,
+               `meta de vida cumplida en el paseo (${ev ? ev.metasCumplidas : '?'} de 3)`);
+        }
 
         // M7: física real — cae, se asienta en el suelo y rebota en la pared.
         if (typeof window.__fisicaPoner === 'function') {
@@ -389,6 +400,22 @@ try {
             const def = window.__forzarDeformacion('leftLowerLeg', 3.0);
             ok(!!def && def.grados > 90,
                `deformación imposible detectada y reaccionada (${def ? def.grados + '° en ' + def.hueso : 'nada'})`);
+        }
+
+        // M7.4: en Evolución el dolor la endurece (resiliencia) y el
+        // conmutador de 3 modos funciona de punta a punta.
+        if (window.modoEntrenamiento && window.__forzarDeformacion) {
+            ok(window.modoEntrenamiento('evolucion') === 'evolucion' &&
+               window.getMundoState().modo === 'evolucion' &&
+               window.getMundoState().extremo === false,
+               'modo Evolución activo y distinto de extremo');
+            window.__forzarDeformacion('leftLowerLeg', 3.0);
+            const ev2 = window.getMundoState().evolucion;
+            ok(ev2.dolores >= 1 && ev2.resiliencia > 0,
+               `el dolor la endurece (dolores=${ev2.dolores}, resiliencia=${ev2.resiliencia})`);
+            ok(window.modoEntrenamiento('normal') === 'normal' &&
+               window.getMundoState().modo === 'normal',
+               'se vuelve al modo normal');
         }
 
         // M7.2: usa los HUESOS — brazos abajo (nada de pose T) y piernas

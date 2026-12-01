@@ -1,12 +1,24 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.45.0)  
+**Última actualización:** 2026-11-28 (1.46.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.46.0 — M7.4 (feedback del usuario)**: **Modo Evolución** —
+eficiencia hasta **×1000** como SISTEMA (no un multiplicador fijo):
+9 rangos por práctica bruta (×2→×1000; umbrales 0/20/60/140/300/600/
+1100/2000/3400 s), racha ×2 a los 120 s continuos (se pierde al caer o
+a los 15 s parado), metas de vida cotidiana (mover 60 s, practicar
+120 s, tocar 5 objetos → +60 s de bono), sin tiempo muerto (energía
+gasta ×0.5 y regenera ×2), resiliencia al dolor (+0.04 por lastimadura,
+umbral ×0.5→×0.75). Persistido en `localStorage` (`mundoModo`,
+`evolucionEstado`). Herramientas → «Modo de entrenamiento» con 3
+opciones; `window.modoExtremo` sigue vivo como envoltorio. Pruebas:
+100/100 + todo correcto + carga_real SIN ERRORES.
 
 **v1.45.0 — M7.3 (feedback del usuario)**: (1) **la cámara por fin
 se mueve en el celular** — causa raíz: `AvatarView` es un `WebView` con

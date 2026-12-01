@@ -1296,6 +1296,17 @@
 
     function actualizarMundo(delta) {
         if (!mundoOn || !currentVrm) return;
+        // M7.4: racha de práctica continua (la pierde si lleva 15 s parada).
+        if (mundoModo === 'evolucion') {
+            if (practicoAhora) {
+                evolucion.rachaT += delta;
+                evolucion.silencioT = 0;
+            } else {
+                evolucion.silencioT += delta;
+                if (evolucion.silencioT > 15) evolucion.rachaT = 0;
+            }
+            practicoAhora = false;
+        }
         // El día/noche se re-mide cada 30 s (hora REAL del teléfono).
         mundoChequeo -= delta;
         if (mundoChequeo <= 0) {
@@ -1320,9 +1331,11 @@
             instinto.equilibrio = Math.min(1, instinto.equilibrio + delta * 0.05);
         }
         if (caminata.estado === 'camina') {
-            instinto.energia = Math.max(0, instinto.energia - delta * 0.7);
+            instinto.energia = Math.max(0, instinto.energia - delta * 0.7 *
+                (mundoModo === 'evolucion' ? 0.5 : 1));
         } else {
-            instinto.energia = Math.min(100, instinto.energia + delta * 0.9);
+            instinto.energia = Math.min(100, instinto.energia + delta * 0.9 *
+                (mundoModo === 'evolucion' ? 2 : 1));
         }
         instinto.cansadaAviso -= delta;
         if (instinto.energia < 18 && instinto.cansadaAviso <= 0) {
@@ -1428,11 +1441,13 @@
                 raiz.position.y = Math.max(0, (Math.sin(caminataFase) * 0.5 + 0.5) * amp);
                 raiz.rotation.z = Math.sin(caminataFase) * (0.014 - suav * 0.010);
                 if (cuerpo.mision) {
-                    cuerpo.practicaSeg += delta * (mundoExtremo ? 3 : 1);
+                    cuerpo.practicaSeg += delta * multPractica();
+                    evolucionPractica(delta, 'practicar');
                 } else {
                     // M6.3: su paseo autónomo también es práctica REAL
                     // (en trozos de 10 s; Kotlin la acumula sin XP).
-                    cuerpo.practicaLibre += delta * (mundoExtremo ? 3 : 1);
+                    cuerpo.practicaLibre += delta * multPractica();
+                    evolucionPractica(delta, 'mover');
                     if (cuerpo.practicaLibre >= 10) {
                         const segs = Math.floor(cuerpo.practicaLibre);
                         cuerpo.practicaLibre -= segs;
@@ -1443,7 +1458,8 @@
                     }
                 }
                 // M6: equilibrio inmaduro → caída DETERMINISTA (sin dado).
-                const intv = INTERVALO_CAIDA[cuerpo.etapaCorporal] * (mundoExtremo ? 0.5 : 1);
+                const intv = INTERVALO_CAIDA[cuerpo.etapaCorporal] *
+                    ((mundoModo === 'evolucion' || mundoExtremo) ? 0.5 : 1);
                 if (intv && !cuerpo.caida) {
                     cuerpo.caminoSeg += delta;
                     if (cuerpo.caminoSeg >= intv) iniciarCaida();
@@ -1551,6 +1567,7 @@
     /** M6: se cae (equilibrio inmaduro) → cae, espera y se levanta sola. */
     function iniciarCaida() {
         cuerpo.caida = { t: 0, fase: 'cayendo' };
+        evolucion.rachaT = 0; // M7.4: la racha se pierde al caer
         caminata.alLlegar = null;
         caminata.estado = 'quieta';
         hudPinta('¡ME CAÍ! … ME LEVANTO', false);
@@ -1562,6 +1579,12 @@
 
     /** M6: DOLOR — deformó su cuerpo: se detiene, retrocede y rechaza la pose. */
     function dolorCuerpo(paso) {
+        evolucion.dolores += 1;
+        if (mundoModo === 'evolucion') {
+            // Aprende del dolor: sube su umbral hasta ×0.75 de lo normal.
+            evolucion.resiliencia = Math.min(1, evolucion.resiliencia + 0.04);
+            guardarEvolucion();
+        }
         hudPinta('¡ME LASTIMÉ! ' + paso.toUpperCase() + ' · ETAPA ' +
             cuerpo.etapaCorporal, false);
         if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onCuerpoEvento) {
@@ -1649,7 +1672,10 @@
             raiz.rotation.y = p.yawPrev + k * Math.PI * 2;
         }
         // 'gesto': el gesto procedural hace el trabajo; solo esperamos su tiempo.
-        if (cuerpo.mision) cuerpo.practicaSeg += delta * (mundoExtremo ? 3 : 1);
+        if (cuerpo.mision) {
+            cuerpo.practicaSeg += delta * multPractica();
+            evolucionPractica(delta, cuerpo.mision === 'caminar' ? 'mover' : 'practicar');
+        }
         if (p.t >= p.dur) {
             raiz.position.y = 0;
             raiz.rotation.y = p.yawPrev;
@@ -1677,7 +1703,9 @@
         if (POSES_CONOCER.includes(paso)) {
             // M6: si esta pose DEFORMARÍA su cuerpo en su etapa → DOLOR.
             if (DEFORMACION_POSE[paso] !== undefined &&
-                DEFORMACION_POSE[paso] > ENVOLVENTE_ETAPA[cuerpo.etapaCorporal] * (mundoExtremo ? 0.55 : 1)) {
+                DEFORMACION_POSE[paso] > ENVOLVENTE_ETAPA[cuerpo.etapaCorporal] * (mundoModo === 'evolucion'
+                    ? 0.5 * (1 + 0.5 * evolucion.resiliencia)
+                    : mundoExtremo ? 0.55 : 1)) {
                 dolorCuerpo(paso);
                 return;
             }
@@ -1844,6 +1872,7 @@
             }
             return;
         }
+        evolucionContar('tocar', 1);
         switch (obj) {
             case 'puerta': {
                 const grp = G.getObjectByName('obj_puerta');
@@ -2269,15 +2298,118 @@
     const YAW_MAXIMO = Math.PI * 0.75;  // no se puede girar más de 135°
     const SEGUNDOS_PARA_RECENTRAR = 7;
     let vistaOciosa = 0;
-    /** M7.3: modo entrenamiento extremo — más rápido y más dolor. */
-    let mundoExtremo = false;
-    try { mundoExtremo = localStorage.getItem('mundoExtremo') === '1'; } catch (e) { mundoExtremo = false; }
+
+    // ── M7.4: MODO EVOLUCIÓN — eficiencia hasta ×1000 (determinista) ───
+    // El modo extremo (×3) se queda corto: aquí la eficiencia es un
+    // SISTEMA, no un número. Se GANA como en la vida real:
+    //   · rango por práctica bruta acumulada (×2 → ×1000 en 9 rangos);
+    //   · racha por práctica continua (×2 a partir de 120 s seguidos);
+    //   · metas de vida cotidiana (moverte, practicar, tocar objetos):
+    //     cada una cumplida regala +60 s de práctica bruta;
+    //   · sin tiempo muerto: gasta la mitad de energía y recupera el doble;
+    //   · el dolor la endurece: cada lastimadura sube su resiliencia
+    //     (el umbral de dolor baja ×0.5 y remonta hasta ×0.75 con el paso
+    //     del tiempo). Todo medible, sin azar y guardado entre sesiones.
+    const RANGO_EFICIENCIA = [2, 5, 10, 25, 50, 100, 200, 500, 1000];
+    const UMBRAL_RANGO = [0, 20, 60, 140, 300, 600, 1100, 2000, 3400];
+    const METAS_VIDA = {
+        mover: { meta: 60, txt: 'MOVERTE 60 s', progreso: 0, hecha: false },
+        practicar: { meta: 120, txt: 'PRACTICAR 120 s', progreso: 0, hecha: false },
+        tocar: { meta: 5, txt: 'TOCAR 5 OBJETOS', progreso: 0, hecha: false }
+    };
+    let mundoModo = 'normal'; // 'normal' | 'extremo' | 'evolucion'
+    const evolucion = {
+        rango: 0, practicaBruta: 0, rachaT: 0, silencioT: 0,
+        resiliencia: 0, dolores: 0, metasCumplidas: 0
+    };
+    let practicoAhora = false;
+    try {
+        const g = localStorage.getItem('mundoModo');
+        if (g === 'extremo' || g === 'evolucion' || g === 'normal') mundoModo = g;
+        else if (localStorage.getItem('mundoExtremo') === '1') mundoModo = 'extremo';
+    } catch (e) { mundoModo = 'normal'; }
+    try {
+        const ge = JSON.parse(localStorage.getItem('evolucionEstado') || 'null');
+        if (ge && Number.isFinite(ge.rango)) {
+            evolucion.rango = Math.max(0,
+                Math.min(RANGO_EFICIENCIA.length - 1, ge.rango | 0));
+            evolucion.practicaBruta = Math.max(0, Number(ge.practicaBruta) || 0);
+            evolucion.resiliencia = Math.max(0, Math.min(1, Number(ge.resiliencia) || 0));
+            evolucion.dolores = Math.max(0, ge.dolores | 0);
+            evolucion.metasCumplidas = Math.max(0, ge.metasCumplidas | 0);
+        }
+    } catch (e) { /* estado nuevo */ }
+    let mundoExtremo = mundoModo === 'extremo';
+
+    function guardarEvolucion() {
+        try {
+            localStorage.setItem('evolucionEstado', JSON.stringify({
+                rango: evolucion.rango, practicaBruta: evolucion.practicaBruta,
+                resiliencia: evolucion.resiliencia, dolores: evolucion.dolores,
+                metasCumplidas: evolucion.metasCumplidas
+            }));
+        } catch (e) { /* sin storage */ }
+    }
+    /** Eficiencia actual: rango × racha, tope literal ×1000. */
+    function eficienciaEvolucion() {
+        if (mundoModo !== 'evolucion') return 1;
+        const base = RANGO_EFICIENCIA[evolucion.rango];
+        return Math.min(1000, base * (evolucion.rachaT >= 120 ? 2 : 1));
+    }
+    /** Multiplicador de práctica del modo activo. */
+    function multPractica() {
+        if (mundoModo === 'evolucion') return eficienciaEvolucion();
+        return mundoExtremo ? 3 : 1;
+    }
+    /** Practica BRUTA (sin multiplicador): alimenta rango y metas. */
+    function evolucionPractica(delta, tipo) {
+        if (mundoModo !== 'evolucion') return;
+        practicoAhora = true;
+        evolucion.practicaBruta += delta;
+        if (tipo === 'mover') evolucionContar('mover', delta);
+        else evolucionContar('practicar', delta);
+        while (evolucion.rango < UMBRAL_RANGO.length - 1 &&
+               evolucion.practicaBruta >= UMBRAL_RANGO[evolucion.rango + 1]) {
+            evolucion.rango += 1;
+            hudPinta('SUBO DE RANGO · EFICIENCIA ×' + eficienciaEvolucion(), true);
+            if (window.setEmotion) window.setEmotion('HAPPY');
+            guardarEvolucion();
+        }
+    }
+    /** Metas de vida: lo cotidiano también cuenta (bono +60 s). */
+    function evolucionContar(id, n) {
+        const m = METAS_VIDA[id];
+        if (!m || m.hecha) return;
+        m.progreso += n;
+        if (m.progreso >= m.meta) {
+            m.hecha = true;
+            evolucion.metasCumplidas += 1;
+            evolucion.practicaBruta += 60;
+            hudPinta('META DE VIDA ✓ ' + m.txt + ' · +60 s', true);
+            if (window.setEmotion) window.setEmotion('HAPPY');
+            guardarEvolucion();
+        }
+    }
+    /** Conmutador de modo: normal | extremo | evolucion (persistido). */
+    window.modoEntrenamiento = function(nombre) {
+        const n = (nombre === 'extremo' || nombre === 'evolucion')
+            ? nombre : 'normal';
+        mundoModo = n;
+        mundoExtremo = (n === 'extremo');
+        try {
+            localStorage.setItem('mundoModo', n);
+            localStorage.setItem('mundoExtremo', mundoExtremo ? '1' : '0');
+        } catch (e) { /* sin storage */ }
+        hudPinta(n === 'evolucion'
+            ? '🧬 MODO EVOLUCIÓN · EFICIENCIA ×' + eficienciaEvolucion()
+            : n === 'extremo'
+                ? '⚡ MODO EXTREMO · PRÁCTICA ×3 · TODO DOLE MÁS'
+                : 'MODO NORMAL · A TU RITMO', false);
+        return n;
+    };
+    /** Compatibilidad M7.3 (tests y llamadas viejas). */
     window.modoExtremo = function(on) {
-        mundoExtremo = !!on;
-        try { localStorage.setItem('mundoExtremo', mundoExtremo ? '1' : '0'); } catch (e) { /* sin storage */ }
-        hudPinta(mundoExtremo
-            ? '⚡ MODO EXTREMO · PRÁCTICA ×3 · TODO DOLE MÁS'
-            : 'MODO NORMAL · A TU RITMO', false);
+        window.modoEntrenamiento(on ? 'extremo' : 'normal');
         return mundoExtremo;
     };
 
@@ -2680,6 +2812,7 @@
         const nodo = currentVrm?.humanoid?.getRawBoneNode?.(nombre);
         if (!nodo) return null;
         nodo.rotation.x = rad;
+        deformDolorT = 0; // enfriamiento: solo para pruebas
         vigilarDeformacion(0.01);
         const out = window.__ultimaDeformacion || null;
         window.__ultimaDeformacion = null;
@@ -4271,6 +4404,16 @@
         return {
             on: mundoOn,
             extremo: mundoExtremo,
+            modo: mundoModo,
+            evolucion: {
+                rango: evolucion.rango,
+                eficiencia: eficienciaEvolucion(),
+                practicaBruta: Math.round(evolucion.practicaBruta),
+                racha: Math.round(evolucion.rachaT),
+                resiliencia: Math.round(evolucion.resiliencia * 100) / 100,
+                dolores: evolucion.dolores,
+                metasCumplidas: evolucion.metasCumplidas
+            },
             franja: mundoFranjaActual,
             estado: caminata.estado,
             pos: currentVrm ? {

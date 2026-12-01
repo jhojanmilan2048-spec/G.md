@@ -1,5 +1,31 @@
 # Registro de cambios
 
+## 1.46.0 — M7.4: Modo Evolución — eficiencia hasta ×1000 (2026-11-28)
+
+**Un modo nuevo, no un número más grande.** El extremo (×3) se queda
+corto: Evolución convierte el entrenamiento en un **sistema** que se
+gana como en la vida real, determinista y medible:
+
+- **9 rangos de eficiencia** ×2 → ×5 → ×10 → ×25 → ×50 → ×100 →
+  ×200 → ×500 → **×1000**, desbloqueados con **práctica bruta**
+  acumulada (0 s → 20 → 60 → 140 → 300 → 600 → 1100 → 2000 → 3400 s);
+- **racha**: ×2 si lleva 120 s practicando sin parar (se pierde al
+  caerse o a los 15 s de silencio);
+- **metas de vida cotidiana**: moverte 60 s, practicar 120 s, tocar 5
+  objetos — cada una cumplida regala **+60 s** de práctica bruta;
+- **sin tiempo muerto**: gasta la mitad de energía y recupera el doble;
+- **el dolor la endurece**: cada lastimadura sube su resiliencia
+  (+0.04) y el umbral de dolor pasa de ×0.5 a ×0.75 con el tiempo;
+- **persistido** entre sesiones (`mundoModo` + `evolucionEstado`).
+
+Herramientas → Avatar → «Modo de entrenamiento» ahora ofrece **Normal ·
+Extremo · Evolución**. Compatibilidad: `window.modoExtremo` sigue
+funcionando (envuelve al conmutador).
+
+**Pruebas**: `prueba_mundo` 100/100 · `ejecutar_pagina` «todo correcto» ·
+`carga_real` «SIN ERRORES» (paseo en evolución gana rango ×10 y meta de
+vida; el dolor la endurece: resiliencia 0.04; 3 modos conmutando).
+
 ## 1.45.0 — M7.3: la cámara se mueve de verdad, le duele deformarse y modo extremo (2026-11-28)
 
 **Cámara arreglada en el celular (causa raíz)**. El hallazgo: `AvatarView` ES un

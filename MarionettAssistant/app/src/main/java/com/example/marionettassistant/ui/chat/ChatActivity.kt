@@ -2083,20 +2083,23 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     /** M7.3: modo entrenamiento extremo — progreso ×3 y dolor más frecuente. */
     private fun mostrarModoExtremo() {
-        avatarView.leerModoExtremo { actual ->
+        avatarView.leerModoEntrenamiento { actual ->
+            val modos = arrayOf("normal", "extremo", "evolucion")
             val opciones = arrayOf(
                 getString(R.string.extreme_normal),
-                getString(R.string.extreme_on)
+                getString(R.string.extreme_on),
+                getString(R.string.extreme_evolution)
+            )
+            val avisos = intArrayOf(
+                R.string.extreme_disabled,
+                R.string.extreme_enabled,
+                R.string.evolution_enabled
             )
             MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.extreme_title)
-                .setSingleChoiceItems(opciones, if (actual) 1 else 0) { dialog, i ->
-                    avatarView.modoExtremo(i == 1)
-                    Toast.makeText(
-                        this,
-                        if (i == 1) R.string.extreme_enabled else R.string.extreme_disabled,
-                        Toast.LENGTH_LONG
-                    ).show()
+                .setSingleChoiceItems(opciones, actual.coerceIn(0, 2)) { dialog, i ->
+                    avatarView.modoEntrenamiento(modos[i])
+                    Toast.makeText(this, avisos[i], Toast.LENGTH_LONG).show()
                     dialog.dismiss()
                 }
                 .setNegativeButton(android.R.string.cancel, null)

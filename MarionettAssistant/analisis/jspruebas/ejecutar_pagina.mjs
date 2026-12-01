@@ -263,18 +263,40 @@ ok(html.includes('function vigilarDeformacion') &&
     html.includes("dolorCuerpo('posición imposible')") &&
     html.includes('const LIMITES_ANATOMICOS'),
     'M7.3: deformación imposible → le duele (vigilancia anatómica por frame)');
-ok(html.includes('mundoExtremo ? 3 : 1') &&
-    html.includes('mundoExtremo ? 0.55 : 1') &&
-    html.includes('mundoExtremo ? 0.5 : 1') &&
-    html.includes('window.modoExtremo = function'),
-    'M7.3: modo extremo (práctica ×3, envolvente ×0.55, caídas cada mitad)');
+ok(html.includes('return mundoExtremo ? 3 : 1;') &&
+    html.includes(': mundoExtremo ? 0.55 : 1') &&
+    html.includes('window.modoExtremo = function') &&
+    html.includes('window.modoEntrenamiento = function'),
+    'M7.3: modo extremo (práctica ×3, envolvente ×0.55) bajo el conmutador de 3 modos');
+// ── M7.4: MODO EVOLUCIÓN — eficiencia hasta ×1000 (sistemas, no número) ──
+ok(html.includes('const RANGO_EFICIENCIA = [2, 5, 10, 25, 50, 100, 200, 500, 1000];') &&
+    html.includes('const UMBRAL_RANGO = [0, 20, 60, 140, 300, 600, 1100, 2000, 3400];'),
+    'M7.4: 9 rangos de eficiencia ×2→×1000 con umbrales de práctica bruta');
+ok(html.includes('function eficienciaEvolucion') &&
+    html.includes('Math.min(1000, base *') &&
+    html.includes('evolucion.rachaT >= 120'),
+    'M7.4: eficiencia = rango × racha (×2 a los 120 s seguidos), tope ×1000');
+ok(html.includes('META DE VIDA ✓') &&
+    html.includes("evolucionContar('tocar', 1)") &&
+    html.includes("evolucionPractica(delta, 'mover')") &&
+    html.includes("evolucion.practicaBruta += 60"),
+    'M7.4: metas de vida cotidiana (moverte, practicar, tocar) con bono +60 s');
+ok(html.includes('evolucion.resiliencia + 0.04') &&
+    html.includes('? 0.5 * (1 + 0.5 * evolucion.resiliencia)'),
+    'M7.4: el dolor la endurece (resiliencia ×0.5→×0.75)');
+ok(html.includes('evolucion.rachaT = 0; // M7.4: la racha se pierde al caer') &&
+    html.includes('if (evolucion.silencioT > 15) evolucion.rachaT = 0;'),
+    'M7.4: racha determinista (se pierde al caer o a los 15 s parada)');
+ok(html.includes('evolucionEstado') && html.includes('window.modoEntrenamiento = function') &&
+    chat.includes('leerModoEntrenamiento') && chat.includes('evolution'),
+    'M7.4: persistencia de la evolución + diálogo de 3 modos en Kotlin');
 ok(html.includes('if (mundoOn && tocarObjetoMundo(safeX, safeY)) return;') &&
     html.includes('function tocarObjetoMundo'),
     'M7.3: el toque nativo toca objetos del mundo (raycast compartido)');
 ok(chat.includes('avatarView.inclinarCamara(deltaPitch)') &&
     chat.includes('private var avatarLastY'),
     'M7.3: ChatActivity reenvía el arrastre vertical (eje 2) a la cámara');
-ok(chat.includes('mostrarModoExtremo') && chat.includes('leerModoExtremo'),
+ok(chat.includes('mostrarModoExtremo') && chat.includes('leerModoEntrenamiento'),
     'M7.3: Herramientas tiene el diálogo de modo extremo');
 const strings73 = readFileSync(join(raiz, 'app/src/main/res/values/strings.xml'), 'utf8');
 ok(strings73.includes('tools_extreme') && strings73.includes('extreme_on'),

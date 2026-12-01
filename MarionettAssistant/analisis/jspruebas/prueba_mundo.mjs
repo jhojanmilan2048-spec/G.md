@@ -265,9 +265,16 @@ ok(html.includes('MUNDO_CAM') && html.includes('__fisicaPelota') &&
     ok(html.includes('function vigilarDeformacion') &&
         html.includes("dolorCuerpo('posición imposible')"),
         'M7.3: deformación > límites humanos → dolor real');
-    ok(html.includes('mundoExtremo ? 3 : 1') &&
-        html.includes('window.modoExtremo = function'),
-        'M7.3: modo extremo (práctica ×3 y más dolor)');
+    ok(html.includes('return mundoExtremo ? 3 : 1;') &&
+        html.includes('window.modoEntrenamiento = function'),
+        'M7.3: modo extremo (práctica ×3 y más dolor) bajo el conmutador');
+    ok(html.includes('const RANGO_EFICIENCIA = [2, 5, 10, 25, 50, 100, 200, 500, 1000];') &&
+        html.includes('function eficienciaEvolucion') &&
+        html.includes('Math.min(1000, base *'),
+        'M7.4: modo Evolución con eficiencia hasta ×1000 (rangos + racha)');
+    ok(html.includes('META DE VIDA ✓') && html.includes('evolucionEstado') &&
+        html.includes('evolucion.resiliencia + 0.04'),
+        'M7.4: metas de vida, persistencia y endurecimiento por dolor');
 ok(html.includes('PASEO_PUNTOS') && html.includes('PASEO_ESPERAS') &&
     html.includes("tipo: 'practica'"),
     'M6.3: paseo autónomo determinista que acumula práctica real'

@@ -260,6 +260,25 @@ class AvatarView @JvmOverloads constructor(
     fun modoExtremo(on: Boolean) =
         ejecutarComandoVisual("if(window.modoExtremo) window.modoExtremo($on)")
 
+    /** M7.4: conmutador de 3 modos — normal | extremo | evolucion. */
+    fun modoEntrenamiento(nombre: String) {
+        val n = when (nombre) {
+            "extremo", "evolucion" -> nombre
+            else -> "normal"
+        }
+        ejecutarComandoVisual("if(window.modoEntrenamiento) window.modoEntrenamiento('$n')")
+    }
+
+    /** M7.4: lee el modo activo (0 normal · 1 extremo · 2 evolución). */
+    fun leerModoEntrenamiento(callback: (Int) -> Unit) {
+        evaluateJavascript(
+            "(function(){try{var m=localStorage.getItem('mundoModo');" +
+                "if(m==='evolucion')return '2';if(m==='extremo')return '1';" +
+                "return localStorage.getItem('mundoExtremo')==='1'?'1':'0';" +
+                "catch(e){return '0';}})()"
+        ) { callback(it.trim('"').toIntOrNull() ?: 0) }
+    }
+
     /** M7.3: lee el estado persistido del modo extremo (diálogo de Herramientas). */
     fun leerModoExtremo(callback: (Boolean) -> Unit) {
         evaluateJavascript(

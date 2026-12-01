@@ -460,3 +460,26 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 5. **Nada de M7.2 se rompió**: brazos abajo, piernas al caminar,
    esquiva, levantarse sola y saludo por la hora siguen en pie
    (las 3 suites: 98/98 · todo correcto · SIN ERRORES).
+
+## Prueba de M7.4 — Modo Evolución: eficiencia hasta ×1000 (1.46.0)
+
+1. **Actívalo**: Herramientas → Avatar → «Modo de entrenamiento
+   (extremo · evolución)» → elige **Evolución**. El HUD anuncia
+   «🧬 MODO EVOLUCIÓN · EFICIENCIA ×…».
+2. **La eficiencia se GANA**: entrena (caminar, poses, gimnasio) y
+   mira cómo sube de rango: ×2 → ×5 → ×10 → … → ×1000. Cada subida
+   avisa en el HUD y ella sonríe (HAPPY). El progreso se guarda entre
+   sesiones.
+3. **Racha**: si lleva 120 s practicando sin parar, la eficiencia se
+   duplica (×2) hasta el tope de ×1000. Se pierde si se cae o si
+   lleva 15 s sin práctica.
+4. **Metas de vida**: el motor pide «MOVERTE 60 s», «PRACTICAR 120 s»
+   y «TOCAR 5 OBJETOS»; cada una cumplida da «META DE VIDA ✓ · +60 s».
+5. **Dolor que endurece**: al activar Evolución casi todo lastima
+   (umbral ×0.5), pero cada lastimadura sube su resiliencia y el
+   umbral remonta hasta ×0.75 — se hace más fuerte aprendiendo del
+   dolor, como una persona.
+6. **Sin tiempo muerto**: camina mucho menos cansada (gasta la mitad,
+   recupera el doble).
+7. **Las 3 suites**: 100/100 · todo correcto · SIN ERRORES.
+
