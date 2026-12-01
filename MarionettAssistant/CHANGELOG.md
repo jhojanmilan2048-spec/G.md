@@ -1,5 +1,39 @@
 # Registro de cambios
 
+## 1.43.0 — M7.1: la física LA AFECTA a ella, hay día/noche/hora reales, la cámara sí se mueve y borrado múltiple
+
+- **La física ahora la afecta a ELLA**: un impacto de la pelota con
+  velocidad la empuja (raíz, sin tocar huesos) y un golpe fuerte la
+  tumba con el sistema de caídas de siempre; los muebles (cama,
+  librero, mesita, escritorio, silla, planta, banco) son sólidos — la
+  pelota NO los atraviesa — y ella respeta límites y muebles tras
+  cualquier empujón. Determinista: sin azar.
+- **SÍ existe la noche, el día y la hora**: 6 momentos reales
+  (madrugada, amanecer, mañana, tarde, atardecer, noche) con la hora
+  del teléfono; las luces base de la escena ahora BAJAN de noche (antes
+  iluminaban igual toda hora y «no se notaba»), el sol cambia de
+  posición, lo que se ve POR LA VENTANA es un cielo vivo (gradiente,
+  sol o luna, estrellas fijas), el reloj de pared gira con la hora real
+  y el HUD muestra la hora en su mundo.
+- **La cámara SÍ se puede mover en el teléfono**: el canvas declara
+  `touch-action: none` (el navegador se comía el gesto de scroll) y hay
+  captura de puntero; el arrastre orbita, la rueda/pellizco hace zoom y
+  el tap sigue interactuando. Handlers con nombre + hooks de prueba
+  (`__camSim`, `__camOrbit`) verificados con gestos sintéticos.
+- **Borrar animaciones SIN ir una por una**: el diálogo usa casillas
+  («Borrar seleccionadas»), botón «Borrar todas» y UNA sola
+  confirmación con el contador; se borra la tanda en IO y el catálogo
+  se refresca una vez.
+- **Habitación con detalle de las fotos de referencia**: pared de
+  acento TERRACOTA con textura de yeso (crema en las laterales),
+  cabecera de ratán, capas de cama (duvet terracota + manta de punto +
+  cojín lumbar), dos bombillas colgantes junto a la cama, banco de
+  ratán al pie con runner de yute, jarrón con pampas en la mesita,
+  repisa flotante con libros y planta sobre el escritorio.
+- Pruebas: `prueba_mundo` 90/90, `ejecutar_pagina` todo correcto,
+  `carga_real` SIN ERRORES (arrastre+rueda reales, empuje sobre ella,
+  mueble sólido, franja activa).
+
 ## 1.42.0 — M7: su mundo (sin clips importados), físicas reales, bebé→humano y cámara
 
 - **En SU MUNDO no se reproduce NADA importado ni el idle**: con

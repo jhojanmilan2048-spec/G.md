@@ -1,12 +1,25 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.42.0)  
+**Última actualización:** 2026-11-28 (1.43.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.43.0 — M7.1 (feedback del usuario)**: la física **ya la afecta a
+ella** (empujón/tombo por la pelota con raíz intacta, muebles sólidos
+que nadie atraviesa, límites respetados tras el impacto); **existen
+día/noche/hora reales**: 6 franjas con la hora del teléfono, luces base
+que bajan de noche, cielo vivo por la ventana (sol/luna/estrellas),
+reloj de pared con manecillas reales y hora en el HUD; **la cámara sí
+se mueve en el teléfono** (`touch-action: none` + captura de puntero;
+gestos con nombre y hooks `__camSim`/`__camOrbit`); **borrado múltiple**
+de animaciones (casillas + «todas» + una confirmación); habitación con
+detalle de las fotos (pared terracota con yeso, ratán, capas de cama,
+bombillas colgantes, banco+runner, pampas, repisa con libros).
+Pruebas: 90/90 + todo correcto + carga_real SIN ERRORES.
 
 **v1.42.0 — M7 (spec del usuario)**: en **su mundo** no corre NADA
 importado ni el idle (solo movimientos propios: misiones, paseo, poses,

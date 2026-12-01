@@ -387,3 +387,28 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 7. **Habitación**: debe verse más cálida y «de revista» que antes —
    vigas en el techo, alfombra vintage, repisa con luz y cuadros/maceta,
    cama en capas crema/terracota, cortinas de lino, lámpara de ratán.
+
+## Prueba de M7.1 — física en ella, hora real, cámara y borrado múltiple (1.43.0)
+
+1. **La física le afecta a ella**: con la pelota en el cuarto, dale un
+   empujón fuerte hacia ella (o camina hasta que rebote contra ti): al
+   recibirla debe retroceder un poco y, si el impacto es fuerte,
+   caerse y levantarse (el mismo «me caí» de siempre). Nada de
+   atravesar la cama ni el escritorio con la pelota.
+2. **Día y noche de verdad**: a distintas horas reales del teléfono
+   cambia TODO — el cielo por la ventana (sol de día, luna y estrellas
+   de noche), la luz del cuarto (de noche se oscurece y se encienden
+   las bombillas), el sol por donde entra y el HUD lleva la hora. El
+   reloj de pared gira con la hora real (también lo dice al tocarlo).
+3. **La cámara se mueve (celular)**: arrastra el dedo sobre el cuarto →
+   orbita; pellizca o usa la rueda → zoom; un tap sobre un objeto sigue
+   interactuando; al salir y reentrar vuelve al encuadre inicial.
+   (Si antes no giraba, era el gesto del navegador: ya está tomado.)
+4. **Borrar varias animaciones de una**: Herramientas → «Borrar
+   animaciones importadas» → marcá las que quieras (o «Borrar todas»)
+   → UNA confirmación con el contador → se borran juntas y el catálogo
+   se refresca una sola vez.
+5. **Habitación nueva**: pared terracota con textura detrás de la cama,
+   cabecera y banco de ratán, manta de punto y duvet terracota en la
+   cama, dos bombillas colgantes, runner de yute, pampas en la mesita,
+   repisa con libros sobre el escritorio.
