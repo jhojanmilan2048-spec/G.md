@@ -1,5 +1,27 @@
 # Registro de cambios
 
+## 1.48.0 — M7.6: 2ª pasada de detalle en la habitación (2026-12-01)
+
+La habitación se sigue quedando corta — entra **15 grupos de piezas
+nuevas** (todas decorativas, deterministas, sin `obj_`):
+
+- **Guardarropa** contra la pared derecha (puertas, pomos y cornisa);
+- **Rincón de lectura**: sillón con cojín, alfombra oval y **lámpara
+  de pie** encendida (con su luz);
+- **Luces de cadena** sobre la cabecera (14 bombillas con caída y
+  colores alternos + luz suave);
+- **Corcho con 4 notas** de colores sobre el escritorio;
+- **Percha con camisa** junto a la puerta (raíl,3 ganchos, cuello);
+- **Interruptor** junto a la puerta y **regleta** bajo la ventana;
+- **Zapatillas de deporte** junto al tapete del gimnasio;
+- **Maceta colgante** del techo junto a la ventana;
+- **Ventilador de techo** (apagado, paletas fijas);
+- **Pelota de pilates** y **par de mancuernas** junto al gimnasio;
+- **Borde fino** bajo la alfombra central.
+
+**Pruebas**: `prueba_mundo` 103/103 · `ejecutar_pagina` «todo
+correcto» · `carga_real` «SIN ERRORES».
+
 ## 1.47.0 — M7.5: se para tras caerse, vista inicial bonita y más detalle (2026-12-01)
 
 **Bug («se cae y se levanta pero ya no se mueve») — causa raíz

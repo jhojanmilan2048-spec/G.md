@@ -1,12 +1,22 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-01 (1.47.0)  
+**Última actualización:** 2026-12-01 (1.48.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.48.0 — M7.6**: 2ª pasada de detalle de la habitación —15
+grupos nuevos en `construirMundo` (bloque «M7.6: MÁS DETALLE»):
+guardarropa, rincón de lectura (sillón+alfombra oval+lámpara de pie
+con PointLight), luces de cadena sobre la cabecera (14 bombillas +
+luz), corcho con notas, percha con camisa, interruptor+regleta,
+zapatillas de gimnasio, maceta colgante, ventilador de techo, pelota
+de pilates, mancuernas y borde de alfombra. Decorativas: sin prefijo
+`obj_` (los toques siguen mapeando solo a OBJ_POS). Pruebas:103/103 +
+todo correcto + SIN ERRORES.
 
 **v1.47.0 — M7.5 (feedback del usuario)**: (1) **freeze tras
 caerse** («se levanta y ya no se mueve»): `iniciarCaida` tiraba

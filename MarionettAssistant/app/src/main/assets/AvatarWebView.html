@@ -1321,6 +1321,187 @@
         cartelFoto.position.set(-0.5, 2.35, -2.145);
         g.add(cartelFoto);
 
+        // ── M7.6: MÁS DETALLE (2ª pasada) — como su casa de verdad ───
+        // Guardarropa contra la pared derecha (delante del espejo).
+        const armario = caja(0.55, 2.0, 1.15, mat(0xb08a63));
+        armario.position.set(3.0, 1.0, 1.45);
+        sombra(armario); g.add(armario);
+        const junta = caja(0.02, 1.9, 0.03, mat(0x7a5a3c));
+        junta.position.set(2.72, 1.0, 1.45);
+        g.add(junta);
+        for (const hz of [1.18, 1.72]) {
+            const pomo = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.02, 0.02, 0.07, 8), mat(0x3a3f46));
+            pomo.rotation.z = Math.PI / 2;
+            pomo.position.set(2.71, 1.15, hz);
+            g.add(pomo);
+        }
+        const cornisaArm = caja(0.6, 0.07, 1.2, mat(0x8f6f4f));
+        cornisaArm.position.set(3.0, 2.04, 1.45);
+        g.add(cornisaArm);
+
+        // Rincón de lectura: sillón + alfombra oval + lámpara de pie.
+        const sillSeat = caja(0.6, 0.18, 0.62, mat(0x7f9fbf));
+        sillSeat.position.set(-2.55, 0.3, 1.45);
+        sombra(sillSeat); g.add(sillSeat);
+        const sillBack = caja(0.14, 0.52, 0.62, mat(0x6f8fae));
+        sillBack.position.set(-2.84, 0.62, 1.45);
+        g.add(sillBack);
+        for (const sz of [-0.34, 0.34]) {
+            const brazo = caja(0.56, 0.24, 0.1, mat(0x6f8fae));
+            brazo.position.set(-2.58, 0.48, 1.45 + sz);
+            g.add(brazo);
+        }
+        const cojin = caja(0.34, 0.1, 0.34, mat(0xd9b26a));
+        cojin.position.set(-2.6, 0.44, 1.45);
+        cojin.rotation.y = 0.4;
+        g.add(cojin);
+        const ovAlf = new THREE.Mesh(new THREE.CircleGeometry(0.72, 36),
+            mat(0xc9b8a8));
+        ovAlf.rotation.x = -Math.PI / 2;
+        ovAlf.scale.set(1.25, 1, 1);
+        ovAlf.position.set(-2.5, 0.004, 1.45);
+        g.add(ovAlf);
+        const lampBase = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.15, 0.17, 0.03, 16), mat(0x3a3f46));
+        lampBase.position.set(-3.0, 0.015, 0.85);
+        g.add(lampBase);
+        const lampPalo = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.02, 0.02, 1.5, 8), mat(0x3a3f46));
+        lampPalo.position.set(-3.0, 0.78, 0.85);
+        g.add(lampPalo);
+        const lampPantalla = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.07, 0.15, 0.18, 16),
+            new THREE.MeshLambertMaterial({ color: 0xf7e6c4 }));
+        lampPantalla.position.set(-3.0, 1.58, 0.85);
+        g.add(lampPantalla);
+        const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6),
+            new THREE.MeshBasicMaterial({ color: 0xfff3c9 }));
+        lampBulb.position.set(-3.0, 1.52, 0.85);
+        g.add(lampBulb);
+        const lampLuz = new THREE.PointLight(0xffd9a0, 0.4, 2.8, 2);
+        lampLuz.position.set(-3.0, 1.5, 0.85);
+        g.add(lampLuz);
+
+        // Luces de cadena sobre la cabecera (determinista, con caída).
+        for (let i = 0; i < 14; i++) {
+            const k = i / 13;
+            const bx = 0.9 + k * 1.8;
+            const by = 2.5 - 0.12 * Math.sin(k * Math.PI);
+            const bombilla = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 5),
+                new THREE.MeshBasicMaterial({
+                    color: [0xfff0c2, 0xffd6e0, 0xd6ecff][i % 3]
+                }));
+            bombilla.position.set(bx, by, -2.1);
+            g.add(bombilla);
+        }
+        const hiloCadena = caja(1.82, 0.012, 0.012, mat(0x2f3238));
+        hiloCadena.position.set(1.8, 2.52, -2.11);
+        g.add(hiloCadena);
+        const luzCadena = new THREE.PointLight(0xffe9b8, 0.3, 2.6, 2);
+        luzCadena.position.set(1.8, 2.4, -1.95);
+        g.add(luzCadena);
+
+        // Corcho con notas sobre el escritorio.
+        const corchoMarco = caja(0.03, 0.56, 0.82, mat(0x8a6a4a));
+        corchoMarco.position.set(-3.27, 2.15, -0.45);
+        g.add(corchoMarco);
+        const corcho = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.48),
+            mat(0xc9a066));
+        corcho.position.set(-3.245, 2.15, -0.45);
+        corcho.rotation.y = Math.PI / 2;
+        g.add(corcho);
+        const notas = [0xf7e06e, 0xf2a0b8, 0x9fd4f2, 0xb8f29f];
+        for (let i = 0; i < 4; i++) {
+            const nota = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.13),
+                new THREE.MeshBasicMaterial({ color: notas[i] }));
+            nota.position.set(-3.235, 2.15 + ((i % 2) ? 0.09 : -0.07),
+                -0.72 + i * 0.18);
+            nota.rotation.y = Math.PI / 2;
+            nota.rotation.z = (i - 1.5) * 0.08;
+            g.add(nota);
+        }
+
+        // Percha con ropa junto a la puerta.
+        const percha = caja(0.52, 0.06, 0.05, mat(0x9a7b5f));
+        percha.position.set(1.7, 1.56, -2.13);
+        g.add(percha);
+        for (let i = 0; i < 3; i++) {
+            const gancho = caja(0.03, 0.07, 0.06, mat(0x3a3f46));
+            gancho.position.set(1.52 + i * 0.18, 1.5, -2.11);
+            g.add(gancho);
+        }
+        const camisa = caja(0.26, 0.42, 0.07, mat(0xcf9fb2));
+        camisa.position.set(1.7, 1.26, -2.08);
+        g.add(camisa);
+        const cuello = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.015, 0.015, 0.12, 6), mat(0x8a8f96));
+        cuello.rotation.z = Math.PI / 2;
+        cuello.position.set(1.7, 1.49, -2.09);
+        g.add(cuello);
+
+        // Interruptor junto a la puerta y regleta bajo la ventana.
+        const interruptor = caja(0.02, 0.11, 0.07, mat(0xfcfcf8));
+        interruptor.position.set(1.97, 1.15, -2.15);
+        g.add(interruptor);
+        const regleta = caja(0.3, 0.05, 0.03, mat(0xfcfcf8));
+        regleta.position.set(-0.45, 0.24, -2.15);
+        g.add(regleta);
+
+        // Zapatillas de deporte junto al tapete del gimnasio.
+        for (let i = 0; i < 2; i++) {
+            const tenis = caja(0.11, 0.05, 0.26, mat(i ? 0xe8e8ec : 0xd9e4f0));
+            tenis.position.set(0.55 + i * 0.16, 0.025, 1.35 + i * 0.05);
+            tenis.rotation.y = (i - 0.5) * 0.6;
+            g.add(tenis);
+        }
+
+        // Maceta colgante del techo, junto a la ventana.
+        const cuerda = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.006, 0.006, 0.45, 6), mat(0x2f3238));
+        cuerda.position.set(-2.55, 2.7, -1.45);
+        g.add(cuerda);
+        const ollaCol = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.09, 0.07, 0.11, 12), mat(0xc9714f));
+        ollaCol.position.set(-2.55, 2.42, -1.45);
+        g.add(ollaCol);
+        const rama = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), mat(0x5f8f4e));
+        rama.position.set(-2.55, 2.52, -1.45);
+        g.add(rama);
+
+        // Ventilador de techo (apagado, paletas fijas).
+        const vRod = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.02, 0.02, 0.16, 8), mat(0x3a3f46));
+        vRod.position.set(-1.1, 2.85, 0.75);
+        g.add(vRod);
+        const vHub = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), mat(0x555b63));
+        vHub.position.set(-1.1, 2.76, 0.75);
+        g.add(vHub);
+        for (let i = 0; i < 3; i++) {
+            const a = i * (Math.PI * 2 / 3);
+            const paleta = caja(0.5, 0.015, 0.1, mat(0x8a8f96));
+            paleta.position.set(-1.1 + Math.sin(a) * 0.3, 2.75, 0.75 + Math.cos(a) * 0.3);
+            paleta.rotation.y = a;
+            g.add(paleta);
+        }
+
+        // Pelota de pilates y mancuernas junto al gimnasio.
+        const pilates = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), mat(0xd97b6c));
+        pilates.position.set(2.15, 0.2, 1.1);
+        sombra(pilates); g.add(pilates);
+        for (let i = 0; i < 2; i++) {
+            const mancuerna = caja(0.16, 0.06, 0.06, mat(0x3a3f46));
+            mancuerna.position.set(0.08 + i * 0.2, 0.03, 1.32 + i * 0.14);
+            mancuerna.rotation.y = i * 0.9;
+            g.add(mancuerna);
+        }
+
+        // Borde fino bajo la alfombra central.
+        const bordeAlf = new THREE.Mesh(new THREE.CircleGeometry(1.07, 40), mat(0xa5875c));
+        bordeAlf.rotation.x = -Math.PI / 2;
+        bordeAlf.position.set(-0.5, 0.0035, 0.55);
+        g.add(bordeAlf);
+
         // ── Luces del cuarto (solo existen en modo mundo) ──
         mundoHemi = new THREE.HemisphereLight(0xdfeaff, 0x6a5340, 0.5);
         g.add(mundoHemi);

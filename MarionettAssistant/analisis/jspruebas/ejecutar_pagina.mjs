@@ -317,5 +317,20 @@ ok(html.includes('M7.5: MÁS DETALLE') &&
     html.includes('Cesta de ropa') && html.includes('Pizarra blanca'),
     'M7.5: detalle nuevo (fotos, macetas, despertador, zapatillas, mochila, libros, pizarra, cesta, cartel)');
 
+// ── M7.6: 2ª pasada de detalle ──
+ok(html.includes('M7.6: MÁS DETALLE (2ª pasada)') &&
+    html.includes('const armario = caja(0.55, 2.0, 1.15') &&
+    html.includes('Rincón de lectura: sillón + alfombra oval + lámpara de pie'),
+    'M7.6: guardarropa + rincón de lectura (sillón, alfombra, lámpara de pie)');
+ok(html.includes('Luces de cadena sobre la cabecera') &&
+    html.includes('Corcho con notas sobre el escritorio') &&
+    html.includes('Percha con ropa junto a la puerta'),
+    'M7.6: luces de cadena, corcho con notas y percha con camisa');
+ok(html.includes('Ventilador de techo') &&
+    html.includes('Pelota de pilates y mancuernas') &&
+    html.includes('Maceta colgante del techo') &&
+    html.includes('Zapatillas de deporte junto al tapete'),
+    'M7.6: ventilador, pilates, mancuernas, maceta colgante y tenis');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

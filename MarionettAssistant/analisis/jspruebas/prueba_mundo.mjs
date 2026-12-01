@@ -266,6 +266,10 @@ ok(html.includes('MUNDO_CAM') && html.includes('__fisicaPelota') &&
     ok(html.includes('M7.5: techo de yeso sobre las vigas') &&
         html.includes('M7.5: MÁS DETALLE'),
         'M7.5: techo + detalle nuevo de la habitación');
+    ok(html.includes('M7.6: MÁS DETALLE (2ª pasada)') &&
+        html.includes('Luces de cadena sobre la cabecera') &&
+        html.includes('Rincón de lectura'),
+        'M7.6: 2ª pasada de detalle (guardarropa, sillón, cadena, corcho…)');
     ok(html.includes("'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'"),
         'M7.3: piernas restauradas cada frame (fin del split imposible)');
     ok(html.includes('function vigilarDeformacion') &&

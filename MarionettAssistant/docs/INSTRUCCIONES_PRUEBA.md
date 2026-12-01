@@ -503,3 +503,18 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    través de las vigas.
 4. **Las 3 suites**: 102/102 · todo correcto · SIN ERRORES.
 
+## Prueba de M7.6 — detalle de la habitación, 2ª pasada (1.48.0)
+
+1. Entra a su mundo y mira la **pared derecha**: hay un guardarropa
+   (puertas, pomos, cornisa) además del espejo y las fotos.
+2. **Rincón de lectura** en la esquina izquierda del frente: sillón
+   con cojín, alfombra oval y **lámpara de pie encendida**.
+3. Sobre la cama: **luces de cadena** con caída y bombillas de
+   colores alternos; junto a la puerta, **percha con una camisa**;
+   sobre el escritorio, un **corcho con 4 notas** de colores.
+4. En el suelo: **tenis junto al tapete**, **pelota de pilates** y
+   **mancuernas**; en el techo, **ventilador apagado** y **maceta
+   colgante** junto a la ventana. Detalles finos: interruptor junto a
+   la puerta, regleta bajo la ventana y borde bajo la alfombra.
+5. **Las 3 suites**: 103/103 · todo correcto · SIN ERRORES.
+
