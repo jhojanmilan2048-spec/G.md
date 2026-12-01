@@ -332,5 +332,23 @@ ok(html.includes('Ventilador de techo') &&
     html.includes('Zapatillas de deporte junto al tapete'),
     'M7.6: ventilador, pilates, mancuernas, maceta colgante y tenis');
 
+// ── M7.7: DETALLE EXTREMO en los muebles ──
+ok(html.includes('M7.7: DETALLE EXTREMO EN LOS MUEBLES') &&
+    html.includes('M7.7: DETALLE EXTREMO — bisagras, placa de cerradura y junta'),
+    'M7.7: puerta con bisagras, placa de cerradura y junta (giran con ella)');
+ok(html.includes('LIBRERO: listones del borde') &&
+    html.includes('CAMA: costura del colchón, patas y canalado') &&
+    html.includes('MESITA: segundo tirador'),
+    'M7.7: librero (listones/base/libros tumbados), cama (costura/patas/canales) y mesita');
+ok(html.includes('ESCRITORIO: cajón con tirador') &&
+    html.includes('SILLA: almohadilla, travesaños') &&
+    html.includes('CORTINAS: pliegues en relieve'),
+    'M7.7: escritorio (cajón/teclado/cuaderno/lápices), silla y cortinas con pliegues');
+ok(html.includes('GUARDARROPA: paneles entrantes') &&
+    html.includes('SILLÓN: patas de madera, capitoné') &&
+    html.includes('ALFOMBRA CENTRAL: flecos') &&
+    html.includes('RACK DEL GIMNASIO: bujes'),
+    'M7.7: guardarropa, sillón capitoné, flecos de alfombra y bujes del rack');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

@@ -518,3 +518,22 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    la puerta, regleta bajo la ventana y borde bajo la alfombra.
 5. **Las 3 suites**: 103/103 · todo correcto · SIN ERRORES.
 
+## Prueba de M7.7 — detalle extremo en los muebles (1.49.0)
+
+1. **Puerta**: acércate y mira los bordes —3 bisagras, placa dorada
+   de cerradura y la junta de abajo; al abrirla, todo gira con la
+   hoja.
+2. **Librero**: cada tabla lleva su listón del borde; arriba hay3
+   libros tumbados con tope metálico; abajo, la base al suelo.
+3. **Cama**: se ve la costura blanca del colchón,4 patas y los6
+   canales verticales del ratán en la cabecera.
+4. **Escritorio**: cajón con tirador dorado, teclado y trackpad sobre
+   la laptop, cuaderno azul y3 lápices saliendo de la taza. La silla
+   tiene almohadilla, travesaños, botones y ranuras.
+5. **Cortinas**:3 pliegues por lado con apretador terracota (se
+   mueven con la cortina). **Guardarropa** con paneles; **sillón** con
+   patas y capitoné; **alfombra** con16 flecos; **rack** con bujes
+   metálicos; **banco** con travesaños; **lámpara colgante** con
+   rosácea.
+6. **Las 3 suites**: 104/104 · todo correcto · SIN ERRORES.
+

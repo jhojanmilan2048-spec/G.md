@@ -819,6 +819,21 @@
         picaporte.position.set(puertaX - 0.34, 1.02, -2.09);
         g.add(picaporte);
         partesPuerta.push(picaporte);
+        // M7.7: DETALLE EXTREMO — bisagras, placa de cerradura y junta.
+        for (const hy of [0.35, 1.03, 1.7]) {
+            const bisagra = caja(0.05, 0.11, 0.02, mat(0x8a8f96));
+            bisagra.position.set(puertaX - 0.44, hy, -2.105);
+            g.add(bisagra);
+            partesPuerta.push(bisagra);
+        }
+        const placaCierre = caja(0.05, 0.14, 0.015, mat(0xd8b25a));
+        placaCierre.position.set(puertaX - 0.34, 1.13, -2.105);
+        g.add(placaCierre);
+        partesPuerta.push(placaCierre);
+        const juntaPuerta = caja(0.9, 0.02, 0.02, mat(0x5a4a3a));
+        juntaPuerta.position.set(puertaX, 0.02, -2.13);
+        g.add(juntaPuerta);
+        partesPuerta.push(juntaPuerta);
         // M5: la puerta entera gira sobre SU BISAGRA (grupo; sin huesos).
         const grupoPuerta = new THREE.Group();
         grupoPuerta.position.set(2.03, 0, -2.16);
@@ -1501,6 +1516,205 @@
         bordeAlf.rotation.x = -Math.PI / 2;
         bordeAlf.position.set(-0.5, 0.0035, 0.55);
         g.add(bordeAlf);
+
+        // ── M7.7: DETALLE EXTREMO EN LOS MUEBLES ──────────────────────
+        // Todo determinista; sub-piezas decorativas (sin obj_ nuevo).
+        // LIBRERO: listones del borde de cada tabla, base y libros tumbados.
+        for (let estante = 0; estante < 4; estante++) {
+            const yT = 0.15 + estante * 0.4;
+            const liston = caja(0.84, 0.025, 0.02, mat(0x8a6f4f));
+            liston.position.set(libX, yT + 0.02, -1.925);
+            g.add(liston);
+        }
+        const baseLib = caja(0.88, 0.06, 0.28, mat(0x8a6f4f));
+        baseLib.position.set(libX, 0.045, -2.05);
+        g.add(baseLib);
+        for (let i = 0; i < 3; i++) {
+            const tumbo = caja(0.2, 0.04, 0.15,
+                mat([0x6f9fc9, 0xc96f8a, 0xc9b46f][i]));
+            tumbo.position.set(libX + 0.24, 1.4 + 0.045 + i * 0.043, -2.02);
+            tumbo.rotation.y = (i - 1) * 0.1;
+            g.add(tumbo);
+        }
+        const topeMetal = caja(0.02, 0.14, 0.16, mat(0x8a8f96));
+        topeMetal.position.set(libX + 0.37, 1.44, -2.02);
+        g.add(topeMetal);
+
+        // CAMA: costura del colchón, patas y canalado de la cabecera.
+        for (const sz of [-1.97, -0.93]) {
+            const costura = caja(1.84, 0.02, 0.015, mat(0xe8e2d6));
+            costura.position.set(camaX, 0.485, sz);
+            g.add(costura);
+        }
+        for (const dx of [-0.88, 0.88]) {
+            for (const dz of [-0.5, 0.5]) {
+                const pataC = caja(0.07, 0.09, 0.07, mat(0x7a5f42));
+                pataC.position.set(camaX + dx, 0.045, camaZ + dz);
+                g.add(pataC);
+            }
+        }
+        for (let i = 0; i < 6; i++) {
+            const canal = caja(0.035, 0.5, 0.012, mat(0x7a5f42));
+            canal.position.set(camaX - 0.7 + i * 0.28, 0.55, -2.008);
+            g.add(canal);
+        }
+
+        // MESITA: segundo tirador, panel de cajón y libro bajo el jarrón.
+        const tirador2 = caja(0.16, 0.03, 0.03, mat(0xd8b25a));
+        tirador2.position.set(3.0, 0.12, -1.71);
+        g.add(tirador2);
+        const panelCajon = caja(0.36, 0.1, 0.012, mat(0x8a6f4f));
+        panelCajon.position.set(3.0, 0.24, -1.716);
+        g.add(panelCajon);
+        for (let i = 0; i < 2; i++) {
+            const libNoche = caja(0.16, 0.03, 0.12,
+                mat(i ? 0xefe6d4 : 0x6f8fa8));
+            libNoche.position.set(2.85, 0.415 + i * 0.032, -1.77);
+            libNoche.rotation.y = (i - 0.5) * 0.24;
+            g.add(libNoche);
+        }
+
+        // ESCRITORIO: cajón con tirador, borde del tablero, teclado y cuaderno.
+        const cajon = caja(0.5, 0.13, 0.5, mat(0x9a7b5f));
+        cajon.position.set(escX + 0.02, 0.64, escZ);
+        g.add(cajon);
+        const caraCajon = caja(0.02, 0.12, 0.48, mat(0x8a6f4f));
+        caraCajon.position.set(escX + 0.27, 0.64, escZ);
+        g.add(caraCajon);
+        const tiradorEsc = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.015, 0.015, 0.1, 8), mat(0xd8b25a));
+        tiradorEsc.rotation.x = Math.PI / 2;
+        tiradorEsc.position.set(escX + 0.285, 0.64, escZ);
+        g.add(tiradorEsc);
+        const bordeTab = caja(0.012, 0.05, 1.1, mat(0x8a6f4f));
+        bordeTab.position.set(escX + 0.274, 0.74, escZ);
+        g.add(bordeTab);
+        const teclado = caja(0.15, 0.008, 0.17, mat(0x3a3f46));
+        teclado.position.set(escX + 0.1, 0.787, escZ);
+        g.add(teclado);
+        const trackpad = caja(0.06, 0.006, 0.045, mat(0x5a6068));
+        trackpad.position.set(escX + 0.17, 0.786, escZ);
+        g.add(trackpad);
+        const cuaderno = caja(0.15, 0.02, 0.21, mat(0x6f8fa8));
+        cuaderno.position.set(escX + 0.12, 0.775, escZ - 0.36);
+        cuaderno.rotation.y = 0.18;
+        g.add(cuaderno);
+        for (let i = 0; i < 3; i++) {
+            const lapiz = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.006, 0.006, 0.12, 6),
+                mat([0xd9a04f, 0xc96f6f, 0x6f9fc9][i]));
+            lapiz.position.set(escX + 0.08 + i * 0.02, 0.87, escZ + 0.35);
+            lapiz.rotation.z = (i - 1) * 0.16;
+            g.add(lapiz);
+        }
+
+        // SILLA: almohadilla, travesaños, botones y ranuras del respaldo.
+        const almSilla = caja(0.36, 0.03, 0.36, mat(0xd9c9a0));
+        almSilla.position.set(escX + 0.75, 0.48, escZ);
+        g.add(almSilla);
+        for (const dz of [-0.16, 0.16]) {
+            const traves = caja(0.34, 0.025, 0.02, mat(0x444a52));
+            traves.position.set(escX + 0.75, 0.17, escZ + dz);
+            g.add(traves);
+        }
+        for (const dz of [-0.1, 0.1]) {
+            const boton = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), mat(0x55708a));
+            boton.position.set(escX + 0.98, 0.72, escZ + dz);
+            g.add(boton);
+        }
+        for (const dy of [0.6, 0.76]) {
+            const ranura = caja(0.02, 0.03, 0.3, mat(0x55708a));
+            ranura.position.set(escX + 0.98, dy, escZ);
+            g.add(ranura);
+        }
+
+        // CORTINAS: pliegues en relieve y apretadores.
+        for (const lado of [-1, 1]) {
+            const cortinaMadre = g.children.find(c =>
+                c.name === 'obj_cortina' &&
+                Math.abs(c.position.x - (ventanaX + lado * 1.0)) < 0.01);
+            if (cortinaMadre) {
+                for (const off of [-0.09, 0, 0.09]) {
+                    const pliegue = caja(0.045, 1.38, 0.02, mat(0xc9bba2));
+                    pliegue.position.set(off, 0, 0.035);
+                    cortinaMadre.add(pliegue);
+                }
+                const apretador = caja(0.12, 0.06, 0.07, mat(0xb56a4a));
+                apretador.position.set(0, -0.12, 0.05);
+                cortinaMadre.add(apretador);
+            }
+        }
+        const manijaVent = caja(0.03, 0.09, 0.03, mat(0xd8d8dc));
+        manijaVent.position.set(ventanaX + 0.1, 1.06, -2.1);
+        g.add(manijaVent);
+
+        // GUARDARROPA: paneles entrantes y zócalo (línea de sombra).
+        for (const pz of [1.18, 1.72]) {
+            const panelArm = caja(0.02, 1.7, 0.44, mat(0x9a7b5f));
+            panelArm.position.set(2.73, 1.05, pz);
+            g.add(panelArm);
+        }
+        const zocArm = caja(0.5, 0.09, 1.1, mat(0x7a5a3c));
+        zocArm.position.set(3.0, 0.045, 1.45);
+        g.add(zocArm);
+
+        // SILLÓN: patas de madera, capitoné y costura del cojín.
+        for (const dx of [-0.24, 0.24]) {
+            for (const dz of [-0.24, 0.24]) {
+                const pataSill = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.02, 0.015, 0.21, 8), mat(0x6a5a4a));
+                pataSill.position.set(-2.55 + dx, 0.105, 1.45 + dz);
+                g.add(pataSill);
+            }
+        }
+        for (const dz of [-0.16, 0, 0.16]) {
+            const capiton = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), mat(0x5f7f9f));
+            capiton.position.set(-2.76, 0.66, 1.45 + dz);
+            g.add(capiton);
+        }
+
+        // LÁMPARA DE PIE: cordón con interruptor de bolita.
+        const botonLamp = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), mat(0xd8b25a));
+        botonLamp.position.set(-2.97, 0.95, 0.85);
+        g.add(botonLamp);
+
+        // ALFOMBRA CENTRAL: flecos alrededor del borde.
+        for (let i = 0; i < 16; i++) {
+            const a = i * (Math.PI * 2 / 16);
+            const fleco = caja(0.07, 0.006, 0.016, mat(0xa5875c));
+            fleco.position.set(-0.5 + Math.sin(a) * 1.1, 0.004, 0.55 + Math.cos(a) * 1.1);
+            fleco.rotation.y = a;
+            g.add(fleco);
+        }
+
+        // RACK DEL GIMNASIO: bujes de los discos y topes de goma de la barra.
+        for (const lado of [-1, 1]) {
+            const buje = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.045, 0.045, 0.06, 12), mat(0xd8d8dc));
+            buje.rotation.z = Math.PI / 2;
+            buje.position.set(rackX + lado * 0.5, 0.36, rackZ);
+            g.add(buje);
+        }
+        for (const lado of [-1, 1]) {
+            const tope = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.035, 0.035, 0.03, 10), mat(0x2f3238));
+            tope.rotation.z = Math.PI / 2;
+            tope.position.set(rackX + lado * 0.47, 0.36, rackZ);
+            g.add(tope);
+        }
+
+        // BANCO RATÁN: travesaños entre las patas.
+        for (const dz of [-0.08, 0.08]) {
+            const travBanco = caja(0.76, 0.03, 0.02, mat(0x7a5f42));
+            travBanco.position.set(2.15, 0.16, -0.54 + dz);
+            g.add(travBanco);
+        }
+
+        // LÁMPARA COLGANTE: rosácea contra el techo.
+        const rosacea = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.06, 0.07, 0.03, 12), mat(0xfaf6ef));
+        rosacea.position.set(0.2, 2.91, 0.1);
+        g.add(rosacea);
 
         // ── Luces del cuarto (solo existen en modo mundo) ──
         mundoHemi = new THREE.HemisphereLight(0xdfeaff, 0x6a5340, 0.5);

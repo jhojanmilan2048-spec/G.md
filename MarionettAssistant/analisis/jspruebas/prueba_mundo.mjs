@@ -270,6 +270,10 @@ ok(html.includes('MUNDO_CAM') && html.includes('__fisicaPelota') &&
         html.includes('Luces de cadena sobre la cabecera') &&
         html.includes('Rincón de lectura'),
         'M7.6: 2ª pasada de detalle (guardarropa, sillón, cadena, corcho…)');
+    ok(html.includes('M7.7: DETALLE EXTREMO EN LOS MUEBLES') &&
+        html.includes('bisagras, placa de cerradura') &&
+        html.includes('capitoné') && html.includes('flecos alrededor del borde'),
+        'M7.7: detalle extremo en los muebles (bisagras, costuras, cajones, flecos…)');
     ok(html.includes("'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'"),
         'M7.3: piernas restauradas cada frame (fin del split imposible)');
     ok(html.includes('function vigilarDeformacion') &&

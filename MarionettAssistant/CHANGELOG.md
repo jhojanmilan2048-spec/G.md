@@ -1,5 +1,33 @@
 # Registro de cambios
 
+## 1.49.0 — M7.7: detalle EXTREMO en los muebles (2026-12-01)
+
+Los muebles ya no son cajas: cada uno lleva sus **sub-piezas reales**
+(deterministas, decorativas, sin `obj_` nuevo):
+
+- **Puerta**:3 bisagras, placa de cerradura y junta inferior — todo
+  **gira con la hoja** (van en `partesPuerta`).
+- **Librero**: listón del borde en las4 tablas, base a ras de suelo,
+ 3 libros tumbados con tope metálico.
+- **Cama**: costura del colchón (2 cantos),4 patas macizas y6
+  canales en el ratán de la cabecera.
+- **Mesita**: segundo tirador + panel de cajón y libro bajo el jarrón.
+- **Escritorio**: cajón con tirador dorado, borde del tablero,
+  teclado + trackpad sobre la laptop, cuaderno y3 lápices en la taza.
+- **Silla**: almohadilla,2 travesaños,2 botones y2 ranuras del
+  respaldo.
+- **Cortinas**:3 pliegues en relieve por lado + apretador terracota
+  (hijos de la cortina: se mueven con ella) y manija de la ventana.
+- **Guardarropa**:2 paneles entrantes + zócalo (línea de sombra).
+- **Sillón**:4 patas de madera y3 botones de capitoné.
+- **Alfombra**:16 flecos alrededor; **rack del gimnasio**: bujes
+  metálicos y topes de goma; **banco ratán**: travesaños; **lámpara
+  colgante**: rosácea contra el techo; **lámpara de pie**: interruptor
+  de bolita en el cordón.
+
+**Pruebas**: `prueba_mundo` 104/104 · `ejecutar_pagina` «todo
+correcto» · `carga_real` «SIN ERRORES».
+
 ## 1.48.0 — M7.6: 2ª pasada de detalle en la habitación (2026-12-01)
 
 La habitación se sigue quedando corta — entra **15 grupos de piezas

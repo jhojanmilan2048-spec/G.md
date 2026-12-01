@@ -1,12 +1,23 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-01 (1.48.0)  
+**Última actualización:** 2026-12-01 (1.49.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.49.0 — M7.7**: detalle EXTREMO en los muebles — sub-piezas por
+mueble en `construirMundo` (bloque «M7.7: DETALLE EXTREMO» + puerta
+inline): puerta con bisagras/placa/junta en `partesPuerta` (giran con
+la hoja), librero con listones+base+libros tumbados, cama con
+costura/patas/canales, mesita con doble tirador, escritorio con
+cajón/teclado/cuaderno/lápices, silla con almohadilla/botones,
+cortinas con pliegues como HIJOS de la cortina, guardarropa con
+paneles, sillón capitoné, flecos de alfombra, bujes del rack,
+travesaños del banco y rosácea de la lámpara.104/104 + todo correcto
++ SIN ERRORES.
 
 **v1.48.0 — M7.6**: 2ª pasada de detalle de la habitación —15
 grupos nuevos en `construirMundo` (bloque «M7.6: MÁS DETALLE»):
