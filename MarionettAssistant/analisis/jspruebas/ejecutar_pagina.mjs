@@ -254,7 +254,7 @@ ok(html.includes('BUENAS NOCHES · LA CASA ES NUESTRA') &&
 
 // ── M7.3: cámara por la capa NATIVA, piernas, dolor y modo extremo ──
 ok(html.includes('window.inclinarCamara = function') &&
-    html.includes('MUNDO_CAM.yaw = Math.max(-2.6, Math.min(2.6, MUNDO_CAM.yaw - paso))'),
+    html.includes('MUNDO_CAM.yaw = Math.max(-CAM_LIM.yaw, Math.min(CAM_LIM.yaw,'),
     'M7.3: rotateAvatarBy/orbita y inclinarCamara mueven la cámara del mundo por la capa nativa');
 ok(html.includes("'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'") &&
     html.includes("'leftFoot', 'rightFoot'"),
@@ -301,6 +301,21 @@ ok(chat.includes('mostrarModoExtremo') && chat.includes('leerModoEntrenamiento')
 const strings73 = readFileSync(join(raiz, 'app/src/main/res/values/strings.xml'), 'utf8');
 ok(strings73.includes('tools_extreme') && strings73.includes('extreme_on'),
     'M7.3: strings del modo extremo');
+
+// ── M7.5: encuadre inicial bonito + límites + techo + detalle ──
+ok(html.includes('const MUNDO_CAM = { yaw: 0.42, pitch: 0.30, radio: 4.6 };') &&
+    html.includes('const MUNDO_CAM_DEF = { yaw: 0.42, pitch: 0.30, radio: 4.6 };'),
+    'M7.5: encuadre inicial en3/4 desde arriba (no el frontal con vacío)');
+ok(html.includes('const CAM_LIM = { yaw: 1.15, pitchMin: 0.10, pitchMax: 0.78,') &&
+    (html.match(/CAM_LIM\.radioMin/g) || []).length >= 3,
+    'M7.5: la órbita está acotada (sin vacío ni detrás de las paredes)');
+ok(html.includes('M7.5: techo de yeso sobre las vigas') &&
+    html.includes('PlaneGeometry(6.6, 6.4)'),
+    'M7.5: techo que cierra la caja y piso más profundo');
+ok(html.includes('M7.5: MÁS DETALLE') &&
+    html.includes('Galería de 3 fotos') && html.includes('Alfombrilla de noche') &&
+    html.includes('Cesta de ropa') && html.includes('Pizarra blanca'),
+    'M7.5: detalle nuevo (fotos, macetas, despertador, zapatillas, mochila, libros, pizarra, cesta, cartel)');
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

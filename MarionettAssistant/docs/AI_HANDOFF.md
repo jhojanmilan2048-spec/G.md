@@ -1,12 +1,27 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-01 (1.46.1)  
+**Última actualización:** 2026-12-01 (1.47.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.47.0 — M7.5 (feedback del usuario)**: (1) **freeze tras
+caerse** («se levanta y ya no se mueve»): `iniciarCaida` tiraba
+`caminata.alLlegar` y ponía `'quieta'`; la misión caminar avanza por
+callbacks de llegada → nadie reanudaba y el paseo está bloqueado con
+misión activa. Fix: la caída ya **no toca** la caminata (la rama de
+caída gobierna la raíz el tiempo que dure); al levantarse continúa
+hacia el mismo destino. Reproducido con el test nuevo (código viejo:
+`quieta`/`1.7→1.7`; fix: `camina`/`3.6→13.6`). (2) **Encuadre
+inicial**: era frontal plano a6.4 m (borde del piso + vacío en cuadro)
+→ ahora `MUNDO_CAM_DEF = yaw0.42 pitch0.30 radio4.6` + `CAM_LIM`
+(yaw±1.15, pitch0.10–0.78, radio2.6–5.4) + piso6.4 + techo nuevo.
+(3) **Detalle**: 10 piezas (fotos, macetas, despertador, zapatillas,
+alfombrilla, mochila, libros al suelo, pizarra, cesta, cartel).
+Pruebas:102/102 + todo correcto + SIN ERRORES.
 
 **v1.46.1 (crash reportado)**: `DetectorDePulso` tumbaba la app con
 `AIOOBE length=10 index=10` en `bucleDeLectura`: la energía se

@@ -483,3 +483,23 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    recupera el doble).
 7. **Las 3 suites**: 100/100 · todo correcto · SIN ERRORES.
 
+## Prueba de M7.5 — caídas, cámara inicial y detalle (1.47.0)
+
+1. **Se levanta y SIGUE**: mándale «aprende a caminar» (misión
+   caminar) y, mientras camina, tírale la pelota fuerte (o empuja) →
+   se cae, se levanta y **continúa el tramo**: antes se quedaba de
+   pie para siempre sin moverse (bug reportado). También aplica si
+   iba a tocar un objeto: tras levantarse, termina de ir a él.
+2. **La vista inicial ya no es horrible**: entra a su mundo y mira
+   el encuadre de arranque —3/4 desde arriba, viendo cama, ventana y
+   pared terracota; sin borde de piso ni vacío en la pantalla. Al
+   girar ya no puedes pasarte detrás de las paredes (la órbita está
+   acotada) ni hundirla al ras del suelo.
+3. **Más detalle**: galería de 3 fotos (pared derecha), macetitas en
+   la ventana, despertador en la mesita, alfombrilla+zapatillas junto
+   a la cama, mochila junto a la puerta, libros en el suelo junto al
+   librero, pizarra sobre el escritorio, cesta de ropa y cartel sobre
+   la ventana. Y techo nuevo: desde arriba ya no se ve el cielo a
+   través de las vigas.
+4. **Las 3 suites**: 102/102 · todo correcto · SIN ERRORES.
+

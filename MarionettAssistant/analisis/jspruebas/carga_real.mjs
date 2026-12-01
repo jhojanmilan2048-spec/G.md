@@ -278,6 +278,14 @@ try {
         window.setMundo(true);
         // M7.4: el paseo corre en MODO EVOLUCIÓN — debe ganar rango y metas.
         if (window.modoEntrenamiento) window.modoEntrenamiento('evolucion');
+        // M7.5: la órbita arranca en su encuadre nuevo3/4 (antes del
+        // primer arrastre de las pruebas).
+        if (window.__camOrbit) {
+            const def = window.__camOrbit();
+            ok(Math.abs(def.yaw - 0.42) < 0.01 && Math.abs(def.pitch - 0.30) < 0.01 &&
+               Math.abs(def.radio - 4.6) < 0.01,
+               `encuadre inicial3/4 (yaw=${def.yaw.toFixed(2)} pitch=${def.pitch.toFixed(2)} radio=${def.radio.toFixed(2)})`);
+        }
         await pump(900, 1); // ~90 s simulados: espera → camina → espera → …
         const practicas = eventos.filter(e =>
             e.n === 'onCuerpoEvento' && String(e.a[0]).includes('"practica"'));
@@ -434,6 +442,39 @@ try {
         ok(['madrugada', 'amanecer', 'manana', 'tarde', 'atardecer', 'noche']
             .includes(est.franja),
            `franja de día/noche activa: ${est.franja}`);
+
+        // ── M7.5: la caída NO mata la misión «caminar» ────────────────
+        // Bug reportado: «se cae y se levanta pero ya no se mueve».
+        // Raíz: iniciarCaida tiraba `alLlegar` y ponía 'quieta'; la misión
+        // caminar avanza por callbacks de llegada → nadie reanudaba el
+        // tramo y el paseo está bloqueado mientras hay misión. Para siempre.
+        if (window.cuerpoMision && window.__instintoPoner) {
+            window.cuerpoMision('caminar', null);
+            await pump(30, 1); // 3 s: el primer tramo debe estar en marcha
+            const m0 = window.getMundoState();
+            ok(m0.cuerpo.mision === 'caminar' &&
+               ['gira', 'camina'].includes(m0.estado),
+               `misión caminar en marcha antes de la caída (estado=${m0.estado})`);
+            window.__instintoPoner(0, 5); // sin equilibrio: el golpe tumba
+            window.__fisicaPoner(m0.pos.x, 0.13, m0.pos.z + 0.5, 0, 0, -5);
+            await pump(10, 1);
+            const c0 = window.getMundoState();
+            ok(c0.cuerpo.cayendo === true,
+               `la tumba de verdad (cayendo=${c0.cuerpo.cayendo})`);
+            await pump(30, 1); // > 2.2 s: se levanta
+            const m1 = window.getMundoState();
+            ok(m1.cuerpo.cayendo === false, 'se levanta sola tras la caída');
+            // REANUDACIÓN: el tramo pendiente continúa (antes: se quedaba
+            // quieta para siempre con la misión colgada).
+            await pump(100, 1); // 10 s
+            const m2 = window.getMundoState();
+            ok(m2.cuerpo.mision === 'caminar' &&
+               ['gira', 'camina'].includes(m2.estado),
+               `reanuda el tramo tras levantarse (estado=${m2.estado})`);
+            ok(m2.cuerpo.caminando > m1.cuerpo.caminando,
+               `el progreso de caminar sigue (${m1.cuerpo.caminando}→${m2.cuerpo.caminando} s)`);
+            if (window.cuerpoParar) window.cuerpoParar();
+        }
 
         await window.setMundo(false);
         await pump(10, 1);

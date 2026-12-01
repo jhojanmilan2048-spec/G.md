@@ -1,5 +1,39 @@
 # Registro de cambios
 
+## 1.47.0 — M7.5: se para tras caerse, vista inicial bonita y más detalle (2026-12-01)
+
+**Bug («se cae y se levanta pero ya no se mueve») — causa raíz
+encontrada y reproducida.** `iniciarCaida` ponía la caminata en
+`'quieta'` y tiraba `caminata.alLlegar`: la misión «caminar» avanza
+por **callbacks de llegada** (`siguienteTramoCaminar`), así que al
+caerse se perdía quien continuara el tramo — y mientras hay misión el
+paseo está bloqueado → **para siempre quieta**. Prueba de que era la
+raíz: con el código viejo el test nuevo marca `estado=quieta` y
+`caminando 1.7→1.7`; con el fix, reanuda (`camina`, `3.6→13.6`).
+Ahora la caída **interrumpe** el tramo y al levantarse «SIGO» de
+verdad (además, `interactuar` con objeto pendiente también se
+reanuda).
+
+**Cámara: el encuadre inicial ya no es horrible.** El arranque era
+frontal y plano a 6.4 m (`yaw0, pitch0.06, radio6.41`): el borde del
+piso y el vacío de abajo entraban en el encuadre. Ahora:
+- empieza en **3/4 desde arriba** (`yaw0.42, pitch0.30, radio4.6`);
+- **límites de órbita** (`CAM_LIM`): yaw ±1.15 (nunca detrás de las
+  paredes, que son caras simples), pitch0.10–0.78 (nunca al ras del
+  suelo), radio 2.6–5.4 (nunca tan lejos que entre el vacío);
+- **piso más profundo** (4.8→6.4) y **techo de yeso** nuevo: la caja
+  está cerrada desde cualquier ángulo.
+
+**Más detalle en la habitación** (10 piezas nuevas, decorativas):
+galería de 3 fotos, 2 macetitas en la repisa de la ventana, reloj
+despertador, alfombrilla de noche con zapatillas, mochila junto a la
+puerta, pila de libros junto al librero, pizarra sobre el escritorio,
+cesta de ropa y cartel de ciudades sobre la ventana.
+
+**Pruebas**: `prueba_mundo` 102/102 · `ejecutar_pagina` «todo
+correcto» · `carga_real` «SIN ERRORES» (encuadre0.42/0.30/4.60 al
+entrar; caída en misión caminar → se levanta → **reanuda el tramo**).
+
 ## 1.46.1 — Crash del detector de pulso (2026-12-01)
 
 **`ArrayIndexOutOfBoundsException: length=10; index=10` en el hilo

@@ -258,8 +258,14 @@ ok(html.includes('MUNDO_CAM') && html.includes('__fisicaPelota') &&
         html.includes('ESQUIVÉ') && html.includes('WORRIED'),
         'M7.2: instinto de supervivencia + emoción coherente');
     ok(html.includes('window.inclinarCamara = function') &&
-        html.includes('MUNDO_CAM.yaw = Math.max(-2.6, Math.min(2.6, MUNDO_CAM.yaw - paso))'),
+        html.includes('MUNDO_CAM.yaw = Math.max(-CAM_LIM.yaw, Math.min(CAM_LIM.yaw,'),
         'M7.3: la capa nativa mueve la cámara del mundo (rotate/inclinar)');
+    ok(html.includes('const MUNDO_CAM_DEF = { yaw: 0.42, pitch: 0.30, radio: 4.6 };') &&
+        html.includes('const CAM_LIM = { yaw: 1.15, pitchMin: 0.10, pitchMax: 0.78,'),
+        'M7.5: encuadre inicial3/4 y límites de órbita');
+    ok(html.includes('M7.5: techo de yeso sobre las vigas') &&
+        html.includes('M7.5: MÁS DETALLE'),
+        'M7.5: techo + detalle nuevo de la habitación');
     ok(html.includes("'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'"),
         'M7.3: piernas restauradas cada frame (fin del split imposible)');
     ok(html.includes('function vigilarDeformacion') &&

@@ -192,9 +192,15 @@
     // Cámara del modo mundo y del gimnasio (se interpola, nunca salta).
     const CAM_MUNDO = { x: 0, y: 1.35, z: 6.4, lookY: 0.95 };
     // M7: cámara ORBITABLE en su mundo (arrastrar gira, rueda/pellizco zoom).
-    // Defaults = exactamente CAM_MUNDO (radio/pitch derivados del offset).
-    const MUNDO_CAM = { yaw: 0, pitch: 0.0624, radio: 6.41 };
-    const MUNDO_CAM_DEF = { yaw: 0, pitch: 0.0624, radio: 6.41 };
+    // M7.5: el encuadre frontal plano a 6.4 m enseñaba el BORDE DEL PISO y
+    // el vacío de abajo («la habitación se ve horrible por la parte de
+    // donde comienza»). Ahora empieza en3/4 desde arriba, dentro del cuarto.
+    const MUNDO_CAM = { yaw: 0.42, pitch: 0.30, radio: 4.6 };
+    const MUNDO_CAM_DEF = { yaw: 0.42, pitch: 0.30, radio: 4.6 };
+    // Límites de la órbita: nunca detrás de las paredes (caras simples),
+    // nunca al ras del suelo ni tan lejos que entre el vacío al encuadre.
+    const CAM_LIM = { yaw: 1.15, pitchMin: 0.10, pitchMax: 0.78,
+        radioMin: 2.6, radioMax: 5.4 };
     const CAM_GIM   = { x: GIM_X - 0.25, y: 1.15, z: GIM_Z + 2.35 };
     // Referencias de la escena del cuarto y del HUD (se toman al construir).
     let mundoSol = null, mundoHemi = null, mundoPendiente = null;
@@ -692,7 +698,7 @@
 
         // ── Piso de madera (textura procedural con vetas y juntas) ──
         const suelo = new THREE.Mesh(
-            new THREE.PlaneGeometry(6.6, 4.8),
+            new THREE.PlaneGeometry(6.6, 6.4),
             new THREE.MeshLambertMaterial({ map: texMadera() })
         );
         suelo.rotation.x = -Math.PI / 2;
@@ -732,6 +738,14 @@
             viga.position.set(0, 2.82, vz);
             g.add(viga);
         }
+        // M7.5: techo de yeso sobre las vigas — desde arriba (la órbita sube)
+        // ya no se ve el vacío del cielo a través de las vigas. Cara simple
+        // hacia abajo: por encima es invisible (vista muñeca).
+        const techo = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 4.6),
+            new THREE.MeshLambertMaterial({ color: 0xf7f2ea }));
+        techo.rotation.x = Math.PI / 2;
+        techo.position.set(0, 2.93, -0.1);
+        g.add(techo);
 
         // ── Ventana: marco, montantes, vidrio, repisa, cortinas y barra ──
         const ventanaX = -1.55, ventanaY = 1.55;
@@ -1221,6 +1235,92 @@
         g.add(espejo);
         espejo.name = 'obj_espejo';
 
+        // ── M7.5: MÁS DETALLE — la habitación de una persona real ────
+        // (piezas decorativas: sin prefijo obj_, no son «interactuables».)
+        // Galería de 3 fotos en la pared derecha.
+        const fotosColores = [0xe8c9a0, 0xcfdceb, 0xd9e8c4];
+        for (let i = 0; i < 3; i++) {
+            const fz = -0.35 + i * 0.5;
+            const marco = caja(0.02, 0.24, 0.3, mat(0x6f4e37));
+            marco.position.set(3.27, 1.82, fz);
+            g.add(marco);
+            const foto = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.16),
+                new THREE.MeshLambertMaterial({ color: fotosColores[i] }));
+            foto.position.set(3.255, 1.82, fz);
+            foto.rotation.y = -Math.PI / 2;
+            g.add(foto);
+        }
+        // Dos macetitas en la repisa de la ventana.
+        for (const px of [-1.95, -1.2]) {
+            const olla = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.055, 0.045, 0.09, 12), mat(0xc9714f));
+            olla.position.set(px, 1.035, -2.0);
+            g.add(olla);
+            const hojas = new THREE.Mesh(
+                new THREE.SphereGeometry(0.05, 8, 6), mat(0x5f8f4e));
+            hojas.position.set(px, 1.11, -2.0);
+            g.add(hojas);
+        }
+        // Reloj despertador en la mesita.
+        const relojC = caja(0.1, 0.07, 0.05, mat(0x3a3f46));
+        relojC.position.set(2.84, 0.43, -1.76);
+        g.add(relojC);
+        const cara = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.045),
+            new THREE.MeshBasicMaterial({ color: 0xf5e9c9 }));
+        cara.position.set(2.84, 0.43, -1.733);
+        g.add(cara);
+        // Alfombrilla de noche + zapatillas junto a la cama.
+        const noc = caja(0.7, 0.012, 0.5, mat(0xd8c7a8));
+        noc.position.set(1.5, 0.006, -0.85);
+        g.add(noc);
+        for (let i = 0; i < 2; i++) {
+            const zap = caja(0.1, 0.03, 0.24, mat(0x8f6f8f));
+            zap.position.set(1.36 + i * 0.17, 0.026, -0.87 + i * 0.04);
+            zap.rotation.y = (i - 0.5) * 0.5;
+            g.add(zap);
+        }
+        // Mochila junto a la puerta (iba y venía de la escuela).
+        const mochila = caja(0.26, 0.3, 0.15, mat(0x4a5f8f));
+        mochila.position.set(2.3, 0.15, -1.8);
+        g.add(mochila);
+        const tapa = caja(0.27, 0.1, 0.16, mat(0x3d4f7a));
+        tapa.position.set(2.3, 0.32, -1.8);
+        g.add(tapa);
+        // Pila de libros en el piso, junto al librero.
+        const librosSuelo = [0xa94f4f, 0x4f7fa9, 0xc9a24f];
+        for (let i = 0; i < 3; i++) {
+            const lib = caja(0.22, 0.035, 0.15, mat(librosSuelo[i]));
+            lib.position.set(0.82, 0.018 + i * 0.037, -1.92);
+            lib.rotation.y = (i - 1) * 0.22;
+            g.add(lib);
+        }
+        // Pizarra blanca sobre el escritorio (pared izquierda).
+        const pizMarco = caja(0.03, 0.6, 0.9, mat(0x8a8f96));
+        pizMarco.position.set(-3.26, 1.62, -0.45);
+        g.add(pizMarco);
+        const piz = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.52),
+            new THREE.MeshBasicMaterial({ color: 0xfcfcf8 }));
+        piz.position.set(-3.24, 1.62, -0.45);
+        piz.rotation.y = Math.PI / 2;
+        g.add(piz);
+        // Cesta de ropa en la esquina de la puerta.
+        const cesta = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.15, 0.12, 0.32, 14), mat(0xb99b6b));
+        cesta.position.set(2.95, 0.16, -0.95);
+        g.add(cesta);
+        const borde = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.16, 0.16, 0.04, 14), mat(0xa5875c));
+        borde.position.set(2.95, 0.33, -0.95);
+        g.add(borde);
+        // Cartel de ciudades sobre la ventana (como los recuerdos viajados).
+        const cartel = caja(0.62, 0.4, 0.02, mat(0x6b8fa3));
+        cartel.position.set(-0.5, 2.35, -2.16);
+        g.add(cartel);
+        const cartelFoto = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.32),
+            new THREE.MeshLambertMaterial({ color: 0xdfe8ee }));
+        cartelFoto.position.set(-0.5, 2.35, -2.145);
+        g.add(cartelFoto);
+
         // ── Luces del cuarto (solo existen en modo mundo) ──
         mundoHemi = new THREE.HemisphereLight(0xdfeaff, 0x6a5340, 0.5);
         g.add(mundoHemi);
@@ -1568,8 +1668,12 @@
     function iniciarCaida() {
         cuerpo.caida = { t: 0, fase: 'cayendo' };
         evolucion.rachaT = 0; // M7.4: la racha se pierde al caer
-        caminata.alLlegar = null;
-        caminata.estado = 'quieta';
+        // M7.5: la caída INTERRUMPE el tramo, no lo borra. Antes se ponía
+        // 'quieta' y se tiraba `alLlegar`: en la misión «caminar» (que avanza
+        // por callbacks de llegada) nadie reanudaba el tramo y el paseo está
+        // bloqueado mientras hay misión → «se levanta y ya no se mueve» para
+        // siempre. El bucle de caída ya no ejecuta la caminata (la rama de
+        // caída manda), así que al levantarse sigue hacia el mismo destino.
         hudPinta('¡ME CAÍ! … ME LEVANTO', false);
         if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onCuerpoEvento) {
             AndroidBridge.onCuerpoEvento(JSON.stringify(
@@ -2016,7 +2120,7 @@
             const pts = [...__dedos.values()];
             const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
             if (__pellizcoBase > 0) {
-                MUNDO_CAM.radio = Math.max(3.0, Math.min(9.5,
+                MUNDO_CAM.radio = Math.max(CAM_LIM.radioMin, Math.min(CAM_LIM.radioMax,
                     MUNDO_CAM.radio * (__pellizcoBase / Math.max(1, d))));
                 __pellizcoBase = d;
             }
@@ -2027,8 +2131,10 @@
         const dy = ev.clientY - __cam.y0;
         if (!__cam.arrastrando && Math.hypot(dx, dy) < 8) return;
         __cam.arrastrando = true;
-        MUNDO_CAM.yaw -= dx * 0.006;
-        MUNDO_CAM.pitch = Math.max(-0.05, Math.min(0.85, MUNDO_CAM.pitch + dy * 0.004));
+        MUNDO_CAM.yaw = Math.max(-CAM_LIM.yaw, Math.min(CAM_LIM.yaw,
+            MUNDO_CAM.yaw - dx * 0.006));
+        MUNDO_CAM.pitch = Math.max(CAM_LIM.pitchMin, Math.min(CAM_LIM.pitchMax,
+            MUNDO_CAM.pitch + dy * 0.004));
         __cam.x0 = ev.clientX;
         __cam.y0 = ev.clientY;
     }
@@ -2069,7 +2175,8 @@
     function camRueda(ev) {
         if (!mundoOn) return;
         ev.preventDefault();
-        MUNDO_CAM.radio = Math.max(3.0, Math.min(9.5, MUNDO_CAM.radio + ev.deltaY * 0.004));
+        MUNDO_CAM.radio = Math.max(CAM_LIM.radioMin, Math.min(CAM_LIM.radioMax,
+            MUNDO_CAM.radio + ev.deltaY * 0.004));
     }
     window.addEventListener('wheel', camRueda, { passive: false, capture: true });
     /** Diagnóstico M7.1: estado de la órbita (lo usan las pruebas). */
@@ -4231,7 +4338,8 @@
             // M7.3: en el mundo el arrastre horizontal ORBITA la cámara (el
             // toque llega solo por la capa nativa: el WebView no ve eventos).
             const paso = Math.max(-0.45, Math.min(0.45, radians));
-            MUNDO_CAM.yaw = Math.max(-2.6, Math.min(2.6, MUNDO_CAM.yaw - paso));
+            MUNDO_CAM.yaw = Math.max(-CAM_LIM.yaw, Math.min(CAM_LIM.yaw,
+                MUNDO_CAM.yaw - paso));
             return;
         }
         if (!currentVrm?.scene) return;
@@ -4247,7 +4355,8 @@
         vistaOciosa = 0;
         if (mundoOn) {
             const bounded = Math.max(0.90, Math.min(1.10, scale));
-            MUNDO_CAM.radio = Math.max(3.0, Math.min(9.5, MUNDO_CAM.radio / bounded));
+            MUNDO_CAM.radio = Math.max(CAM_LIM.radioMin,
+                Math.min(CAM_LIM.radioMax, MUNDO_CAM.radio / bounded));
             return;
         }
         const boundedScale = Math.max(0.90, Math.min(1.10, scale));
@@ -4261,7 +4370,7 @@
     /** M7.3: arrastre vertical nativo → inclinación de la cámara del mundo. */
     window.inclinarCamara = function(deltaRad) {
         if (!mundoOn || !Number.isFinite(deltaRad)) return;
-        MUNDO_CAM.pitch = Math.max(-0.05, Math.min(0.85,
+        MUNDO_CAM.pitch = Math.max(CAM_LIM.pitchMin, Math.min(CAM_LIM.pitchMax,
             MUNDO_CAM.pitch + Math.max(-0.3, Math.min(0.3, deltaRad))));
     };
 
