@@ -191,12 +191,15 @@ const chatSrc = readFileSync(
 const stringsSrc = readFileSync(
     join(raiz, 'app/src/main/res/values/strings.xml'), 'utf8');
 ok(chatSrc.includes('mostrarBorrarAnimaciones') &&
+    chatSrc.includes('setMultiChoiceItems') &&
+    chatSrc.includes('borrarVarias') &&
     chatSrc.includes('VrmaLibrary.borrar') &&
     chatSrc.includes('actualizarCatalogoAnimaciones()'),
-    'M7: herramienta para borrar animaciones importadas (refresca el catálogo)');
+    'M7.1: borrado MÚLTIPLE (casillas + «borrar todas») en una sola tanda');
 ok(stringsSrc.includes('tools_delete_animations') &&
-    stringsSrc.includes('animations_delete_confirm'),
-    'M7: strings del borrado de animaciones importadas');
+    stringsSrc.includes('animations_delete_selected') &&
+    stringsSrc.includes('animations_delete_confirm_n'),
+    'M7.1: strings del borrado múltiple de animaciones importadas');
 ok(cuerpoSrc.includes('ARRASTRARSE') &&
     cuerpoSrc.includes('fun nombreEtapaCorporal'),
     'M7: progresión corporal ARRASTRARSE→CORRER restaurada en Cuerpo.kt');
@@ -205,6 +208,30 @@ const cuerpoTestSrc = readFileSync(
     'utf8');
 ok(cuerpoTestSrc.includes('DeBebéAHumanoNormalPorEtapa'),
     'M7: CuerpoTest verifica que ARRANCA de bebé y LLEGA a humano normal');
+
+// ── M7.1: la física la afecta a ella, la cámara sí se mueve, hay
+// hora/día/noche visibles y la habitación con detalle de referencia ──
+ok(html.includes("touchAction = 'none'") && html.includes('function camMover'),
+    'M7.1: el canvas toma el gesto táctil (la cámara SÍ se puede mover)');
+ok(html.includes('window.__camSim') && html.includes('window.__camOrbit'),
+    'M7.1: gestos de cámara y órbita expuestos para las pruebas');
+ok(html.includes('function salirDeCajas') && html.includes('MUNDO_CAJAS') &&
+    html.includes('cierreBola') && html.includes('fisicaEmpujes'),
+    'M7.1: la física afecta a ELLA (empujón/tombo) y a los muebles sólidos');
+ok(html.includes('amanecer') && html.includes('atardecer') &&
+    html.includes('pintarCielo') && html.includes('base: 0.10'),
+    'M7.1: 6 momentos del día con luces base por hora (de noche oscuro)');
+ok(html.includes('function ponerReloj') && html.includes('relojMin.rotation.z'),
+    'M7.1: el reloj de pared marca la HORA REAL con manecillas que giran');
+ok(html.includes('if (mundoOn && t)') && html.includes("padStart(2, '0')"),
+    'M7.1: la hora real acompaña el HUD dentro de su mundo');
+ok(html.includes("texPared('#c9714f')") && html.includes('mantaPunto') &&
+    html.includes('bancoTop') && html.includes('mundoColgantes') &&
+    html.includes('repisaLateral') && html.includes('jarron'),
+    'M7.1: habitación con detalle de las fotos (terracota, punto, ratán…)');
+ok(html.includes('salirDeCajas(rp0, 0.22)') &&
+    html.includes('MUNDO_LIMITE_X'),
+    'M7.1: ella respeta sus límites y los muebles tras cualquier empujón');
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

@@ -300,7 +300,47 @@ try {
             p = window.__fisicaPelota();
             ok(!!p && p.x <= 3.3,
                `la pelota rebota contra la pared (x=${p && p.x.toFixed(3)})`);
+
+            // M7.1: los muebles son sólidos (no atraviesa la cama).
+            window.__fisicaPoner(1.8, 0.13, -1.4, 2.5, 0, 0);
+            await pump(3, 10);
+            let pe = window.__fisicaEstado();
+            const enCama = pe.pelota.x > 0.93 && pe.pelota.x < 2.77 &&
+                pe.pelota.z > -1.97 && pe.pelota.z < -0.93;
+            ok(!enCama, `la pelota NO atraviesa la cama (x=${pe.pelota.x.toFixed(2)}, z=${pe.pelota.z.toFixed(2)})`);
+
+            // M7.1: un impacto fuerte la empuja a ELLA (raíz, sin huesos).
+            const antes = window.__fisicaEstado();
+            if (antes.raiz && antes.pelota) {
+                window.__fisicaPoner(antes.raiz.x, 0.13, antes.raiz.z + 0.5, 0, 0, -5);
+                await pump(6, 10);
+                const pe2 = window.__fisicaEstado();
+                ok(pe2.empujes > antes.empujes,
+                   `la física la afecta a ella (empujes ${antes.empujes}→${pe2.empujes})`);
+            }
         }
+
+        // M7.1: la cámara SÍ se mueve — gestos reales sobre el canvas.
+        if (window.__camSim && window.__camOrbit) {
+            const a0 = window.__camOrbit();
+            window.__camSim.abajo({ pointerId: 9, clientX: 100, clientY: 100 });
+            window.__camSim.mover({ pointerId: 9, clientX: 170, clientY: 130 });
+            window.__camSim.arriba({ pointerId: 9, clientX: 170, clientY: 130 });
+            const a1 = window.__camOrbit();
+            ok(Math.abs(a1.yaw - a0.yaw) > 0.01 && Math.abs(a1.pitch - a0.pitch) > 0.001,
+               `el arrastre orbita la cámara (yaw ${a0.yaw.toFixed(3)}→${a1.yaw.toFixed(3)})`);
+            window.__camSim.rueda({ deltaY: 250, preventDefault() {} });
+            const a2 = window.__camOrbit();
+            ok(Math.abs(a2.radio - a1.radio) > 0.01,
+               `la rueda hace zoom (radio ${a1.radio.toFixed(2)}→${a2.radio.toFixed(2)})`);
+        }
+
+        // M7.1: hay una franja de día/noche activa con la hora real.
+        const est = window.getMundoState();
+        ok(['madrugada', 'amanecer', 'manana', 'tarde', 'atardecer', 'noche']
+            .includes(est.franja),
+           `franja de día/noche activa: ${est.franja}`);
+
         await window.setMundo(false);
         await pump(10, 1);
     } else {

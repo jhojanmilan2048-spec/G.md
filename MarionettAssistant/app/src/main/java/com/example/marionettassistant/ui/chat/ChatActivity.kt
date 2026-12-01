@@ -2050,39 +2050,50 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             return
         }
         val nombres = importados.map { "${it.nombre} · ${it.tamanoKb} KB" }.toTypedArray()
+        val marcados = BooleanArray(importados.size)
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.animations_delete_title)
-            .setItems(nombres) { _, cual ->
-                val clip = importados[cual]
-                MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.animations_delete_title)
-                    .setMessage(getString(R.string.animations_delete_confirm, clip.nombre))
-                    .setPositiveButton(android.R.string.ok) { _, _ ->
-                        lifecycleScope.launch {
-                            val ok = withContext(Dispatchers.IO) {
-                                VrmaLibrary.borrar(applicationContext, clip.archivo)
-                            }
-                            if (ok) {
-                                actualizarCatalogoAnimaciones()
-                                Toast.makeText(
-                                    this@ChatActivity,
-                                    getString(R.string.animations_delete_ok, clip.nombre),
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            } else {
-                                Toast.makeText(
-                                    this@ChatActivity,
-                                    R.string.animations_delete_failed,
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        }
-                    }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
+            .setMultiChoiceItems(nombres, marcados) { _, i, on -> marcados[i] = on }
+            .setPositiveButton(R.string.animations_delete_selected) { _, _ ->
+                val elegidos = marcados.withIndex()
+                    .filter { it.value }
+                    .map { importados[it.index] }
+                if (elegidos.isEmpty()) {
+                    Toast.makeText(this, R.string.animations_delete_none, Toast.LENGTH_SHORT).show()
+                } else {
+                    confirmarBorrado(elegidos)
+                }
+            }
+            .setNeutralButton(R.string.animations_delete_all) { _, _ ->
+                confirmarBorrado(importados)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    /** M7.1: UNA confirmación para toda la tanda (nada de una por una). */
+    private fun confirmarBorrado(clipes: List<VrmaLibrary.Clip>) {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.animations_delete_title)
+            .setMessage(getString(R.string.animations_delete_confirm_n, clipes.size))
+            .setPositiveButton(android.R.string.ok) { _, _ -> borrarVarias(clipes) }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    /** Borra la tanda entera en IO y refresca el catálogo UNA vez. */
+    private fun borrarVarias(clipes: List<VrmaLibrary.Clip>) {
+        lifecycleScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                clipes.count { VrmaLibrary.borrar(applicationContext, it.archivo) }
+            }
+            actualizarCatalogoAnimaciones()
+            Toast.makeText(
+                this@ChatActivity,
+                getString(R.string.animations_delete_done, ok),
+                Toast.LENGTH_SHORT
+            ).show()
+        }
     }
 
     /** Mantiene la lista del motor al día tras importar o borrar. */

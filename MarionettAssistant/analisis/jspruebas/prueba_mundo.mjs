@@ -231,6 +231,20 @@ ok(html.includes('function pasoFisica(dt)') && html.includes('f.vy -= 9.8 * dt')
 ok(html.includes('MUNDO_CAM') && html.includes('__fisicaPelota') &&
     html.includes("addEventListener('wheel'"),
     'M7: cámara orbitable con zoom y estado de la pelota para pruebas');
+    // M7.1: la física la afecta a ella + la cámara táctil real + hora.
+    ok(html.includes("touchAction = 'none'") && html.includes('function camMover'),
+        'M7.1: touch-action en el canvas (el arrastre táctil funciona)');
+    ok(html.includes('cierreBola') && html.includes('salirDeCajas') &&
+        html.includes('iniciarCaida()'),
+        'M7.1: el impacto la empuja/tumba y los muebles son sólidos');
+    ok(html.includes('amanecer') && html.includes('atardecer') &&
+        html.includes('pintarCielo') && html.includes('ponerReloj'),
+        'M7.1: 6 franjas de día/noche, cielo por la ventana y reloj real');
+    ok(html.includes('if (mundoOn && t)'),
+        'M7.1: la hora real se ve en el HUD de su mundo');
+    ok(html.includes("texPared('#c9714f')") && html.includes('mantaPunto') &&
+        html.includes('mundoColgantes') && html.includes('texRunner'),
+        'M7.1: habitación con detalle de las fotos de referencia');
 ok(html.includes('PASEO_PUNTOS') && html.includes('PASEO_ESPERAS') &&
     html.includes("tipo: 'practica'"),
     'M6.3: paseo autónomo determinista que acumula práctica real'

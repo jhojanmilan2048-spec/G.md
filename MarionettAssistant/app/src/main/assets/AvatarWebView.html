@@ -115,6 +115,9 @@
     // ── Renderer ──────────────────────────────────────────────────────
     const container = document.getElementById('canvas-container');
     const renderer  = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+    // M7.1: sin esto el táctil se come el arrastre (scroll) y la cámara
+    // «no se puede mover» en el teléfono: el canvas debe tomar el gesto.
+    renderer.domElement.style.touchAction = 'none';
     renderer.setClearColor(0x000000, 0);
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
@@ -174,6 +177,11 @@
     let mundoLuzVentana = null;
     let mundoFranjaActual = '';
     let mundoChequeo = 0;
+    // M7.1: cielo por la ventana (textura viva), manecillas con la hora
+    // REAL y bombillas colgantes de noche. Todo declarado antes de animate().
+    let mundoCieloCv = null, mundoCieloTex = null;
+    let relojMin = null, relojHora = null;
+    let mundoColgantes = [];
     // M2: gimnasio — la mecánica pura vive en js/mundo_juego.js; aquí solo
     // la escena y el tick. Declarado ANTES de animate() (regla TDZ 1.15).
     const juego = { fase: 'reposo', tiempo: 0, ciclo: 0, gim: new Gimnasio() };
@@ -195,6 +203,37 @@
     let fisicaAcum = 0;
     const raizVel = { x: 0, z: 0 };
     const raizPrev = { x: 0, z: 0, t: 0 };
+    // M7.1: la física también la afecta A ELLA — impactos que la empujan
+    // (raíz, sin huesos) y tombos (sistema de caídas ya existente), más
+    // los muebles sólidos que NADIE atraviesa. Determinista: sin azar.
+    let fisicaEmpujes = 0;
+    const MUNDO_CAJAS = [
+        [0.93, 2.77, -1.97, -0.93],   // cama
+        [-0.09, 0.79, -2.19, -1.91],  // librero
+        [2.79, 3.21, -2.08, -1.72],   // mesita
+        [-3.28, -2.72, -1.0, 0.1],    // escritorio
+        [-2.45, -2.05, -0.65, -0.25], // silla
+        [-3.16, -2.84, -1.96, -1.64], // planta en maceta
+        [1.7, 2.6, -0.66, -0.42]      // banco al pie de la cama (sin solape)
+    ];
+    /** Saca (x,z) de la primera caja sólida que ocupe; true si hubo choque. */
+    function salirDeCajas(pos, r) {
+        let toco = false;
+        for (const c of MUNDO_CAJAS) {
+            const xMin = c[0] - r, xMax = c[1] + r;
+            const zMin = c[2] - r, zMax = c[3] + r;
+            if (pos.x > xMin && pos.x < xMax && pos.z > zMin && pos.z < zMax) {
+                toco = true;
+                const m = Math.min(pos.x - xMin, xMax - pos.x,
+                                   pos.z - zMin, zMax - pos.z);
+                if (m === pos.x - xMin) pos.x = xMin;
+                else if (m === xMax - pos.x) pos.x = xMax;
+                else if (m === pos.z - zMin) pos.z = zMin;
+                else pos.z = zMax;
+            }
+        }
+        return toco;
+    }
     let hudGim = null, hudClave = '';
     let caminataFase = 0; // paso bailarín de la caminata (raíz, sin huesos)
     // M4: autonomía — segundos libres acumulados en el mundo (pide entrenar).
@@ -227,21 +266,44 @@
     const caminata = { estado: 'quieta', espera: 4, destX: 0, destZ: 0, yawObjetivo: 0, alLlegar: null };
     const MUNDO_LIMITE_X = 1.6, MUNDO_LIMITE_Z = 0.7, MUNDO_PASO = 0.32;
 
+    // M7.1: 6 momentos del día con la hora REAL del teléfono. `base/dir/fill`
+    // son las luces de la escena SIN mundo — si no bajan de noche, el cuarto
+    // queda iluminado como de día y «no existe la noche».
     const MUNDO_PALETAS = {
         madrugada: { cielo: 0x0b1026, ventana: 0x223055, sol: 0.16, solColor: 0x8fa8ff,
-                     hemi: 0.26, lampara: 0.9 },
+                     hemi: 0.26, lampara: 0.9, base: 0.10, dir: 0.05, fill: 0.15,
+                     solPos: [-1.5, 3.3, -0.4] },
+        amanecer:  { cielo: 0xffb98a, ventana: 0xffcfa0, sol: 0.55, solColor: 0xffc9a0,
+                     hemi: 0.40, lampara: 0.35, base: 0.20, dir: 0.18, fill: 0.25,
+                     solPos: [-2.4, 1.7, -1.0] },
         manana:    { cielo: 0xbfe3ff, ventana: 0xfff3c0, sol: 1.05, solColor: 0xfff2d8,
-                     hemi: 0.55, lampara: 0 },
-        tarde:     { cielo: 0xffd9a0, ventana: 0xffc078, sol: 0.8, solColor: 0xffd2a4,
-                     hemi: 0.45, lampara: 0.15 },
+                     hemi: 0.55, lampara: 0, base: 0.30, dir: 0.30, fill: 0.40,
+                     solPos: [-1.8, 3.0, -0.6] },
+        tarde:     { cielo: 0xffd9a0, ventana: 0xffc078, sol: 0.80, solColor: 0xffd2a4,
+                     hemi: 0.45, lampara: 0.15, base: 0.28, dir: 0.26, fill: 0.35,
+                     solPos: [-0.8, 3.4, 0.0] },
+        atardecer: { cielo: 0xff9e75, ventana: 0xffb07a, sol: 0.50, solColor: 0xffb488,
+                     hemi: 0.36, lampara: 0.50, base: 0.20, dir: 0.16, fill: 0.30,
+                     solPos: [1.4, 1.8, -1.2] },
         noche:     { cielo: 0x1a2140, ventana: 0x5a6bb0, sol: 0.14, solColor: 0x7d8cd8,
-                     hemi: 0.2, lampara: 1 }
+                     hemi: 0.20, lampara: 1, base: 0.10, dir: 0.05, fill: 0.15,
+                     solPos: [-1.5, 3.3, -0.4] }
     };
     function franjaDeHora(h) {
         if (h <= 5) return 'madrugada';
+        if (h <= 8) return 'amanecer';
         if (h <= 11) return 'manana';
-        if (h <= 18) return 'tarde';
+        if (h <= 17) return 'tarde';
+        if (h <= 20) return 'atardecer';
         return 'noche';
+    }
+
+    /** Las manecillas del reloj marcan la HORA REAL del teléfono. */
+    function ponerReloj(d) {
+        if (!relojMin || !relojHora) return;
+        const m = d.getMinutes(), h = d.getHours() % 12;
+        relojMin.rotation.z = -(m / 60) * Math.PI * 2;
+        relojHora.rotation.z = -((h + m / 60) / 12) * Math.PI * 2;
     }
 
     // ── Texturas procedurales del cuarto (sin archivos externos) ──────
@@ -308,6 +370,100 @@
             g.beginPath(); g.ellipse(96, 96, 34, 24, 0, 0, Math.PI * 2); g.fill();
             g.fillStyle = '#e6dcc6';
             g.beginPath(); g.ellipse(96, 96, 16, 11, 0, 0, Math.PI * 2); g.fill();
+        });
+    }
+
+    /**
+     * M7.1: lo que se ve POR LA VENTANA cambia con la hora real — gradiente
+     * del cielo, sol o luna y estrellas fijas (posiciones fijas: sin azar).
+     */
+    function pintarCielo(franja) {
+        const p = MUNDO_PALETAS[franja] || MUNDO_PALETAS.tarde;
+        if (!mundoCieloCv) {
+            mundoCieloCv = document.createElement('canvas');
+            mundoCieloCv.width = 160;
+            mundoCieloCv.height = 120;
+            mundoCieloTex = new THREE.CanvasTexture(mundoCieloCv);
+            if (THREE.SRGBColorSpace) mundoCieloTex.colorSpace = THREE.SRGBColorSpace;
+        }
+        const g = mundoCieloCv.getContext('2d');
+        const hex = (v) => '#' + (v >>> 0).toString(16).padStart(6, '0');
+        const degrad = g.createLinearGradient(0, 0, 0, 120);
+        degrad.addColorStop(0, hex(p.cielo));
+        degrad.addColorStop(1, hex(p.ventana));
+        g.fillStyle = degrad;
+        g.fillRect(0, 0, 160, 120);
+        const esNoche = (franja === 'noche' || franja === 'madrugada');
+        const cx = franja === 'amanecer' ? 36 : franja === 'atardecer' ? 124 : 80;
+        const cy = esNoche ? 28 : (franja === 'amanecer' || franja === 'atardecer') ? 76 : 32;
+        g.fillStyle = esNoche ? '#e8ecff' : hex(p.solColor);
+        g.beginPath();
+        g.arc(cx, cy, esNoche ? 9 : 13, 0, Math.PI * 2);
+        g.fill();
+        if (esNoche) {
+            g.fillStyle = 'rgba(255,255,255,0.85)';
+            for (let i = 0; i < 24; i++) {
+                g.fillRect((i * 53 + 17) % 160, (i * 37 + 11) % 70, 1.5, 1.5);
+            }
+        } else if (franja === 'amanecer' || franja === 'atardecer') {
+            g.fillStyle = 'rgba(255,235,220,0.5)';
+            g.beginPath(); g.ellipse(42, 92, 26, 6, 0, 0, Math.PI * 2); g.fill();
+            g.beginPath(); g.ellipse(118, 100, 30, 7, 0, 0, Math.PI * 2); g.fill();
+        }
+        g.fillStyle = 'rgba(40,50,40,0.55)';
+        g.fillRect(0, 110, 160, 10);
+        mundoCieloTex.needsUpdate = true;
+        if (mundoLuzVentana) {
+            mundoLuzVentana.material.map = mundoCieloTex;
+            mundoLuzVentana.material.color.setHex(0xffffff);
+            mundoLuzVentana.material.needsUpdate = true;
+        }
+    }
+
+    /** Paredes con textura de yeso (manchas fijas: sin azar). */
+    function texPared(base) {
+        return texProcedural(160, 160, (g) => {
+            g.fillStyle = base; g.fillRect(0, 0, 160, 160);
+            for (let i = 0; i < 26; i++) {
+                const x = (i * 61 + 23) % 160;
+                const y = (i * 47 + 13) % 160;
+                const r = 8 + (i * 17) % 22;
+                g.fillStyle = i % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.045)';
+                g.beginPath();
+                g.ellipse(x, y, r, r * 0.6, (i * 0.7) % 3, 0, Math.PI * 2);
+                g.fill();
+            }
+        }, 3, 2);
+    }
+
+    /** Manta de punto (referencia real: tejido en V crema). */
+    function texPunto() {
+        return texProcedural(96, 96, (g) => {
+            g.fillStyle = '#efe6d4'; g.fillRect(0, 0, 96, 96);
+            g.strokeStyle = 'rgba(180,160,130,0.55)'; g.lineWidth = 2;
+            for (let y = 6; y < 96; y += 8) {
+                for (let x = 4; x < 96; x += 8) {
+                    g.beginPath(); g.arc(x, y, 3, Math.PI * 0.2, Math.PI * 0.8);
+                    g.stroke();
+                }
+            }
+        }, 4, 2);
+    }
+
+    /** Runner de yute al pie de la cama (referencia real). */
+    function texRunner() {
+        return texProcedural(128, 64, (g) => {
+            g.fillStyle = '#cbb58c'; g.fillRect(0, 0, 128, 64);
+            for (let y = 4; y < 64; y += 10) {
+                g.fillStyle = y % 20 === 4 ? 'rgba(150,120,80,0.5)'
+                                          : 'rgba(255,245,225,0.35)';
+                g.fillRect(0, y, 128, 3);
+            }
+            g.fillStyle = 'rgba(120,95,60,0.6)';
+            for (let x = 0; x < 128; x += 6) {
+                g.fillRect(x, 0, 2, 4);
+                g.fillRect(x, 60, 2, 4);
+            }
         });
     }
 
@@ -405,6 +561,17 @@
             const minD = f.r + 0.28;
             if (d < minD && d > 0.0001) {
                 const nx = dx / d, nz = dz / d;
+                // M7.1: la física la afecta A ELLA — la velocidad propia de
+                // la pelota (no la de ella) la empuja y, si es fuerte, la
+                // tumba con el sistema de caídas de siempre (raíz, sin huesos).
+                const cierreBola = -(f.vx * nx + f.vz * nz);
+                if (cierreBola > 1.0) {
+                    const empujeHer = Math.min(0.05, (cierreBola - 1.0) * 0.025);
+                    raiz.position.x -= nx * empujeHer;
+                    raiz.position.z -= nz * empujeHer;
+                    fisicaEmpujes += 1;
+                    if (cierreBola >= 3.8 && !cuerpo.caida) iniciarCaida();
+                }
                 m.position.x = raiz.position.x + nx * minD;
                 m.position.z = raiz.position.z + nz * minD;
                 const vHer = Math.hypot(raizVel.x, raizVel.z);
@@ -413,6 +580,13 @@
                 f.vz = nz * empuje + raizVel.z * 0.5;
                 if (vHer > 0.4) f.vy = Math.max(f.vy, 1.1);
             }
+        }
+        // M7.1: los muebles son sólidos — ÚLTIMA palabra: si el choque con
+        // ella lo metió dentro de un mueble, sale rebotando en este paso.
+        const bx = m.position.x, bz = m.position.z;
+        if (salirDeCajas(m.position, f.r)) {
+            if (m.position.x !== bx) f.vx = -f.vx * 0.55;
+            if (m.position.z !== bz) f.vz = -f.vz * 0.55;
         }
         // Rodadura visual (sin deslizar): el giro sale de la velocidad.
         m.rotation.z -= f.vx * dt / f.r;
@@ -426,6 +600,16 @@
             x: mundoPelota.position.x, y: mundoPelota.position.y,
             z: mundoPelota.position.z,
             vx: pelotaFis.vx, vy: pelotaFis.vy, vz: pelotaFis.vz
+        };
+    };
+    /** Diagnóstico M7.1: pelota + raíz + impactos sufridos por ELLA. */
+    window.__fisicaEstado = function() {
+        return {
+            pelota: window.__fisicaPelota(),
+            raiz: currentVrm ? { x: currentVrm.scene.position.x,
+                                z: currentVrm.scene.position.z } : null,
+            empujes: fisicaEmpujes,
+            franja: mundoFranjaActual
         };
     };
     /** Diagnóstico M7: coloca la pelota para los ensayos deterministas. */
@@ -453,9 +637,11 @@
         suelo.receiveShadow = true;
         g.add(suelo);
 
-        // ── Paredes con zócalo y cornisa ──
-        const matPared = mat(0xf3e7db);
-        const trasera = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 2.9), matPared);
+        // ── Paredes con zócalo y cornisa (M7.1: yeso real y PARED DE
+        // ACENTO TERRACOTA detrás de la cama, como en las fotos) ──
+        const matPared = new THREE.MeshLambertMaterial({ map: texPared('#f5ead9') });
+        const trasera = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 2.9),
+            new THREE.MeshLambertMaterial({ map: texPared('#c9714f') }));
         trasera.position.set(0, 1.45, -2.2);
         trasera.receiveShadow = true;
         g.add(trasera);
@@ -632,7 +818,8 @@
 
         // ── Cama: cabecera, colchón, cobija, almohadas y manta doblada ──
         const camaX = 1.85, camaZ = -1.45;
-        const cabecera = caja(1.9, 0.6, 0.07, mat(0xb8834f));
+        const cabecera = caja(1.9, 0.6, 0.07,
+            new THREE.MeshLambertMaterial({ map: texRatan() }));
         cabecera.position.set(camaX, 0.55, -2.05);
         sombra(cabecera); g.add(cabecera);
         const baseCama = caja(1.9, 0.18, 1.1, mat(0x8a6f4f));
@@ -662,10 +849,70 @@
         almohadaAcento.position.set(camaX, 0.55, -1.7);
         almohadaAcento.rotation.y = -0.07;
         g.add(almohadaAcento);
+        // M7.1 (referencia real): capas — duvet terracota + manta de punto.
+        const duvet = caja(1.8, 0.05, 0.44, mat(0xb56a4a));
+        duvet.position.set(camaX, 0.58, camaZ + 0.3);
+        sombra(duvet); g.add(duvet);
+        const mantaPunto = caja(1.0, 0.045, 0.5,
+            new THREE.MeshLambertMaterial({ map: texPunto() }));
+        mantaPunto.position.set(camaX - 0.32, 0.605, camaZ + 0.44);
+        mantaPunto.rotation.y = 0.06;
+        sombra(mantaPunto); g.add(mantaPunto);
+        const lumbar = caja(0.52, 0.1, 0.18, mat(0xefe6d4));
+        lumbar.position.set(camaX + 0.03, 0.63, -1.64);
+        lumbar.rotation.y = 0.05;
+        g.add(lumbar);
+        // M7.1 (referencia real): dos bombillas colgantes junto a la cama.
+        mundoColgantes = [];
+        for (const bx of [1.0, 2.72]) {
+            const cable = new THREE.Mesh(
+                new THREE.CylinderGeometry(0.008, 0.008, 0.9, 6), mat(0x2a2a2a));
+            cable.position.set(bx, 2.4, -2.0);
+            g.add(cable);
+            const bombilla = new THREE.Mesh(
+                new THREE.SphereGeometry(0.055, 10, 8),
+                new THREE.MeshLambertMaterial({ color: 0xfff2d0,
+                    emissive: 0xffd9a0, emissiveIntensity: 0.3 }));
+            bombilla.position.set(bx, 1.93, -2.0);
+            g.add(bombilla);
+            const luzB = new THREE.PointLight(0xffd9a0, 0, 2.6, 2);
+            luzB.position.set(bx, 1.9, -1.95);
+            g.add(luzB);
+            mundoColgantes.push({ light: luzB, bulb: bombilla });
+        }
+        // M7.1 (referencia real): banco de ratán al pie + runner de yute.
+        const bancoTop = caja(0.9, 0.07, 0.24,
+            new THREE.MeshLambertMaterial({ map: texRatan() }));
+        bancoTop.position.set(2.15, 0.42, -0.54);
+        sombra(bancoTop); g.add(bancoTop);
+        for (const dx of [-0.38, 0.38]) {
+            for (const dz of [-0.08, 0.08]) {
+                const pataB = caja(0.05, 0.38, 0.05, mat(0x8a6f4f));
+                pataB.position.set(2.15 + dx, 0.19, -0.54 + dz);
+                g.add(pataB);
+            }
+        }
+        const runner = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.62),
+            new THREE.MeshLambertMaterial({ map: texRunner() }));
+        runner.rotation.x = -Math.PI / 2;
+        runner.position.set(1.9, 0.012, -0.55);
+        runner.receiveShadow = true;
+        g.add(runner);
 
         // ── Mesita de noche con lámpara encendida de noche ──
         const mesita = caja(0.42, 0.4, 0.36, mat(0x9a7b5f));
         mesita.position.set(3.0, 0.2, -1.9);
+        // M7.1 (referencia real): jarrón con pampas sobre la mesita.
+        const jarron = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.05, 0.07, 0.14, 10), mat(0xc96f5a));
+        jarron.position.set(3.0, 0.47, -1.9);
+        g.add(jarron);
+        for (const [px, pz, rot] of [[-0.03, 0, -0.18], [0.03, 0.01, 0.15], [0, -0.02, 0.02]]) {
+            const pampa = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.26, 6), mat(0xd9c9a0));
+            pampa.position.set(3.0 + px, 0.66, -1.9 + pz);
+            pampa.rotation.z = rot;
+            g.add(pampa);
+        }
         sombra(mesita); g.add(mesita);
         const tirador = caja(0.16, 0.03, 0.03, mat(0xd8b25a));
         tirador.position.set(3.0, 0.24, -1.71);
@@ -735,6 +982,28 @@
             }
         }
 
+        // ── M7.1 (referencia real): repisa flotante con libros y planta ──
+        const repisaLateral = caja(0.26, 0.035, 1.0, mat(0x8a6f4f));
+        repisaLateral.position.set(-3.15, 1.6, -0.45);
+        g.add(repisaLateral);
+        let rz = -0.85;
+        for (let i = 0; i < 5; i++) {
+            const alto = 0.18 + (i % 3) * 0.03;
+            const lib = caja(0.16, alto, 0.045,
+                mat([0xb56a4a, 0x6f8fa8, 0xd9c9a0, 0x4f9e6a, 0xc96f8a][i]));
+            lib.position.set(-3.15, 1.6175 + alto / 2, rz);
+            g.add(lib);
+            rz += 0.06;
+        }
+        const macetaRepisa = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.05, 0.04, 0.09, 8), mat(0xc96f5a));
+        macetaRepisa.position.set(-3.15, 1.665, -0.05);
+        g.add(macetaRepisa);
+        const hojitas = new THREE.Mesh(
+            new THREE.SphereGeometry(0.06, 8, 6), mat(0x4f9e6a));
+        hojitas.position.set(-3.15, 1.75, -0.05);
+        g.add(hojitas);
+
         // ── Planta en la esquina ──
         const maceta = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.26, 12), mat(0xc96f5a));
         maceta.position.set(-3.0, 0.13, -1.8);
@@ -757,12 +1026,20 @@
         reloj.position.set(1.4, 2.2, -2.16);
         g.add(reloj);
         reloj.name = 'obj_reloj';
-        const agujaM = caja(0.015, 0.1, 0.01, mat(0x333333));
-        agujaM.position.set(1.4, 2.24, -2.13);
-        g.add(agujaM);
-        const agujaH = caja(0.08, 0.015, 0.01, mat(0x333333));
-        agujaH.position.set(1.44, 2.2, -2.13);
-        g.add(agujaH);
+        // M7.1: las manecillas GIRAN con la hora real del teléfono.
+        relojMin = new THREE.Group();
+        relojMin.position.set(1.4, 2.2, -2.13);
+        const agujaMin = caja(0.016, 0.11, 0.01, mat(0x333333));
+        agujaMin.position.set(0, 0.05, 0);
+        relojMin.add(agujaMin);
+        g.add(relojMin);
+        relojHora = new THREE.Group();
+        relojHora.position.set(1.4, 2.2, -2.13);
+        const agujaHor = caja(0.075, 0.016, 0.01, mat(0x333333));
+        agujaHor.position.set(0.03, 0, 0);
+        relojHora.add(agujaHor);
+        g.add(relojHora);
+        ponerReloj(new Date());
         const marcoPoster = caja(0.03, 1.0, 0.76, mat(0x3a2f28));
         marcoPoster.position.set(-3.29, 1.7, -0.45);
         g.add(marcoPoster);
@@ -908,17 +1185,28 @@
     function aplicarFranja(franja) {
         const p = MUNDO_PALETAS[franja] || MUNDO_PALETAS.tarde;
         scene.background = new THREE.Color(p.cielo);
-        if (mundoLuzVentana) mundoLuzVentana.material.color.setHex(p.ventana);
+        pintarCielo(franja); // M7.1: lo de fuera cambia con la hora
         if (mundoSol) {
             mundoSol.intensity = p.sol;
             mundoSol.color.setHex(p.solColor);
+            if (p.solPos) mundoSol.position.set(p.solPos[0], p.solPos[1], p.solPos[2]);
         }
         if (mundoHemi) mundoHemi.intensity = p.hemi;
         if (mundoPendiente) mundoPendiente.intensity = p.lampara * 1.5;
         if (mundoBombilla) mundoBombilla.material.emissiveIntensity = p.lampara;
         if (mundoMesaLuz) mundoMesaLuz.intensity = p.lampara * 0.8;
         if (mundoMesaBombilla) mundoMesaBombilla.material.emissiveIntensity = p.lampara;
+        // M7.1: las luces de relleno también son de la hora — si no bajan,
+        // de noche el cuarto queda como de día y «no existe la noche».
+        luzAmbienteBase.intensity = p.base;
+        dirLight.intensity = p.dir;
+        fillLight.intensity = p.fill;
+        for (const c of mundoColgantes) {
+            c.light.intensity = p.lampara * 0.7;
+            c.bulb.material.emissiveIntensity = Math.max(0.08, p.lampara);
+        }
         if (mundoLuzManual !== null) aplicarLuzManual(); // M5: su decisión de lámpara
+        ponerReloj(new Date()); // M7.1: el reloj siempre marca la hora real
         mundoFranjaActual = franja;
     }
 
@@ -950,10 +1238,20 @@
         mundoChequeo -= delta;
         if (mundoChequeo <= 0) {
             mundoChequeo = 30;
-            const franja = franjaDeHora(new Date().getHours());
+            const ahora = new Date();
+            const franja = franjaDeHora(ahora.getHours());
             if (franja !== mundoFranjaActual) aplicarFranja(franja);
+            else ponerReloj(ahora); // el reloj avanza aunque la franja no cambie
         }
         actualizarCamaraMundo(delta);
+        // M7.1: tras cualquier empujón, ella sigue dentro de SU zona y sin
+        // atravesar muebles (la física del mundo la respeta a ella también).
+        if (currentVrm) {
+            const rp0 = currentVrm.scene.position;
+            rp0.x = Math.max(-MUNDO_LIMITE_X, Math.min(MUNDO_LIMITE_X, rp0.x));
+            rp0.z = Math.max(-MUNDO_LIMITE_Z, Math.min(MUNDO_LIMITE_Z, rp0.z));
+            salirDeCajas(rp0, 0.22);
+        }
         // M7: velocidad real de su raíz (para empujar la pelota al chocar).
         if (currentVrm) {
             const rp = currentVrm.scene.position;
@@ -1100,10 +1398,17 @@
     function hudPinta(texto, ok) {
         const n = hudNodo();
         if (!n) return;
-        const clave = texto + (ok ? '!' : '');
+        let t = String(texto || '');
+        // M7.1: en SU MUNDO la hora real acompaña cada mensaje del HUD.
+        if (mundoOn && t) {
+            const d = new Date();
+            t += ' · ' + String(d.getHours()).padStart(2, '0') + ':' +
+                String(d.getMinutes()).padStart(2, '0');
+        }
+        const clave = t + (ok ? '!' : '');
         if (clave === hudClave) return;
         hudClave = clave;
-        n.textContent = texto;
+        n.textContent = t;
         n.className = ok ? 'hud-ok' : '';
         n.style.opacity = '1';
     }
@@ -1573,7 +1878,7 @@
     const __cam = { activo: false, arrastrando: false, x0: 0, y0: 0, id: -1 };
     const __dedos = new Map();
     let __pellizcoBase = 0;
-    renderer.domElement.addEventListener('pointerdown', (ev) => {
+    function camAbajo(ev) {
         if (!mundoOn || !mundoGrupo || !currentVrm) return;
         __dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
         if (__dedos.size === 2) {
@@ -1587,8 +1892,13 @@
         __cam.x0 = ev.clientX;
         __cam.y0 = ev.clientY;
         __cam.id = ev.pointerId;
-    });
-    renderer.domElement.addEventListener('pointermove', (ev) => {
+        // M7.1: el dedo se quede en el canvas aunque salga de él.
+        if (renderer.domElement.setPointerCapture) {
+            try { renderer.domElement.setPointerCapture(ev.pointerId); } catch (_) {}
+        }
+    }
+    renderer.domElement.addEventListener('pointerdown', camAbajo);
+    function camMover(ev) {
         if (!mundoOn) return;
         if (__dedos.has(ev.pointerId)) __dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
         // Pellizco (2 dedos) → zoom.
@@ -1611,7 +1921,8 @@
         MUNDO_CAM.pitch = Math.max(-0.05, Math.min(0.85, MUNDO_CAM.pitch + dy * 0.004));
         __cam.x0 = ev.clientX;
         __cam.y0 = ev.clientY;
-    });
+    }
+    renderer.domElement.addEventListener('pointermove', camMover);
     function __finPuntero(ev) {
         __dedos.delete(ev.pointerId);
         if (!__cam.activo || ev.pointerId !== __cam.id) return;
@@ -1633,11 +1944,20 @@
     }
     renderer.domElement.addEventListener('pointerup', __finPuntero);
     renderer.domElement.addEventListener('pointercancel', __finPuntero);
-    renderer.domElement.addEventListener('wheel', (ev) => {
+    function camRueda(ev) {
         if (!mundoOn) return;
         ev.preventDefault();
         MUNDO_CAM.radio = Math.max(3.0, Math.min(9.5, MUNDO_CAM.radio + ev.deltaY * 0.004));
-    }, { passive: false });
+    }
+    renderer.domElement.addEventListener('wheel', camRueda, { passive: false });
+    /** Diagnóstico M7.1: estado de la órbita (lo usan las pruebas). */
+    window.__camOrbit = function() {
+        return { yaw: MUNDO_CAM.yaw, pitch: MUNDO_CAM.pitch, radio: MUNDO_CAM.radio };
+    };
+    /** Diagnóstico M7.1: invoca los gestos de la cámara como el dedo. */
+    window.__camSim = {
+        abajo: camAbajo, mover: camMover, arriba: __finPuntero, rueda: camRueda
+    };
 
     function actualizarGimnasio(delta, libre) {
         if (!currentVrm) return;
@@ -3619,6 +3939,7 @@
             scene.background = null; // overlay transparente de siempre
             luzAmbienteBase.intensity = 0.8;
             dirLight.intensity = 0.8;
+            fillLight.intensity = 0.4; // M7.1: relleno de vuelta al modo chat
             // M2: salir del mundo también cancela la misión (salida limpia).
             juego.gim.parar();
             juego.fase = 'reposo';
