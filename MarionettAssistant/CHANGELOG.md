@@ -1,5 +1,28 @@
 # Registro de cambios
 
+## 1.46.1 — Crash del detector de pulso (2026-12-01)
+
+**`ArrayIndexOutOfBoundsException: length=10; index=10` en el hilo
+`detector-pulso` que tumbaba la app** (reportado con el stack completo,
+`DetectorDePulso.bucleDeLectura:190`). Causa raíz: la energía de cada
+muestra se acumulaba en `sumas[dentro]` —`dentro` cuenta **muestras**
+hasta 160 (16 kHz ÷ 100 fps)— dentro de un array de **tramas por
+bloque** (`DoubleArray(10)`): en la segunda decena de muestras de la
+primera lectura, revienta. La propia línea del RMS ya leía
+`sumas[trama]`: la intención era acumular **por trama (0..9)**.
+
+- **Fix**: `sumas[dentro]` → `sumas[trama]` (acumulador por trama; el
+  resto del circuito —`trama % 10`, `Arrays.fill`, RMS— ya era
+  coherente con eso).
+- **Blindaje del contrato de la clase** («este hilo nunca deja una
+  excepción en un hilo de fondo»): `Thread.sleep(20)` ahora captura
+  `InterruptedException` (si `detener()` interrumpe, sale en vez de
+  estallar) y todo el bucle queda bajo un `catch` que apaga el
+  detector con `Log.w` en vez de tumbar el proceso.
+- Verificado con réplica exacta del bucle (60 s simuladas: 6000
+  tramas, índice máximo 9, sin OOB). Pruebas JS: 100/100 · todo
+  correcto · carga_real SIN ERRORES.
+
 ## 1.46.0 — M7.4: Modo Evolución — eficiencia hasta ×1000 (2026-11-28)
 
 **Un modo nuevo, no un número más grande.** El extremo (×3) se queda

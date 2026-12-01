@@ -173,37 +173,53 @@ class DetectorDePulso(
             return
         }
 
-        while (escuchando) {
-            val leidas = try {
-                grabador.read(bloque, 0, bloque.size)
-            } catch (e: Exception) {
-                -1
-            }
-            if (leidas <= 0) {
-                if (!escuchando) break
-                // Un fallo de lectura no debe girar en vacío: se cede el turno.
-                Thread.sleep(20)
-                continue
-            }
-            for (i in 0 until leidas) {
-                val filtrada = filtro.procesar(bloque[i] / 32768.0f)
-                sumas[dentro] += (filtrada.toDouble() * filtrada)
-                dentro++
-                if (dentro == (FRECUENCIA / AnalisisDePulso.FPS_ENVOLVENTE)) {
-                    val rms = Math.sqrt(sumas[trama] / dentro).toFloat()
-                    tramas[siguiente] = rms
-                    siguiente = (siguiente + 1) % TRAMAS_GUARDADAS
-                    if (llenas < TRAMAS_GUARDADAS) llenas++
-                    java.util.Arrays.fill(sumas, 0.0)
-                    trama = (trama + 1) % tramaPorBloque
-                    dentro = 0
+        try {
+            while (escuchando) {
+                val leidas = try {
+                    grabador.read(bloque, 0, bloque.size)
+                } catch (e: Exception) {
+                    -1
+                }
+                if (leidas <= 0) {
+                    if (!escuchando) break
+                    // Un fallo de lectura no debe girar en vacío: se cede el turno.
+                    // (detener() interrumpe el hilo: hay que salir, no estallar.)
+                    try {
+                        Thread.sleep(20)
+                    } catch (e: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        break
+                    }
+                    continue
+                }
+                for (i in 0 until leidas) {
+                    val filtrada = filtro.procesar(bloque[i] / 32768.0f)
+                    // Crash 2026-12-01 (AIOOBE length=10 index=10): aquí se
+                    // acumulaba por MUESTRA (dentro llega a 160) en un array de
+                    // TRAMAS por bloque (10). La energía va en la trama actual:
+                    // sumas[trama] (0..9) — es lo que ya leía la línea del rms.
+                    sumas[trama] += (filtrada.toDouble() * filtrada)
+                    dentro++
+                    if (dentro == (FRECUENCIA / AnalisisDePulso.FPS_ENVOLVENTE)) {
+                        val rms = Math.sqrt(sumas[trama] / dentro).toFloat()
+                        tramas[siguiente] = rms
+                        siguiente = (siguiente + 1) % TRAMAS_GUARDADAS
+                        if (llenas < TRAMAS_GUARDADAS) llenas++
+                        java.util.Arrays.fill(sumas, 0.0)
+                        trama = (trama + 1) % tramaPorBloque
+                        dentro = 0
+                    }
+                }
+                bloques++
+                if (bloques >= BLOQUES_ENTRE_CALCULOS) {
+                    bloques = 0
+                    calcular()
                 }
             }
-            bloques++
-            if (bloques >= BLOQUES_ENTRE_CALCULOS) {
-                bloques = 0
-                calcular()
-            }
+        } catch (e: Exception) {
+            // Contrato de la clase: este hilo NUNCA tira la app abajo.
+            Log.w(ETIQUETA, "Hilo de pulso detenido con seguridad: ${e.message}")
+            escuchando = false
         }
     }
 

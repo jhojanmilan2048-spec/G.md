@@ -1,12 +1,21 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-11-28 (1.46.0)  
+**Última actualización:** 2026-12-01 (1.46.1)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.46.1 (crash reportado)**: `DetectorDePulso` tumbaba la app con
+`AIOOBE length=10 index=10` en `bucleDeLectura`: la energía se
+acumulaba indexada por MUESTRA (`dentro` hasta 160) en un array de
+10 tramas por bloque → fix `sumas[dentro]`→`sumas[trama]` + hilo
+blindado (`InterruptedException` capturado y `catch` global que apaga
+el detector, según el contrato de la clase). Lección: en este bucle,
+`dentro` cuenta muestras (0..159) y `trama` indexa el array (0..9);
+no confundir los dos contadores.
 
 **v1.46.0 — M7.4 (feedback del usuario)**: **Modo Evolución** —
 eficiencia hasta **×1000** como SISTEMA (no un multiplicador fijo):
