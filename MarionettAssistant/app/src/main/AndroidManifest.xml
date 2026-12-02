@@ -9,6 +9,12 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
+    <!-- M7.11: biblioteca del reproductor propio (solo lectura). -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission
+        android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+
     <!-- Voz y ventana flotante tipo Shimeji -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
@@ -75,6 +81,12 @@
 
         <activity
             android:name=".ui.study.FunctionGraphActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- M7.11: reproductor propio de música local -->
+        <activity
+            android:name=".ui.music.ReproductorActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 

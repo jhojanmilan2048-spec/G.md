@@ -218,9 +218,56 @@ object VozDaniela {
                 OfflineTts(config = config).also { motor = it }
             } catch (e: Throwable) {
                 Log.e(TAG, "no pude cargar el motor", e)
+                // Arranque en frío o poca memoria: no rendirse para siempre.
+                // Se reintenta en segundo plano para que la próxima frase
+                // sí salga con la voz de Daniela (era el caso «al iniciar»).
+                programarReintentoMotor(context.applicationContext)
                 null
             }
         }
+    }
+
+    /** Intentos de reintento tras un fallo de carga (máx.5; sin azar). */
+    private var reintentosMotor = 0
+
+    /**
+     * Vuelve a intentar cargar el motor en segundo plano tras un fallo.
+     * Sin esto, un tropiezo en la primera frase dejaba a Daniela muda
+     * (y con voz del sistema) hasta que alguien llamara a `precalentar`.
+     */
+    private fun programarReintentoMotor(context: Context) {
+        if (!disponible) return   // sin instalar: no hay nada que reintentar
+        synchronized(this) {
+            if (reintentosMotor >= 5) return
+            reintentosMotor += 1
+        }
+        val h = Thread({
+            Thread.sleep(1_500)
+            try {
+                cargarMotor(context)
+            } catch (_: Throwable) {
+                // vuelta a `cargarMotor`, que volverá a programar reintento
+            }
+        }, "VozDaniela-reintento")
+        h.isDaemon = true
+        h.start()
+    }
+
+    /**
+     * Espera a que el motor esté listo antes de decir «no»: si otro hilo
+     * lo está cargando, `cargarMotor` espera en su monitor; si el arranque
+     * en frío falló, reintenta poquito a poco (máx.2 s) antes de rendirse.
+     */
+    private fun esperarMotor(context: Context, maxMs: Long = 2_000): OfflineTts? {
+        motor?.let { return it }
+        val inicio = System.currentTimeMillis()
+        var intentos = 0
+        while (intentos < 3 && System.currentTimeMillis() - inicio < maxMs) {
+            cargarMotor(context)?.let { return it }
+            intentos += 1
+            Thread.sleep(250)
+        }
+        return motor
     }
 
     /**
@@ -267,8 +314,19 @@ object VozDaniela {
         if (limpio.isBlank()) return false
         val frases = VozDanielaModelo.partirEnFrases(limpio)
         if (frases.isEmpty()) return false
-        val tts = cargarMotor(context) ?: return false
-        if (!sintetizando.compareAndSet(false, true)) return false   // ocupada: que hable el sistema
+        // M7.11 «al iniciar no usa la voz de Daniela»: el motor puede estar
+        // precalentándose o acabar de tropezar en frío, y la bandera
+        // `sintetizando` tarda un pelín en soltarse tras `detener()`.
+        // Esperamos ambas cosas (máx.2 s / 600 ms) antes de rendirnos y
+        // mandar la frase a la voz del sistema.
+        val tts = esperarMotor(context) ?: return false
+        if (!sintetizando.compareAndSet(false, true)) {
+            val tope = System.currentTimeMillis() + 600
+            while (sintetizando.get() && System.currentTimeMillis() < tope) {
+                Thread.sleep(25)
+            }
+            if (!sintetizando.compareAndSet(false, true)) return false   // ocupada: que hable el sistema
+        }
         abortar = false
 
         val cola = ArrayBlockingQueue<Any>(2)   // FraseLista | Throwable | FIN

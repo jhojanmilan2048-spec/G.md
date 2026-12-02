@@ -583,3 +583,29 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    entradas máximo) y alimenta sus respuestas.
 4. **Las 3 suites**: 107/107 · todo correcto · SIN ERRORES.
 
+## Prueba de M7.11 — la voz de Daniela al iniciar + reproductor (1.53.0)
+
+### A) La voz de Daniela desde el primer segundo
+1. Cierra la app por completo y ábrela (arranque en frío).
+2. Manda un mensaje. **La primera frase debe sonar con la voz de
+   Daniela (Piper)**, nunca con la del sistema.
+3. Si el motor aún se estaba cargando, ya no se rinde: espera hasta
+   2 s; si el arranque en frío falló, reintenta en segundo plano.
+4. Repite: habla, pide que se calle a mitad de frase y habla otra vez
+   seguida — también debe salir con **su** voz (espera de la bandera
+   `sintetizando` tras `detener()`).
+5. Solo debe sonar el sistema si la voz está desactivada o el motor
+   está realmente roto (revisa el logcat con etiqueta `VozDaniela`).
+
+### B) Reproductor propio de música
+1. **Herramientas → Mi reproductor** (junto a «Música y reacciones»).
+2. Aprueba el permiso de música (solo lectura; A13+ usa
+   `READ_MEDIA_AUDIO`).
+3. Con biblioteca: toca una canción y prueba **play/pausa, ⏮/⏭,
+   barra de salto, Repetir (no→todo→una) y Aleatorio**.
+4. Sal de la pantalla con «Volver»: **la música sigue sonando**.
+   Vuelve y comprueba que el estado (canción, barra) sigue correcto.
+5. Sin permiso o sin canciones: mensaje claro, sin crash.
+6. **Las 3 suites**: 107/107 · todo correcto · SIN ERRORES (Kotlin puro,
+   el HTML no cambió en M7.11).
+

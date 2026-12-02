@@ -118,6 +118,7 @@ import com.example.marionettassistant.ui.avatar.MetadatosClips
 import com.example.marionettassistant.ui.avatar.PreferenciasClips
 import com.example.marionettassistant.ui.avatar.VrmaLibrary
 import com.example.marionettassistant.ui.avatar.AvatarView
+import com.example.marionettassistant.ui.music.ReproductorActivity
 import com.example.marionettassistant.ui.study.StudyActivity
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -995,6 +996,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             ),
             getString(R.string.tools_cat_avatar) to listOf(
                 Herramienta(getString(R.string.tools_dance_gestures)) { mostrarBaileYGestos() },
+                Herramienta(getString(R.string.tools_my_player)) { abrirReproductor() },
                 Herramienta(getString(R.string.tools_music_reactions)) { mostrarMusicaYReacciones() },
                 Herramienta(getString(R.string.tools_animations)) { mostrarAnimaciones() },
                 Herramienta(getString(R.string.tools_import_animations)) { importarAnimaciones() },
@@ -2210,6 +2212,11 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             if (modoFiestaActivo) R.string.avatar_party_on else R.string.avatar_party_off,
             Toast.LENGTH_SHORT
         ).show()
+    }
+
+    /** M7.11: reproductor propio de música local (biblioteca + controles). */
+    private fun abrirReproductor() {
+        startActivity(Intent(this, ReproductorActivity::class.java))
     }
 
     private fun mostrarMusicaYReacciones() {

@@ -1,5 +1,40 @@
 # Registro de cambios
 
+## 1.53.0 — M7.11: LA VOZ DE DANIELA + REPRODUCTOR PROPIO (2026-12-02)
+
+Dos frentes, como se pidió:
+
+### 1) «Al iniciar, no usa la voz de Daniela» (bug, arreglado)
+- `VozDaniela.hablar` **ya no se rinde** con la voz del sistema cuando:
+  - el motor **aún se está cargando** → `esperarMotor` espera hasta 2 s
+    (monitor del cargador + reintentos cortos);
+  - el arranque **en frío falló** → `programarReintentoMotor` reintenta
+    en segundo plano (máx. 5 intentos): antes, el primer tropiezo dejaba
+    la frase en voz del sistema hasta que alguien llamara a `precalentar`;
+  - la bandera `sintetizando` aún se está soltando tras `detener()` →
+    espera hasta 600 ms en vez de caer al sistema.
+- Resultado: **la primera frase de la sesión (y todas) suena con la voz
+  de Piper de Daniela**, salvo fallo real del motor o voz desactivada.
+
+### 2) Reproductor propio (antes solo se controlaban apps externas)
+- **`MusicaLocal`** (nuevo): biblioteca local con MediaStore (solo lo que
+  el sistema marca como música), permisos `READ_MEDIA_AUDIO` (A13+) o
+  `READ_EXTERNAL_STORAGE` (≤A12) pedidos en la pantalla, nunca a escondidas.
+- **`Reproductor`** (nuevo): motor propio con `MediaPlayer` de
+  plataforma — **cero dependencias nuevas** — con estado observable
+  (`StateFlow`): play/pausa, anterior/siguiente con salto automático al
+  terminar, salto por barra, repetición NO/TODO/UNA y aleatorio; resiste
+  pistas corruptas (las salta y corta si todas fallan, sin bucle infinito).
+- **`ReproductorActivity`** (nueva): «ahora reproduciendo» + lista de la
+  biblioteca; se entra por **Herramientas → Mi reproductor**. Al salir,
+  **la música sigue** (el motor vive en el proceso).
+- Límite v1 documentado: sin notificación de sistema aún (siguiente paso
+  con un servicio MediaSession); el avatar sigue reaccionando al ritmo
+  por su micrófono.
+- Referencia pedida: **Mochy-Music** (arquitectura biblioteca/motor y
+  controles). **Sin copiar código**: Mochy es GPL-3.0 — esto es código
+  propio sobre APIs de plataforma.
+
 ## 1.52.0 — M7.10: MEMORIA VIVA (2026-12-01)
 
 «Sigue» → las dos palancas del siguiente nivel:

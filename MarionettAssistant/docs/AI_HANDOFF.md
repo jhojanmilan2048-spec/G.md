@@ -1,12 +1,23 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-01 (1.52.0)  
+**Última actualización:** 2026-12-02 (1.53.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.53.0 — M7.11 VOZ + REPRODUCTOR**: (1) fix «al iniciar no usa la
+voz de Daniela» — `esperarMotor` (hasta 2 s), reintento en segundo plano
+tras fallo de carga (máx. 5) y espera de la bandera `sintetizando`
+(600 ms) en `VozDaniela.hablar`; (2) **reproductor propio**
+(`MusicaLocal` + `Reproductor` + `ReproductorActivity`, entrada
+Herramientas → Mi reproductor): MediaPlayer de plataforma sin deps
+nuevas, biblioteca MediaStore con permiso en pantalla, play/pausa,
+saltos, salto por barra, repetición NO/TODO/UNA y aleatorio; música
+seguida al salir de la pantalla. Sin copiar código de Mochy-Music
+(GPL-3.0); v1 sin notificación de sistema (siguiente paso).
 
 **v1.52.0 — M7.10 MEMORIA VIVA**: (1) payload de `onPensamiento`
 gana `animo`+`franja`; (2) `GroqRepository.generarPensamiento(contexto)`
