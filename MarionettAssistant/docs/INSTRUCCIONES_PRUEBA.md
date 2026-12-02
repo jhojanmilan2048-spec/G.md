@@ -621,5 +621,21 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 6. Conservadurismo: «¿reproduce esta canción?» y «explícame cómo poner
    música…» **no** disparan — van al chat (8 tests JVM nuevos lo cubren).
 7. **Las 3 suites**: 107/107 · todo correcto · SIN ERRORES.
+## Prueba de M8.1 — juegos y rendimiento (1.55.0)
+
+1. **Herramientas → Juegos y rendimiento** (junto a «Música y
+   reacciones»).
+2. Debe listar tus juegos instalados con icono (vacío honesto si no hay).
+3. Revisa la tarjeta: RAM libre, estado de Shizuku y de No Molestar
+   (botón «Dar acceso» si falta).
+4. Toca un juego: ves «Boost: limpieza en N apps · modo rendimiento … ·
+   DND activado» y el juego **se lanza**.
+5. Juega un rato y **vuelve al panel**: la fila del juego muestra
+   «X % de tirones · p95 Y ms» y Marionett comenta si va fluido,
+   regular o con tirones (requiere Shizuku para medir).
+6. Al salir del panel se **restaura** el No Molestar previo.
+7. **Las 3 suites**: 107/107 · todo correcto · SIN ERRORES (+ 9 tests
+   JVM nuevos de `RendimientoJuegos` en Android Studio).
+
 
 

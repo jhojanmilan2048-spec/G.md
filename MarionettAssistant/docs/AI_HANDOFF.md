@@ -1,12 +1,21 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-02 (1.54.1)  
+**Última actualización:** 2026-12-02 (1.55.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.55.0 — M8.1 JUEGOS Y RENDIMIENTO**: panel «Juegos y rendimiento»
+(`PanelJuegosActivity`, juegos por `CATEGORY_GAME`) con boost al lanzar:
+limpieza (`killBackgroundProcesses`), No Molestar (restaurado al salir) y
+modo rendimiento (`GameManager` → Shizuku `cmd game mode performance`).
+Al volver: fps reales con `dumpsys gfxinfo` vía
+`ManosShizuku.comandoPanel` → `RendimientoJuegos` clasifica
+fluido/regular/tirones (9 tests JVM). Permisos:
+`KILL_BACKGROUND_PROCESSES`, `ACCESS_NOTIFICATION_POLICY`.
 
 **v1.54.0 — M7.12 CONEXIÓN MOCHY**: «reproduce \<canción\>» en el chat →
 `interpretarOrden` (query) → `MusicControl.abrirReproduccion` →

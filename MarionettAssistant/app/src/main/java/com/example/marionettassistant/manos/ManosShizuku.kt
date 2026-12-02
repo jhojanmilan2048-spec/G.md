@@ -190,6 +190,19 @@ object ManosShizuku {
 
     enum class Estado { APAGADO, SIN_PERMISO, LISTO }
 
+    /**
+     * M8.1 — comando de shell para el **panel de juegos** (boost y fps).
+     * Devuelve la salida cruda, o `null` si Shizuku no está listo o el
+     * comando falla: nunca lanza, el panel degrada en silencio.
+     */
+    suspend fun comandoPanel(context: Context, comando: String): String? {
+        if (estado() != Estado.LISTO) return null
+        return when (val r = ejecutarComando(comando, context)) {
+            is ResultadoShell.Ok -> r.salida
+            is ResultadoShell.Fallo -> null
+        }
+    }
+
     fun estado(): Estado = try {
         when {
             !Shizuku.pingBinder() -> Estado.APAGADO

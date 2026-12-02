@@ -1,5 +1,34 @@
 # Registro de cambios
 
+## 1.55.0 — M8.1: JUEGOS Y RENDIMIENTO (2026-12-02)
+
+Empieza **M8 — Marionett optimiza tus juegos** (la idea «launcher de
+juegos» arranca por aquí; «Ruts» era **Rust**, lenguaje de optimización —
+para este panel hace falta Kotlin + Shizuku; Rust puede venir después
+por JNI en rutas calientes).
+
+- **Panel «Juegos y rendimiento»** (Herramientas → Juegos y rendimiento):
+  lista los juegos del teléfono (categoría `CATEGORY_GAME`), con icono y
+  su última medición.
+- **Boost al tocar un juego**:
+  1. **Limpieza de segundo plano** (`killBackgroundProcesses` sobre los
+     apps con lanzador — ni el nuestro ni persistentes);
+  2. **No Molestar** si hay acceso (se **restaura** al salir del panel);
+  3. **Modo rendimiento**: `GameManager` (API estándar) y si el sistema
+     se lo reserva, **Shizuku** → `cmd game mode performance <pkg>`;
+  4. **Lanza el juego**.
+- **FPS reales al volver**: `dumpsys gfxinfo` vía Shizuku
+  (`ManosShizuku.comandoPanel`, nuevo wrapper público) → parsea
+  `Janky frames (%)` y `p95` → clasifica **fluido / regular / tirones**
+  (umbrales Google: <5 % / ≤15 % / >15 %) y Marionett comenta el
+  resultado con su frase.
+- Sin Shizuku el panel funciona igual: solo no mide fps ni pide modo
+  rendimiento, y dice por qué.
+- **`RendimientoJuegos`** (dominio puro) + **9 tests JVM**; batería JS
+  **107/107 · todo correcto · SIN ERRORES**.
+- Permisos nuevos: `KILL_BACKGROUND_PROCESSES` y
+  `ACCESS_NOTIFICATION_POLICY` (ambos normales).
+
 ## 1.54.1 — M7.12.1: ARREGLOS DE COMPILACIÓN (2026-12-02)
 
 Los 16 errores del build de Android Studio en v1.54.0, corregidos:
