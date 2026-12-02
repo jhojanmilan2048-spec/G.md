@@ -356,6 +356,9 @@
     <string name="panel_boost_espera">Boost: en espera — elige un juego</string>
     <string name="panel_boost_limpiando">Boost: limpiando el segundo plano…</string>
     <string name="panel_limpieza">limpieza en %1$d apps</string>
+    <string name="panel_am_kill">am kill: %1$d apps de terceros (mayor RSS)</string>
+    <string name="panel_delta_proc">procesos %1$d → %2$d</string>
+    <string name="panel_delta_ram">RAM %1$s → %2$s (%3$s)</string>
     <string name="panel_boost_listo">Boost: %1$s</string>
     <string name="panel_modo_ok">modo rendimiento: %1$s</string>
     <string name="panel_dnd_ok">DND activado</string>

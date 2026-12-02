@@ -1,12 +1,18 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-02 (1.55.2)  
+**Última actualización:** 2026-12-02 (1.56.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.56.0 — M8.2 BOOST REAL**: con Shizuku, `ps -A -o RSS,NAME` +
+`pm list packages -3` → `am kill` (un solo IPC `for…done`) a terceros
+por RSS (tope 25, excluye nuestra app y el juego) y **stats antes/después**
+(procesos A→B, RAM X→Y±Δ) en la línea de boost — `BoostJuegos` (8 tests
+JVM). Salidas `ERR` del shell ya no cuentan como modo rendimiento.
 
 **v1.55.0 — M8.1 JUEGOS Y RENDIMIENTO**: panel «Juegos y rendimiento»
 (`PanelJuegosActivity`, juegos por `CATEGORY_GAME`) con boost al lanzar:

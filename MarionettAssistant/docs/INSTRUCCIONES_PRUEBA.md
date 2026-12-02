@@ -636,6 +636,18 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 6. Al salir del panel se **restaura** el No Molestar previo.
 7. **Las 3 suites**: 107/107 · todo correcto · SIN ERRORES (+ 9 tests
    JVM nuevos de `RendimientoJuegos` en Android Studio).
+## Prueba de M8.2 — boost real con stats (1.56.0)
+
+1. Con **Shizuku activo**, Herramientas → Juegos y rendimiento.
+2. Toca un juego: la línea de boost ahora muestra
+   **«am kill: N apps de terceros (mayor RSS) · procesos A → B ·
+   RAM X → Y (+Δ)»** — los números tienen que cambiar de verdad.
+3. Sin Shizuku: sigue el boost de M8.1 (limpieza API + RAM antes/después).
+4. Seguridad: el juego que lanzas y tu app **nunca** aparecen en el
+   `am kill`; las apps de sistema tampoco (solo terceros).
+5. **Las 3 suites**: 107/107 · todo correcto · SIN ERRORES (+ 8 tests
+   JVM nuevos de `BoostJuegos` en Android Studio).
+
 
 
 

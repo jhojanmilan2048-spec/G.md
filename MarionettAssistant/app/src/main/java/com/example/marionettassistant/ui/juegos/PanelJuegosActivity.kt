@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.marionettassistant.R
+import com.example.marionettassistant.domain.juegos.BoostJuegos
 import com.example.marionettassistant.domain.juegos.RendimientoJuegos
 import com.example.marionettassistant.manos.ManosShizuku
 import kotlinx.coroutines.Dispatchers
@@ -140,7 +141,7 @@ class PanelJuegosActivity : AppCompatActivity() {
     private fun boostYLanzar(juego: Juego) {
         estadoBoost.setText(R.string.panel_boost_limpiando)
         lifecycleScope.launch {
-            val limpieza = withContext(Dispatchers.Default) { limpiarSegundoPlano() }
+            val limpieza = withContext(Dispatchers.Default) { limpiarSegundoPlano(juego.paquete) }
             val modo = withContext(Dispatchers.Default) { activarModoRendimiento(juego.paquete) }
             val dnd = activarDnd()
             ultimoPaquete = juego.paquete
@@ -167,7 +168,12 @@ class PanelJuegosActivity : AppCompatActivity() {
      * solo mata lo que esté en segundo plano (el sistema lo garantiza).
      * Nuestro paquete y los persistentes ni se tocan.
      */
-    private fun limpiarSegundoPlano(): String {
+    /**
+     * M8.2 — limpieza REAL: la API de siempre (`killBackgroundProcesses`)
+     * y, con Shizuku, `am kill` a las apps de terceros con más RSS en
+     * segundo plano — midiendo **procesos y RAM libre antes/después**.
+     */
+    private suspend fun limpiarSegundoPlano(paqueteJuego: String): String {
         val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val intencion = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
         val vistos = mutableSetOf(packageName)
@@ -188,7 +194,52 @@ class PanelJuegosActivity : AppCompatActivity() {
                 // fabricantes que restringen: no pasa nada, se sigue
             }
         }
-        return getString(R.string.panel_limpieza, recorridas)
+        val partes = mutableListOf(getString(R.string.panel_limpieza, recorridas))
+        val ramAntes = ramLibre()
+
+        if (ManosShizuku.estado() == ManosShizuku.Estado.LISTO) {
+            val ps1 = ManosShizuku.comandoPanel(this, "ps -A -o RSS,NAME")
+            val pm3 = ManosShizuku.comandoPanel(this, "pm list packages -3")
+            if (ps1 != null && pm3 != null) {
+                val procesos = BoostJuegos.procesos(ps1)
+                val terceros = BoostJuegos.paquetesDeTerceros(pm3)
+                if (procesos.isNotEmpty() && terceros.isNotEmpty()) {
+                    val rss = BoostJuegos.rssPorPaquete(procesos)
+                    val objetivos = BoostJuegos.candidatos(
+                        rss, terceros, setOf(packageName, paqueteJuego)
+                    )
+                    if (objetivos.isNotEmpty()) {
+                        // Un solo IPC: el shell (sh -c) hace la ronda entera
+                        // de `am kill` — solo apps de terceros, mayor RSS.
+                        val orden = objetivos.joinToString(" ")
+                        ManosShizuku.comandoPanel(
+                            this, "for p in $orden; do am kill \$p; done"
+                        )
+                        partes.add(0, getString(R.string.panel_am_kill, objetivos.size))
+                    }
+                    val ps2 = ManosShizuku.comandoPanel(this, "ps -A -o RSS,NAME")
+                    if (ps2 != null) {
+                        val n2 = BoostJuegos.procesos(ps2).size
+                        partes.add(1, getString(R.string.panel_delta_proc, procesos.size, n2))
+                    }
+                }
+            }
+        }
+
+        val ramDespues = ramLibre()
+        partes += getString(
+            R.string.panel_delta_ram,
+            BoostJuegos.formatoGb(ramAntes),
+            BoostJuegos.formatoGb(ramDespues),
+            BoostJuegos.deltaRam(ramAntes, ramDespues)
+        )
+        return partes.joinToString(" · ")
+    }
+
+    private fun ramLibre(): Long {
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+        val m = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        return m.availMem
     }
 
     /**
@@ -200,7 +251,8 @@ class PanelJuegosActivity : AppCompatActivity() {
         val salidaShizuku = ManosShizuku.comandoPanel(
             this, "cmd game mode performance $paquete"
         )?.trim().orEmpty()
-        val raro = salidaShizuku.contains("Unknown", ignoreCase = true) ||
+        val raro = salidaShizuku.startsWith("ERR") ||
+            salidaShizuku.contains("Unknown", ignoreCase = true) ||
             salidaShizuku.contains("usage", ignoreCase = true) ||
             salidaShizuku.contains("not found", ignoreCase = true) ||
             salidaShizuku.contains("exception", ignoreCase = true)

@@ -1,5 +1,25 @@
 # Registro de cambios
 
+## 1.56.0 — M8.2: BOOST REAL CON SHIZUKU (2026-12-02)
+
+El boost deja de ser solo cosmético y mide lo que hace:
+
+- **`am kill` de verdad** (Shizuku): `ps -A -o RSS,NAME` +
+  `pm list packages -3` → solo apps de **terceros** en segundo plano,
+  **nunca** la nuestra ni el juego destino, ordenadas por RSS (primero
+  las que más memoria comen, tope 25) y matadas en **un solo IPC**
+  (`for p in …; do am kill $p; done` vía `sh -c`).
+- **Stats antes/después** en la línea de boost:
+  `am kill: N apps de terceros (mayor RSS) · procesos A → B ·
+  RAM 2.1 GB → 3.4 GB (+1.3 GB)`.
+- **`BoostJuegos`** (dominio puro): parseo de `ps`/`pm`, agregación RSS
+  por paquete (`:remote` incluido), candidatos con exclusiones y delta de
+  RAM — **8 tests JVM**.
+- `comandoPanel`/modo rendimiento: una salida `ERR…` del shell ya **no**
+  se cuenta como «Shizuku lo activó» (antes podía dar falso positivo).
+- Sin Shizuku: igual que M8.1 (limpieza API + RAM antes/después).
+- Batería **107/107 · todo correcto · SIN ERRORES**.
+
 ## 1.55.2 — M8.1.2: ÚLTIMO ERROR DE BUILD (2026-12-02)
 
 - **`NotificationManager.getInterruptionFilter()` no existe**: el getter
