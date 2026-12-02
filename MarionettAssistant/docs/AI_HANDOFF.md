@@ -1,12 +1,19 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-02 (1.56.0)  
+**Última actualización:** 2026-12-02 (1.57.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.57.0 — M8.3 CUARTO COMO HOME**: `HomeLauncherActivity`
+(`CATEGORY_HOME`, reversible con «Salir del modo inicio»/
+`HOME_SETTINGS`) con **`AvatarView` a pantalla completa** (ciclo propio:
+destruye al salir, recrea al volver), hora/fecha, frase determinista por
+franja, chips de hasta6 juegos y accesos Chat/Juegos/Música; entrada
+Herramientas → Pantalla de inicio; `queries` HOME.
 
 **v1.56.0 — M8.2 BOOST REAL**: con Shizuku, `ps -A -o RSS,NAME` +
 `pm list packages -3` → `am kill` (un solo IPC `for…done`) a terceros

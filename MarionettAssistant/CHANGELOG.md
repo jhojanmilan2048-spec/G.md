@@ -1,5 +1,26 @@
 # Registro de cambios
 
+## 1.57.0 — M8.3: SU CUARTO COMO PANTALLA DE INICIO (2026-12-02)
+
+**El launcher de verdad.** Marionett puede ser la casa del teléfono:
+
+- **`HomeLauncherActivity`** (`CATEGORY_HOME`): al pulsar inicio, el
+  sistema pregunta y ella queda como casa. **Reversible siempre**:
+  el propio panel tiene «Hacer mi pantalla de inicio» (selector del
+  sistema) y **«Salir del modo inicio»** (ajustes del home) — sin
+  trampas, sin permisos raros.
+- **La pantalla ES su cuarto**: un `AvatarView` a pantalla completa
+  (el mismo motor VRM del chat, autocontenido) con ciclo de vida
+  propio — **se destruye al irse** (RAM para el chat) **y se
+  reconstruye al volver**. La página guarda todos los calls al bridge,
+  así que funciona sola.
+- Encima, solo cosas ligeras: **hora/fecha**, **frase suya por franja**
+  (determinista, sin azar), **hasta6 juegos rápidos** (chips, mismos
+  del panel) y accesos **Chat / Juegos / Música**.
+- Vista previa desde **Herramientas → Pantalla de inicio**.
+- `queries` con `CATEGORY_HOME` para detectar si ya somos el inicio.
+- Batería **107/107 · todo correcto · SIN ERRORES**.
+
 ## 1.56.0 — M8.2: BOOST REAL CON SHIZUKU (2026-12-02)
 
 El boost deja de ser solo cosmético y mide lo que hace:

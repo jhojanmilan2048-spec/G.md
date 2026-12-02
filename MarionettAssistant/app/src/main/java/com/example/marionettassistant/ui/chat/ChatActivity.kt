@@ -119,6 +119,7 @@ import com.example.marionettassistant.ui.avatar.MetadatosClips
 import com.example.marionettassistant.ui.avatar.PreferenciasClips
 import com.example.marionettassistant.ui.avatar.VrmaLibrary
 import com.example.marionettassistant.ui.avatar.AvatarView
+import com.example.marionettassistant.ui.home.HomeLauncherActivity
 import com.example.marionettassistant.ui.juegos.PanelJuegosActivity
 import com.example.marionettassistant.ui.music.ReproductorActivity
 import com.example.marionettassistant.ui.study.StudyActivity
@@ -1001,6 +1002,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 Herramienta(getString(R.string.tools_my_player)) { abrirReproductor() },
                 Herramienta(getString(R.string.tools_music_reactions)) { mostrarMusicaYReacciones() },
                 Herramienta(getString(R.string.tools_game_panel)) { abrirPanelJuegos() },
+                Herramienta(getString(R.string.tools_home)) { abrirPantallaInicio() },
                 Herramienta(getString(R.string.tools_animations)) { mostrarAnimaciones() },
                 Herramienta(getString(R.string.tools_import_animations)) { importarAnimaciones() },
                 Herramienta(getString(R.string.tools_delete_animations)) { mostrarBorrarAnimaciones() },
@@ -2215,6 +2217,11 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             if (modoFiestaActivo) R.string.avatar_party_on else R.string.avatar_party_off,
             Toast.LENGTH_SHORT
         ).show()
+    }
+
+    /** M8.3: el cuarto como pantalla de inicio (vista previa). */
+    private fun abrirPantallaInicio() {
+        startActivity(Intent(this, HomeLauncherActivity::class.java))
     }
 
     /** M8.1: panel de juegos — boost y rendimiento con Shizuku. */

@@ -647,6 +647,22 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    `am kill`; las apps de sistema tampoco (solo terceros).
 5. **Las 3 suites**: 107/107 · todo correcto · SIN ERRORES (+ 8 tests
    JVM nuevos de `BoostJuegos` en Android Studio).
+## Prueba de M8.3 — su cuarto como pantalla de inicio (1.57.0)
+
+1. **Herramientas → Pantalla de inicio**: se abre su cuarto a pantalla
+   completa con hora, fecha y su frase.
+2. Toca **«Hacer mi pantalla de inicio»** → el sistema muestra el
+   selector → elige **Marionett**. Ahora el botón de inicio del teléfono
+   abre su cuarto (con los juegos en chips abajo).
+3. **Reversibilidad**: dentro del home aparece **«Salir del modo
+   inicio»** (abre los ajustes del home) — o repite el paso2 y elige
+   tu launcher anterior. Nada queda trabado.
+4. Memoria: al irte al chat, el home **destruye** su WebView; al volver
+   se reconstruye (se ve de nuevo en1-2 s).
+5. Los chips de juegos lanzan directo; el boost completo sigue en
+   Herramientas → Juegos y rendimiento.
+6. **Las 3 suites**: 107/107 · todo correcto · SIN ERRORES.
+
 
 
 

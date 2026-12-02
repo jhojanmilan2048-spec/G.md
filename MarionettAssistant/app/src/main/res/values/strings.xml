@@ -344,6 +344,12 @@
     <string name="tools_music_reactions">Música y reacciones</string>
     <string name="tools_my_player">Mi reproductor</string>
     <string name="tools_game_panel">Juegos y rendimiento</string>
+    <string name="tools_home">Pantalla de inicio</string>
+    <string name="home_chat">💬 Chat</string>
+    <string name="home_games">🎮 Juegos</string>
+    <string name="home_music">🎵 Música</string>
+    <string name="home_make_default">Hacer mi pantalla de inicio</string>
+    <string name="home_exit_default">Salir del modo inicio</string>
     <string name="panel_title">Mis juegos</string>
     <string name="panel_frase_inicio">Toca un juego: limpio el camino y lo lanzo.</string>
     <string name="panel_ram_cargando">RAM libre: …</string>

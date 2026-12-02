@@ -57,6 +57,11 @@
         <intent>
             <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
         </intent>
+        <!-- M8.3 — saber quién es la pantalla de inicio predeterminada -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
         <package android:name="com.mochyy.mochymusic" />
         <package android:name="com.mochyy.mochymusic.debug" />
     </queries>
@@ -107,6 +112,22 @@
             android:name=".ui.juegos.PanelJuegosActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- M8.3: el cuarto de Marionett como pantalla de inicio.
+             Reversible siempre: «Salir del modo inicio» abre los ajustes
+             del home del sistema. -->
+        <activity
+            android:name=".ui.home.HomeLauncherActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:excludeFromRecents="true"
+            android:stateNotNeeded="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
 
         <!-- Foreground Service de Marionett -->
         <service
