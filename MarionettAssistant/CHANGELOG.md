@@ -1,5 +1,25 @@
 # Registro de cambios
 
+## 1.58.1 — AUDITORÍA PONYTAIL: CÓDIGO DUPLICADO EN M8 (2026-12-02)
+
+Aplicando la lente de **Ponytail** («lazy senior dev»:
+`DietrichGebert/ponytail` — reutilizar antes de escribir), el usuario
+detectó duplicación y era cierto:
+
+1. **Catálogo de juegos escrito DOS veces** (panel y home: mismo
+   `queryIntentActivities` + `CATEGORY_GAME` + distinct + sort) →
+   nuevo **`CatalogoJuegos.desde(pm)`**, una sola implementación.
+2. **Lanzamiento duplicado** (`getLaunchIntentForPackage` + `NEW_TASK`
+   en ambos) → **`CatalogoJuegos.lanzar(contexto, paquete)`**.
+3. **Formateo GB duplicado** (el panel repetía el `%.1f GB` de
+   `BoostJuegos.formatoGb`) → el panel ahora llama a `formatoGb`.
+
+Verificado: `CATEGORY_GAME` y el lanzamiento de juegos viven en un
+solo sitio. Anotado como futuro (no tocado): el `%.1f GB` de
+`ChatActivity` parte de **MB** (otra unidad) y los usos viejos de
+`getLaunchIntentForPackage` en chat/WhatsApp son exist-checks, no
+lanzamiento de juegos.
+
 ## 1.58.0 — M8.4: INOLVIDABLE — DIARIO DE PARTIDAS QUE TE PREGUNTA (2026-12-02)
 
 **Ella recuerda qué jugaste y te pregunta cómo fue:**

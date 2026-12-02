@@ -1,12 +1,18 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-02 (1.58.0)  
+**Última actualización:** 2026-12-02 (1.58.1)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.58.1 — AUDITORÍA PONYTAIL**: `CatalogoJuegos` unifica lo que el
+panel y el home duplicaban (catálogo + lanzamiento) y el panel usa
+`BoostJuegos.formatoGb` en vez de repetir el `%.1f GB`. Regla Ponytail
+para futuros M: **reusar antes de escribir** («two helpers doing the
+same thing — keep one»).
 
 **v1.58.0 — M8.4 DIARIO DE PARTIDAS (inolvidable)**: al lanzar el
 panel marca `inicioPartida`; al volver registra en `PartidasStore`

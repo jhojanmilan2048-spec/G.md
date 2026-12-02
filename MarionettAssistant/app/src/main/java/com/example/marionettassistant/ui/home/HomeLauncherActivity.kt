@@ -205,15 +205,8 @@ class HomeLauncherActivity : AppCompatActivity() {
     // ─── Juegos rápidos (los mismos del panel) ────────────────────────
 
     private fun cargarJuegosRapidos() {
-        val intencion = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val juegos = packageManager.queryIntentActivities(intencion, 0)
-            .mapNotNull { r ->
-                val ai = r.activityInfo?.applicationInfo ?: return@mapNotNull null
-                if (ai.category != ApplicationInfo.CATEGORY_GAME) return@mapNotNull null
-                r.loadLabel(packageManager).toString() to ai.packageName
-            }
-            .distinctBy { it.second }
-            .sortedBy { it.first.lowercase() }
+        val juegos = com.example.marionettassistant.domain.juegos.CatalogoJuegos
+            .desde(packageManager)
             .take(6)
 
         filaJuegos.removeAllViews()
@@ -240,8 +233,6 @@ class HomeLauncherActivity : AppCompatActivity() {
     }
 
     private fun lanzarJuego(paquete: String) {
-        val lanzador = packageManager.getLaunchIntentForPackage(paquete) ?: return
-        lanzador.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivity(lanzador)
+        com.example.marionettassistant.domain.juegos.CatalogoJuegos.lanzar(this, paquete)
     }
 }

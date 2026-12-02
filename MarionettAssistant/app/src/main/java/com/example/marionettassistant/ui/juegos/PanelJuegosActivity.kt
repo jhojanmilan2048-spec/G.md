@@ -20,6 +20,7 @@ import com.example.marionettassistant.R
 import com.example.marionettassistant.data.local.DiarioStore
 import com.example.marionettassistant.data.local.PartidasStore
 import com.example.marionettassistant.domain.juegos.BoostJuegos
+import com.example.marionettassistant.domain.juegos.CatalogoJuegos
 import com.example.marionettassistant.domain.juegos.DiarioPartidas
 import com.example.marionettassistant.domain.juegos.Partida
 import com.example.marionettassistant.domain.juegos.RendimientoJuegos
@@ -107,16 +108,8 @@ class PanelJuegosActivity : AppCompatActivity() {
 
     /** Juegos instalados: apps con lanzador cuya categoría es JUEGO. */
     private fun cargarJuegos() {
-        val intencion = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-        val lanzables = packageManager.queryIntentActivities(intencion, 0)
-        juegos = lanzables
-            .mapNotNull { r ->
-                val ai = r.activityInfo?.applicationInfo ?: return@mapNotNull null
-                if (ai.category != ApplicationInfo.CATEGORY_GAME) return@mapNotNull null
-                Juego(r.loadLabel(packageManager).toString(), ai.packageName)
-            }
-            .distinctBy { it.paquete }
-            .sortedBy { it.nombre.lowercase() }
+        juegos = CatalogoJuegos.desde(packageManager)
+            .map { (nombre, paquete) -> Juego(nombre, paquete) }
         vacio.visibility = if (juegos.isEmpty()) View.VISIBLE else View.GONE
         lista.visibility = if (juegos.isEmpty()) View.GONE else View.VISIBLE
         adaptador.pintar(juegos, metricas)
@@ -125,10 +118,9 @@ class PanelJuegosActivity : AppCompatActivity() {
     private fun pintarEstado() {
         val am = getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
         val memoria = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
-        val gb = memoria.availMem / (1024.0 * 1024.0 * 1024.0)
         estadoRam.text = getString(
             R.string.panel_ram,
-            String.format(java.util.Locale.US, "%.1f GB", gb)
+            BoostJuegos.formatoGb(memoria.availMem)
         )
 
         estadoShizuku.text = when (ManosShizuku.estado()) {
@@ -161,14 +153,12 @@ class PanelJuegosActivity : AppCompatActivity() {
                 if (dnd) append(" · ").append(getString(R.string.panel_dnd_ok))
             }
             frase.setText(R.string.panel_frase_salida)
-            val lanzador = packageManager.getLaunchIntentForPackage(juego.paquete)
-            if (lanzador != null) {
-                // M8.4: aquí empieza la partida que el diario recordará.
-                inicioPartida = System.currentTimeMillis()
-                nombrePartida = juego.nombre
-                lanzador.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                startActivity(lanzador)
-            } else {
+            // M8.4: aquí empieza la partida que el diario recordará.
+            inicioPartida = System.currentTimeMillis()
+            nombrePartida = juego.nombre
+            if (!CatalogoJuegos.lanzar(this@PanelJuegosActivity, juego.paquete)) {
+                inicioPartida = 0L
+                nombrePartida = null
                 estadoBoost.setText(R.string.panel_sin_lanzador)
             }
         }
