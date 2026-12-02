@@ -147,6 +147,78 @@ object MusicCommandPolicy {
         return accion
     }
 
+    // ─── M7.12: «reproduce X» → consulta para el reproductor en línea ───
+
+    /** Orden de música: la acción y, si la hay, la canción concreta a buscar. */
+    data class Orden(val accion: Accion, val consulta: String?)
+
+    /** Más allá de esto, la consulta es una frase y se deja para el chat. */
+    const val MAXIMO_CONSULTA = 10
+
+    /**
+     * Verbos que, **anclados al inicio** (tras las cortesías), significan
+     * «esto es una canción que quiero oír». El más largo se compara primero
+     * («busca y reproduce» antes que «reproduce», «ponme» antes que «pon»).
+     */
+    private val VERBOS_CONSULTA = listOf(
+        "busca y reproduce", "busca y pon", "da play a",
+        "reproduce", "ponme", "pon"
+    )
+
+    /** Palabras que no forman parte del título pedido («pon música», «una canción»…). */
+    private val NO_CANCION = setOf(
+        "musica", "cancion", "canciones", "cancioncita", "tema", "temas",
+        "algo", "algun", "alguna", "alguno", "uno", "una", "unos", "unas"
+    )
+
+    /**
+     * Como [interpretar], pero devuelve además la canción concreta de
+     * «reproduce/pon X» para que el **reproductor en línea** (M7.12,
+     * conexión con Mochy-Music) la busque: así «cualquier música» se oye,
+     * no solo la biblioteca local.
+     *
+     * Conservador como siempre: pregunta → `null`; el verbo tiene que
+     * empezar la frase (tras cortesías) — «explícame cómo poner música»
+     * sigue siendo para el chat; y si no hay canción concreta se delega en
+     * [interpretar] («pon música» sigue siendo REPRODUCIR sin consulta).
+     */
+    fun interpretarOrden(texto: String, hayMusicaSonando: Boolean): Orden? {
+        val original = texto.trim()
+        if (original.isEmpty()) return null
+        if (original.contains('?') || original.contains('¿')) return null
+
+        extraerConsulta(original)?.let { consulta ->
+            return Orden(Accion.REPRODUCIR, consulta)
+        }
+        val accion = interpretar(original, hayMusicaSonando) ?: return null
+        return Orden(accion, null)
+    }
+
+    /**
+     * «reproduce bohemian rhapsody de queen» → «bohemian rhapsody queen»
+     * (se quitan cortesías y palabras que no son del título).
+     */
+    private fun extraerConsulta(texto: String): String? {
+        val normalizado = normalizar(texto)
+        if (normalizado.isEmpty()) return null
+        val palabras = normalizado.split(' ').filter { it.isNotBlank() }
+
+        var i = 0
+        while (i < palabras.size && palabras[i] in RELLENO) i++
+        if (i >= palabras.size) return null
+
+        val verbo = VERBOS_CONSULTA.firstOrNull { v ->
+            val partes = v.split(' ')
+            palabras.size >= i + partes.size &&
+                palabras.subList(i, i + partes.size) == partes
+        } ?: return null
+        i += verbo.split(' ').size
+
+        val resto = palabras.drop(i).filter { it !in RELLENO && it !in NO_CANCION }
+        if (resto.isEmpty() || resto.size > MAXIMO_CONSULTA) return null
+        return resto.joinToString(" ")
+    }
+
     /** Texto de confirmación. Se devuelve junto con la acción para la respuesta del chat. */
     fun confirmacion(accion: Accion, cancion: String?): String = when (accion) {
         Accion.REPRODUCIR -> if (cancion != null) "Reproduciendo: $cancion." else "Dale, que suene."

@@ -1826,17 +1826,30 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
      */
     private fun interpretarOrdenDeMusica(texto: String): String? {
         val sonando = NowPlayingWatcher.nowPlaying.value?.isPlaying == true
-        val accion = MusicCommandPolicy.interpretar(texto, sonando) ?: return null
-        val resultado = MusicControl.ejecutar(getApplication(), accion)
+        val orden = MusicCommandPolicy.interpretarOrden(texto, sonando) ?: return null
+        val consulta = orden.consulta
+        val resultado = if (orden.accion == MusicCommandPolicy.Accion.REPRODUCIR &&
+            !consulta.isNullOrBlank()
+        ) {
+            // M7.12 — «reproduce <canción>»: conexión con Mochy-Music (o el
+            // reproductor en línea que haya) para buscar CUALQUIER música.
+            MusicControl.abrirReproduccion(getApplication(), consulta)
+        } else {
+            MusicControl.ejecutar(getApplication(), orden.accion)
+        }
         return when (resultado) {
             MusicControl.Resultado.OK ->
-                MusicCommandPolicy.confirmacion(accion, NowPlayingWatcher.nowPlaying.value?.title)
+                if (!consulta.isNullOrBlank()) "Buscando «$consulta» en la música…"
+                else MusicCommandPolicy.confirmacion(orden.accion, NowPlayingWatcher.nowPlaying.value?.title)
 
             MusicControl.Resultado.SIN_PERMISO ->
                 "No tengo acceso a las notificaciones, así que no puedo ni ver la música. Activalo en Ajustes → Notificaciones → Acceso a notificaciones → Marionett."
 
             MusicControl.Resultado.SIN_SESION ->
-                "No hay ninguna app de música sonando. Abrí Spotify o Pulsar y dale play; después te la controlo."
+                if (!consulta.isNullOrBlank())
+                    "No encontré ningún reproductor donde buscar «$consulta». Instala Mochy-Music (o Spotify) y vuelve a intentar."
+                else
+                    "No hay ninguna app de música sonando. Abrí Spotify o Pulsar y dale play; después te la controlo."
 
             MusicControl.Resultado.SIN_AUDIO ->
                 "Este teléfono no me deja tocar el audio ahora mismo."

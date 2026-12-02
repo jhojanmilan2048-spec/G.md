@@ -82,6 +82,7 @@ import com.example.marionettassistant.domain.agent.EngineType
 import com.example.marionettassistant.domain.model.ChatMessage
 import com.example.marionettassistant.domain.model.ConversationState
 import com.example.marionettassistant.domain.model.Emotion
+import com.example.marionettassistant.service.MusicControl
 import com.example.marionettassistant.service.WhatsAppAccessibilityService
 import com.example.marionettassistant.service.WhatsAppAutomationPrefs
 import com.example.marionettassistant.service.ScheduledWhatsAppMessage
@@ -2237,6 +2238,13 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             } else {
                 append(getString(R.string.music_permission_missing))
             }
+            // M7.12 — estado de la conexión en línea (Mochy-Music u otro).
+            append("\n\n")
+            val enLinea = MusicControl.nombreReproductorEnLinea(this@mostrarMusicaYReacciones)
+            append(
+                if (enLinea != null) getString(R.string.music_connected, enLinea)
+                else getString(R.string.music_not_connected)
+            )
         }
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.tools_music_reactions)

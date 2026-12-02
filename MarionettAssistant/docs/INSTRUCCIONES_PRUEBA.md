@@ -608,4 +608,18 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 5. Sin permiso o sin canciones: mensaje claro, sin crash.
 6. **Las 3 suites**: 107/107 · todo correcto · SIN ERRORES (Kotlin puro,
    el HTML no cambió en M7.11).
+## Prueba de M7.12 — conexión Mochy: cualquier música (1.54.0)
+
+1. Instala **Mochy-Music** (GitHub: realidkroo/Mochy-Music).
+2. En el chat escribe: **«reproduce \<canción que quieras\>»** → debe
+   abrirse Mochy y empezar a buscar/sonar la canción (sin cuenta, en línea).
+3. En **Herramientas → Música y reacciones**: la línea final dice
+   **«Conectado a Mochy-Music: reproduce la canción que quieras…»**.
+4. **Mi reproductor → botón «En línea»**: abre Mochy listo para play.
+5. Sin Mochy: el mismo comando usa cualquier reproductor que acepte
+   `MEDIA_PLAY_FROM_SEARCH` (Spotify, Pulsar…); si no hay ninguno, avisa.
+6. Conservadurismo: «¿reproduce esta canción?» y «explícame cómo poner
+   música…» **no** disparan — van al chat (8 tests JVM nuevos lo cubren).
+7. **Las 3 suites**: 107/107 · todo correcto · SIN ERRORES.
+
 

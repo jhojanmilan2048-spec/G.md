@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import android.widget.Button
 import android.widget.SeekBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
@@ -22,6 +23,7 @@ import com.example.marionettassistant.R
 import com.example.marionettassistant.domain.music.Cancion
 import com.example.marionettassistant.domain.music.MusicaLocal
 import com.example.marionettassistant.domain.music.Reproductor
+import com.example.marionettassistant.service.MusicControl
 import kotlinx.coroutines.launch
 
 /**
@@ -86,6 +88,14 @@ class ReproductorActivity : AppCompatActivity() {
         lista = findViewById(R.id.playerLista)
 
         findViewById<Button>(R.id.playerVolver).setOnClickListener { finish() }
+
+        // M7.12 — conexión: abrir el reproductor en línea (Mochy-Music).
+        findViewById<Button>(R.id.playerEnLinea).setOnClickListener {
+            val resultado = MusicControl.abrirReproduccion(this, null)
+            if (resultado != MusicControl.Resultado.OK) {
+                Toast.makeText(this, R.string.player_online_missing, Toast.LENGTH_LONG).show()
+            }
+        }
 
         adaptador = AdaptadorCanciones { posicion -> alTocarCancion(posicion) }
         lista.layoutManager = LinearLayoutManager(this)

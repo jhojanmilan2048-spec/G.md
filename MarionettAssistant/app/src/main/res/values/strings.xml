@@ -343,6 +343,10 @@
     <string name="tools_dance_gestures">Baile y gestos</string>
     <string name="tools_music_reactions">Música y reacciones</string>
     <string name="tools_my_player">Mi reproductor</string>
+    <string name="music_connected">Conectado a %1$s: «reproduce la canción que quieras» la busca y la pone (cualquier música, en línea).</string>
+    <string name="music_not_connected">Sin reproductor en línea: instala Mochy-Music para reproducir cualquier música desde el chat.</string>
+    <string name="player_online">En línea</string>
+    <string name="player_online_missing">No hay ningún reproductor en línea instalado.</string>
     <string name="player_back">Volver</string>
     <string name="player_idle">Toca una canción</string>
     <string name="player_idle_artist">Tu biblioteca local</string>

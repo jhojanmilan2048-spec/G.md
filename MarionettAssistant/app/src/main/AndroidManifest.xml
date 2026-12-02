@@ -47,6 +47,14 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- M7.12 — conexión con Mochy-Music (y quien responda): buscar
+             canciones por nombre con MEDIA_PLAY_FROM_SEARCH. Sin esto,
+             Android 11+ no deja ni resolver el intent. -->
+        <intent>
+            <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+        </intent>
+        <package android:name="com.mochyy.mochymusic" />
+        <package android:name="com.mochyy.mochymusic.debug" />
     </queries>
 
     <application

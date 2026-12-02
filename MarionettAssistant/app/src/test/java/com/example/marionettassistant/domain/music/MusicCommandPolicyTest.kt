@@ -151,6 +151,65 @@ class MusicCommandPolicyTest {
         assertNull(MusicCommandPolicy.interpretar("¿qué canción es esta?", true))
     }
 
+    // ─── M7.12: consulta para el reproductor en línea (Mochy) ────────
+
+    @Test
+    fun `reproduce con cancion extrae la consulta`() {
+        val orden = MusicCommandPolicy.interpretarOrden("reproduce bohemian rhapsody", false)
+        assertEquals(Accion.REPRODUCIR, orden?.accion)
+        assertEquals("bohemian rhapsody", orden?.consulta)
+    }
+
+    @Test
+    fun `pon con cancion y artista`() {
+        val orden = MusicCommandPolicy.interpretarOrden("pon despacito de daddy yankee", false)
+        assertEquals(Accion.REPRODUCIR, orden?.accion)
+        assertEquals("despacito daddy yankee", orden?.consulta)
+    }
+
+    @Test
+    fun `pon musica generico no lleva consulta`() {
+        val orden = MusicCommandPolicy.interpretarOrden("pon música", false)
+        assertEquals(Accion.REPRODUCIR, orden?.accion)
+        assertNull(orden?.consulta)
+    }
+
+    @Test
+    fun `reproduce a secas no lleva consulta`() {
+        val orden = MusicCommandPolicy.interpretarOrden("reproduce", true)
+        assertEquals(Accion.REPRODUCIR, orden?.accion)
+        assertNull(orden?.consulta)
+    }
+
+    @Test
+    fun `pregunta con cancion no dispara`() {
+        assertNull(MusicCommandPolicy.interpretarOrden("¿reproduce esta canción?", false))
+    }
+
+    @Test
+    fun `frase larga con pon en medio no dispara`() {
+        assertNull(
+            MusicCommandPolicy.interpretarOrden(
+                "quiero que me expliques cómo poner música en la tarea de física",
+                true
+            )
+        )
+    }
+
+    @Test
+    fun `explicame la pausa no dispara con consulta`() {
+        assertNull(MusicCommandPolicy.interpretarOrden("explícame la pausa del ejercicio", true))
+    }
+
+    @Test
+    fun `cortesia antes del verbo`() {
+        val orden = MusicCommandPolicy.interpretarOrden(
+            "Marionett, reproduce la canción de Calma", false
+        )
+        assertEquals(Accion.REPRODUCIR, orden?.accion)
+        assertEquals("calma", orden?.consulta)
+    }
+
     // ─── Normalización ───────────────────────────────────────────────────
 
     @Test

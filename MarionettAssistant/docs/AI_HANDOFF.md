@@ -1,12 +1,20 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-02 (1.53.1)  
+**Última actualización:** 2026-12-02 (1.54.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.54.0 — M7.12 CONEXIÓN MOCHY**: «reproduce \<canción\>» en el chat →
+`interpretarOrden` (query) → `MusicControl.abrirReproduccion` →
+`MEDIA_PLAY_FROM_SEARCH`+`SearchManager.QUERY` primero a
+**Mochy-Music** (`VoicePlayActivity`, hecha para asistentes; busca y
+reproduce en línea), si no a quien responda. `<queries>` en manifest;
+estado en el diálogo de música; botón «En línea» en el reproductor.
+Sin copiar código GPL de Mochy (solo su interfaz de intents).
 
 **v1.53.0 — M7.11 VOZ + REPRODUCTOR**: (1) fix «al iniciar no usa la
 voz de Daniela» — `esperarMotor` (hasta 2 s), reintento en segundo plano

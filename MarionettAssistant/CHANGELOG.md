@@ -1,5 +1,34 @@
 # Registro de cambios
 
+## 1.54.0 — M7.12: CONEXIÓN MOCHY — CUALQUIER MÚSICA (2026-12-02)
+
+El objetivo de Mochy-Music (reproductor tipo Spotify) era **poder
+reproducir cualquier música**, no solo la biblioteca local. Conectado:
+
+- **«reproduce \<canción\>» busca y la pone** (chat): `MusicCommandPolicy.interpretarOrden`
+  extrae la consulta («reproduce bohemian rhapsody de queen» →
+  «bohemian rhapsody queen»), conservador como siempre — pregunta → chat;
+  el verbo debe empezar la frase («explícame cómo poner música» sigue
+  siendo para el chat); «pon música» sigue siendo REPRODUCIR sin consulta.
+- **`MusicControl.abrirReproduccion`**: envía `MEDIA_PLAY_FROM_SEARCH` con
+  `SearchManager.QUERY`. Primero intenta **Mochy-Music**
+  (`com.mochyy.mochymusic`) — su `VoicePlayActivity` está hecha
+  exactamente para asistentes («play … on mochy»): recibe la query y se la
+  pasa a su servicio Media3, que **busca y reproduce en línea**. Si no
+  está instalado, cualquier otro reproductor que entienda la orden
+  (Spotify, Pulsar…); nadie → mensaje claro.
+- **`<queries>`** en el manifest: sin la visibilidad de
+  `MEDIA_PLAY_FROM_SEARCH`/Mochy, Android 11+ ni siquiera resuelve el intent.
+- **Estado de conexión** en el diálogo «Música y reacciones»: «Conectado a
+  Mochy-Music: reproduce la canción que quieras…» / «Sin reproductor en
+  línea: instala Mochy-Music…».
+- **Botón «En línea»** en el reproductor propio: abre el reproductor
+  conectado (Mochy u otro) listo para dar play.
+- Tests JVM nuevos en `MusicCommandPolicyTest` (8 casos de consulta) +
+  batería JS **107/107 · todo correcto · SIN ERRORES**.
+- Nota de licencia: Mochy es GPL-3.0 → **no se copia código**; solo se usa
+  su interfaz pública de intents (igual que con Spotify).
+
 ## 1.53.1 — M7.11.1: ARREGLO DE COMPILACIÓN (2026-12-02)
 
 - **`VozDaniela.kt` (`programarReintentoMotor`)**: `disponible` es

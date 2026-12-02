@@ -11,18 +11,43 @@
     android:paddingTop="14dp"
     android:paddingBottom="16dp">
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/playerVolver"
-        style="@style/Widget.Material3.Button.OutlinedButton"
-        android:layout_width="wrap_content"
-        android:layout_height="42dp"
-        android:minWidth="0dp"
-        android:paddingHorizontal="14dp"
-        android:text="@string/player_back"
-        android:textAllCaps="false"
-        android:textColor="@color/marionett_text"
-        android:textSize="12sp"
-        app:cornerRadius="21dp" />
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/playerVolver"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="42dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="14dp"
+            android:text="@string/player_back"
+            android:textAllCaps="false"
+            android:textColor="@color/marionett_text"
+            android:textSize="12sp"
+            app:cornerRadius="21dp" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <!-- M7.12 — conexión con Mochy-Music / reproductor en línea -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/playerEnLinea"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="wrap_content"
+            android:layout_height="42dp"
+            android:minWidth="0dp"
+            android:paddingHorizontal="14dp"
+            android:text="@string/player_online"
+            android:textAllCaps="false"
+            android:textColor="@color/marionett_rose"
+            android:textSize="12sp"
+            app:cornerRadius="21dp" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/playerTitulo"

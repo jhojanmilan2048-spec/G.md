@@ -1,7 +1,11 @@
 package com.example.marionettassistant.service
 
+import android.app.SearchManager
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
+import android.provider.MediaStore
 import android.util.Log
 import com.example.marionettassistant.domain.music.MusicCommandPolicy
 
@@ -16,9 +20,13 @@ import com.example.marionettassistant.domain.music.MusicCommandPolicy
  * existe para que el avatar baile. Aquí solo se pulsan esos mismos botones.
  *
  * **Lo que NO hace y no puede hacer sin claves de terceros:**
- *  - buscar una canción por nombre (eso pide la API Web de Spotify),
  *  - leer la lista de reproducción,
  *  - saber qué sonará después.
+ *
+ * **M7.12 — buscar por nombre SÍ** (sin claves de Spotify): se usa la
+ * orden del sistema `MEDIA_PLAY_FROM_SEARCH`, que Mochy-Music atiende con
+ * su `VoicePlayActivity` (pensada para asistentes: «play … on mochy»).
+ * Ver [abrirReproduccion].
  *
  * **El volumen** no depende de la sesión: se cambia en el teléfono, así que
  * funciona aunque no haya ninguna app sonando.
@@ -104,6 +112,92 @@ object MusicControl {
             Log.w(TAG, "Sin permiso para cambiar el volumen: ${e.message}")
             Resultado.ERROR
         }
+    }
+
+    // ─── M7.12: conexión con Mochy-Music (reproductor en línea) ───────
+
+    /** Paquetes de Mochy-Music (release y sufijos de desarrollo), en orden. */
+    private val PAQUETES_CONECTADOS = listOf(
+        "com.mochyy.mochymusic",
+        "com.mochyy.mochymusic.debug",
+        "com.mochyy.mochymusic.profileable",
+        "com.mochyy.mochymusic.fast"
+    )
+
+    /**
+     * Abre el **reproductor en línea** con la canción pedida.
+     *
+     * Con consulta: envía `MEDIA_PLAY_FROM_SEARCH` con `SearchManager.QUERY`.
+     * El primero en aceptar es **Mochy-Music** — su `VoicePlayActivity`
+     * recibe la query y se la pasa a su servicio Media3, que busca y
+     * reproduce (igual que «hey google, play … on mochy»); si no está
+     * instalado, lo intenta con cualquier otro reproductor que entienda la
+     * orden (Spotify, Pulsar…). Nadie la acepta → [Resultado.SIN_SESION].
+     *
+     * Sin consulta: solo abre el reproductor conectado (listo para play).
+     */
+    fun abrirReproduccion(context: Context, consulta: String?): Resultado {
+        val texto = consulta?.trim().orEmpty()
+        val pm = context.packageManager
+
+        if (texto.isEmpty()) {
+            for (paquete in PAQUETES_CONECTADOS) {
+                val abrir = Intent(Intent.ACTION_MUSIC_PLAYER).apply {
+                    setPackage(paquete)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                if (abrir.resolveActivity(pm) != null) return lanzar(context, abrir)
+            }
+            val generico = Intent(Intent.ACTION_MUSIC_PLAYER).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (generico.resolveActivity(pm) != null) return lanzar(context, generico)
+            return Resultado.SIN_SESION
+        }
+
+        val busqueda = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH).apply {
+            putExtra(SearchManager.QUERY, texto)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+
+        // 1) El conectado primero: Mochy-Music.
+        for (paquete in PAQUETES_CONECTADOS) {
+            val intent = Intent(busqueda).setPackage(paquete)
+            if (intent.resolveActivity(pm) != null) return lanzar(context, intent)
+        }
+        // 2) Cualquier otro reproductor que acepte la orden del sistema.
+        if (busqueda.resolveActivity(pm) != null) return lanzar(context, busqueda)
+        return Resultado.SIN_SESION
+    }
+
+    private fun lanzar(context: Context, intent: Intent): Resultado = try {
+        context.startActivity(intent)
+        Resultado.OK
+    } catch (e: Exception) {
+        Log.w(TAG, "No pude abrir el reproductor en línea: ${e.message}")
+        Resultado.ERROR
+    }
+
+    /** ¿Hay dónde buscar música en línea? (estado para el diálogo). */
+    fun hayReproductorEnLinea(context: Context): Boolean =
+        nombreReproductorEnLinea(context) != null
+
+    /** Nombre del reproductor en línea que se usaría, o `null` si no hay. */
+    fun nombreReproductorEnLinea(context: Context): String? {
+        val pm = context.packageManager
+        val busqueda = Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH)
+        val objetivos = PAQUETES_CONECTADOS.map { Intent(busqueda).setPackage(it) } +
+            listOf(busqueda)
+        for (intent in objetivos) {
+            val resuelto = intent.resolveActivity(pm) ?: continue
+            return try {
+                val info = pm.getApplicationInfo(resuelto.activityInfo.packageName, 0)
+                pm.getApplicationLabel(info).toString()
+            } catch (e: Exception) {
+                resuelto.activityInfo.packageName.substringAfterLast('.')
+            }
+        }
+        return null
     }
 
     /** Nombre legible de la app que está sonando, para contestar en el chat. */
