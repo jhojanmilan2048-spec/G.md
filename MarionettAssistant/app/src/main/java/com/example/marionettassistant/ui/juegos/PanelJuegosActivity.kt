@@ -1,7 +1,6 @@
 package com.example.marionettassistant.ui.juegos
 
 import android.app.ActivityManager
-import android.app.GameManager
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
@@ -33,8 +32,8 @@ import kotlinx.coroutines.withContext
  *  1. Limpieza de segundo plano (`killBackgroundProcesses` sobre los apps
  *     con lanzador, sin tocarnos ni persistentes);
  *  2. **No Molestar** si hay acceso (se restaura al salir);
- *  3. **Modo rendimiento**: primero `GameManager` (API de Android) y si el
- *     sistema se lo reserva, con **Shizuku** (`cmd game mode performance`);
+ *  3. **Modo rendimiento** con **Shizuku** (`cmd game mode performance`)
+ *     — la API `GameManager.setGameMode` está oculta para apps normales;
  *  4. Lanza el juego.
  *
  * Al volver, lee los fps reales con `dumpsys gfxinfo` **vía Shizuku**
@@ -57,7 +56,7 @@ class PanelJuegosActivity : AppCompatActivity() {
     private var juegos: List<Juego> = emptyList()
     private val metricas = HashMap<String, RendimientoJuegos.Metrica>()
     private var ultimoPaquete: String? = null
-    private var dndPrevia: NotificationManager.Policy? = null
+    private var dndFiltroPrevia: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -206,20 +205,17 @@ class PanelJuegosActivity : AppCompatActivity() {
             salidaShizuku.contains("not found", ignoreCase = true) ||
             salidaShizuku.contains("exception", ignoreCase = true)
         if (salidaShizuku.isNotEmpty() && !raro) return "Shizuku"
-        return try {
-            val gm = getSystemService(GameManager::class.java)
-            gm?.setGameMode(paquete, GameManager.GAME_MODE_PERFORMANCE)
-            "GameManager"
-        } catch (t: Throwable) {
-            null
-        }
+        // `GameManager.setGameMode` NO es API pública (está oculta en el
+        // SDK): sin Shizuku, el modo rendimiento no se pide — el resto del
+        // boost (limpieza + DND) sigue funcionando.
+        return null
     }
 
     private fun activarDnd(): Boolean {
         val nm = getSystemService(NotificationManager::class.java) ?: return false
         if (!nm.isNotificationPolicyAccessGranted) return false
         return try {
-            if (dndPrevia == null) dndPrevia = nm.notificationPolicy
+            if (dndFiltroPrevia == null) dndFiltroPrevia = nm.getInterruptionFilter()
             nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE)
             true
         } catch (t: Throwable) {
@@ -228,13 +224,12 @@ class PanelJuegosActivity : AppCompatActivity() {
     }
 
     private fun restaurarDnd() {
-        val previa = dndPrevia ?: return
-        dndPrevia = null
+        val previo = dndFiltroPrevia ?: return
+        dndFiltroPrevia = null
         try {
             val nm = getSystemService(NotificationManager::class.java) ?: return
             if (nm.isNotificationPolicyAccessGranted) {
-                nm.notificationPolicy = previa
-                nm.setInterruptionFilter(previa.interruptionFilter)
+                nm.setInterruptionFilter(previo)
             }
         } catch (t: Throwable) {
             // sin acceso: lo que quedó activado se apaga solo en el sistema

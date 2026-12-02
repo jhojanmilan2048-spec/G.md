@@ -1,5 +1,18 @@
 # Registro de cambios
 
+## 1.55.1 — M8.1.1: ARREGLOS DE COMPILACIÓN (2026-12-02)
+
+Los 2 errores del build de v1.55.0, corregidos:
+
+- **`GameManager.setGameMode` no es API pública** (está oculta en el
+  SDK → `Unresolved reference`): el modo rendimiento se pide **solo con
+  Shizuku** (`cmd game mode performance`), que era el nivel elegido.
+  Sin Shizuku, el resto del boost (limpieza + DND) sigue funcionando.
+- **`NotificationManager.Policy.interruptionFilter` no existe**: el
+  filtro se guarda y restaura con **`nm.getInterruptionFilter()`** (Int)
+  — mismo comportamiento: No Molestar al lanzar, se revierte al salir.
+- Batería **107/107 · todo correcto · SIN ERRORES**.
+
 ## 1.55.0 — M8.1: JUEGOS Y RENDIMIENTO (2026-12-02)
 
 Empieza **M8 — Marionett optimiza tus juegos** (la idea «launcher de
