@@ -2223,6 +2223,9 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun mostrarMusicaYReacciones() {
         musicReactionController.refresh()
         val estado = musicReactionController.state.value
+        // M7.12 — estado de la conexión en línea (se calcula fuera del
+        // buildString para no depender de `this@` dentro del lambda).
+        val enLinea = MusicControl.nombreReproductorEnLinea(this)
         val mensaje = buildString {
             append(getString(R.string.music_reactions_body))
             append("\n\n")
@@ -2240,7 +2243,6 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
             // M7.12 — estado de la conexión en línea (Mochy-Music u otro).
             append("\n\n")
-            val enLinea = MusicControl.nombreReproductorEnLinea(this@mostrarMusicaYReacciones)
             append(
                 if (enLinea != null) getString(R.string.music_connected, enLinea)
                 else getString(R.string.music_not_connected)

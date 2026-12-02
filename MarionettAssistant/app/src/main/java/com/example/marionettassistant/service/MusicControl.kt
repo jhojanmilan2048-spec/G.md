@@ -141,17 +141,17 @@ object MusicControl {
         val pm = context.packageManager
 
         if (texto.isEmpty()) {
+            // Abrir el lanzador del reproductor conectado (ACTION_MAIN +
+            // LAUNCHER por paquete; la constante Intent.ACTION_MUSIC_PLAYER
+            // no existe en el SDK, por eso no se usa).
             for (paquete in PAQUETES_CONECTADOS) {
-                val abrir = Intent(Intent.ACTION_MUSIC_PLAYER).apply {
+                val abrir = Intent(Intent.ACTION_MAIN).apply {
+                    addCategory(Intent.CATEGORY_LAUNCHER)
                     setPackage(paquete)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 if (abrir.resolveActivity(pm) != null) return lanzar(context, abrir)
             }
-            val generico = Intent(Intent.ACTION_MUSIC_PLAYER).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-            if (generico.resolveActivity(pm) != null) return lanzar(context, generico)
             return Resultado.SIN_SESION
         }
 
@@ -189,12 +189,13 @@ object MusicControl {
         val objetivos = PAQUETES_CONECTADOS.map { Intent(busqueda).setPackage(it) } +
             listOf(busqueda)
         for (intent in objetivos) {
+            // Intent.resolveActivity devuelve ComponentName (no ResolveInfo).
             val resuelto = intent.resolveActivity(pm) ?: continue
             return try {
-                val info = pm.getApplicationInfo(resuelto.activityInfo.packageName, 0)
+                val info = pm.getApplicationInfo(resuelto.packageName, 0)
                 pm.getApplicationLabel(info).toString()
             } catch (e: Exception) {
-                resuelto.activityInfo.packageName.substringAfterLast('.')
+                resuelto.packageName.substringAfterLast('.')
             }
         }
         return null

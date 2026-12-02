@@ -1,5 +1,22 @@
 # Registro de cambios
 
+## 1.54.1 — M7.12.1: ARREGLOS DE COMPILACIÓN (2026-12-02)
+
+Los 16 errores del build de Android Studio en v1.54.0, corregidos:
+
+- **`Intent.ACTION_MUSIC_PLAYER` no existe** en el SDK (2 usos → 10
+  errores en cascada: `apply`/`setPackage`/`addFlags`/`resolveActivity`
+  sin inferir tipo). El reproductor conectado se abre ahora con
+  `ACTION_MAIN` + `CATEGORY_LAUNCHER` por paquete (visibilidad ya
+  garantizada por el `<queries>` del propio manifest).
+- **`Intent.resolveActivity()` devuelve `ComponentName`**, no
+  `ResolveInfo` (2 errores): `resuelto.packageName` en lugar de
+  `resuelto.activityInfo.packageName` en `nombreReproductorEnLinea`.
+- **ChatActivity (1 error)**: el estado de conexión se calcula **fuera**
+  del `buildString` (sin `this@` dentro del lambda).
+- Mismo comportamiento de M7.12; batería **107/107 · todo correcto ·
+  SIN ERRORES**.
+
 ## 1.54.0 — M7.12: CONEXIÓN MOCHY — CUALQUIER MÚSICA (2026-12-02)
 
 El objetivo de Mochy-Music (reproductor tipo Spotify) era **poder
