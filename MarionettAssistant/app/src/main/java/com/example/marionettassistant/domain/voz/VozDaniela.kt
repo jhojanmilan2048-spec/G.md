@@ -236,7 +236,7 @@ object VozDaniela {
      * (y con voz del sistema) hasta que alguien llamara a `precalentar`.
      */
     private fun programarReintentoMotor(context: Context) {
-        if (!disponible) return   // sin instalar: no hay nada que reintentar
+        if (!disponible(context)) return   // sin instalar: no hay nada que reintentar
         synchronized(this) {
             if (reintentosMotor >= 5) return
             reintentosMotor += 1

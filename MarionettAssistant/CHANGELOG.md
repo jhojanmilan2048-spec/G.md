@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## 1.53.1 — M7.11.1: ARREGLO DE COMPILACIÓN (2026-12-02)
+
+- **`VozDaniela.kt` (`programarReintentoMotor`)**: `disponible` es
+  `fun disponible(context: Context)`, no una propiedad — se usó como
+  propiedad en la línea239 y el build de Android Studio fallaba con
+  `Function invocation 'disponible(...)' expected` +
+  `No value passed for parameter 'context'`. Corregido a
+  `disponible(context)`. **Mismo comportamiento de M7.11**, ahora
+  compilable. (v1.53.0 no compilar; usar esta.)
+
 ## 1.53.0 — M7.11: LA VOZ DE DANIELA + REPRODUCTOR PROPIO (2026-12-02)
 
 Dos frentes, como se pidió:
