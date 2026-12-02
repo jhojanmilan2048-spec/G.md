@@ -1,5 +1,24 @@
 # Registro de cambios
 
+## 1.58.0 — M8.4: INOLVIDABLE — DIARIO DE PARTIDAS QUE TE PREGUNTA (2026-12-02)
+
+**Ella recuerda qué jugaste y te pregunta cómo fue:**
+
+- **`DiarioPartidas`** (dominio puro): duración («45 min», «2 h 5 min»),
+  «hace 2 h», **frase-pregunta determinista** según la suavidad
+  (FLUIDO/REGULAR/TIRONES/sin datos) y filtro de la semana —
+  **8 tests JVM**.
+- **`PartidasStore`**: hasta40 sesiones (paquete, nombre, inicio, fin,
+  suavidad) en SharedPreferences (patrón `DiarioStore`).
+- **El panel apunta cada partida**: al lanzar marca el inicio; al volver
+  registra (con la medida de jank si hay Shizuku o «sin datos» si no) y
+  escribe en el **diario de VIDA** (`DiarioStore`, tipo `partida`) la
+  frase: *«Jugaste Free Fire 45 min con tirones. ¿Era el servidor o el
+  móvil?»* — así, en el chat, ella te lo pregunta.
+- **Nueva sección «Diario de partidas»** en el panel: resumen de la
+  semana («Esta semana: 3 partidas · 1 h 40 min») + últimas3 sesiones.
+- Batería **107/107 · todo correcto · SIN ERRORES**.
+
 ## 1.57.0 — M8.3: SU CUARTO COMO PANTALLA DE INICIO (2026-12-02)
 
 **El launcher de verdad.** Marionett puede ser la casa del teléfono:

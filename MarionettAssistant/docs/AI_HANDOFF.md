@@ -1,12 +1,19 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-02 (1.57.0)  
+**Última actualización:** 2026-12-02 (1.58.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.58.0 — M8.4 DIARIO DE PARTIDAS (inolvidable)**: al lanzar el
+panel marca `inicioPartida`; al volver registra en `PartidasStore`
+(hasta40) **y** deja en `DiarioStore` (tipo `partida`) la
+`DiarioPartidas.frasePara` — pregunta determinista por suavidad. Nueva
+tarjeta «Diario de partidas» (resumen semana + últimas3). Dominio puro
+con8 tests JVM.
 
 **v1.57.0 — M8.3 CUARTO COMO HOME**: `HomeLauncherActivity`
 (`CATEGORY_HOME`, reversible con «Salir del modo inicio»/

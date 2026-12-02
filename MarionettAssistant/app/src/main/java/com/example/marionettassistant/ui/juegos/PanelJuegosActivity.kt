@@ -17,7 +17,11 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.marionettassistant.R
+import com.example.marionettassistant.data.local.DiarioStore
+import com.example.marionettassistant.data.local.PartidasStore
 import com.example.marionettassistant.domain.juegos.BoostJuegos
+import com.example.marionettassistant.domain.juegos.DiarioPartidas
+import com.example.marionettassistant.domain.juegos.Partida
 import com.example.marionettassistant.domain.juegos.RendimientoJuegos
 import com.example.marionettassistant.manos.ManosShizuku
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +61,9 @@ class PanelJuegosActivity : AppCompatActivity() {
     private var juegos: List<Juego> = emptyList()
     private val metricas = HashMap<String, RendimientoJuegos.Metrica>()
     private var ultimoPaquete: String? = null
+    /** M8.4 — inicio de la sesión que se está jugando ahora (0 = ninguna). */
+    private var inicioPartida = 0L
+    private var nombrePartida: String? = null
     private var dndFiltroPrevia: Int? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -87,6 +94,7 @@ class PanelJuegosActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         pintarEstado()
+        pintarDiario()
         medirUltimo()
         // El juego ya terminó: se devuelve el No Molestar a como estaba.
         restaurarDnd()
@@ -155,6 +163,9 @@ class PanelJuegosActivity : AppCompatActivity() {
             frase.setText(R.string.panel_frase_salida)
             val lanzador = packageManager.getLaunchIntentForPackage(juego.paquete)
             if (lanzador != null) {
+                // M8.4: aquí empieza la partida que el diario recordará.
+                inicioPartida = System.currentTimeMillis()
+                nombrePartida = juego.nombre
                 lanzador.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 startActivity(lanzador)
             } else {
@@ -298,10 +309,12 @@ class PanelJuegosActivity : AppCompatActivity() {
                     this@PanelJuegosActivity, "dumpsys gfxinfo $paquete"
                 )
             }
+            var medidaDeEstaVuelta: RendimientoJuegos.Metrica? = null
             if (salida != null && salida.contains("Total frames rendered")) {
-                metricas[paquete] = RendimientoJuegos.parsearGfxInfo(salida)
+                val m = RendimientoJuegos.parsearGfxInfo(salida)
+                metricas[paquete] = m
                 adaptador.pintar(juegos, metricas)
-                val m = metricas[paquete] ?: return@launch
+                medidaDeEstaVuelta = m
                 frase.text = getString(
                     R.string.panel_frase_vuelta,
                     RendimientoJuegos.frase(RendimientoJuegos.clasificar(m))
@@ -309,6 +322,58 @@ class PanelJuegosActivity : AppCompatActivity() {
             } else if (ManosShizuku.estado() == ManosShizuku.Estado.LISTO) {
                 frase.setText(R.string.panel_frase_sin_datos)
             }
+            // M8.4 — la partida terminó: apúntala en el diario y déjala
+            // su pregunta (aunque no hubiera Shizuku para medir fps).
+            if (inicioPartida > 0L) registrarPartida(medidaDeEstaVuelta)
+        }
+    }
+
+    /**
+     * M8.4 — apunta la sesión y deja la entrada en el diario de VIDA
+     * (`DiarioStore`), que es la que ella usa para preguntarte en el chat.
+     */
+    private fun registrarPartida(m: RendimientoJuegos.Metrica?) {
+        val paquete = ultimoPaquete ?: return
+        val inicio = inicioPartida
+        if (inicio <= 0L) return
+        val suavidad = m?.let { RendimientoJuegos.clasificar(it).name } ?: ""
+        val partida = Partida(
+            paquete = paquete,
+            nombre = nombrePartida ?: paquete,
+            inicio = inicio,
+            fin = System.currentTimeMillis(),
+            suavidad = suavidad
+        )
+        PartidasStore.agregar(this, partida)
+        DiarioStore.agregar(this, "partida", DiarioPartidas.frasePara(partida))
+        inicioPartida = 0L
+        nombrePartida = null
+        pintarDiario()
+    }
+
+    /** M8.4 — la sección «Diario de partidas» del panel. */
+    private fun pintarDiario() {
+        val lista = findViewById<TextView>(R.id.panelDiarioLista)
+        val resumen = findViewById<TextView>(R.id.panelDiarioResumen)
+        val partidas = PartidasStore.ultimas(this, 5).asReversed()
+        val semana = DiarioPartidas.deLaSemana(partidas, System.currentTimeMillis())
+        resumen.text = if (semana.isEmpty()) getString(R.string.panel_diario_vacio)
+        else getString(R.string.panel_diario_resumen, DiarioPartidas.resumen(semana))
+        lista.removeAllViews()
+        val ahora = System.currentTimeMillis()
+        for (p in partidas.take(3).reversed()) {
+            val fila = TextView(this).apply {
+                text = getString(
+                    R.string.panel_diario_fila,
+                    p.nombre,
+                    DiarioPartidas.duracion(p),
+                    DiarioPartidas.hace(ahora, p.fin)
+                )
+                setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13f)
+                setTextColor(getColor(R.color.marionett_text))
+                setPadding(0, (4 * resources.displayMetrics.density).toInt(), 0, 0)
+            }
+            lista.addView(fila)
         }
     }
 
