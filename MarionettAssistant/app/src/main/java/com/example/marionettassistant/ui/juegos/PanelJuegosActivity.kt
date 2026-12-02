@@ -215,7 +215,8 @@ class PanelJuegosActivity : AppCompatActivity() {
         val nm = getSystemService(NotificationManager::class.java) ?: return false
         if (!nm.isNotificationPolicyAccessGranted) return false
         return try {
-            if (dndFiltroPrevia == null) dndFiltroPrevia = nm.getInterruptionFilter()
+            // El getter se llama getCurrentInterruptionFilter (no getInterruptionFilter).
+            if (dndFiltroPrevia == null) dndFiltroPrevia = nm.getCurrentInterruptionFilter()
             nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_NONE)
             true
         } catch (t: Throwable) {

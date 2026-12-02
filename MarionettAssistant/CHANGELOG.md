@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 1.55.2 — M8.1.2: ÚLTIMO ERROR DE BUILD (2026-12-02)
+
+- **`NotificationManager.getInterruptionFilter()` no existe**: el getter
+  real es **`getCurrentInterruptionFilter()`** (el setter
+  `setInterruptionFilter` sí estaba bien). Con eso compila el panel.
+- Batería **107/107 · todo correcto · SIN ERRORES**.
+
 ## 1.55.1 — M8.1.1: ARREGLOS DE COMPILACIÓN (2026-12-02)
 
 Los 2 errores del build de v1.55.0, corregidos:
