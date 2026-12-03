@@ -34,7 +34,7 @@ object DescargasModelo {
     fun limpiarIdSiCoincide(
         preferences: SharedPreferences,
         clave: String,
-        idActual: Long,
+        idActual: Long?,
         id: Long
     ) {
         if (idActual == id) preferences.edit().remove(clave).apply()

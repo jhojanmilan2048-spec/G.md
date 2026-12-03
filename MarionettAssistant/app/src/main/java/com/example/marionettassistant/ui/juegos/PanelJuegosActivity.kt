@@ -11,6 +11,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
 import android.widget.ImageView
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -343,7 +344,7 @@ class PanelJuegosActivity : AppCompatActivity() {
 
     /** M8.4 — la sección «Diario de partidas» del panel. */
     private fun pintarDiario() {
-        val lista = findViewById<TextView>(R.id.panelDiarioLista)
+        val lista = findViewById<LinearLayout>(R.id.panelDiarioLista)
         val resumen = findViewById<TextView>(R.id.panelDiarioResumen)
         val partidas = PartidasStore.ultimas(this, 5).asReversed()
         val semana = DiarioPartidas.deLaSemana(partidas, System.currentTimeMillis())

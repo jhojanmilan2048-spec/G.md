@@ -24,7 +24,7 @@ object DiarioPartidas {
         val min = (ms / 60_000L).coerceAtLeast(0)
         return when {
             min < 60 -> "$min min"
-            min % 60 == 0 -> "${min / 60} h"
+            min % 60 == 0L -> "${min / 60} h"
             else -> "${min / 60} h ${min % 60} min"
         }
     }

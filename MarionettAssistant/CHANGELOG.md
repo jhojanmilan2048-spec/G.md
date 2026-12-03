@@ -1,5 +1,25 @@
 # Registro de cambios
 
+## 1.59.2 — FIX:6 ERRORES DE KOTLIN (2026-12-02)
+
+El build avanzó hasta `compileDebugKotlin` y falló con6 errores de
+**tipos** (los ve solo el compilador — la auditoría estática no):
+
+1-2. **`DescargasModelo.limpiarIdSiCoincide`** — `currentDownloadId()`
+devuelve **`Long?`** y el parámetro pedía `Long` (Offline:209 +
+Vision:320) → parámetro `idActual: Long?` (`==` con null es válido).
+3. **`DiarioPartidas:27`** — `min % 60 == 0` compara `Long` con `Int`
+→ **`0L`**.
+4. **`HomeLauncher:200`** — `Intent.resolveActivity()` devuelve
+**`ComponentName`** (¡otra vez! el de M7.12), que no tiene
+`activityInfo` → **`resuelto?.packageName`**.
+5-6. **`PanelJuegos:347`** — `panelDiarioLista` es **`LinearLayout`**
+en el XML pero se hacía `findViewById<TextView>` → `removeAllViews`/
+`addView` no existen en TextView → tipo correcto + import.
+
+El compilador revisó TODO lo demás: solo esos6. Batería
+**107/107 · todo correcto · SIN ERRORES**.
+
 ## 1.59.1 — FIX: RESOURCE LINKING FAILED (2026-12-02)
 
 **El build del usuario falló en1.59.0** con «Android resource

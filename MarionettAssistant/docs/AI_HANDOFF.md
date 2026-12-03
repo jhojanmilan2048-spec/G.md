@@ -1,12 +1,18 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-02 (1.59.1)  
+**Última actualización:** 2026-12-02 (1.59.2)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.59.2 — FIX6 ERRORES KOTLIN**: `idActual: Long?` (currentDownloadId
+es Long?), `min % 60 == 0L`, `resolveActivity()→ComponentName` usa
+`.packageName` (NO `.activityInfo` — regla M7.12), `findViewById<LinearLayout>`
+para panelDiarioLista. Regla: los errores de TIPOS solo los ve el
+compilador — SU build es la autoridad.
 
 **v1.59.1 — FIX RESOURCE LINKING**: `@color/marionett_gold_dim` no
 existía (tarjeta Diario) → `marionett_border`; test permanente de

@@ -197,7 +197,7 @@ class HomeLauncherActivity : AppCompatActivity() {
     private fun pintarModoInicio() {
         val resuelto = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
             .resolveActivity(packageManager)
-        val soyInicio = resuelto?.activityInfo?.packageName == packageName
+        val soyInicio = resuelto?.packageName == packageName
         botonInicio.visibility = if (soyInicio) View.GONE else View.VISIBLE
         botonSalir.visibility = if (soyInicio) View.VISIBLE else View.GONE
     }
