@@ -33,16 +33,13 @@ object DiarioStore {
     fun agregar(context: Context, tipo: String, texto: String) {
         if (texto.isBlank()) return
         try {
-            val bruto = prefs(context).getString(CLAVE, "[]") ?: "[]"
-            val arr = JSONArray(bruto)
-            arr.put(
+            JsonListStore.agregar(
+                context, PREFS, CLAVE, MAX_ENTRADAS,
                 JSONObject()
                     .put("fecha", System.currentTimeMillis())
                     .put("tipo", tipo)
                     .put("texto", texto.take(300))
             )
-            while (arr.length() > MAX_ENTRADAS) arr.remove(arr.length() - 1)
-            prefs(context).edit().putString(CLAVE, arr.toString()).apply()
         } catch (t: Throwable) {
             Log.w(TAG, "No pude escribir el diario: ${t.message}")
         }
@@ -52,8 +49,7 @@ object DiarioStore {
     fun entradas(context: Context, limite: Int = 8): List<Entrada> {
         val out = mutableListOf<Entrada>()
         try {
-            val bruto = prefs(context).getString(CLAVE, "[]") ?: "[]"
-            val arr = JSONArray(bruto)
+            val arr = JsonListStore.leer(context, PREFS, CLAVE)
             val desde = maxOf(0, arr.length() - limite)
             for (i in desde until arr.length()) {
                 val o = arr.getJSONObject(i)

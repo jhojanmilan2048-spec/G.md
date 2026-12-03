@@ -79,6 +79,10 @@ object BoostJuegos {
     fun formatoGb(bytes: Long): String =
         String.format(java.util.Locale.US, "%.1f GB", bytes / (1024.0 * 1024.0 * 1024.0))
 
+    /** Misma fórmula, pero la entrada viene en MB (estado.availableRamMb). */
+    fun formatoGbMb(mb: Number): String =
+        String.format(java.util.Locale.US, "%.1f GB", mb.toDouble() / 1_024.0)
+
     /** «+1.2 GB» / «-0.3 GB» / «sin cambio» — delta de RAM libre. */
     fun deltaRam(antes: Long, despues: Long): String {
         val diff = despues - antes

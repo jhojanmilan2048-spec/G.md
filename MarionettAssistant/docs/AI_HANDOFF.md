@@ -1,12 +1,18 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-02 (1.58.1)  
+**Última actualización:** 2026-12-02 (1.59.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.59.0 — LOS10 HALLAZGOS PONYTAIL**: determinismo (.random()→día),
+17 muertos borrados, `DescargasModelo`+`digestoHex`+`JsonListStore`
+(unicidad), `LocalAgentToolCatalog.nombres` como allowlist única,
+**`GestosAvatar`** extraído de ChatActivity (5818→5572), tests nuevos
+`PatienceLevelTest`+`LocalAgentToolCatalogTest`, sin ExampleUnitTest.
 
 **v1.58.1 — AUDITORÍA PONYTAIL**: `CatalogoJuegos` unifica lo que el
 panel y el home duplicaban (catálogo + lanzamiento) y el panel usa

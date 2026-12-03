@@ -1,5 +1,7 @@
 package com.example.marionettassistant.ui.chat
 
+import com.example.marionettassistant.domain.juegos.BoostJuegos
+
 import android.Manifest
 import android.app.Activity
 import android.app.DatePickerDialog
@@ -243,23 +245,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var liveShareRunning = false
     private var liveShareStarting = false
     private var keyboardVisible = false
-    private var avatarGestureActive = false
-    private var avatarGestureMoved = false
-    private var avatarPinching = false
-    private var avatarGestureAxis = 0 // 0=sin decidir, 1=giro horizontal, 2=desplazamiento vertical, 3=zoom
-    private var avatarTouchStartX = 0f
-    private var avatarTouchStartY = 0f
-    private var avatarLastX = 0f
-    private var avatarLastY = 0f
-    private var avatarTouchStartedAt = 0L
-    private var avatarLastPinchDistance = 0f
-    private var avatarLastLookUpdateAt = 0L
-    private var lastAvatarTapAt = 0L
-    private var lastAvatarTapX = 0f
-    private var lastAvatarTapY = 0f
-    private val avatarTouchSlop: Float by lazy {
-        ViewConfiguration.get(this).scaledTouchSlop.toFloat()
-    }
+    private var gestosAvatar: GestosAvatar? = null
     private var pendingMemoryExportText: String? = null
 
     // ─── Permiso micrófono ────────────────────────────────────────────
@@ -419,6 +405,16 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         inicializarVistas()
         configurarInsetsSistema()
         inicializarAvatar()
+        gestosAvatar = GestosAvatar(
+            avatar = avatarView,
+            zonaRapida = quickActionsScroll,
+            zonaPista = avatarGestureHint,
+            zonaInput = inputContainerView,
+            zonaEstado = liveShareStatusText,
+            zonaCarga = loadingIndicator,
+            touchSlop = ViewConfiguration.get(this).scaledTouchSlop.toFloat(),
+            dpPx = { v -> (v * resources.displayMetrics.density).toInt() }
+        )
         inicializarTTS()
         configurarRecyclerView()
         configurarListeners()
@@ -449,251 +445,8 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     /** Observa los gestos del avatar sin consumirlos: la UI subyacente conserva sus eventos. */
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        observarGestoAvatar(event)
+        gestosAvatar?.observar(event)
         return super.dispatchTouchEvent(event)
-    }
-
-    private fun observarGestoAvatar(event: MotionEvent) {
-        if (!::avatarView.isInitialized || !::quickActionsScroll.isInitialized ||
-            !::avatarGestureHint.isInitialized || !::inputContainerView.isInitialized
-        ) return
-
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                avatarGestureActive = estaEnZonaInteractivaAvatar(event.rawX, event.rawY)
-                avatarGestureMoved = false
-                avatarPinching = false
-                avatarGestureAxis = 0
-                if (!avatarGestureActive) {
-                    lastAvatarTapAt = 0L
-                    avatarView.clearInteractionFocus()
-                    return
-                }
-                avatarTouchStartX = event.rawX
-                avatarTouchStartY = event.rawY
-                avatarLastX = event.rawX
-                avatarLastY = event.rawY
-                avatarTouchStartedAt = event.eventTime
-                avatarLastPinchDistance = 0f
-                actualizarMiradaAvatar(event.rawX, event.rawY, event.eventTime, force = true)
-            }
-
-            MotionEvent.ACTION_POINTER_DOWN -> {
-                if (avatarGestureActive && event.pointerCount >= 2) {
-                    if (!todosLosDedosEnZonaAvatar(event)) {
-                        limpiarEstadoGestoAvatar()
-                        return
-                    }
-                    avatarGestureMoved = true
-                    avatarPinching = true
-                    avatarGestureAxis = 3
-                    lastAvatarTapAt = 0L
-                    avatarLastPinchDistance = distanciaEntrePrimerosDedos(event)
-                    actualizarMiradaAvatar(event.rawX, event.rawY, event.eventTime, force = true)
-                }
-            }
-
-            MotionEvent.ACTION_MOVE -> {
-                if (!avatarGestureActive) return
-                if (event.pointerCount >= 2) {
-                    if (!todosLosDedosEnZonaAvatar(event)) {
-                        limpiarEstadoGestoAvatar()
-                        return
-                    }
-                    if (!avatarPinching) {
-                        avatarPinching = true
-                        avatarGestureAxis = 3
-                        avatarGestureMoved = true
-                        lastAvatarTapAt = 0L
-                        avatarLastPinchDistance = distanciaEntrePrimerosDedos(event)
-                    } else {
-                        val distance = distanciaEntrePrimerosDedos(event)
-                        if (avatarLastPinchDistance > 0f && distance > 0f) {
-                            val scale = distance / avatarLastPinchDistance
-                            if (scale.isFinite() && abs(scale - 1f) >= 0.015f) {
-                                avatarView.zoomAvatarBy(scale.coerceIn(0.90f, 1.10f))
-                            }
-                        }
-                        avatarLastPinchDistance = distance
-                    }
-                    actualizarMiradaAvatar(event.rawX, event.rawY, event.eventTime)
-                    return
-                }
-                if (avatarPinching) return
-
-                val totalX = event.rawX - avatarTouchStartX
-                val totalY = event.rawY - avatarTouchStartY
-                if (!avatarGestureMoved &&
-                    (abs(totalX) > avatarTouchSlop || abs(totalY) > avatarTouchSlop)
-                ) {
-                    avatarGestureMoved = true
-                    lastAvatarTapAt = 0L
-                }
-                val axisBeforeDetection = avatarGestureAxis
-                if (avatarGestureAxis == 0 && avatarGestureMoved) {
-                    when {
-                        abs(totalX) > abs(totalY) * 1.15f -> avatarGestureAxis = 1
-                        abs(totalY) > abs(totalX) * 1.15f -> avatarGestureAxis = 2
-                    }
-                }
-                if (avatarGestureAxis == 2) {
-                    if (axisBeforeDetection != 2) avatarView.clearInteractionFocus()
-                    // M7.3: el arrastre vertical inclina la cámara del mundo
-                    // (en el chat no hace nada: el motor lo ignora).
-                    val height = avatarView.height.coerceAtLeast(1).toFloat()
-                    val deltaPitch = (event.rawY - avatarLastY) / height *
-                        Math.PI.toFloat() * 0.9f
-                    if (abs(deltaPitch) >= 0.002f) avatarView.inclinarCamara(deltaPitch)
-                } else {
-                    actualizarMiradaAvatar(event.rawX, event.rawY, event.eventTime)
-                }
-                if (avatarGestureAxis == 1) {
-                    val width = avatarView.width.coerceAtLeast(1).toFloat()
-                    val deltaRadians = (event.rawX - avatarLastX) / width * Math.PI.toFloat() * 0.9f
-                    if (abs(deltaRadians) >= 0.002f) avatarView.rotateBy(deltaRadians)
-                }
-                avatarLastX = event.rawX
-                avatarLastY = event.rawY
-            }
-
-            MotionEvent.ACTION_POINTER_UP -> {
-                if (avatarGestureActive && event.pointerCount >= 2) {
-                    // No convertir en giro el movimiento del dedo restante tras un pellizco.
-                    avatarPinching = true
-                    avatarGestureAxis = 3
-                    avatarLastPinchDistance = 0f
-                }
-            }
-
-            MotionEvent.ACTION_UP -> {
-                if (avatarGestureActive) {
-                    val duration = event.eventTime - avatarTouchStartedAt
-                    val dx = event.rawX - avatarTouchStartX
-                    val dy = event.rawY - avatarTouchStartY
-                    val esToque = !avatarGestureMoved && !avatarPinching &&
-                        duration <= ViewConfiguration.getLongPressTimeout().toLong() &&
-                        sqrt(dx * dx + dy * dy) <= avatarTouchSlop
-                    val dobleToque = esToque && manejarToqueAvatar(event)
-                    limpiarEstadoGestoAvatar(limpiarMirada = !esToque || dobleToque)
-                } else {
-                    limpiarEstadoGestoAvatar()
-                }
-            }
-
-            MotionEvent.ACTION_CANCEL -> limpiarEstadoGestoAvatar()
-        }
-    }
-
-    private fun estaEnZonaInteractivaAvatar(rawX: Float, rawY: Float): Boolean {
-        if (avatarView.visibility != View.VISIBLE || avatarView.width <= 0 || avatarView.height <= 0) {
-            return false
-        }
-        val avatarRect = Rect()
-        val quickRect = Rect()
-        val hintRect = Rect()
-        val inputRect = Rect()
-        if (!avatarView.getGlobalVisibleRect(avatarRect) ||
-            !quickActionsScroll.getGlobalVisibleRect(quickRect) ||
-            !avatarGestureHint.getGlobalVisibleRect(hintRect) ||
-            !inputContainerView.getGlobalVisibleRect(inputRect)
-        ) return false
-
-        val x = rawX.toInt()
-        val y = rawY.toInt()
-        val top = maxOf(quickRect.bottom, hintRect.bottom) + dpPx(4)
-        val bottom = inputRect.top - dpPx(4)
-        if (bottom <= top || y < top || y > bottom) return false
-
-        // Zona centrada sobre el personaje: los bordes de los mensajes quedan fuera.
-        val radiusX = avatarRect.width() * 0.34f
-        val radiusY = (bottom - top) * 0.46f
-        val normalizedX = (x - (avatarRect.left + avatarRect.right) / 2f) / radiusX
-        val normalizedY = (y - (top + bottom) / 2f) / radiusY
-        if (normalizedX * normalizedX + normalizedY * normalizedY > 1f) return false
-
-        if (liveShareStatusText.visibility == View.VISIBLE) {
-            val statusRect = Rect()
-            if (liveShareStatusText.getGlobalVisibleRect(statusRect) && statusRect.contains(x, y)) {
-                return false
-            }
-        }
-        if (loadingIndicator.visibility == View.VISIBLE) {
-            val loadingRect = Rect()
-            if (loadingIndicator.getGlobalVisibleRect(loadingRect) && loadingRect.contains(x, y)) {
-                return false
-            }
-        }
-        return true
-    }
-
-    private fun todosLosDedosEnZonaAvatar(event: MotionEvent): Boolean {
-        if (event.pointerCount < 2) return false
-        val rawOffsetX = event.rawX - event.getX(0)
-        val rawOffsetY = event.rawY - event.getY(0)
-        return (0 until event.pointerCount).all { index ->
-            estaEnZonaInteractivaAvatar(
-                event.getX(index) + rawOffsetX,
-                event.getY(index) + rawOffsetY
-            )
-        }
-    }
-
-    private fun distanciaEntrePrimerosDedos(event: MotionEvent): Float {
-        if (event.pointerCount < 2) return 0f
-        val dx = event.getX(0) - event.getX(1)
-        val dy = event.getY(0) - event.getY(1)
-        return sqrt(dx * dx + dy * dy)
-    }
-
-    private fun coordenadasNormalizadasAvatar(rawX: Float, rawY: Float): Pair<Float, Float>? {
-        val rect = Rect()
-        if (!avatarView.getGlobalVisibleRect(rect) || rect.width() <= 0 || rect.height() <= 0) {
-            return null
-        }
-        val x = ((rawX - rect.left) / rect.width().toFloat()).coerceIn(0f, 1f)
-        val y = ((rawY - rect.top) / rect.height().toFloat()).coerceIn(0f, 1f)
-        return x to y
-    }
-
-    private fun actualizarMiradaAvatar(
-        rawX: Float,
-        rawY: Float,
-        eventTime: Long,
-        force: Boolean = false
-    ) {
-        if (!force && eventTime - avatarLastLookUpdateAt < 32L) return
-        val (x, y) = coordenadasNormalizadasAvatar(rawX, rawY) ?: return
-        avatarView.updateInteractionFocus(x, y)
-        avatarLastLookUpdateAt = eventTime
-    }
-
-    private fun manejarToqueAvatar(event: MotionEvent): Boolean {
-        val elapsed = event.eventTime - lastAvatarTapAt
-        val dx = event.rawX - lastAvatarTapX
-        val dy = event.rawY - lastAvatarTapY
-        val doubleTapDistance = dpPx(48).toFloat()
-        if (lastAvatarTapAt > 0L && elapsed in 1L..ViewConfiguration.getDoubleTapTimeout().toLong() &&
-            sqrt(dx * dx + dy * dy) <= doubleTapDistance
-        ) {
-            avatarView.resetView()
-            lastAvatarTapAt = 0L
-            return true
-        }
-        val (x, y) = coordenadasNormalizadasAvatar(event.rawX, event.rawY) ?: return false
-        avatarView.reactToTap(x, y)
-        lastAvatarTapAt = event.eventTime
-        lastAvatarTapX = event.rawX
-        lastAvatarTapY = event.rawY
-        return false
-    }
-
-    private fun limpiarEstadoGestoAvatar(limpiarMirada: Boolean = true) {
-        avatarGestureActive = false
-        avatarGestureMoved = false
-        avatarPinching = false
-        avatarGestureAxis = 0
-        avatarLastPinchDistance = 0f
-        if (limpiarMirada && ::avatarView.isInitialized) avatarView.clearInteractionFocus()
     }
 
     private fun dpPx(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -3514,7 +3267,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             EngineType.NONE -> "Motor: sin respuesta"
         }
         val conexion = if (estado.isOnline) "conexión validada" else "sin conexión validada"
-        val ram = String.format(Locale.ROOT, "%.1f GB", estado.availableRamMb / 1_024.0)
+        val ram = BoostJuegos.formatoGbMb(estado.availableRamMb)
         val bateria = estado.batteryLevel?.let { nivel ->
             "batería $nivel%${if (estado.isCharging) " · cargando" else ""}"
         } ?: "batería sin dato"

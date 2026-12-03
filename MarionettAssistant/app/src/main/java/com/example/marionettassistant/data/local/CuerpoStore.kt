@@ -113,9 +113,6 @@ object CuerpoStore {
         return e.movimientos.size
     }
 
-    /** La que inventó más reciente, o null si aún no ha inventado nada. */
-    fun ultimoMovimiento(context: Context): List<String>? =
-        cargar(context).movimientos.firstOrNull()?.split(',')?.filter { it.isNotBlank() }
 
     /** Texto honesto para el chat (sin modelo). */
     fun resumen(context: Context): String {

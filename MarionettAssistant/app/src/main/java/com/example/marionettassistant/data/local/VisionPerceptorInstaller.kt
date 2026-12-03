@@ -1,6 +1,7 @@
 package com.example.marionettassistant.data.local
 
 import android.app.DownloadManager
+import com.example.marionettassistant.core.util.digestoHex
 import android.content.Context
 import android.database.Cursor
 import android.net.Uri
@@ -270,7 +271,7 @@ class VisionPerceptorInstaller(context: Context) {
                 digest.update(buffer, 0, count)
             }
         }
-        val actual = digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+        val actual = digestoHex(digest)
         if (!actual.equals(VisionPerceptorCatalog.MODEL_SHA256, ignoreCase = true)) {
             return ModelVerification.HashMismatch(actual)
         }
@@ -281,20 +282,10 @@ class VisionPerceptorInstaller(context: Context) {
         return ModelVerification.Ok
     }
 
-    private fun queryDownload(id: Long): DownloadRow? {
-        val cursor = downloadManager.query(DownloadManager.Query().setFilterById(id)) ?: return null
-        return cursor.use { row ->
-            if (!row.moveToFirst()) return@use null
-            DownloadRow(
-                status = row.getIntColumn(DownloadManager.COLUMN_STATUS),
-                reason = row.getIntColumn(DownloadManager.COLUMN_REASON),
-                downloadedBytes = row.getLongColumn(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR),
-                totalBytes = row.getLongColumn(DownloadManager.COLUMN_TOTAL_SIZE_BYTES)
-            )
-        }
-    }
+    private fun queryDownload(id: Long): DescargasModelo.Fila? =
+        DescargasModelo.consulta(downloadManager, id)
 
-    private fun statusFromRow(row: DownloadRow): VisionPerceptorStatus = when (row.status) {
+    private fun statusFromRow(row: DescargasModelo.Fila): VisionPerceptorStatus = when (row.status) {
         DownloadManager.STATUS_SUCCESSFUL -> VisionPerceptorStatus.Verifying
         DownloadManager.STATUS_PENDING,
         DownloadManager.STATUS_RUNNING,
@@ -325,19 +316,8 @@ class VisionPerceptorInstaller(context: Context) {
             "No se pudo descargar el modelo. Revisa la conexión y vuelve a intentarlo."
     }
 
-    private fun clearDownloadId(id: Long) {
-        if (currentDownloadId() == id) preferences.edit().remove(KEY_DOWNLOAD_ID).apply()
-    }
-
-    private fun Cursor.getIntColumn(name: String): Int = getInt(getColumnIndexOrThrow(name))
-    private fun Cursor.getLongColumn(name: String): Long = getLong(getColumnIndexOrThrow(name))
-
-    private data class DownloadRow(
-        val status: Int,
-        val reason: Int,
-        val downloadedBytes: Long,
-        val totalBytes: Long
-    )
+    private fun clearDownloadId(id: Long) =
+        DescargasModelo.limpiarIdSiCoincide(preferences, KEY_DOWNLOAD_ID, currentDownloadId(), id)
 
     companion object {
         private const val TAG = "VisionPerceptorInstaller"

@@ -1,6 +1,7 @@
 package com.example.marionettassistant.data.local.orden
 
 import android.content.Context
+import com.example.marionettassistant.core.util.digestoHex
 import android.media.MediaScannerConnection
 import android.os.Environment
 import com.example.marionettassistant.domain.orden.AccionDeOrden
@@ -165,7 +166,7 @@ class EjecutorDeOrden(
                 md.update(buffer, 0, leidos)
             }
         }
-        md.digest().joinToString("") { "%02x".format(it) }
+        digestoHex(md)
     }.getOrNull()
 
     private fun mover(origen: File, destino: File): Boolean {

@@ -1,6 +1,7 @@
 package com.example.marionettassistant.domain.voz
 
 import android.content.Context
+import com.example.marionettassistant.core.util.digestoHex
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -173,7 +174,7 @@ object VozDaniela {
                 md.update(buf, 0, n)
             }
         }
-        return md.digest().joinToString("") { "%02x".format(it) }
+        return digestoHex(md)
     }
 
     private fun desempacar(tar: File, destino: File) {

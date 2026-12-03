@@ -1,5 +1,39 @@
 # Registro de cambios
 
+## 1.59.0 — LOS10 HALLAZGOS DE PONYTAIL, APLICADOS (2026-12-02)
+
+El usuario pidió «todos» tras el informe completo del repo. Los10:
+
+1. **Determinismo**: `saludoApertura` (Tsundere) y `getMensajeAleatorio`
+   (PatienceLevel) usaban `.random()` → selección **por día+nivel**
+   (mismo día → mismo mensaje, varía entre días). Los `.random()` del
+   `mensajeProactivo` murieron con su función.
+2. **17 funciones muertas borradas** (verificadas con grep en TODO el
+   repo): MusicControl×2, TsunderePersonality.mensajeProactivo,
+   OrdenadorDeArchivos.planear, PreferenciasClips×4,
+   MusicReactionController×4, AvatarView×2, AvatarController,
+   CuerpoStore, HabilidadStore.
+3. **`DescargasModelo`**: `queryDownload`+`clearDownloadId` estaban
+   copiados byte a byte en los2 instaladores → una implementación.
+4. **`digestoHex`**: el hex del SHA estaba escrito4 veces (2
+   instaladores, EjecutorDeOrden, VozDaniela) → `core/util/Digestos`.
+5. **`JsonListStore`**: el envelope «lista JSON en prefs» de Diario +
+   Partidas → una función. (Identidad/Entrenador/Habilidad tienen
+   formas distintas a propósito — no son copias.)
+6. **`PatienceLevelTest`** (nuevo): umbrales + tabla de mensajes +
+   determinismo.
+7. **Allowlist única**: `LocalAgentToolCatalog.nombres` reemplaza al
+   `LOCAL_TOOL_NAMES` duplicado en ChatViewModel + test que la fija
+   contra `schemas()`.
+8. **`GestosAvatar`**: ChatActivity (5 818 → **5 572** líneas) — el
+   bloque completo de gestos del avatar (+15 campos de estado) extraído
+   a su clase con un solo trabajo.
+9. **`ExampleUnitTest.kt`** (plantilla de Android Studio) borrado.
+10. **`BoostJuegos.formatoGbMb`** para el estado en MB de ChatActivity.
+
+Batería **107/107 · todo correcto · SIN ERRORES** (+2 tests JVM nuevos:
+`PatienceLevelTest`, `LocalAgentToolCatalogTest`).
+
 ## 1.58.1 — AUDITORÍA PONYTAIL: CÓDIGO DUPLICADO EN M8 (2026-12-02)
 
 Aplicando la lente de **Ponytail** («lazy senior dev»:

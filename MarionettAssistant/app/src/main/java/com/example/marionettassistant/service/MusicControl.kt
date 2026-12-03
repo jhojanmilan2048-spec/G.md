@@ -178,9 +178,6 @@ object MusicControl {
         Resultado.ERROR
     }
 
-    /** ¿Hay dónde buscar música en línea? (estado para el diálogo). */
-    fun hayReproductorEnLinea(context: Context): Boolean =
-        nombreReproductorEnLinea(context) != null
 
     /** Nombre del reproductor en línea que se usaría, o `null` si no hay. */
     fun nombreReproductorEnLinea(context: Context): String? {
@@ -201,14 +198,5 @@ object MusicControl {
         return null
     }
 
-    /** Nombre legible de la app que está sonando, para contestar en el chat. */
-    fun nombreDeLaAppQueSuena(context: Context): String? {
-        val paquete = NowPlayingWatcher.controladorActivo()?.packageName ?: return null
-        return try {
-            val info = context.packageManager.getApplicationInfo(paquete, 0)
-            context.packageManager.getApplicationLabel(info).toString()
-        } catch (e: Exception) {
-            paquete.substringAfterLast('.')
-        }
-    }
+
 }

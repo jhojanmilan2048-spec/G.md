@@ -84,10 +84,14 @@ enum class PatienceLevel(
         }
 
         /**
-         * Retorna un mensaje aleatorio según el nivel.
+         * Mensaje según el nivel — determinista (auditoría Ponytail1.59.0):
+         * mismo nivel y mismo día → mismo mensaje; varía entre días.
          */
         fun getMensajeAleatorio(nivel: PatienceLevel): String {
-            return getMensajesNotificacion(nivel).random()
+            val lista = getMensajesNotificacion(nivel)
+            val dia = System.currentTimeMillis() / 86_400_000L
+            val semilla = dia + nivel.ordinal
+            return lista[Math.floorMod(semilla, lista.size.toLong()).toInt()]
         }
     }
 }

@@ -5,6 +5,17 @@ import org.json.JSONObject
 
 /** Herramientas que LiteRT-LM puede solicitar. search_web se excluye deliberadamente. */
 object LocalAgentToolCatalog {
+
+    /**
+     * ÚNICA fuente de verdad de los nombres permitidos — el gate de
+     * ChatViewModel usa este set (auditoría Ponytail: la allowlist estaba
+     * duplicada en ChatViewModel). El test la fija contra `schemas()`.
+     */
+    val nombres: Set<String> = setOf(
+        "search_local_memory", "search_conversation", "save_note",
+        "open_allowed_app", "get_local_datetime"
+    )
+
     fun schemas(): List<String> = listOf(
         tool(
             name = "search_local_memory",

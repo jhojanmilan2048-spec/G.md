@@ -225,11 +225,6 @@ class AvatarController(
         avatarView.setMusicState(sonando, bpm)
     }
 
-    /** Apaga solo el baile de fórmulas, sin tocar el clip. */
-    fun detenerBaileProcedural() {
-        if (!avatarListo) return
-        avatarView.stopDance()
-    }
 
     fun actualizarMusica(sonando: Boolean, bpm: Int, estilo: String) {
         if (!avatarListo) return

@@ -115,25 +115,15 @@ object TsunderePersonality {
     const val ERROR_LIMITE_API    = "Groq alcanzó el límite de uso. Inténtalo más tarde."
 
     /**
-     * Retorna un saludo aleatorio según si es la primera apertura o un regreso rápido.
+     * Saludo según si es la primera apertura o un regreso rápido.
+     * Determinista (auditoría Ponytail1.59.0): mismo día → mismo saludo;
+     * varía entre días, nunca azar dentro de la misma ejecución.
      */
     fun saludoApertura(esRegreso: Boolean): String {
-        return if (esRegreso) {
-            SALUDOS_REGRESO_RAPIDO.random()
-        } else {
-            SALUDOS_PRIMERA_VEZ.random()
-        }
+        val lista = if (esRegreso) SALUDOS_REGRESO_RAPIDO else SALUDOS_PRIMERA_VEZ
+        val dia = System.currentTimeMillis() / 86_400_000L
+        return lista[Math.floorMod(dia, lista.size.toLong()).toInt()]
     }
 
-    /**
-     * Retorna un mensaje proactivo según el nivel de impaciencia (0-10).
-     * 0-3: neutro | 4-6: impaciente | 7+: furioso
-     */
-    fun mensajeProactivo(nivelImpaciencia: Int): String {
-        return when {
-            nivelImpaciencia <= 3 -> MENSAJES_PROACTIVOS_NEUTROS.random()
-            nivelImpaciencia <= 6 -> MENSAJES_PROACTIVOS_IMPACIENTES.random()
-            else                  -> MENSAJES_PROACTIVOS_FURIOSOS.random()
-        }
-    }
+
 }

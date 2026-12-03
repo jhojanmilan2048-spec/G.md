@@ -188,6 +188,9 @@ ok(html.includes('MUNDO_CAM') && html.includes("__cam.arrastrando") &&
 const chatSrc = readFileSync(
     join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'),
     'utf8');
+const gestosSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/chat/GestosAvatar.kt'),
+    'utf8');
 const stringsSrc = readFileSync(
     join(raiz, 'app/src/main/res/values/strings.xml'), 'utf8');
 ok(chatSrc.includes('mostrarBorrarAnimaciones') &&
@@ -293,9 +296,10 @@ ok(html.includes('evolucionEstado') && html.includes('window.modoEntrenamiento =
 ok(html.includes('if (mundoOn && tocarObjetoMundo(safeX, safeY)) return;') &&
     html.includes('function tocarObjetoMundo'),
     'M7.3: el toque nativo toca objetos del mundo (raycast compartido)');
-ok(chat.includes('avatarView.inclinarCamara(deltaPitch)') &&
-    chat.includes('private var avatarLastY'),
-    'M7.3: ChatActivity reenvía el arrastre vertical (eje 2) a la cámara');
+ok(gestosSrc.includes('avatar.inclinarCamara(deltaPitch)') &&
+    gestosSrc.includes('private var avatarLastY') &&
+    chat.includes('gestosAvatar?.observar(event)'),
+    'M7.3: ChatActivity reenvía el arrastre vertical (eje 2) a la cámara (vive en GestosAvatar desde 1.59.0)');
 ok(chat.includes('mostrarModoExtremo') && chat.includes('leerModoEntrenamiento'),
     'M7.3: Herramientas tiene el diálogo de modo extremo');
 const strings73 = readFileSync(join(raiz, 'app/src/main/res/values/strings.xml'), 'utf8');

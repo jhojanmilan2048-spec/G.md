@@ -27,22 +27,8 @@ object PreferenciasClips {
     fun vetados(context: Context): Set<String> =
         prefs(context).getStringSet(CLAVE_VETADOS, emptySet())?.toSet() ?: emptySet()
 
-    fun esFavorito(context: Context, archivo: String): Boolean = archivo in favoritos(context)
 
-    fun esVetado(context: Context, archivo: String): Boolean = archivo in vetados(context)
 
-    /** Marca o desmarca. Un favorito vetado deja de ser favorito: no se contradicen. */
-    fun alternarFavorito(context: Context, archivo: String): Boolean {
-        val actuales = favoritos(context).toMutableSet()
-        val ahoraFavorito = if (actuales.contains(archivo)) {
-            actuales.remove(archivo); false
-        } else {
-            actuales.add(archivo); true
-        }
-        prefs(context).edit { putStringSet(CLAVE_FAVORITOS, actuales) }
-        if (ahoraFavorito) quitarVeto(context, archivo)
-        return ahoraFavorito
-    }
 
     /** Marca o desmarca el veto. Vetar quita el favorito, por la misma razón. */
     fun alternarVetado(context: Context, archivo: String): Boolean {
@@ -64,12 +50,6 @@ object PreferenciasClips {
         }
     }
 
-    private fun quitarVeto(context: Context, archivo: String) {
-        val actuales = vetados(context).toMutableSet()
-        if (actuales.remove(archivo)) {
-            prefs(context).edit { putStringSet(CLAVE_VETADOS, actuales) }
-        }
-    }
 
     /** Borra las dos listas. Lo usa «Restablecer» de Ajustes. */
     fun limpiar(context: Context) {

@@ -61,21 +61,6 @@ class OrdenadorDeArchivos(private val context: Context) {
 
     val ultimoResumen: String? get() = prefs.getString(KEY_ULTIMO_RESUMEN, null)
 
-    /** Solo mira, no toca: el plan como texto (para «qué harías»). */
-    fun planear(): PlanDeOrden {
-        val barrido = EscanerDeAlmacenamiento().escanear()
-        val ahora = System.currentTimeMillis()
-        return PlanificadorDeOrden.construir(
-            archivos = barrido.archivos,
-            carpetasRaiz = barrido.carpetasRaiz,
-            paquetesInstalados = paquetesInstalados(),
-            raizAlmacenamiento = Environment.getExternalStorageDirectory().absolutePath,
-            papeleraDelDia = ejecutor.papeleraDelDia(ahora).absolutePath,
-            ahoraMs = ahora,
-            hasher = { ejecutor.hashDe(it.ruta) },
-            lectorCabecera = { ejecutor.cabeceraDe(it.ruta) }
-        )
-    }
 
     /**
      * El ciclo completo, tal y como lo corre el worker o la orden del chat.

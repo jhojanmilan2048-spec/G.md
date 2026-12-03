@@ -128,17 +128,8 @@ class MusicReactionController(
         aplicar(NowPlayingWatcher.nowPlaying.value)
     }
 
-    fun setPartyWithMusic(enabled: Boolean) {
-        preferences.edit().putBoolean(KEY_PARTY, enabled).apply()
-        aplicar(NowPlayingWatcher.nowPlaying.value)
-    }
 
-    fun setDanceWithAnimations(enabled: Boolean) {
-        preferences.edit().putBoolean(KEY_ANIMATIONS, enabled).apply()
-        aplicar(NowPlayingWatcher.nowPlaying.value)
-    }
 
-    fun usaAnimaciones(): Boolean = preferences.getBoolean(KEY_ANIMATIONS, true)
 
     /**
      * Guarda el ritmo que marcó la persona para la canción que suena ahora.
@@ -206,14 +197,6 @@ class MusicReactionController(
         return valor.takeIf { it > 0 }
     }
 
-    /** Fuerza un baile manual aunque no haya música ni permiso. */
-    fun bailarAhora(estilo: String = "groove", bpm: Int = 104) {
-        avatarController.bailar(estilo, bpm)
-        _state.value = _state.value.copy(
-            dancing = true,
-            detail = "Bailando ($estilo)"
-        )
-    }
 
     fun detener() {
         avatarController.detenerBaile()

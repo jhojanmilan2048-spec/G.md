@@ -280,14 +280,6 @@ class AvatarView @JvmOverloads constructor(
         ) { callback(it.trim('"').toIntOrNull() ?: 0) }
     }
 
-    /** M7.3: lee el estado persistido del modo extremo (diálogo de Herramientas). */
-    fun leerModoExtremo(callback: (Boolean) -> Unit) {
-        evaluateJavascript(
-            "(function(){try{return localStorage.getItem('mundoExtremo')==='1'?'1':'0';}" +
-                "catch(e){return '0';}})()"
-        ) { callback(it.trim('"') == "1") }
-    }
-
     /** M1: entra o sale de su mundo (el cuarto 3D con día/noche y paseo). */
     fun setMundo(encender: Boolean) =
         ejecutarComandoVisual("if(window.setMundo) window.setMundo($encender)")
@@ -619,17 +611,6 @@ class AvatarView @JvmOverloads constructor(
         }
     }
 
-    /** Pregunta al motor por el clip en curso (asíncrono, por el puente). */
-    fun consultarAnimacion() {
-        if (released) return
-        post {
-            if (released) return@post
-            evaluateJavascript("JSON.stringify(window.getVrmaState ? window.getVrmaState() : {})") { valor ->
-                Log.d(TAG, "Estado del clip: $valor")
-            }
-        }
-    }
-
     inner class AndroidBridge {
         @JavascriptInterface
         fun onVrmaStarted(info: String) {
@@ -703,7 +684,6 @@ class AvatarView @JvmOverloads constructor(
             if (released) return
             post { if (!released) onPensamiento?.invoke(json) }
         }
-
 
         @JavascriptInterface
         fun onEngineReady() {

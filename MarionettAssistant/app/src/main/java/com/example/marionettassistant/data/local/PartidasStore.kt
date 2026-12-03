@@ -22,9 +22,8 @@ object PartidasStore {
 
     fun agregar(context: Context, p: Partida) {
         try {
-            val bruto = prefs(context).getString(CLAVE, "[]") ?: "[]"
-            val arr = JSONArray(bruto)
-            arr.put(
+            JsonListStore.agregar(
+                context, PREFS, CLAVE, MAX,
                 JSONObject()
                     .put("paquete", p.paquete)
                     .put("nombre", p.nombre)
@@ -32,8 +31,6 @@ object PartidasStore {
                     .put("fin", p.fin)
                     .put("suavidad", p.suavidad)
             )
-            while (arr.length() > MAX) arr.remove(arr.length() - 1)
-            prefs(context).edit().putString(CLAVE, arr.toString()).apply()
         } catch (t: Throwable) {
             Log.w(TAG, "No pude guardar la partida: ${t.message}")
         }
@@ -43,8 +40,7 @@ object PartidasStore {
     fun ultimas(context: Context, limite: Int = 5): List<Partida> {
         val out = mutableListOf<Partida>()
         try {
-            val bruto = prefs(context).getString(CLAVE, "[]") ?: "[]"
-            val arr = JSONArray(bruto)
+            val arr = JsonListStore.leer(context, PREFS, CLAVE)
             val desde = maxOf(0, arr.length() - limite)
             for (i in desde until arr.length()) {
                 val o = arr.getJSONObject(i)

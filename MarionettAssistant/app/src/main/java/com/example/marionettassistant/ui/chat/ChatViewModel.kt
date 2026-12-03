@@ -1166,7 +1166,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         val toolDispatcher = LocalToolDispatcher { nombre, argumentosJson ->
             try {
-                if (nombre !in LOCAL_TOOL_NAMES) {
+                if (nombre !in LocalAgentToolCatalog.nombres) {
                     errorAgente("Herramienta local no permitida.")
                 } else {
                     val argumentos = JSONObject(argumentosJson)
@@ -2571,9 +2571,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         private const val LOCAL_HISTORY_MESSAGE_CHARS = 1_600
         private const val MAX_LOCAL_EVIDENCE_CHARS = 3_500
         private const val GPU_PREFERRED_FREE_RAM_MB = 3_500L
-        private val LOCAL_TOOL_NAMES = setOf(
-            "search_local_memory", "search_conversation", "get_local_datetime", "save_note", "open_allowed_app"
-        )
     }
 }
 

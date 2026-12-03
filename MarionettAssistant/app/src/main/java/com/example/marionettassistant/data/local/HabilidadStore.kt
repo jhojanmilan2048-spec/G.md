@@ -143,8 +143,5 @@ object HabilidadStore {
     fun porId(context: Context, id: String): HabilidadCreada? =
         creadas(context).firstOrNull { it.id == id }
 
-    /** Drill base (catálogo) o created por id/nombre — para arranques. */
-    fun esHabilidadReal(context: Context, clave: String): Boolean =
-        CatalogoDeHabilidades.porId(clave) != null || porId(context, clave) != null ||
-            porNombre(context, clave) != null
+
 }
