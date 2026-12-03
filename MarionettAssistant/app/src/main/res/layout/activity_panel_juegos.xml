@@ -120,7 +120,7 @@
         app:cardBackgroundColor="@color/marionett_surface"
         app:cardCornerRadius="14dp"
         app:cardElevation="0dp"
-        app:strokeColor="@color/marionett_gold_dim"
+        app:strokeColor="@color/marionett_border"
         app:strokeWidth="1dp">
 
         <LinearLayout

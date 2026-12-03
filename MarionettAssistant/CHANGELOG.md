@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## 1.59.1 — FIX: RESOURCE LINKING FAILED (2026-12-02)
+
+**El build del usuario falló en1.59.0** con «Android resource
+linking failed»: la tarjeta «Diario de partidas» (M8.4) referenciaba
+**`@color/marionett_gold_dim`, que no existía** (el parseo XML no
+valida referencias — mi error).
+
+- `activity_panel_juegos.xml`: `marionett_gold_dim` →
+  **`@color/marionett_border`** (el mismo stroke de todas las tarjetas).
+- **Test permanente nuevo** en `ejecutar_pagina.mjs`: recorre TODOS los
+  layouts y verifica que cada `@color/` y `@string/` exista — una
+  referencia rota rompe la batería ANTES de romper el build del
+  usuario (pasa: «v1.59.1: todos los @color/@string de los layouts
+  existen»).
+- Auditoría completa tras el fix:0 referencias rotas en layouts,
+  manifest y `R.*` de Kotlin (los `android.R.*` son de la plataforma).
+- Batería **107/107 · todo correcto · SIN ERRORES**.
+
 ## 1.59.0 — LOS10 HALLAZGOS DE PONYTAIL, APLICADOS (2026-12-02)
 
 El usuario pidió «todos» tras el informe completo del repo. Los10:

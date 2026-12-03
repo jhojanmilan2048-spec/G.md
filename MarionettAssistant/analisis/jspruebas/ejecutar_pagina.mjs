@@ -4,7 +4,7 @@
 // (1) que el script módulo del documento SINTÁCTICAMENTE válido (node --check)
 // y (2) la presencia de las APIs del mundo/gimnasio y del bucle animate.
 // Los renders (121 frames) los verifica el dispositivo — ver INSTRUCCIONES.
-import { readFileSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, readdirSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -191,6 +191,8 @@ const chatSrc = readFileSync(
 const gestosSrc = readFileSync(
     join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/chat/GestosAvatar.kt'),
     'utf8');
+const colorsSrc = readFileSync(
+    join(raiz, 'app/src/main/res/values/colors.xml'), 'utf8');
 const stringsSrc = readFileSync(
     join(raiz, 'app/src/main/res/values/strings.xml'), 'utf8');
 ok(chatSrc.includes('mostrarBorrarAnimaciones') &&
@@ -393,6 +395,29 @@ ok(bloqueConc.length > 800 && !bloqueConc.includes('Math.random'),
 ok(html.includes('M7.10: contexto real para que la LLM lo piense') &&
     html.includes('animo: VIDA.animo') && html.includes('franja:'),
     'M7.10: el pensamiento lleva contexto real (animo + franja) a la LLM');
+
+// ── v1.59.1: integridad de recursos (rompió el build del usuario en 1.59.0) ──
+// Toda referencia @color/@string de un layout debe existir; una referencia
+// rota = «Android resource linking failed» en Android Studio.
+{
+    const defsColor = new Set([...colorsSrc.matchAll(/<color name="([^"]+)"/g)].map(m => m[1]));
+    const defsString = new Set([...stringsSrc.matchAll(/<string name="([^"]+)"/g)].map(m => m[1]));
+    const dirLayouts = join(raiz, 'app/src/main/res/layout');
+    const rotos = [];
+    for (const f of readdirSync(dirLayouts)) {
+        if (!f.endsWith('.xml')) continue;
+        const x = readFileSync(join(dirLayouts, f), 'utf8');
+        for (const m of x.matchAll(/@color\/([\w.]+)/g)) {
+            if (!defsColor.has(m[1])) rotos.push(`${f}: @color/${m[1]}`);
+        }
+        for (const m of x.matchAll(/@string\/([\w.]+)/g)) {
+            if (!defsString.has(m[1])) rotos.push(`${f}: @string/${m[1]}`);
+        }
+    }
+    ok(rotos.length === 0, rotos.length === 0
+        ? 'v1.59.1: todos los @color/@string de los layouts existen'
+        : `v1.59.1: referencias ROTAS → ${rotos.join(', ')}`);
+}
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);
