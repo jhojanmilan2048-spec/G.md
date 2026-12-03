@@ -8,6 +8,7 @@ import android.provider.Settings
 import androidx.work.BackoffPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.example.marionettassistant.worker.WhatsAppScheduledMessageWorker
@@ -41,6 +42,11 @@ object WhatsAppScheduledMessageScheduler {
                 ExistingWorkPolicy.KEEP,
                 request
             )
+            // M9.1: alarma exacta encima (si está permitida); WM como red de seguridad.
+            AlarmaExacta.programar(
+                context, uniqueWorkName(message.id),
+                AlarmaExacta.TIPO_WHATSAPP, message.id, message.scheduledAtMillis
+            )
             true
         } catch (_: Exception) {
             WhatsAppScheduledMessagePrefs.cancel(context, message.id)
@@ -57,6 +63,39 @@ object WhatsAppScheduledMessageScheduler {
 
     fun cancelWork(context: Context, id: String) {
         WorkManager.getInstance(context.applicationContext).cancelUniqueWork(uniqueWorkName(id))
+        AlarmaExacta.cancelar(context, uniqueWorkName(id))
+    }
+
+    /**
+     * M9.1 — La alarma exacta disparó: reencola la MISMA obra YA, expedida.
+     * Si el mensaje ya salió o se canceló, no hace nada (guarda de estado).
+     */
+    fun reencolarYa(context: Context, id: String) {
+        try {
+            val message = WhatsAppScheduledMessagePrefs.getById(context, id) ?: return
+            if (message.status != WhatsAppScheduledMessagePrefs.STATUS_PENDING) return
+            val request = OneTimeWorkRequestBuilder<WhatsAppScheduledMessageWorker>()
+                .setInputData(
+                    workDataOf(
+                        WhatsAppScheduledMessageWorker.KEY_ID to message.id,
+                        WhatsAppScheduledMessageWorker.KEY_PHONE to message.phoneNumber,
+                        WhatsAppScheduledMessageWorker.KEY_TITLE to message.expectedChatTitle,
+                        WhatsAppScheduledMessageWorker.KEY_TEXT to message.messageText,
+                        WhatsAppScheduledMessageWorker.KEY_SCHEDULED_AT to message.scheduledAtMillis,
+                        WhatsAppScheduledMessageWorker.KEY_CREATED_AT to message.createdAtMillis
+                    )
+                )
+                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                .addTag(TAG)
+                .build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                uniqueWorkName(id),
+                ExistingWorkPolicy.REPLACE,
+                request
+            )
+        } catch (_: Exception) {
+            // la obra original de WorkManager sigue en pie
+        }
     }
 
     fun uniqueWorkName(id: String): String = "$WORK_PREFIX$id"

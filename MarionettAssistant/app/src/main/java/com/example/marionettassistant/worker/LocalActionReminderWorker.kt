@@ -8,7 +8,7 @@ import com.example.marionettassistant.service.LocalActionPrefs
 import com.example.marionettassistant.service.LocalActionScheduler
 import com.example.marionettassistant.service.LocalActionTime
 
-/** Recordatorios locales aproximados; no solicita ni promete alarmas exactas. */
+/** Recordatorios locales; con alarma exacta cuando está permitida (M9.1) y WorkManager como red de seguridad. */
 class LocalActionReminderWorker(
     appContext: Context,
     params: WorkerParameters

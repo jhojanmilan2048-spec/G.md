@@ -183,6 +183,7 @@
     <string name="local_action_task_timing_notice">Estos avisos se guardan en este dispositivo. Android puede retrasarlos, pausarlos o no mostrarlos; no son alarmas exactas.</string>
     <string name="local_action_notifications_required">Concede permiso de notificaciones para recibir recordatorios locales.</string>
     <string name="local_action_notifications_disabled">Activa las notificaciones de Marionett en Ajustes para recibir estos avisos.</string>
+    <string name="alarma_exacta_aviso">Para que suene a la hora exacta, activa «Alarmas exactas» en Ajustes de Marionett.</string>
     <string name="local_action_task_created">Recordatorio local guardado. Android puede mostrarlo con retraso.</string>
     <string name="local_action_routine_title_hint">Nombre de la rutina</string>
     <string name="local_action_routine_time">Elegir hora</string>

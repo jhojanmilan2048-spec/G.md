@@ -23,6 +23,11 @@ el compositor, pero no se envía, y queda con estado «Requiere revisión en Wha
 
 ### 1.2 Los recordatorios y los envíos programados no son puntuales
 
+> **Mitigado en la 1.64.0 (M9.1):** se añadió `AlarmaExacta`
+> (`setExactAndAllowWhileIdle` + re-armado tras reinicio + obra expedida al
+> disparar), con WorkManager como red de seguridad. Falta confirmarlo en el
+> teléfono de la persona usuaria.
+
 `grep AlarmManager` en todo `app/src/main/java` devuelve **cero**. Todo se apoya en WorkManager
 (`setInitialDelay` en `WhatsAppScheduledMessageScheduler.kt:35` y `LocalActionScheduler.kt:98`),
 que es de **mejor esfuerzo**: en un POCO con HyperOS y batería restringida puede llegar minutos

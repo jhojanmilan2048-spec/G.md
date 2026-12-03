@@ -21,6 +21,9 @@
 
     <!-- Voz y ventana flotante tipo Shimeji -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- M9.1: alarmas exactas para recordatorios/rutinas/mensajes puntuales -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Ordenador de archivos (1.29): acceso total al almacenamiento. La app
@@ -219,6 +222,21 @@
         <!-- A14: puente obligatorio de Shizuku (las manos). No exporta datos
              propios; es el mecanismo estándar por el que la app Shizuku
              descubre a sus clientes. -->
+        <!-- M9.1: la alarma exacta reencola la obra de WorkManager ya -->
+        <receiver
+            android:name=".service.AlarmaExactaReceiver"
+            android:exported="false" />
+
+        <!-- M9.1: re-arma las alarmas exactas tras reiniciar o actualizar la app -->
+        <receiver
+            android:name=".service.AlarmaExactaBootReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
             android:authorities="${applicationId}.shizuku"

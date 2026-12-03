@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.example.marionettassistant.worker.LocalActionReminderWorker
@@ -37,6 +38,7 @@ object LocalActionScheduler {
     fun completeTask(context: Context, id: String): Boolean {
         val changed = LocalActionPrefs.setTaskStatus(context, id, LocalActionPrefs.TASK_DONE)
         WorkManager.getInstance(context.applicationContext).cancelUniqueWork(taskWorkName(id))
+        AlarmaExacta.cancelar(context, taskWorkName(id))
         LocalActionNotification.cancel(context, KIND_TASK, id)
         return changed
     }
@@ -44,6 +46,7 @@ object LocalActionScheduler {
     fun cancelTask(context: Context, id: String): Boolean {
         val changed = LocalActionPrefs.setTaskStatus(context, id, LocalActionPrefs.TASK_CANCELLED)
         WorkManager.getInstance(context.applicationContext).cancelUniqueWork(taskWorkName(id))
+        AlarmaExacta.cancelar(context, taskWorkName(id))
         LocalActionNotification.cancel(context, KIND_TASK, id)
         return changed
     }
@@ -71,7 +74,11 @@ object LocalActionScheduler {
     }
 
     fun disableRoutine(context: Context, id: String): Boolean {
+        val pendiente = LocalActionPrefs.routine(context, id)?.nextAtMillis
         val disabled = LocalActionPrefs.disableRoutine(context, id)
+        if (pendiente != null && pendiente > 0L) {
+            AlarmaExacta.cancelar(context, routineWorkName(id, pendiente))
+        }
         WorkManager.getInstance(context.applicationContext)
             .cancelAllWorkByTag(ROUTINE_TAG_PREFIX + id)
         LocalActionNotification.cancel(context, KIND_ROUTINE, id)
@@ -101,6 +108,54 @@ object LocalActionScheduler {
             .build()
         WorkManager.getInstance(context.applicationContext)
             .enqueueUniqueWork(uniqueName, ExistingWorkPolicy.KEEP, request)
+        // M9.1: alarma exacta encima (si está permitida); WM sigue como red de seguridad.
+        AlarmaExacta.programar(context, uniqueName, kind, id, runAtMillis)
+    }
+
+    /**
+     * M9.1 — La alarma exacta disparó: reencola la MISMA obra YA, expedida,
+     * para que no espere a la ventana de mantenimiento de Doze. Las guardas
+     * del worker hacen inocente cualquier doble disparo.
+     */
+    fun reencolarYa(context: Context, kind: String, id: String, runAtMillis: Long) {
+        try {
+            when (kind) {
+                KIND_TASK -> {
+                    val task = LocalActionPrefs.task(context, id) ?: return
+                    if (task.status != LocalActionPrefs.TASK_PENDING) return
+                }
+                KIND_ROUTINE -> {
+                    val routine = LocalActionPrefs.routine(context, id) ?: return
+                    if (!routine.enabled || routine.nextAtMillis != runAtMillis) return
+                }
+                else -> return
+            }
+            val request = OneTimeWorkRequestBuilder<LocalActionReminderWorker>()
+                .setInputData(
+                    workDataOf(
+                        LocalActionReminderWorker.KEY_KIND to kind,
+                        LocalActionReminderWorker.KEY_ID to id,
+                        LocalActionReminderWorker.KEY_RUN_AT to runAtMillis
+                    )
+                )
+                .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                .addTag(if (kind == KIND_TASK) TASK_WORK_PREFIX + id else ROUTINE_TAG_PREFIX + id)
+                .build()
+            WorkManager.getInstance(context.applicationContext).enqueueUniqueWork(
+                claveAlarma(kind, id, runAtMillis),
+                ExistingWorkPolicy.REPLACE,
+                request
+            )
+        } catch (_: Exception) {
+            // la obra original de WorkManager sigue en pie
+        }
+    }
+
+    /** Nombre único de la obra (y de su alarma) para esa ocurrencia. */
+    fun claveAlarma(kind: String, id: String, runAtMillis: Long): String = when (kind) {
+        KIND_TASK -> taskWorkName(id)
+        KIND_ROUTINE -> routineWorkName(id, runAtMillis)
+        else -> id
     }
 
     private fun taskWorkName(id: String) = "$TASK_WORK_PREFIX$id"

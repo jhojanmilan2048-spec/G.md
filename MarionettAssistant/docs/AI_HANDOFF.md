@@ -989,3 +989,14 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
   con `drawableStart` + `compoundDrawableTintList` sincronizado.
 - HUD sin pictogramas (tests `META DE VIDA ` sincronizados).
   `versionCode91` / `versionName1.63.0`.
+
+## Continuar M9.1 (hecho en v1.64.0)
+- **Alarmas exactas**: `AlarmaExacta` (programar/cancelar/avisar),
+  `AlarmaExactaReceiver` → `reencolarYa()` (obra expedida REPLACE),
+  `AlarmaExactaBootReceiver` (re-armado), `AlarmaExactaReprogramacion`
+  (reglas puras + test JVM). Cableado en `LocalActionScheduler.enqueue`
+  (y cancelaciones) y `WhatsAppScheduledMessageScheduler.schedule/cancelWork`;
+  avisos en ChatActivity (3 call sites). Permisos `SCHEDULE_EXACT_ALARM` +
+  `RECEIVE_BOOT_COMPLETED`; receivers en el manifest.
+- Sin permiso = comportamiento anterior exacto. WhatsApp sin cambios de
+  validación. `versionCode92` / `versionName1.64.0`.

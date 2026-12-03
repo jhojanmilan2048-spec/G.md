@@ -762,3 +762,27 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    ánimo sube igual (los emojis se detectan como código, no se pintan).
 4. Favoritos en animaciones: **◆**; pasos de receta: **ok / —**; foto:
    marcada como **[foto]**.
+
+
+## Prueba de M9.1 — alarmas exactas (v1.64.0)
+### Puntualidad
+1. Programa una tarea a **2 minutos** («recuérdame…»): con «Alarmas
+   exactas» activas debe notificar **a la hora exacta** (no minutos
+   tarde); sin permiso, funciona como siempre (WorkManager).
+2. Repite con una **rutina** (hora a2-3 min) y con un **mensaje de
+   WhatsApp programado**.
+3. **Android13+**: la primera vez que programes aparece UN aviso
+   «Para que suene a la hora exacta, activa Alarmas exactas en Ajustes»
+   (no se repite). Actívalo en Ajustes > Apps > Marionett > Alarmas
+   exactas y reprograma.
+### Reinicio
+4. Programa una tarea a10 min, **reinicia el móvil** y espera: la
+   alarma debe volver a estar armada (WorkManager sobrevive; la alarma
+   se re-arma sola en el arranque).
+### Cancelaciones
+5. Completa o cancela la tarea / deshabilita la rutina / cancela el
+   mensaje **antes** de la hora: no debe quedar ninguna notificación
+   posterior.
+### Privacidad
+6. Las alarmas solo cargan tipo/id/hora: **ningún teléfono ni texto**
+   viaja en la intención (revisable en `AlarmaExacta.kt`).

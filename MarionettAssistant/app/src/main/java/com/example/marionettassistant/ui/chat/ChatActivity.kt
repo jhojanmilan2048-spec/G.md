@@ -97,6 +97,7 @@ import com.example.marionettassistant.service.LiveShareSessionState
 import com.example.marionettassistant.service.LocalActionPrefs
 import com.example.marionettassistant.service.LocalActionTask
 import com.example.marionettassistant.service.LocalActionRoutine
+import com.example.marionettassistant.service.AlarmaExacta
 import com.example.marionettassistant.service.LocalActionScheduler
 import com.example.marionettassistant.service.LocalActionTime
 import com.example.marionettassistant.service.LocalActionNotification
@@ -3759,6 +3760,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     }
                     if (scheduled) {
                         Toast.makeText(this@ChatActivity, R.string.whatsapp_schedule_created, Toast.LENGTH_LONG).show()
+                        AlarmaExacta.avisarSiNoPuede(this@ChatActivity)
                     } else {
                         val activeCount = WhatsAppScheduledMessagePrefs.getAll(this@ChatActivity)
                             .count { it.status in setOf(
@@ -4125,6 +4127,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     if (scheduled) R.string.local_action_task_created else R.string.local_action_schedule_error,
                     Toast.LENGTH_LONG
                 ).show()
+                if (scheduled) AlarmaExacta.avisarSiNoPuede(this)
             }
         }
         dialog.show()
@@ -4248,6 +4251,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     if (scheduled) R.string.local_action_routine_created else R.string.local_action_schedule_error,
                     Toast.LENGTH_LONG
                 ).show()
+                if (scheduled) AlarmaExacta.avisarSiNoPuede(this)
             }
         }
         dialog.show()

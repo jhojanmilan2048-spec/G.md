@@ -1,5 +1,34 @@
 # Registro de cambios
 
+## 1.64.0 (M9.1) — Alarmas exactas (recordatorios puntuales)
+
+PENDIENTES §1.2: todo se apoyaba en WorkManager («mejor esfuerzo»), que
+en un POCO con HyperOS puede llegar minutos tarde. Ahora:
+
+- **`AlarmaExacta`** (`service/AlarmaExacta.kt`): `setExactAndAllowWhileIdle`
+  **encima** de la obra de WorkManager, que sigue siendo la red de
+  seguridad y la que sobrevive a reinicios. Identidad de alarma = nombre
+  único de la obra (URI `marionett://alarma/…`); la intención solo lleva
+  `tipo/id/runAt` — **nunca teléfono ni texto**.
+- **`AlarmaExactaReceiver`**: al dispararse, `reencolarYa()` reencola la
+  MISMA obra **expedida** (`setExpedited`) para no esperar la ventana de
+  Doze; las guardas del worker (estado PENDING, `nextAt` coincidente,
+  `acquireForWorker`) hacen inocente cualquier doble disparo.
+- **`AlarmaExactaBootReceiver`**: las alarmas no sobreviven a reinicio
+  (WorkManager sí) → se re-arman en `BOOT_COMPLETED` y
+  `MY_PACKAGE_REPLACED` desde lo **futuro y activo** en prefs.
+- **`AlarmaExactaReprogramacion`** (lógica pura): filtros PENDING/futuro
+  ordenados cronológicamente — testea en JVM.
+- **Permiso**: `SCHEDULE_EXACT_ALARM` + `RECEIVE_BOOT_COMPLETED`. En
+  Android13+ viene denegado por defecto: si no está concedido, todo
+  funciona **exactamente como antes** (WorkManager puro) y se avisa
+  **una sola vez** al programar («activa Alarmas exactas en Ajustes»).
+- **Cancelación** en hecha/cancelada, rutina deshabilitada y mensaje
+  cancelado. Sin cambios en validaciones de WhatsApp (AGENTS §6).
+
+**Tests**: `AlarmaExactaReprogramacionTest` (3 JVM: solo futuro/activo,
+orden cronológico, tipos). **Build**: `versionCode92` / `versionName1.64.0`.
+
 ## 1.63.0 (M8.8) — Cero emojis: solo texto e imágenes
 
 - **Todos los emojis fuera del código** (strings, layouts, Kotlin, HTML
