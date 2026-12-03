@@ -355,20 +355,25 @@
     <string name="home_make_default">Hacer mi pantalla de inicio</string>
     <string name="home_exit_default">Salir del modo inicio</string>
     <!-- M8.5: launcher real con detalle -->
-    <string name="home_apps">Aplicaciones</string>
+    <string name="home_apps">🧩 Apps</string>
     <string name="home_buscar">Buscar app…</string>
     <string name="home_cerrar">✕</string>
     <string name="home_bateria">🔋 %1$d%%</string>
     <string name="home_bateria_carga">⚡ %1$d%%</string>
-    <string name="home_pill_ram">RAM %1$s</string>
-    <string name="home_shizuku_ok">Shizuku ✓</string>
-    <string name="home_shizuku_no">Shizuku —</string>
+    <string name="home_pill_ram">🧠 RAM %1$s</string>
+    <string name="home_shizuku_ok">🔗 Shizuku ✓</string>
+    <string name="home_shizuku_no">⏳ Shizuku —</string>
     <string name="home_pensamiento">💭 %1$s</string>
     <string name="home_musica_ahora">♪ %1$s</string>
     <!-- M8.6: launcher con MUCHO más detalle -->
-    <string name="home_titulo_pensamiento">PENSAMIENTO</string>
-    <string name="home_titulo_musica">AHORA SUENA</string>
-    <string name="home_titulo_partidas">PARTIDAS</string>
+    <string name="home_titulo_estado">✨ ELLA AHORA ›</string>
+    <string name="home_estado_animo">Ánimo %1$s · %2$s</string>
+    <string name="home_estado_cuerpo">Nivel %1$d · %2$d XP · %3$s</string>
+    <string name="home_estado_proximo"> · faltan %1$d s para %2$s</string>
+    <string name="home_estado_max"> · etapa máxima</string>
+    <string name="home_titulo_pensamiento">💭 PENSAMIENTO ›</string>
+    <string name="home_titulo_musica">♪ AHORA SUENA ›</string>
+    <string name="home_titulo_partidas">🎮 PARTIDAS ›</string>
     <string name="home_drawer_titulo">Tus aplicaciones</string>
     <string name="home_drawer_conteo">%1$d apps</string>
     <string name="home_ver_todos">Ver todos →</string>

@@ -27,8 +27,13 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.example.marionettassistant.R
+import com.example.marionettassistant.data.local.CuerpoStore
 import com.example.marionettassistant.data.local.DiarioStore
+import com.example.marionettassistant.data.local.EntrenadorStore
+import com.example.marionettassistant.data.local.MemoriaAfectiva
 import com.example.marionettassistant.data.local.PartidasStore
+import com.example.marionettassistant.domain.afecto.Animo
+import com.example.marionettassistant.domain.cuerpo.Cuerpo
 import com.example.marionettassistant.domain.juegos.BoostJuegos
 import com.example.marionettassistant.domain.juegos.CatalogoJuegos
 import com.example.marionettassistant.domain.juegos.DiarioPartidas
@@ -91,6 +96,12 @@ class HomeLauncherActivity : AppCompatActivity() {
     private lateinit var listaApps: RecyclerView
     private lateinit var conteoApps: TextView
 
+    private lateinit var cardEstado: View
+    private lateinit var estadoAnimo: TextView
+    private lateinit var estadoCuerpo: TextView
+    private lateinit var barraRelleno: View
+    private lateinit var barraResto: View
+
     private val relojHandler = Handler(Looper.getMainLooper())
     private var avatarDestruido = false
     private var jobMusica: Job? = null
@@ -136,6 +147,11 @@ class HomeLauncherActivity : AppCompatActivity() {
         buscar = findViewById(R.id.homeBuscar)
         listaApps = findViewById(R.id.homeListaApps)
         conteoApps = findViewById(R.id.homeConteoApps)
+        cardEstado = findViewById(R.id.homeCardEstado)
+        estadoAnimo = findViewById(R.id.homeEstadoAnimo)
+        estadoCuerpo = findViewById(R.id.homeEstadoCuerpo)
+        barraRelleno = findViewById(R.id.homeBarraRelleno)
+        barraResto = findViewById(R.id.homeBarraResto)
 
         versionApp = try {
             packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
@@ -200,6 +216,7 @@ class HomeLauncherActivity : AppCompatActivity() {
         pintarEstado()
         pintarPensamiento()
         pintarPartidas()
+        pintarEstadoDeElla()
         cargarJuegosRapidos()
         observarMusica()
     }
@@ -396,6 +413,55 @@ class HomeLauncherActivity : AppCompatActivity() {
             getString(R.string.home_hoy, DiarioPartidas.resumen(hoy)) + " · " + parteSemana
         }
         cardPartidas.visibility = View.VISIBLE
+    }
+
+    // ─── M8.7: ✨ lo que se lee de ella (ánimo, cuerpo, XP) ─────────────
+
+    /**
+     * Tarjeta «ELLA AHORA»: ánimo (ya enfriado por [MemoriaAfectiva]),
+     * etapa corporal con **barra de progreso** hacia el siguiente umbral,
+     * nivel 1..10 y XP real — todo determinista desde lo medido.
+     */
+    private fun pintarEstadoDeElla() {
+        val animo = MemoriaAfectiva(this).resumen().animo
+        estadoAnimo.text = getString(
+            R.string.home_estado_animo,
+            Animo.describir(animo),
+            Animo.bandaDeReposo(animo)
+        )
+
+        val etapa = CuerpoStore.etapaCorporal(this)
+        val practica = CuerpoStore.practicaSeg(this)
+        val umbrales = Cuerpo.UMRALES_ETAPA_CORPORAL
+        var linea = getString(
+            R.string.home_estado_cuerpo,
+            CuerpoStore.nivel(this),
+            EntrenadorStore.xpTotal(this),
+            Cuerpo.nombreEtapaCorporal(etapa)
+        )
+
+        var p = 100
+        if (etapa >= umbrales.lastIndex) {
+            linea += getString(R.string.home_estado_max)
+        } else {
+            val actual = umbrales[etapa]
+            val siguiente = umbrales[etapa + 1]
+            p = if (siguiente > actual) {
+                (((practica - actual) * 100) / (siguiente - actual)).coerceIn(0, 100)
+            } else {
+                100
+            }
+            val faltan = (siguiente - practica).coerceAtLeast(1)
+            linea += getString(
+                R.string.home_estado_proximo, faltan,
+                Cuerpo.nombreEtapaCorporal(etapa + 1)
+            )
+        }
+        estadoCuerpo.text = linea
+
+        (barraRelleno.layoutParams as LinearLayout.LayoutParams).weight = p.toFloat()
+        (barraResto.layoutParams as LinearLayout.LayoutParams).weight = (100 - p).toFloat()
+        cardEstado.visibility = View.VISIBLE
     }
 
     // ─── M8.5/M8.6: «♪ suena ahora» con la app fuente ─────────────────
@@ -595,6 +661,7 @@ class HomeLauncherActivity : AppCompatActivity() {
                     val fila = holder as FilaApp
                     fila.icono.setImageDrawable(elemento.datos.icono)
                     fila.nombre.text = elemento.datos.nombre
+                    fila.paquete.text = elemento.datos.paquete
                     fila.itemView.setOnClickListener { alTocar(elemento.datos.paquete) }
                 }
             }
@@ -607,6 +674,7 @@ class HomeLauncherActivity : AppCompatActivity() {
         class FilaApp(v: View) : RecyclerView.ViewHolder(v) {
             val icono: ImageView = v.findViewById(R.id.appIcono)
             val nombre: TextView = v.findViewById(R.id.appNombre)
+            val paquete: TextView = v.findViewById(R.id.appPaquete)
         }
     }
 }

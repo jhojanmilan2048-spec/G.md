@@ -1,5 +1,26 @@
 # Registro de cambios
 
+## 1.62.0 (M8.7) — «Un diseño más hermoso y ultra detallado»
+
+El cuarto se pone bonito de verdad:
+
+- **Tarjeta ✨ ELLA AHORA**: `home_estado_animo` = **«Ánimo <describir> ·
+  <banda>»** (`MemoriaAfectiva.resumen()` ya enfriado + `Animo`), línea
+  **«Nivel <1..10> · <XP> XP · <etapa corporal>»** (`CuerpoStore.nivel`,
+  `EntrenadorStore.xpTotal`, `Cuerpo.nombreEtapaCorporal`) y **barra de
+  progreso dorada** (`home_barra_fondo/relleno`) hacia el **siguiente
+  umbral de etapa** («faltan N s para …» o «etapa máxima»).
+- **Emojis y chevrons**: píldoras (🔋/⚡/🧠/🔗/⏳), títulos de tarjeta
+  (💭 PENSAMIENTO › · ♪ AHORA SUENA › · ✨ ELLA AHORA › · 🎮 PARTIDAS ›)
+  y dock (💬 Chat · 🎮 Juegos · 🎵 Música · 🧩 Apps).
+- **Línea dorada** decorativa bajo el reloj (1.5dp, α0.55).
+- **Cajón ultra**: cada fila muestra **icono + nombre + paquete**
+  (`item_app_casa` con `appPaquete`, ellipsize middle).
+- Sin azar: todo sale de lo medido (práctica, XP, ánimo).
+
+**Build**: `versionCode90` / `versionName1.62.0`. Compruébalo en Android
+Studio.
+
 ## 1.61.0 (M8.6) — «Mucho mucho más detalle» en el cuarto
 
 El lanzador de M8.5 gana el segundo nivel de detalle:

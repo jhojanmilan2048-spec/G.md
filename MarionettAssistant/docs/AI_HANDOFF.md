@@ -971,3 +971,12 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
   semana**; pie con **versión + encendido**; cajón con **secciones A-Z
   (Normalizer, sin acentos)**, **contador** y «Ver todos →».
 - `versionCode89` / `versionName1.61.0`.
+
+## Continuar M8.7 (hecho en v1.62.0)
+- Tarjeta ELLA AHORA: `MemoriaAfectiva(ctx).resumen().animo` +
+  `Animo.describir/bandaDeReposo`; `CuerpoStore.nivel/etapaCorporal/
+  practicaSeg` + `Cuerpo.nombreEtapaCorporal/UMRALES_ETAPA_CORPORAL` +
+  `EntrenadorStore.xpTotal`; barra con weights (relleno/resto) en
+  `pintarEstadoDeElla()`.
+- Emojis en strings home_*; `item_app_casa.appPaquete`; línea dorada en
+  el layout. `versionCode90` / `versionName1.62.0`.

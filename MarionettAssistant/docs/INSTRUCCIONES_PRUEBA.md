@@ -736,3 +736,17 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 ### Modo de inicio
 10. **«Hacer inicio»** → selector con Marionett; **«Salir de inicio»**
     → ajustes.
+
+
+## Prueba de M8.7 — diseño hermoso y ultra detallado (v1.62.0)
+1. **✨ ELLA AHORA**: aparece con «Ánimo X · banda» (escríbele algo con
+   emoción y el ánimo cambia), **barra dorada** con «faltan N s para …»
+   que avanza con tu práctica (y «etapa máxima» al final).
+2. **Nivel · XP · etapa** en esa tarjeta: el XP es el real
+   (EntrenadorStore) y el nivel siempre recalculado.
+3. **Emojis**: píldoras 🔋/⚡/🧠/🔗, títulos 💭/♪/✨/🎮 con **›**,
+   dock 💬/🎮/🎵/🧩.
+4. **Línea dorada** fina bajo la fecha.
+5. **Cajón**: debajo del nombre de cada app aparece su **paquete** en
+   gris diminuto (detalle ultra).
+6. Todo sigue **sin azar**: mismo estado = misma pantalla.

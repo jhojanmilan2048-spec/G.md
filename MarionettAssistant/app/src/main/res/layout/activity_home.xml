@@ -80,6 +80,13 @@
             android:textColor="@color/marionett_muted"
             android:textSize="14sp" />
 
+        <View
+            android:layout_width="56dp"
+            android:layout_height="1.5dp"
+            android:layout_marginTop="7dp"
+            android:alpha="0.55"
+            android:background="@color/marionett_gold" />
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -123,6 +130,72 @@
             android:maxLines="2"
             android:textColor="@color/marionett_gold"
             android:textSize="14sp" />
+
+        <!-- ✨ lo que se lee de ella: ánimo, cuerpo, XP (barra de etapa) -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/homeCardEstado"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/marionett_surface_glass"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/marionett_border"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="10dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_titulo_estado"
+                    android:textColor="@color/marionett_gold"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/homeEstadoAnimo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:textColor="@color/marionett_muted"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:id="@+id/homeBarra"
+                    android:layout_width="match_parent"
+                    android:layout_height="6dp"
+                    android:layout_marginTop="6dp"
+                    android:background="@drawable/home_barra_fondo"
+                    android:clipToOutline="true"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:id="@+id/homeBarraRelleno"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:background="@drawable/home_barra_relleno" />
+
+                    <View
+                        android:id="@+id/homeBarraResto"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/homeEstadoCuerpo"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:textColor="@color/marionett_text"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <!-- 💭 su último pensamiento (con cuándo y de qué tipo) -->
         <com.google.android.material.card.MaterialCardView
