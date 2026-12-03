@@ -365,6 +365,16 @@
     <string name="home_shizuku_no">Shizuku —</string>
     <string name="home_pensamiento">💭 %1$s</string>
     <string name="home_musica_ahora">♪ %1$s</string>
+    <!-- M8.6: launcher con MUCHO más detalle -->
+    <string name="home_titulo_pensamiento">PENSAMIENTO</string>
+    <string name="home_titulo_musica">AHORA SUENA</string>
+    <string name="home_titulo_partidas">PARTIDAS</string>
+    <string name="home_drawer_titulo">Tus aplicaciones</string>
+    <string name="home_drawer_conteo">%1$d apps</string>
+    <string name="home_ver_todos">Ver todos →</string>
+    <string name="home_hoy">Hoy: %1$s</string>
+    <string name="home_pensamiento_meta">%1$s · %2$s</string>
+    <string name="home_footer">Marionett %1$s · encendido %2$s</string>
     <string name="panel_title">Mis juegos</string>
     <string name="panel_frase_inicio">Toca un juego: limpio el camino y lo lanzo.</string>
     <string name="panel_ram_cargando">RAM libre: …</string>

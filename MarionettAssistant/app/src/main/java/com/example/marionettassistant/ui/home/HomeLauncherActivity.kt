@@ -3,11 +3,12 @@ package com.example.marionettassistant.ui.home
 import android.app.ActivityManager
 import android.app.BatteryManager
 import android.content.Intent
-import android.content.pm.ApplicationInfo
+import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
@@ -36,68 +37,74 @@ import com.example.marionettassistant.manos.ManosShizuku
 import com.example.marionettassistant.service.NowPlayingWatcher
 import com.example.marionettassistant.ui.avatar.AvatarView
 import com.google.android.material.button.MaterialButton
+import java.text.Normalizer
 import java.util.Calendar
 import java.util.Locale
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * HomeLauncherActivity.kt — M8.3 + M8.5
- * ────────────────────────────────────────
- * **El cuarto de Marionett como pantalla de inicio — con detalle.**
+ * HomeLauncherActivity.kt — M8.3 + M8.5 + M8.6
+ * ──────────────────────────────────────────────────
+ * **El cuarto de Marionett como pantalla de inicio — MUCHO detalle.**
  *
- * M8.3: `CATEGORY_HOME` reversible («Salir del modo inicio») y su
- * [AvatarView] a pantalla completa con ciclo de vida propio.
- *
- * M8.5 — «el launcher era basura» → ahora es un launcher de verdad:
- *  - widget de reloj: hora grande + fecha larga en español;
- *  - píldoras de estado: **batería** (BatteryManager), **RAM libre**
- *    (reusa [BoostJuegos.formatoGb]) y **Shizuku** ([ManosShizuku]);
- *  - su frase por franja (determinista) y **su último pensamiento**
- *    ([DiarioStore]) — toca y abres el chat;
- *  - **«♪ suena ahora»** observando [NowPlayingWatcher] (toque → reproductor);
- *  - **resumen de partidas de la semana** ([PartidasStore] +
- *    [DiarioPartidas]) — toque → el panel;
- *  - chips de juegos, **dock de4** (Chat · Juegos · Música ·
- *    **Aplicaciones**) y **cajón con buscador** (todas las apps con
- *    lanzador, icono + filtro).
+ * M8.3: `CATEGORY_HOME` reversible y su [AvatarView] a pantalla completa.
+ * M8.5: reloj, píldoras, pensamiento, música, partidas, dock y cajón.
+ * M8.6 — «mucho mucho más detalle»:
+ *  - reloj **con segundos** (tick1 s) y fecha con **semana + día del año**;
+ *  - píldoras con **color semántico** (batería verde/ámbar/rojo, Shizuku
+ *    verde) y RAM **libre/total**;
+ *  - tarjetas con **título**: pensamiento con **«hace X · tipo»**,
+ *    música con la **app fuente**, partidas de **hoy** y de la **semana**;
+ *  - **pie**: versión real (PackageManager) + **tiempo encendido**;
+ *  - cajón con **secciones A-Z** (sin acentos), **contador de apps** y
+ *    cabecera «Tus aplicaciones»;
+ *  - chips de juegos con **«Ver todos →»** y **degradados** de
+ *    legibilidad sobre el cuarto.
  */
 class HomeLauncherActivity : AppCompatActivity() {
 
     private lateinit var contenedorAvatar: FrameLayout
     private lateinit var avatar: AvatarView
     private lateinit var hora: TextView
+    private lateinit var segundos: TextView
     private lateinit var fecha: TextView
     private lateinit var frase: TextView
     private lateinit var filaJuegos: LinearLayout
     private lateinit var botonInicio: Button
     private lateinit var botonSalir: Button
+    private lateinit var footer: TextView
 
     private lateinit var pillBateria: TextView
     private lateinit var pillRam: TextView
     private lateinit var pillShizuku: TextView
     private lateinit var cardPensamiento: View
     private lateinit var pensamiento: TextView
+    private lateinit var pensamientoMeta: TextView
     private lateinit var cardMusica: View
     private lateinit var musicaTexto: TextView
+    private lateinit var cardPartidas: View
     private lateinit var partidas: TextView
 
     private lateinit var drawer: LinearLayout
     private lateinit var buscar: EditText
     private lateinit var listaApps: RecyclerView
+    private lateinit var conteoApps: TextView
 
     private val relojHandler = Handler(Looper.getMainLooper())
     private var avatarDestruido = false
     private var jobMusica: Job? = null
     private var callbacksAtras: OnBackPressedCallback? = null
+    private var versionApp: String = ""
 
     private lateinit var adaptadorApps: AdaptadorApps
     private var apps: List<AppCasa> = emptyList()
 
+    /** Tick de1 s: segundos vivos (el detalle del reloj). */
     private val ticReloj = object : Runnable {
         override fun run() {
             pintarReloj()
-            relojHandler.postDelayed(this, 20_000L)
+            relojHandler.postDelayed(this, 1_000L)
         }
     }
 
@@ -108,22 +115,33 @@ class HomeLauncherActivity : AppCompatActivity() {
         contenedorAvatar = findViewById(R.id.homeAvatarContenedor)
         avatar = findViewById(R.id.homeAvatar)
         hora = findViewById(R.id.homeHora)
+        segundos = findViewById(R.id.homeSegundos)
         fecha = findViewById(R.id.homeFecha)
         frase = findViewById(R.id.homeFrase)
         filaJuegos = findViewById(R.id.homeFilaJuegos)
         botonInicio = findViewById(R.id.homeHacerInicio)
         botonSalir = findViewById(R.id.homeSalirInicio)
+        footer = findViewById(R.id.homeFooter)
         pillBateria = findViewById(R.id.homePillBateria)
         pillRam = findViewById(R.id.homePillRam)
         pillShizuku = findViewById(R.id.homePillShizuku)
         cardPensamiento = findViewById(R.id.homeCardPensamiento)
         pensamiento = findViewById(R.id.homePensamiento)
+        pensamientoMeta = findViewById(R.id.homePensamientoMeta)
         cardMusica = findViewById(R.id.homeCardMusica)
         musicaTexto = findViewById(R.id.homeMusicaTexto)
+        cardPartidas = findViewById(R.id.homeCardPartidas)
         partidas = findViewById(R.id.homePartidas)
         drawer = findViewById(R.id.homeDrawer)
         buscar = findViewById(R.id.homeBuscar)
         listaApps = findViewById(R.id.homeListaApps)
+        conteoApps = findViewById(R.id.homeConteoApps)
+
+        versionApp = try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "?"
+        } catch (t: Throwable) {
+            "?"
+        }
 
         findViewById<Button>(R.id.homeChat).setOnClickListener { abrirChat() }
         findViewById<Button>(R.id.homeJuegos).setOnClickListener { abrirPanel() }
@@ -141,9 +159,8 @@ class HomeLauncherActivity : AppCompatActivity() {
 
         cardPensamiento.setOnClickListener { abrirChat() }
         cardMusica.setOnClickListener { abrirReproductor() }
-        partidas.setOnClickListener { abrirPanel() }
+        cardPartidas.setOnClickListener { abrirPanel() }
 
-        // Cajón: lista + filtro por texto.
         adaptadorApps = AdaptadorApps { paquete ->
             cerrarDrawer()
             CatalogoJuegos.lanzar(this, paquete)
@@ -156,7 +173,6 @@ class HomeLauncherActivity : AppCompatActivity() {
             override fun afterTextChanged(s: Editable?) = filtrarApps(s?.toString() ?: "")
         })
 
-        // Atrás cierra el cajón antes de salir.
         callbacksAtras = object : OnBackPressedCallback(false) {
             override fun handleOnBackPressed() = cerrarDrawer()
         }
@@ -169,7 +185,7 @@ class HomeLauncherActivity : AppCompatActivity() {
     override fun onStart() {
         super.onStart()
         if (avatarDestruido) recrearAvatar()
-        relojHandler.postDelayed(ticReloj, 20_000L)
+        relojHandler.postDelayed(ticReloj, 1_000L)
     }
 
     override fun onResume() {
@@ -243,7 +259,7 @@ class HomeLauncherActivity : AppCompatActivity() {
         }
     }
 
-    // ─── Widget de reloj ──────────────────────────────────────────────
+    // ─── M8.6: reloj con segundos + fecha con semana/día ─────────────
 
     private fun pintarReloj() {
         val cal = Calendar.getInstance()
@@ -251,6 +267,8 @@ class HomeLauncherActivity : AppCompatActivity() {
             Locale.US, "%02d:%02d",
             cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE)
         )
+        segundos.text = String.format(Locale.US, ":%02d", cal.get(Calendar.SECOND))
+
         val dias = arrayOf(
             "domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"
         )
@@ -262,7 +280,20 @@ class HomeLauncherActivity : AppCompatActivity() {
             append(dias[cal.get(Calendar.DAY_OF_WEEK) - 1]).append(' ')
             append(cal.get(Calendar.DAY_OF_MONTH)).append(" de ")
             append(meses[cal.get(Calendar.MONTH)])
+            append(" · semana ").append(cal.get(Calendar.WEEK_OF_YEAR))
+            append(" · día ").append(cal.get(Calendar.DAY_OF_YEAR))
         }
+
+        footer.text = getString(
+            R.string.home_footer, versionApp, tiempoEncendido()
+        )
+    }
+
+    private fun tiempoEncendido(): String {
+        val ms = SystemClock.elapsedRealtime()
+        val dias = ms / 86_400_000L
+        val horas = (ms % 86_400_000L) / 3_600_000L
+        return if (dias > 0) "$dias d $h h" else "${ms / 3_600_000L} h"
     }
 
     /** Frase por franja horaria: misma hora, misma frase (sin azar). */
@@ -276,7 +307,7 @@ class HomeLauncherActivity : AppCompatActivity() {
         }
     }
 
-    // ─── M8.5: píldoras de estado (batería · RAM · Shizuku) ───────────
+    // ─── M8.5/M8.6: píldoras de estado con color semántico ────────────
 
     private fun pintarEstado() {
         val bm = getSystemService(BatteryManager::class.java)
@@ -287,6 +318,14 @@ class HomeLauncherActivity : AppCompatActivity() {
             pillBateria.text = getString(
                 if (cargando) R.string.home_bateria_carga else R.string.home_bateria, pct
             )
+            pillBateria.setTextColor(
+                when {
+                    cargando -> ContextCompat.getColor(this, R.color.marionett_success)
+                    pct >= 50 -> ContextCompat.getColor(this, R.color.marionett_text)
+                    pct >= 20 -> ContextCompat.getColor(this, R.color.marionett_gold)
+                    else -> ContextCompat.getColor(this, R.color.marionett_error)
+                }
+            )
             pillBateria.visibility = View.VISIBLE
         } else {
             pillBateria.visibility = View.GONE
@@ -294,28 +333,43 @@ class HomeLauncherActivity : AppCompatActivity() {
 
         val am = getSystemService(ACTIVITY_SERVICE) as ActivityManager
         val memoria = ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
-        pillRam.text = getString(R.string.home_pill_ram, BoostJuegos.formatoGb(memoria.availMem))
+        val libre = BoostJuegos.formatoGb(memoria.availMem)
+        val total = BoostJuegos.formatoGb(memoria.totalMem)
+        pillRam.text = getString(R.string.home_pill_ram, "$libre/$total")
         pillRam.visibility = View.VISIBLE
 
-        pillShizuku.text = when (ManosShizuku.estado()) {
-            ManosShizuku.Estado.LISTO -> getString(R.string.home_shizuku_ok)
-            else -> getString(R.string.home_shizuku_no)
-        }
+        val listo = ManosShizuku.estado() == ManosShizuku.Estado.LISTO
+        pillShizuku.text = getString(
+            if (listo) R.string.home_shizuku_ok else R.string.home_shizuku_no
+        )
+        pillShizuku.setTextColor(
+            ContextCompat.getColor(
+                this,
+                if (listo) R.color.marionett_success else R.color.marionett_muted
+            )
+        )
     }
 
-    // ─── M8.5: su último pensamiento (toque → chat) ───────────────────
+    // ─── M8.6: su pensamiento con «hace X · tipo» ─────────────────────
 
     private fun pintarPensamiento() {
-        val ultimo = DiarioStore.entradas(this, 1).lastOrNull()?.texto
-        if (ultimo.isNullOrBlank()) {
+        val ultimo = DiarioStore.entradas(this, 1).lastOrNull()
+        if (ultimo == null || ultimo.texto.isBlank()) {
             cardPensamiento.visibility = View.GONE
         } else {
-            pensamiento.text = getString(R.string.home_pensamiento, ultimo.take(140))
+            pensamiento.text = getString(
+                R.string.home_pensamiento, ultimo.texto.take(140)
+            )
+            pensamientoMeta.text = getString(
+                R.string.home_pensamiento_meta,
+                DiarioPartidas.hace(System.currentTimeMillis(), ultimo.fecha),
+                ultimo.tipo
+            )
             cardPensamiento.visibility = View.VISIBLE
         }
     }
 
-    // ─── M8.5: partidas de la semana (toque → panel) ──────────────────
+    // ─── M8.6: partidas de HOY y de la semana ─────────────────────────
 
     private fun pintarPartidas() {
         val semana = DiarioPartidas.deLaSemana(
@@ -323,16 +377,28 @@ class HomeLauncherActivity : AppCompatActivity() {
             System.currentTimeMillis()
         )
         if (semana.isEmpty()) {
-            partidas.visibility = View.GONE
-        } else {
-            partidas.text = getString(
-                R.string.panel_diario_resumen, DiarioPartidas.resumen(semana)
-            )
-            partidas.visibility = View.VISIBLE
+            cardPartidas.visibility = View.GONE
+            return
         }
+        val inicioHoy = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val hoy = semana.filter { it.inicio >= inicioHoy }
+        val parteSemana = getString(
+            R.string.panel_diario_resumen, DiarioPartidas.resumen(semana)
+        )
+        partidas.text = if (hoy.isEmpty()) {
+            parteSemana
+        } else {
+            getString(R.string.home_hoy, DiarioPartidas.resumen(hoy)) + " · " + parteSemana
+        }
+        cardPartidas.visibility = View.VISIBLE
     }
 
-    // ─── M8.5: «♪ suena ahora» (observa NowPlayingWatcher) ────────────
+    // ─── M8.5/M8.6: «♪ suena ahora» con la app fuente ─────────────────
 
     private fun observarMusica() {
         jobMusica?.cancel()
@@ -343,14 +409,19 @@ class HomeLauncherActivity : AppCompatActivity() {
 
     private fun pintarMusica(np: NowPlaying?) {
         if (np != null && np.isPlaying) {
-            musicaTexto.text = getString(R.string.home_musica_ahora, np.describe())
+            val etiqueta = if (np.title.isNullOrBlank()) {
+                np.sourceLabel()
+            } else {
+                "${np.describe()} · ${np.sourceLabel()}"
+            }
+            musicaTexto.text = getString(R.string.home_musica_ahora, etiqueta)
             cardMusica.visibility = View.VISIBLE
         } else {
             cardMusica.visibility = View.GONE
         }
     }
 
-    // ─── M8.5: cajón de aplicaciones con buscador ─────────────────────
+    // ─── M8.6: cajón con secciones A-Z y contador ─────────────────────
 
     private fun abrirDrawer() {
         drawer.visibility = View.VISIBLE
@@ -377,15 +448,39 @@ class HomeLauncherActivity : AppCompatActivity() {
             }
             .distinctBy { it.paquete }
             .sortedBy { it.nombre.lowercase() }
-        adaptadorApps.pintar(apps)
+        pintarApps(apps)
     }
 
     private fun filtrarApps(texto: String) {
         val q = texto.trim().lowercase()
-        adaptadorApps.pintar(
+        pintarApps(
             if (q.isEmpty()) apps
             else apps.filter { it.nombre.lowercase().contains(q) }
         )
+    }
+
+    /** Apps → filas con cabecera de letra (A, B, C…) + contador. */
+    private fun pintarApps(filtradas: List<AppCasa>) {
+        val filas = mutableListOf<Elemento>()
+        var letraActual = ""
+        for (app in filtradas) {
+            val letra = letraDe(app.nombre)
+            if (letra != letraActual) {
+                letraActual = letra
+                filas += Elemento.Titulo(letra)
+            }
+            filas += Elemento.App(app)
+        }
+        adaptadorApps.pintar(filas)
+        conteoApps.text = getString(R.string.home_drawer_conteo, filtradas.size)
+    }
+
+    /** Primera letra en mayúscula SIN acentos (Á→A, Ñ→N); raro → «#». */
+    private fun letraDe(nombre: String): String {
+        val base = Normalizer.normalize(nombre, Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}"), "")
+        val c = base.firstOrNull()?.uppercaseChar() ?: return "#"
+        return if (c in 'A'..'Z') c.toString() else "#"
     }
 
     // ─── Modo de inicio y accesos ─────────────────────────────────────
@@ -410,12 +505,11 @@ class HomeLauncherActivity : AppCompatActivity() {
         startActivity(Intent(this, com.example.marionettassistant.ui.music.ReproductorActivity::class.java))
     }
 
-    // ─── Juegos rápidos (los mismos del panel) ────────────────────────
+    // ─── Juegos rápidos + «Ver todos →» ───────────────────────────────
 
     private fun cargarJuegosRapidos() {
         val juegos = CatalogoJuegos.desde(packageManager).take(6)
         filaJuegos.removeAllViews()
-        filaJuegos.visibility = if (juegos.isEmpty()) View.GONE else View.VISIBLE
         val d = resources.displayMetrics.density
         val alto = (38 * d).toInt()
         val margen = (7 * d).toInt()
@@ -437,7 +531,26 @@ class HomeLauncherActivity : AppCompatActivity() {
             }
             filaJuegos.addView(chip)
         }
+        if (juegos.isNotEmpty()) {
+            val verTodos = MaterialButton(this).apply {
+                text = getString(R.string.home_ver_todos)
+                textSize = 12f
+                isAllCaps = false
+                setTextColor(ContextCompat.getColor(context, R.color.marionett_gold))
+                backgroundTintList = ContextCompat.getColorStateList(
+                    context, R.color.marionett_surface_raised
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, alto
+                )
+                setOnClickListener { abrirPanel() }
+            }
+            filaJuegos.addView(verTodos)
+        }
+        filaJuegos.visibility = if (juegos.isEmpty()) View.GONE else View.VISIBLE
     }
+
+    // ─── Adaptador del cajón: sección + app ───────────────────────────
 
     private data class AppCasa(
         val nombre: String,
@@ -445,33 +558,53 @@ class HomeLauncherActivity : AppCompatActivity() {
         val icono: Drawable
     )
 
+    private sealed class Elemento {
+        data class Titulo(val letra: String) : Elemento()
+        data class App(val datos: AppCasa) : Elemento()
+    }
+
     private class AdaptadorApps(
         private val alTocar: (String) -> Unit
-    ) : RecyclerView.Adapter<AdaptadorApps.Fila>() {
+    ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-        private var items: List<AppCasa> = emptyList()
+        private var items: List<Elemento> = emptyList()
 
-        fun pintar(nuevos: List<AppCasa>) {
+        fun pintar(nuevos: List<Elemento>) {
             items = nuevos
             notifyDataSetChanged()
         }
 
-        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Fila =
-            Fila(
-                android.view.LayoutInflater.from(parent.context)
-                    .inflate(R.layout.item_app_casa, parent, false)
-            )
+        override fun getItemViewType(position: Int): Int =
+            if (items[position] is Elemento.Titulo) 0 else 1
+
+        override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+            val inflador = android.view.LayoutInflater.from(parent.context)
+            return if (viewType == 0) {
+                FilaLetra(inflador.inflate(R.layout.item_letra_casa, parent, false))
+            } else {
+                FilaApp(inflador.inflate(R.layout.item_app_casa, parent, false))
+            }
+        }
 
         override fun getItemCount(): Int = items.size
 
-        override fun onBindViewHolder(holder: Fila, position: Int) {
-            val app = items[position]
-            holder.icono.setImageDrawable(app.icono)
-            holder.nombre.text = app.nombre
-            holder.itemView.setOnClickListener { alTocar(app.paquete) }
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+            when (val elemento = items[position]) {
+                is Elemento.Titulo -> (holder as FilaLetra).texto.text = elemento.letra
+                is Elemento.App -> {
+                    val fila = holder as FilaApp
+                    fila.icono.setImageDrawable(elemento.datos.icono)
+                    fila.nombre.text = elemento.datos.nombre
+                    fila.itemView.setOnClickListener { alTocar(elemento.datos.paquete) }
+                }
+            }
         }
 
-        class Fila(v: View) : RecyclerView.ViewHolder(v) {
+        class FilaLetra(v: View) : RecyclerView.ViewHolder(v) {
+            val texto: TextView = v.findViewById(R.id.letraTexto)
+        }
+
+        class FilaApp(v: View) : RecyclerView.ViewHolder(v) {
             val icono: ImageView = v.findViewById(R.id.appIcono)
             val nombre: TextView = v.findViewById(R.id.appNombre)
         }

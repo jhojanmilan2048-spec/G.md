@@ -712,3 +712,27 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 
 
 
+
+
+## Prueba de M8.6 — «mucho mucho más detalle» (v1.61.0)
+### Reloj y legibilidad
+1. **Los segundos avanzan cada segundo**; la fecha muestra «… · semana X
+   · día Y».
+2. Sobre el cuarto (cualquier pose), **reloj y tarjetas se leen** gracias
+   a los degradados superior e inferior.
+### Píldoras y tarjetas
+3. **Batería**: verde cargando, blanca ≥50%, ámbar20-49%, roja <20%;
+   RAM **libre/total**; Shizuku en **verde** si está LISTO.
+4. **PENSAMIENTO**: debajo, **«hace X · tipo»** (escribe en el chat y
+   mira el tipo de la entrada).
+5. **AHORA SUENA**: fuente al final («Título · YouTube Music»); sin
+   título, solo la app.
+6. **PARTIDAS**: **«Hoy: … · Esta semana: …»** si hay partida hoy.
+7. **Pie**: «Marionett1.61.0 · encendido…» (los minutos crecen).
+### Cajón
+8. **Apps**: «Tus aplicaciones» + **«N apps»**, **cabeceras A, B, C…**
+   (una app con tilde va sin acento) y el contador baja al filtrar.
+9. Chips de juegos con **«Ver todos →»** (abre el panel).
+### Modo de inicio
+10. **«Hacer inicio»** → selector con Marionett; **«Salir de inicio»**
+    → ajustes.

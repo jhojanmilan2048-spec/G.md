@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- M8.5 · El cuarto de Marionett como pantalla de inicio — CON DETALLE:
-     widget de reloj + píldoras de estado (batería/RAM/Shizuku), su frase,
-     su último pensamiento, lo que está sonando, el resumen de partidas,
-     chips de juegos, dock de4 y cajón de aplicaciones con buscador. -->
+<!-- M8.6 · El cuarto como pantalla de inicio — MUCHO más detalle:
+     reloj con segundos + fecha con semana/día del año, degradados de
+     legibilidad, píldoras de estado con color semántico, tarjetas con
+     título (pensamiento con fecha · ahora suena con fuente · partidas
+     de hoy y semana), pie con versión y tiempo encendido, dock de4 y
+     cajón con buscador + secciones A-Z + contador. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/homeAvatarContenedor"
@@ -20,23 +22,54 @@
         android:focusableInTouchMode="false"
         android:importantForAccessibility="no" />
 
+    <!-- Degradados de legibilidad sobre el cuarto -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="270dp"
+        android:layout_gravity="top"
+        android:background="@drawable/home_sombra_arriba" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="320dp"
+        android:layout_gravity="bottom"
+        android:background="@drawable/home_sombra_abajo" />
+
     <!-- ─── Arriba: reloj, estado, ella ─────────────────────────── -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="18dp"
-        android:paddingTop="16dp">
+        android:paddingTop="14dp">
 
-        <TextView
-            android:id="@+id/homeHora"
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:letterSpacing="0.02"
-            android:text="00:00"
-            android:textColor="@color/marionett_text"
-            android:textSize="46sp"
-            android:textStyle="bold" />
+            android:gravity="bottom"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/homeHora"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:letterSpacing="0.01"
+                android:text="00:00"
+                android:textColor="@color/marionett_text"
+                android:textSize="64sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/homeSegundos"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="3dp"
+                android:layout_marginBottom="10dp"
+                android:text=":00"
+                android:textColor="@color/marionett_muted"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/homeFecha"
@@ -91,6 +124,7 @@
             android:textColor="@color/marionett_gold"
             android:textSize="14sp" />
 
+        <!-- 💭 su último pensamiento (con cuándo y de qué tipo) -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/homeCardPensamiento"
             android:layout_width="match_parent"
@@ -103,17 +137,41 @@
             app:strokeColor="@color/marionett_border"
             app:strokeWidth="1dp">
 
-            <TextView
-                android:id="@+id/homePensamiento"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:maxLines="2"
-                android:ellipsize="end"
-                android:padding="10dp"
-                android:textColor="@color/marionett_muted"
-                android:textSize="13sp" />
+                android:orientation="vertical"
+                android:padding="10dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_titulo_pensamiento"
+                    android:textColor="@color/marionett_gold"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/homePensamiento"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:ellipsize="end"
+                    android:maxLines="2"
+                    android:textColor="@color/marionett_text"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/homePensamientoMeta"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:textColor="@color/marionett_muted"
+                    android:textSize="11sp" />
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
+        <!-- ♪ lo que está suena (con la app fuente) -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/homeCardMusica"
             android:layout_width="match_parent"
@@ -126,36 +184,78 @@
             app:strokeColor="@color/marionett_border"
             app:strokeWidth="1dp">
 
-            <TextView
-                android:id="@+id/homeMusicaTexto"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:padding="10dp"
-                android:textColor="@color/marionett_gold_soft"
-                android:textSize="13sp" />
+                android:orientation="vertical"
+                android:padding="10dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_titulo_musica"
+                    android:textColor="@color/marionett_gold"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/homeMusicaTexto"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="@color/marionett_gold_soft"
+                    android:textSize="13sp" />
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
-        <TextView
-            android:id="@+id/homePartidas"
+        <!-- 🎮 partidas: hoy + semana -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/homeCardPartidas"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:background="?attr/selectableItemBackground"
-            android:textColor="@color/marionett_gold"
-            android:textSize="13sp"
-            android:visibility="gone" />
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/marionett_surface_glass"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/marionett_border"
+            app:strokeWidth="1dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="10dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/home_titulo_partidas"
+                    android:textColor="@color/marionett_gold"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/homePartidas"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:textColor="@color/marionett_text"
+                    android:textSize="13sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
     </LinearLayout>
 
-    <!-- ─── Abajo: juegos, dock, modo de inicio ─────────────────── -->
+    <!-- ─── Abajo: juegos, dock, modo de inicio, pie ────────────── -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:orientation="vertical"
         android:paddingHorizontal="14dp"
-        android:paddingBottom="14dp">
+        android:paddingBottom="12dp">
 
         <HorizontalScrollView
             android:layout_width="match_parent"
@@ -235,14 +335,14 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
+            android:layout_marginTop="4dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/homeHacerInicio"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="34dp"
                 android:layout_weight="1"
                 android:minWidth="0dp"
                 android:text="@string/home_make_default"
@@ -254,7 +354,7 @@
                 android:id="@+id/homeSalirInicio"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="0dp"
-                android:layout_height="36dp"
+                android:layout_height="34dp"
                 android:layout_weight="1"
                 android:minWidth="0dp"
                 android:text="@string/home_exit_default"
@@ -263,9 +363,18 @@
                 android:textSize="12sp"
                 android:visibility="gone" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/homeFooter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:textColor="@color/marionett_muted"
+            android:textSize="10sp"
+            android:alpha="0.8" />
     </LinearLayout>
 
-    <!-- ─── Cajón de aplicaciones (oculto hasta tocar «Aplicaciones») ── -->
+    <!-- ─── Cajón de aplicaciones: buscador + secciones + contador ── -->
     <LinearLayout
         android:id="@+id/homeDrawer"
         android:layout_width="match_parent"
@@ -311,11 +420,35 @@
                 app:cornerRadius="23dp" />
         </LinearLayout>
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/home_drawer_titulo"
+                android:textColor="@color/marionett_gold"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/homeConteoApps"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/marionett_muted"
+                android:textSize="13sp" />
+        </LinearLayout>
+
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/homeListaApps"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="4dp"
             android:layout_weight="1"
             android:clipToPadding="false"
             android:paddingBottom="16dp" />

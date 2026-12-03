@@ -1,5 +1,36 @@
 # Registro de cambios
 
+## 1.61.0 (M8.6) — «Mucho mucho más detalle» en el cuarto
+
+El lanzador de M8.5 gana el segundo nivel de detalle:
+
+- **Reloj con segundos**: `hh:mm` 64sp + `:ss`22sp con **tick de1 s**
+  (onStart → `postDelayed`1000 ms → `onDestroy`); la fecha ahora lleva
+  **semana del año + día del año** («… · semana48 · día332»).
+- **Degradados de legibilidad**: `home_sombra_arriba.xml` (270dp, encima
+  del cuarto) y `home_sombra_abajo.xml` (320dp, bajo las tarjetas y el
+  dock): reloj y tarjetas se leen sobre cualquier pose.
+- **Píldoras con color semántico**: batería **verde cargando / texto ≥50 /
+  ámbar20-49 / rojo <20**; Shizuku **verde** cuando está LISTO; RAM con
+  **libre/total** (`availMem`+`totalMem`, `BoostJuegos.formatoGb`).
+- **Pensamiento con contexto**: `home_pensamiento_meta` = **«hace X ·
+  tipo»** (`DiarioPartidas.hace` + `entrada.tipo`).
+- **Música con fuente**: sin título → solo la app; con título →
+  **«describe · sourceLabel»** (nunca duplica la fuente).
+- **Partidas de HOY y de la semana**: filtro `inicio ≥ medianoche` +
+  `DiarioPartidas.deLaSemana/resumen` en la tarjeta PARTIDAS.
+- **Pie**: `home_footer` = **«Marionett <versión real> · encendido <d/h>»**
+  (`packageManager.versionName` + `SystemClock.elapsedRealtime()`).
+- **Cajón con secciones A-Z**: `item_letra_casa.xml` (cabecera dorada
+ 20sp bold), **primera letra sin acentos** (`Normalizer` NFD → `#` para
+  no-ABC), fila título + **contador** (`home_drawer_conteo` = «N apps») y
+  cabecera «Tus aplicaciones»; los chips de juegos añaden **«Ver todos →»**.
+- **Tests**: el test de integridad cubre @drawable — los drawables
+  nuevos pasan por él.
+
+**Build**: `versionCode89` / `versionName1.61.0`. Compruébalo en Android
+Studio.
+
 ## 1.60.0 — M8.5: EL LANZADOR REAL, CON DETALLE (2026-12-02)
 
 «Ahora mismo el launcher es basura. Mejorémoslo, con mucho más

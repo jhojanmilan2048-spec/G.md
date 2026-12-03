@@ -962,3 +962,12 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
 5. Corre las verificaciones disponibles, registra qué no se pudo ejecutar y no inventes resultados.
 6. Actualiza el registro del problema WhatsApp si se obtiene diagnóstico, y conserva datos personales fuera del log.
 7. Regenera el ZIP solo si el cambio lo requiere; excluye credenciales/cachés y valida integridad.
+
+## Continuar M8.6 (hecho en v1.61.0)
+- Reloj con **segundos** (tick1 s) y fecha con semana/día; degradados
+  `home_sombra_arriba/abajo`; píldoras con **color semántico** (batería
+ 3 estados + Shizuku verde, RAM libre/total); pensamiento con **«hace X ·
+  tipo»**; música con **sourceLabel** sin duplicar; partidas **hoy +
+  semana**; pie con **versión + encendido**; cajón con **secciones A-Z
+  (Normalizer, sin acentos)**, **contador** y «Ver todos →».
+- `versionCode89` / `versionName1.61.0`.
