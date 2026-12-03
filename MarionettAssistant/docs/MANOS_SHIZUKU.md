@@ -102,7 +102,7 @@ rehace la recuperación completa sin tocar nada:
   bloquea el arranque de actividades en segundo plano se informa por Toast. El `BACK`
   de limpieza solo se emite si hay una ventana de Ajustes/Sistema encima: jamás
   cierra el chat donde se pidió la orden.
-- **✅ Probado en el POCO X7 Pro**: la secuencia completa —wifi, depuración
+- **Probado en el POCO X7 Pro**: la secuencia completa —wifi, depuración
   inalámbrica, «Iniciar», mDNS y binder— corre sola sin toques.
 
 ## A14.7 — Apagar el wifi duerme a Shizuku: avisar y guiar (1.36.7)

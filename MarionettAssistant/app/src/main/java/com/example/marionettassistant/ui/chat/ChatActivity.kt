@@ -1455,7 +1455,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         this, "habilidad",
                         "Programé la habilidad «${hc.nombre}» en código real"
                     )
-                    Toast.makeText(this, "Habilidad creada: «${hc.nombre}» ✓", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "Habilidad creada: «${hc.nombre}»", Toast.LENGTH_LONG).show()
                     avatarController.hudMundo("HABILIDAD CREADA: ${hc.nombre}", true)
                 } else {
                     Toast.makeText(this, "Ya existe una habilidad con ese nombre", Toast.LENGTH_SHORT).show()
@@ -1577,7 +1577,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 json.optJSONArray("pasos")?.let { pasos ->
                     for (i in 0 until pasos.length()) {
                         val paso = pasos.getJSONObject(i)
-                        val marca = if (paso.optBoolean("ok")) "✓" else "✗"
+                        val marca = if (paso.optBoolean("ok")) "ok" else "—"
                         appendLine("$marca  ${paso.optString("paso")}: ${paso.optString("detalle")}")
                     }
                 }
@@ -1744,9 +1744,9 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             getString(R.string.animations_stop), interruptorReposos, probarAvatar, rutinasTxt
         ) +
             visibles.map {
-                val estrella = if (it.archivo in favoritos) "★ " else ""
+                val estrella = if (it.archivo in favoritos) "◆ " else ""
                 val medida = medidas[it.ruta]?.let { m ->
-                    " · " + m.resumen() + if (!m.esAptoParaBailar()) " ⚠" else ""
+                    " · " + m.resumen() + if (!m.esAptoParaBailar()) " (no apta)" else ""
                 } ?: ""
                 "$estrella${it.categoria} · ${it.nombre}$medida"
             }).toTypedArray()
@@ -3179,7 +3179,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 true
             )
             OfflineModelStatus.Ready -> Triple(
-                "IA local ✓",
+                "IA local",
                 "Gemma 4 E2B verificado; disponible para chat offline y análisis local de pantalla.",
                 false
             )

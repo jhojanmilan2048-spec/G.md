@@ -10,7 +10,7 @@ interface MemoriaDao {
     @Insert
     suspend fun guardarAprendizaje(item: MemoriaIA)
 
-    // ✅ CAMBIO: Se busca primero por fraseUsuario exacta (usa índice, instantáneo)
+    // CAMBIO: Se busca primero por fraseUsuario exacta (usa índice, instantáneo)
     // Si no encuentra nada, el fallback busca en etiqueta pero solo en los últimos 500 registros
     // ANTES: LIKE '%texto%' → revisaba TODA la tabla fila por fila → tardaba 6 segundos
     // AHORA: búsqueda exacta con índice → microsegundos
@@ -29,7 +29,7 @@ interface MemoriaDao {
     """)
     suspend fun buscarPorEtiqueta(busqueda: String): MemoriaIA?
 
-    // ✅ NUEVO: Evita que la tabla crezca infinito
+    // NUEVO: Evita que la tabla crezca infinito
     // Borra los registros más viejos cuando hay más de 1000
     @Query("""
         DELETE FROM tabla_memoria 
@@ -41,7 +41,7 @@ interface MemoriaDao {
     """)
     suspend fun limpiarRegistrosViejos()
 
-    // ✅ NUEVO: Saber cuántos registros hay
+    // NUEVO: Saber cuántos registros hay
     @Query("SELECT COUNT(*) FROM tabla_memoria")
     suspend fun contarRegistros(): Int
 

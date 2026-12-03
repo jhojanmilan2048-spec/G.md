@@ -4,6 +4,7 @@ import android.app.ActivityManager
 import android.app.BatteryManager
 import android.content.Intent
 import android.graphics.Color
+import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.os.Handler
@@ -335,14 +336,14 @@ class HomeLauncherActivity : AppCompatActivity() {
             pillBateria.text = getString(
                 if (cargando) R.string.home_bateria_carga else R.string.home_bateria, pct
             )
-            pillBateria.setTextColor(
-                when {
-                    cargando -> ContextCompat.getColor(this, R.color.marionett_success)
-                    pct >= 50 -> ContextCompat.getColor(this, R.color.marionett_text)
-                    pct >= 20 -> ContextCompat.getColor(this, R.color.marionett_gold)
-                    else -> ContextCompat.getColor(this, R.color.marionett_error)
-                }
-            )
+            val colorBateria = when {
+                cargando -> ContextCompat.getColor(this, R.color.marionett_success)
+                pct >= 50 -> ContextCompat.getColor(this, R.color.marionett_text)
+                pct >= 20 -> ContextCompat.getColor(this, R.color.marionett_gold)
+                else -> ContextCompat.getColor(this, R.color.marionett_error)
+            }
+            pillBateria.setTextColor(colorBateria)
+            pillBateria.compoundDrawableTintList = ColorStateList.valueOf(colorBateria)
             pillBateria.visibility = View.VISIBLE
         } else {
             pillBateria.visibility = View.GONE
@@ -353,18 +354,21 @@ class HomeLauncherActivity : AppCompatActivity() {
         val libre = BoostJuegos.formatoGb(memoria.availMem)
         val total = BoostJuegos.formatoGb(memoria.totalMem)
         pillRam.text = getString(R.string.home_pill_ram, "$libre/$total")
+        pillRam.compoundDrawableTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(this, R.color.marionett_text)
+        )
         pillRam.visibility = View.VISIBLE
 
         val listo = ManosShizuku.estado() == ManosShizuku.Estado.LISTO
         pillShizuku.text = getString(
             if (listo) R.string.home_shizuku_ok else R.string.home_shizuku_no
         )
-        pillShizuku.setTextColor(
-            ContextCompat.getColor(
-                this,
-                if (listo) R.color.marionett_success else R.color.marionett_muted
-            )
+        val colorShizuku = ContextCompat.getColor(
+            this,
+            if (listo) R.color.marionett_success else R.color.marionett_muted
         )
+        pillShizuku.setTextColor(colorShizuku)
+        pillShizuku.compoundDrawableTintList = ColorStateList.valueOf(colorShizuku)
     }
 
     // ─── M8.6: su pensamiento con «hace X · tipo» ─────────────────────
@@ -415,7 +419,7 @@ class HomeLauncherActivity : AppCompatActivity() {
         cardPartidas.visibility = View.VISIBLE
     }
 
-    // ─── M8.7: ✨ lo que se lee de ella (ánimo, cuerpo, XP) ─────────────
+    // ─── M8.7: lo que se lee de ella (ánimo, cuerpo, XP) ───────────────
 
     /**
      * Tarjeta «ELLA AHORA»: ánimo (ya enfriado por [MemoriaAfectiva]),
@@ -464,7 +468,7 @@ class HomeLauncherActivity : AppCompatActivity() {
         cardEstado.visibility = View.VISIBLE
     }
 
-    // ─── M8.5/M8.6: «♪ suena ahora» con la app fuente ─────────────────
+    // ─── M8.5/M8.6: suena ahora, con la app fuente ────────────────────
 
     private fun observarMusica() {
         jobMusica?.cancel()

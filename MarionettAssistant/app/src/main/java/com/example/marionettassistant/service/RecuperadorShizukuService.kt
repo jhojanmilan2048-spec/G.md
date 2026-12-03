@@ -83,7 +83,7 @@ class RecuperadorShizukuService : AccessibilityService() {
             }
             Log.i(TAG, "espera final; vivo=${Shizuku.pingBinder()}")
             if (esperarShizuku(14_000)) {
-                avisar("Recuperador: Shizuku vivo ✓ ya vuelve a funcionar el panel. Vuelve a pedirme la mano.")
+                avisar("Recuperador: Shizuku vivo, ya vuelve a funcionar el panel. Vuelve a pedirme la mano.")
                 volverAMarionett()
             } else {
                 avisar(mensajeDeFallo())

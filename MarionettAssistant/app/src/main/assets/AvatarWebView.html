@@ -590,7 +590,7 @@
                 instinto.energia = Math.max(0, instinto.energia - 2.5);
                 instinto.esquivas += 1;
                 instinto.reacciones += 1;
-                hudPinta('ESQUIVÉ ✓', false);
+                hudPinta('ESQUIVÉ', false);
                 dx = m.position.x - raiz.position.x;
                 dz = m.position.z - raiz.position.z;
                 d = Math.hypot(dx, dz);
@@ -2901,7 +2901,7 @@
             m.hecha = true;
             evolucion.metasCumplidas += 1;
             evolucion.practicaBruta += 60;
-            hudPinta('META DE VIDA ✓ ' + m.txt + ' · +60 s', true);
+            hudPinta('META DE VIDA ' + m.txt + ' · +60 s', true);
             aplicarEmocionInterna('HAPPY');
             VIDA.animo = Math.min(1, VIDA.animo + 0.04);
             guardarEvolucion();
@@ -2918,9 +2918,9 @@
             localStorage.setItem('mundoExtremo', mundoExtremo ? '1' : '0');
         } catch (e) { /* sin storage */ }
         hudPinta(n === 'evolucion'
-            ? '🧬 MODO EVOLUCIÓN · EFICIENCIA ×' + eficienciaEvolucion()
+            ? 'MODO EVOLUCIÓN · EFICIENCIA ×' + eficienciaEvolucion()
             : n === 'extremo'
-                ? '⚡ MODO EXTREMO · PRÁCTICA ×3 · TODO DOLE MÁS'
+                ? 'MODO EXTREMO · PRÁCTICA ×3 · TODO DOLE MÁS'
                 : 'MODO NORMAL · A TU RITMO', false);
         return n;
     };

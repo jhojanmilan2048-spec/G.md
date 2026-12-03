@@ -208,7 +208,7 @@ function ok(cond, nombre) {
 
 try {
     await import(pathToFileURL(tmp).href);
-    console.log('✓ módulo ejecutado (carga superior)');
+    console.log('ok módulo ejecutado (carga superior)');
     console.log('  typeof window.entrenarHabilidadParar =', typeof window.entrenarHabilidadParar);
     console.log('  typeof window.entrenar =', typeof window.entrenar);
     console.log('  typeof window.entrenarHabilidad =', typeof window.entrenarHabilidad);
@@ -575,6 +575,6 @@ try {
 }
 
 console.log(fallo === 0 && errores.length === 0
-    ? '\nCarga real: SIN ERRORES ✅'
-    : `\nCarga real: ${errores.length} error(es), ${fallo} fallo(s) ❌`);
+    ? '\nCarga real: SIN ERRORES'
+    : `\nCarga real: ${errores.length} error(es), ${fallo} fallo(s) FALLO`);
 process.exit(fallo === 0 && errores.length === 0 ? 0 : 1);

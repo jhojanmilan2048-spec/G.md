@@ -26,7 +26,7 @@ object AnalisisAfectivo {
     )
 
     private val RISAS = listOf(
-        "jaja", "jeje", "jiji", "lol", "xd", "😂", "🤣", "me rio", "me río",
+        "jaja", "jeje", "jiji", "lol", "xd", "\uD83D\uDE02", "\uD83E\uDE23", "me rio", "me río",
         "qué gracia", "que gracia", "gracioso", "graciosa", "me muero de risa"
     )
 

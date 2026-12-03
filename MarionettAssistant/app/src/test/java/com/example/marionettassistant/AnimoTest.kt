@@ -173,7 +173,7 @@ class AnimoTest {
 
     @Test
     fun `reconoce las risas`() {
-        for (texto in listOf("jajaja", "JAJAJA", "jeje qué bueno", "lol", "😂😂", "me muero de risa")) {
+        for (texto in listOf("jajaja", "JAJAJA", "jeje qué bueno", "lol", "\uD83D\uDE02\uD83D\uDE02", "me muero de risa")) {
             assertEquals("«$texto»", Animo.Senal.RISA, AnalisisAfectivo.leer(texto).senal)
         }
     }

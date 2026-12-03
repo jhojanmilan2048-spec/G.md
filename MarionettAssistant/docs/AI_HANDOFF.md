@@ -9,8 +9,8 @@
 ## 1. Resumen ejecutivo y estado real
 
 **v1.60.0 — M8.5 LANZADOR CON DETALLE**: reloj con fecha larga,
-píldoras batería/RAM/Shizuku, 💭 pensamiento (DiarioStore→chat),
-♪ ahora suena (NowPlayingWatcher→reproductor), partidas semana
+píldoras batería/RAM/Shizuku, pensamiento (DiarioStore→chat),
+ahora suena (NowPlayingWatcher→reproductor), partidas semana
 (panel), dock de4 + **cajón de apps con buscador** (filter + back
 cierra), drawable `pill_estado`, test de recursos ahora cubre
 @drawable.
@@ -414,7 +414,7 @@ Toast con el paso exacto que se quedó. Matcher puro `service/RecuperadorNodos.k
 `RecuperadorNodosTest` → **27 tests**. Disparador: `ManosShizuku` rama APAGADO →
 `solicitar()`; sin servicio activo la petición queda pendiente y la guía añade la
 línea de activación (Ajustes → Accesibilidad). Límites: emparejado perdido = manual;
-tile de respaldo asume HyperOS; `BACK` solo con Ajustes/Sistema encima. `versionCode` 52. **✅ Probado en el POCO X7 Pro**: la cadena completa corre sola (confirmado por el usuario).
+tile de respaldo asume HyperOS; `BACK` solo con Ajustes/Sistema encima. `versionCode` 52. **Probado en el POCO X7 Pro**: la cadena completa corre sola (confirmado por el usuario).
 
 **Actualización 1.36.7 (A14.7 — wifi mata a Shizuku):** el usuario
 confirmó la mecánica: sin wifi Android apaga la depuración inalámbrica →
@@ -662,7 +662,7 @@ Reglas de esta función que no deben romperse:
 
 **Animaciones `.vrma` (investigado, no añadido):** ver `docs/ANIMACIONES_LIBRES.md`. Resumen: el motor empaquetado (three-vrm **2.0.3**) no trae `VRMAnimationLoaderPlugin`, y el plugin oficial **no existe para 2.0.3** (arranca en 2.1.0). El paquete gratuito de pixiv/VRoid (7 `.vrma`) prohíbe redistribuir los archivos de forma extraíble, así que **no se empaqueta**. Las vías limpias son convertir material **CC0** (Quaternius, KayKit) o **CC BY 4.0** (AIST++) con un cargador propio, en una etapa posterior.
 
-**Actualización 1.5 (imágenes en el chat):** el compositor acepta imágenes. El camino es `PickedImageLoader` (reducción a 1.280 px) → OCR → perceptor (si hay RAM) → `ScreenDigestBuilder` con `DigestSource.IMAGE` → motor de chat elegido. **La imagen nunca sale del dispositivo** y no se guarda: el turno queda como `📷 pregunta` y no escribe memoria de largo plazo. Reglas que no deben romperse: validar MIME en `ImageAttachmentPlan` (rechaza SVG), no reactivar la visión de Gemma sin pedirla, y liberar los bytes y la miniatura al enviar, al quitar o en `onDestroy`.
+**Actualización 1.5 (imágenes en el chat):** el compositor acepta imágenes. El camino es `PickedImageLoader` (reducción a 1.280 px) → OCR → perceptor (si hay RAM) → `ScreenDigestBuilder` con `DigestSource.IMAGE` → motor de chat elegido. **La imagen nunca sale del dispositivo** y no se guarda: el turno queda como `[foto] pregunta` y no escribe memoria de largo plazo. Reglas que no deben romperse: validar MIME en `ImageAttachmentPlan` (rechaza SVG), no reactivar la visión de Gemma sin pedirla, y liberar los bytes y la miniatura al enviar, al quitar o en `onDestroy`.
 
 **Actualización 1.4 (descarga del perceptor):** el tamaño y el SHA-256 del catálogo estaban mal (`1_156_342_768` / `ccba1e8b…`); los correctos son **`1_156_349_952`** y **`87114d13…5903cf8c4`**, verificados descargando el archivo completo y calculando su hash. Además se corrigieron dos fallos del mismo camino: la verificación pendiente se quedaba colgada al reabrir el diálogo y el job de seguimiento se cancelaba a sí mismo. **Antes de tocar esas constantes, confirmar `x-linked-size` y `x-linked-etag` del `resolve` de la revisión fijada y recalcular el hash del archivo descargado.**
 
@@ -980,3 +980,12 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
   `pintarEstadoDeElla()`.
 - Emojis en strings home_*; `item_app_casa.appPaquete`; línea dorada en
   el layout. `versionCode90` / `versionName1.62.0`.
+
+## Continuar M8.8 (hecho en v1.63.0)
+- **Cero emojis en el código**: strings/Kotlin/HTML/tests/docs limpios;
+  la detección de risa vive en escapes `\u` (ASCII) en
+  `AnalisisAfectivo` y `AnimoTest`.
+- Iconos-imagen en píldoras: `icono_bateria/icono_chip/icono_shizuku`
+  con `drawableStart` + `compoundDrawableTintList` sincronizado.
+- HUD sin pictogramas (tests `META DE VIDA ` sincronizados).
+  `versionCode91` / `versionName1.63.0`.

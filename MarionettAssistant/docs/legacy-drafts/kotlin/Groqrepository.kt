@@ -28,7 +28,7 @@ class GroqRepository(
 ) {
 
     companion object {
-        // ⚠️  Mueve la API key a local.properties o a BuildConfig en producción.
+        // ADVERTENCIA: Mueve la API key a local.properties o a BuildConfig en producción.
         // Nunca subas la key a un repositorio público.
         private const val GROQ_API_KEY = "TU_API_KEY_AQUI"
         private const val GROQ_URL     = "https://api.groq.com/openai/v1/chat/completions"

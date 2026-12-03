@@ -126,6 +126,8 @@
             android:textAllCaps="false"
             android:textColor="@color/marionett_text"
             android:textSize="14sp"
+            app:icon="@drawable/icono_anterior"
+            app:iconSize="18dp"
             app:cornerRadius="23dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -140,6 +142,8 @@
             android:textColor="@color/marionett_bg"
             android:textSize="14sp"
             app:backgroundTint="@color/marionett_gold"
+            app:icon="@drawable/icono_play"
+            app:iconSize="18dp"
             app:cornerRadius="23dp" />
 
         <com.google.android.material.button.MaterialButton
@@ -153,6 +157,8 @@
             android:textAllCaps="false"
             android:textColor="@color/marionett_text"
             android:textSize="14sp"
+            app:icon="@drawable/icono_siguiente"
+            app:iconSize="18dp"
             app:cornerRadius="23dp" />
     </LinearLayout>
 

@@ -21,7 +21,7 @@ import com.example.marionettassistant.domain.model.ChatMessage
  * Usa ListAdapter + DiffUtil para actualizaciones eficientes sin
  * notifyDataSetChanged (más smooth, sin parpadeos).
  *
- * ⚠️ LAYOUTS REQUERIDOS en res/layout/:
+ * ADVERTENCIA: LAYOUTS REQUERIDOS en res/layout/:
  *   - item_message_user.xml      → TextView alineado a la derecha
  *   - item_message_marionett.xml → TextView alineado a la izquierda
  *   - item_message_loading.xml   → ProgressBar o animación de puntos

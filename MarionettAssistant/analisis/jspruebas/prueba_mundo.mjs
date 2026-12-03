@@ -296,7 +296,7 @@ ok(html.includes('MUNDO_CAM') && html.includes('__fisicaPelota') &&
         html.includes('function eficienciaEvolucion') &&
         html.includes('Math.min(1000, base *'),
         'M7.4: modo Evolución con eficiencia hasta ×1000 (rangos + racha)');
-    ok(html.includes('META DE VIDA ✓') && html.includes('evolucionEstado') &&
+    ok(html.includes('META DE VIDA ') && html.includes('evolucionEstado') &&
         html.includes('evolucion.resiliencia + 0.04'),
         'M7.4: metas de vida, persistencia y endurecimiento por dolor');
 ok(html.includes('PASEO_PUNTOS') && html.includes('PASEO_ESPERAS') &&

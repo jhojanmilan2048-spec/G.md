@@ -281,7 +281,7 @@ ok(html.includes('function eficienciaEvolucion') &&
     html.includes('Math.min(1000, base *') &&
     html.includes('evolucion.rachaT >= 120'),
     'M7.4: eficiencia = rango × racha (×2 a los 120 s seguidos), tope ×1000');
-ok(html.includes('META DE VIDA ✓') &&
+ok(html.includes('META DE VIDA ') &&
     html.includes("evolucionContar('tocar', 1)") &&
     html.includes("evolucionPractica(delta, 'mover')") &&
     html.includes("evolucion.practicaBruta += 60"),

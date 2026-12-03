@@ -144,9 +144,13 @@ class ReproductorActivity : AppCompatActivity() {
                 Reproductor.estado.collect { estado ->
                     titulo.text = estado.actual?.titulo ?: getString(R.string.player_idle)
                     artista.text = estado.actual?.artista ?: getString(R.string.player_idle_artist)
-                    btnPlay.setText(
-                        if (estado.reproduciendo) R.string.player_pause else R.string.player_play
-                    )
+                    if (estado.reproduciendo) {
+                        btnPlay.setText(R.string.player_pause)
+                        btnPlay.setIconResource(R.drawable.icono_pausa)
+                    } else {
+                        btnPlay.setText(R.string.player_play)
+                        btnPlay.setIconResource(R.drawable.icono_play)
+                    }
                     btnRepetir.setText(
                         when (estado.repeticion) {
                             Reproductor.Repeticion.NO -> R.string.player_repeat_off

@@ -505,7 +505,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val preguntaLimpia = ImageAttachmentPlan.normalizeQuestion(pregunta)
-        val textoUsuario = "📷 $preguntaLimpia"
+        val textoUsuario = "[foto] $preguntaLimpia"
         val preferenciaMotorChat = _chatEnginePreference.value
 
         viewModelScope.launch {

@@ -90,7 +90,7 @@ Más `renderer/` (avatar VRM, Three.js), servidores locales `voz/` (faster-whisp
 - **Estudio:** apuntes, mapa conceptual, clase, examen, tablas, gráficos + matemáticas de ingeniería (Simpson 2.000 subintervalos, primitivas simbólicas).
 - **Voz (Shimeji):** wake word on-device (`SpeechRecognizer.createOnDeviceSpeechRecognizer`), Groq solo por texto tras despertar, TTS offline español, boca sincronizada por rangos de texto.
 - **Avatar VRM:** 172 animaciones propias (el usuario importa las suyas; no se empaquetan de terceros), baile sincronizado con la música (autocorrelación), 80 reposos, saludo por reconocimiento, **cuarto 3D con día/noche** (M1, v1.36).
-- **WhatsApp:** automatización opt-in vía Accesibilidad restringida a `com.whatsapp`; validación de chat/título/borrador/botón Enviar antes de actuar; diagnostico por etapas sin datos privados. ⚠️ **El envío programado sigue abriendo borrador, no enviando** (único fallo confirmado en dispositivo real).
+- **WhatsApp:** automatización opt-in vía Accesibilidad restringida a `com.whatsapp`; validación de chat/título/borrador/botón Enviar antes de actuar; diagnostico por etapas sin datos privados.  **El envío programado sigue abriendo borrador, no enviando** (único fallo confirmado en dispositivo real).
 - **Manos Shizuku (A14):** opera el teléfono con privilegios de shell sin root — tap, wifi, brillo, capturas — con **lista blanca por construcción** (el LLM jamás fabrica comandos).
 - **Iniciativa vital (A17):** notificaciones autónomas de batería, manos dormidas o silencio largo, con cooldowns y silencio nocturno.
 - **La vida (A16) + Espejo:** situación sentida (batería, internet, hora) medida y real inyectada en el prompt; espejo de autorreconocimiento cuando la pantalla menciona «Marionett».
@@ -108,19 +108,19 @@ Más `renderer/` (avatar VRM, Three.js), servidores locales `voz/` (faster-whisp
 
 ## 4. Calidad
 
-### 4.1 Verificado en esta sesión ✅
+### 4.1 Verificado en esta sesión 
 
 | Comprobación | Resultado |
 |---|---|
-| Descarga por partes + recomposición del `.7z` (SHA) | ✅ íntegra (70.966.053 bytes) |
-| Extracción anidada (zip → 2 zips → proyecto) | ✅ sin errores |
-| **Pruebas del escritorio** (`node --test`, Node 22) | ✅ **45/45 suites — 688 pruebas, 0 fallos** |
-| Credenciales/API keys filtradas en el código | ✅ **ninguna encontrada** |
-| Documentación de traspaso presente | ✅ completa y reciente (27/11/2026) |
+| Descarga por partes + recomposición del `.7z` (SHA) | íntegra (70.966.053 bytes) |
+| Extracción anidada (zip → 2 zips → proyecto) | sin errores |
+| **Pruebas del escritorio** (`node --test`, Node 22) | **45/45 suites — 688 pruebas, 0 fallos** |
+| Credenciales/API keys filtradas en el código | **ninguna encontrada** |
+| Documentación de traspaso presente | completa y reciente (27/11/2026) |
 
 ### 4.2 Documentado por el propio proyecto (no verificable aquí)
 
-- Android: `compileDebugKotlin` ✅, **125–325 pruebas unitarias, 0 fallos**, `lintDebug` **0 errores** (JDK 21 + SDK 36). *No hay Android SDK en este entorno, así que no se re-ejecutó.*
+- Android: `compileDebugKotlin` , **125–325 pruebas unitarias, 0 fallos**, `lintDebug` **0 errores** (JDK 21 + SDK 36). *No hay Android SDK en este entorno, así que no se re-ejecutó.*
 - Verificación de 172 clips VRM con **0,000 mm** de error frente a la implementación oficial.
 
 ### 4.3 Fortalezas
@@ -149,13 +149,13 @@ Más `renderer/` (avatar VRM, Three.js), servidores locales `voz/` (faster-whisp
 
 | Área | Madurez | Nota |
 |---|---|---|
-| Documentación/handoff | ★★★★★ | Referencia de cómo documentar un proyecto para IA |
-| Pruebas escritorio | ★★★★★ | 688 corren en minutos, 0 fallos |
-| Privacidad/seguridad | ★★★★☆ | Diseño sólido; faltan pruebas de fuzzing en parsers de documentos |
-| Arquitectura escritorio | ★★★★☆ | Módulos por oficio, fáciles de aislar y testear |
-| Arquitectura Android | ★★★☆☆ | Buena separación de paquetes, lazo flojo en `ChatActivity` |
-| Verificación en dispositivo | ★★☆☆☆ | El eslabón débil: 30 versiones sin prueba de campo reciente |
-| Entrega/CI | ★★☆☆☆ | Sin pipeline; build documentado pero manual |
+| Documentación/handoff | 5/5 | Referencia de cómo documentar un proyecto para IA |
+| Pruebas escritorio | 5/5 | 688 corren en minutos, 0 fallos |
+| Privacidad/seguridad | 4/5 | Diseño sólido; faltan pruebas de fuzzing en parsers de documentos |
+| Arquitectura escritorio | 4/5 | Módulos por oficio, fáciles de aislar y testear |
+| Arquitectura Android | 3/5 | Buena separación de paquetes, lazo flojo en `ChatActivity` |
+| Verificación en dispositivo | 2/5 | El eslabón débil: 30 versiones sin prueba de campo reciente |
+| Entrega/CI | 2/5 | Sin pipeline; build documentado pero manual |
 
 ---
 

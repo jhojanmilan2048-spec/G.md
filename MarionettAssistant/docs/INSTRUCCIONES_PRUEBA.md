@@ -138,7 +138,7 @@ Al compartir resultados, elimina claves, tokens y datos personales de los logs.
 
 ## Prueba del Recuperador (A14.8, 1.36.8)
 
-> ✅ **Verificado en el POCO X7 Pro** (29/11): la secuencia completa corrió sola
+> **Verificado en el POCO X7 Pro** (29/11): la secuencia completa corrió sola
 > tras el fix BAL. Lo que sigue queda como referencia/regreso a hacer.
 
 **Activación única (en el teléfono):** Ajustes → Accesibilidad → «Marionett ·
@@ -150,7 +150,7 @@ en A14.7 (solo que en manual).
    (o pídemelo) y luego pide «pantallazo». Sin tocar nada debe verse: Toast
    «Recuperador: Shizuku está caído…» → se abre el panel rápido → se enciende el wifi
    → Opciones de desarrollador → «Depuración inalámbrica» → se lanza Shizuku y se
-   pulsa «Iniciar» → Toast «Shizuku vivo ✓» y vuelta al chat. Repite «pantallazo»:
+   pulsa «Iniciar» → Toast «Shizuku vivo» y vuelta al chat. Repite «pantallazo»:
    debe funcionar.
 2. **Sin activar el servicio:** con wifi apagado, pide «pantallazo» → respuesta =
    guía A14.7 + «…activa «Recuperador de Shizuku» en Ajustes → Accesibilidad…»
@@ -465,7 +465,7 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 
 1. **Actívalo**: Herramientas → Avatar → «Modo de entrenamiento
    (extremo · evolución)» → elige **Evolución**. El HUD anuncia
-   «🧬 MODO EVOLUCIÓN · EFICIENCIA ×…».
+   «MODO EVOLUCIÓN · EFICIENCIA ×…».
 2. **La eficiencia se GANA**: entrena (caminar, poses, gimnasio) y
    mira cómo sube de rango: ×2 → ×5 → ×10 → … → ×1000. Cada subida
    avisa en el HUD y ella sonríe (HAPPY). El progreso se guarda entre
@@ -474,7 +474,7 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    duplica (×2) hasta el tope de ×1000. Se pierde si se cae o si
    lleva 15 s sin práctica.
 4. **Metas de vida**: el motor pide «MOVERTE 60 s», «PRACTICAR 120 s»
-   y «TOCAR 5 OBJETOS»; cada una cumplida da «META DE VIDA ✓ · +60 s».
+   y «TOCAR 5 OBJETOS»; cada una cumplida da «META DE VIDA · +60 s».
 5. **Dolor que endurece**: al activar Evolución casi todo lastima
    (umbral ×0.5), pero cada lastimadura sube su resiliencia y el
    umbral remonta hasta ×0.75 — se hace más fuerte aprendiendo del
@@ -601,7 +601,7 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 1. **Herramientas → Mi reproductor** (junto a «Música y reacciones»).
 2. Aprueba el permiso de música (solo lectura; A13+ usa
    `READ_MEDIA_AUDIO`).
-3. Con biblioteca: toca una canción y prueba **play/pausa, ⏮/⏭,
+3. Con biblioteca: toca una canción y prueba **play/pausa, anterior/siguiente,
    barra de salto, Repetir (no→todo→una) y Aleatorio**.
 4. Sal de la pantalla con «Volver»: **la música sigue sonando**.
    Vuelve y comprueba que el estado (canción, barra) sigue correcto.
@@ -666,14 +666,14 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 
 1. **Herramientas → Pantalla de inicio**: ahora ves hora grande,
    fecha larga («domingo28 de noviembre»), píldoras
-   **🔋 batería · RAM · Shizuku ✓**, su frase y — si hay —
-   **💭 su último pensamiento** y **♪ lo que está sonando**.
+   **batería · RAM · Shizuku**, su frase y — si hay —
+   **su último pensamiento** y **lo que está sonando**.
 2. Con partidas registradas aparece **«Esta semana: N partidas · …»**;
    tócalo → el panel.
-3. Toca **📂 Aplicaciones** → cajón con **todas** tus apps (icono +
-   nombre): escribe para filtrar, toca una → se lanza; **✕ o Atrás**
+3. Toca **Aplicaciones** → cajón con **todas** tus apps (icono +
+   nombre): escribe para filtrar, toca una → se lanza; **× o Atrás**
    cierra.
-4. Las tarjetas 💭 y ♪ abren chat y reproductor al tocarlas.
+4. Las tarjetas PENSAMIENTO y AHORA SUENA abren chat y reproductor al tocarlas.
 5. **Las3 suites**: 107/107 · todo correcto · SIN ERRORES.
 
 
@@ -739,14 +739,26 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 
 
 ## Prueba de M8.7 — diseño hermoso y ultra detallado (v1.62.0)
-1. **✨ ELLA AHORA**: aparece con «Ánimo X · banda» (escríbele algo con
+1. **ELLA AHORA**: aparece con «Ánimo X · banda» (escríbele algo con
    emoción y el ánimo cambia), **barra dorada** con «faltan N s para …»
    que avanza con tu práctica (y «etapa máxima» al final).
 2. **Nivel · XP · etapa** en esa tarjeta: el XP es el real
    (EntrenadorStore) y el nivel siempre recalculado.
-3. **Emojis**: píldoras 🔋/⚡/🧠/🔗, títulos 💭/♪/✨/🎮 con **›**,
-   dock 💬/🎮/🎵/🧩.
+3. **Sin emojis**: píldoras, títulos y dock son texto puro con
+   **chevrons ›**; los iconos de las píldoras son **imágenes vectoriales**.
 4. **Línea dorada** fina bajo la fecha.
 5. **Cajón**: debajo del nombre de cada app aparece su **paquete** en
    gris diminuto (detalle ultra).
 6. Todo sigue **sin azar**: mismo estado = misma pantalla.
+
+
+## Prueba de M8.8 — cero emojis (v1.63.0)
+1. **Ninguna pantalla muestra emojis**: launcher (píldoras, títulos,
+   dock, pie), chat, paneles ni el HUD de su mundo («MODO EXTREMO»,
+   «META DE VIDA», «ESQUIVÉ»).
+2. Las píldoras llevan **iconos-imagen** (batería, chip, terminal) que
+   cambian de tinte con el color del texto (batería roja = icono rojo).
+3. La detección de risa sigue funcionando: manda «jajaja» (o un emoticono de risa) y su
+   ánimo sube igual (los emojis se detectan como código, no se pintan).
+4. Favoritos en animaciones: **◆**; pasos de receta: **ok / —**; foto:
+   marcada como **[foto]**.
