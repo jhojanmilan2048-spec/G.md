@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- M8.3 · El cuarto de Marionett como pantalla de inicio.
-     El AvatarView ocupa toda la pantalla; encima, la hora y los accesos. -->
+<!-- M8.5 · El cuarto de Marionett como pantalla de inicio — CON DETALLE:
+     widget de reloj + píldoras de estado (batería/RAM/Shizuku), su frase,
+     su último pensamiento, lo que está sonando, el resumen de partidas,
+     chips de juegos, dock de4 y cajón de aplicaciones con buscador. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/homeAvatarContenedor"
@@ -18,53 +20,144 @@
         android:focusableInTouchMode="false"
         android:importantForAccessibility="no" />
 
-    <!-- Arriba: hora, fecha y lo que ella diga hoy (por hora, sin azar). -->
+    <!-- ─── Arriba: reloj, estado, ella ─────────────────────────── -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
         android:paddingHorizontal="18dp"
-        android:paddingTop="18dp">
+        android:paddingTop="16dp">
 
         <TextView
             android:id="@+id/homeHora"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:letterSpacing="0.02"
             android:text="00:00"
             android:textColor="@color/marionett_text"
-            android:textSize="34sp"
+            android:textSize="46sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/homeFecha"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="1dp"
             android:text="—"
             android:textColor="@color/marionett_muted"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/homePillBateria"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/pill_estado"
+                android:textColor="@color/marionett_text"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/homePillRam"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/pill_estado"
+                android:textColor="@color/marionett_text"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/homePillShizuku"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/pill_estado"
+                android:textColor="@color/marionett_text"
+                android:textSize="12sp" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/homeFrase"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:maxLines="2"
             android:textColor="@color/marionett_gold"
             android:textSize="14sp" />
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/homeCardPensamiento"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/marionett_surface_glass"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/marionett_border"
+            app:strokeWidth="1dp">
+
+            <TextView
+                android:id="@+id/homePensamiento"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:maxLines="2"
+                android:ellipsize="end"
+                android:padding="10dp"
+                android:textColor="@color/marionett_muted"
+                android:textSize="13sp" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/homeCardMusica"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:visibility="gone"
+            app:cardBackgroundColor="@color/marionett_surface_glass"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="0dp"
+            app:strokeColor="@color/marionett_border"
+            app:strokeWidth="1dp">
+
+            <TextView
+                android:id="@+id/homeMusicaTexto"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:padding="10dp"
+                android:textColor="@color/marionett_gold_soft"
+                android:textSize="13sp" />
+        </com.google.android.material.card.MaterialCardView>
+
+        <TextView
+            android:id="@+id/homePartidas"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="?attr/selectableItemBackground"
+            android:textColor="@color/marionett_gold"
+            android:textSize="13sp"
+            android:visibility="gone" />
     </LinearLayout>
 
-    <!-- Abajo: juegos rápidos + accesos + modo de inicio. -->
+    <!-- ─── Abajo: juegos, dock, modo de inicio ─────────────────── -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom"
         android:orientation="vertical"
         android:paddingHorizontal="14dp"
-        android:paddingBottom="16dp">
+        android:paddingBottom="14dp">
 
         <HorizontalScrollView
-            android:id="@+id/homeScrollJuegos"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:scrollbars="none">
@@ -86,56 +179,70 @@
                 android:id="@+id/homeChat"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
+                android:layout_height="46dp"
                 android:layout_weight="1"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="5dp"
                 android:minWidth="0dp"
                 android:text="@string/home_chat"
                 android:textAllCaps="false"
                 android:textColor="@color/marionett_text"
                 android:textSize="13sp"
-                app:cornerRadius="22dp" />
+                app:cornerRadius="23dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/homeJuegos"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
+                android:layout_height="46dp"
                 android:layout_weight="1"
-                android:layout_marginHorizontal="6dp"
+                android:layout_marginHorizontal="5dp"
                 android:minWidth="0dp"
                 android:text="@string/home_games"
                 android:textAllCaps="false"
                 android:textColor="@color/marionett_text"
                 android:textSize="13sp"
-                app:cornerRadius="22dp" />
+                app:cornerRadius="23dp" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/homeMusica"
                 style="@style/Widget.Material3.Button.OutlinedButton"
                 android:layout_width="0dp"
-                android:layout_height="44dp"
+                android:layout_height="46dp"
                 android:layout_weight="1"
-                android:layout_marginStart="6dp"
+                android:layout_marginHorizontal="5dp"
                 android:minWidth="0dp"
                 android:text="@string/home_music"
                 android:textAllCaps="false"
                 android:textColor="@color/marionett_text"
                 android:textSize="13sp"
-                app:cornerRadius="22dp" />
+                app:cornerRadius="23dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/homeApps"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:layout_marginStart="5dp"
+                android:minWidth="0dp"
+                android:text="@string/home_apps"
+                android:textAllCaps="false"
+                android:textColor="@color/marionett_gold"
+                android:textSize="13sp"
+                app:cornerRadius="23dp" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="6dp"
             android:orientation="horizontal">
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/homeHacerInicio"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="36dp"
                 android:layout_weight="1"
                 android:minWidth="0dp"
                 android:text="@string/home_make_default"
@@ -147,7 +254,7 @@
                 android:id="@+id/homeSalirInicio"
                 style="@style/Widget.Material3.Button.TextButton"
                 android:layout_width="0dp"
-                android:layout_height="38dp"
+                android:layout_height="36dp"
                 android:layout_weight="1"
                 android:minWidth="0dp"
                 android:text="@string/home_exit_default"
@@ -156,5 +263,61 @@
                 android:textSize="12sp"
                 android:visibility="gone" />
         </LinearLayout>
+    </LinearLayout>
+
+    <!-- ─── Cajón de aplicaciones (oculto hasta tocar «Aplicaciones») ── -->
+    <LinearLayout
+        android:id="@+id/homeDrawer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/marionett_bg"
+        android:orientation="vertical"
+        android:paddingHorizontal="14dp"
+        android:paddingTop="14dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <EditText
+                android:id="@+id/homeBuscar"
+                android:layout_width="0dp"
+                android:layout_height="46dp"
+                android:layout_weight="1"
+                android:background="@drawable/pill_estado"
+                android:hint="@string/home_buscar"
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/marionett_text"
+                android:textColorHint="@color/marionett_muted"
+                android:textSize="14sp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/homeCerrar"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="46dp"
+                android:layout_height="46dp"
+                android:layout_marginStart="8dp"
+                android:minWidth="0dp"
+                android:padding="0dp"
+                android:text="@string/home_cerrar"
+                android:textColor="@color/marionett_rose"
+                android:textSize="16sp"
+                app:cornerRadius="23dp" />
+        </LinearLayout>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/homeListaApps"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingBottom="16dp" />
     </LinearLayout>
 </FrameLayout>

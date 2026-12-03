@@ -1,5 +1,29 @@
 # Registro de cambios
 
+## 1.60.0 — M8.5: EL LANZADOR REAL, CON DETALLE (2026-12-02)
+
+«Ahora mismo el launcher es basura. Mejorémoslo, con mucho más
+detalle.» → el home pasa de4 elementos a un **launcher de verdad**:
+
+- **Widget de reloj**: hora grande (46sp) + **fecha larga en español**
+  («domingo28 de noviembre»).
+- **Píldoras de estado** (nuevo drawable `pill_estado`):
+  **batería** `%` con `BatteryManager` (+⚡ si carga), **RAM libre**
+  (reusa `BoostJuegos.formatoGb`) y **Shizuku** ✓/—.
+- **Su frase** por franja (determinista) + **«💭 su último pensamiento»**
+  desde `DiarioStore` — **toca y abres el chat**.
+- **«♪ suena ahora»**: observa `NowPlayingWatcher.nowPlaying` (StateFlow)
+  y muestra `NowPlaying.describe()` — **toca y abres el reproductor**.
+- **Resumen de partidas de la semana** (`PartidasStore`+`DiarioPartidas`)
+  — **toca y abres el panel**.
+- **Dock de4**: 💬 Chat · 🎮 Juegos · 🎵 Música · **📂 Aplicaciones**.
+- **Cajón de aplicaciones con buscador**: TODAS las apps con lanzador
+  (icono + nombre), filtro en vivo, cierra con ✕ o con **atrás**
+  (`OnBackPressedCallback`), lanza con `CatalogoJuegos.lanzar`.
+- Chips de6 juegos y el toggle de inicio (reversible) intactos.
+- Test de recursos ampliado a **@drawable**.
+- Batería **107/107 · todo correcto · SIN ERRORES**.
+
 ## 1.59.2 — FIX:6 ERRORES DE KOTLIN (2026-12-02)
 
 El build avanzó hasta `compileDebugKotlin` y falló con6 errores de

@@ -402,6 +402,9 @@ ok(html.includes('M7.10: contexto real para que la LLM lo piense') &&
 {
     const defsColor = new Set([...colorsSrc.matchAll(/<color name="([^"]+)"/g)].map(m => m[1]));
     const defsString = new Set([...stringsSrc.matchAll(/<string name="([^"]+)"/g)].map(m => m[1]));
+    const defsDrawable = new Set(
+        readdirSync(join(raiz, 'app/src/main/res/drawable'))
+            .map(f => f.replace(/\.[^.]+$/, '')));
     const dirLayouts = join(raiz, 'app/src/main/res/layout');
     const rotos = [];
     for (const f of readdirSync(dirLayouts)) {
@@ -413,9 +416,12 @@ ok(html.includes('M7.10: contexto real para que la LLM lo piense') &&
         for (const m of x.matchAll(/@string\/([\w.]+)/g)) {
             if (!defsString.has(m[1])) rotos.push(`${f}: @string/${m[1]}`);
         }
+        for (const m of x.matchAll(/@drawable\/([\w.]+)/g)) {
+            if (!defsDrawable.has(m[1])) rotos.push(`${f}: @drawable/${m[1]}`);
+        }
     }
     ok(rotos.length === 0, rotos.length === 0
-        ? 'v1.59.1: todos los @color/@string de los layouts existen'
+        ? 'v1.60.0: todos los @color/@string/@drawable de los layouts existen'
         : `v1.59.1: referencias ROTAS → ${rotos.join(', ')}`);
 }
 

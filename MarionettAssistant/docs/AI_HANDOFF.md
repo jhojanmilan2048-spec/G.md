@@ -1,12 +1,19 @@
 # MarionettAssistant — handoff técnico y de producto
 
-**Última actualización:** 2026-12-02 (1.59.2)  
+**Última actualización:** 2026-12-02 (1.60.0)  
 **Idioma del proyecto y de la persona usuaria:** español (Perú).  
 **Objetivo del documento:** permitir que otra IA entienda el proyecto, sus restricciones, sus rutas y el trabajo pendiente sin depender de esta conversación.
 
 > **Leer primero:** `AGENTS.md` en la raíz. Esta guía es la fuente de contexto del proyecto. Las guías por función citadas al final contienen más detalle.
 
 ## 1. Resumen ejecutivo y estado real
+
+**v1.60.0 — M8.5 LANZADOR CON DETALLE**: reloj con fecha larga,
+píldoras batería/RAM/Shizuku, 💭 pensamiento (DiarioStore→chat),
+♪ ahora suena (NowPlayingWatcher→reproductor), partidas semana
+(panel), dock de4 + **cajón de apps con buscador** (filter + back
+cierra), drawable `pill_estado`, test de recursos ahora cubre
+@drawable.
 
 **v1.59.2 — FIX6 ERRORES KOTLIN**: `idActual: Long?` (currentDownloadId
 es Long?), `min % 60 == 0L`, `resolveActivity()→ComponentName` usa

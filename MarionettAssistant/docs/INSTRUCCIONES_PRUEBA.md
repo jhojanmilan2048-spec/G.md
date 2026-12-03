@@ -662,6 +662,38 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 5. Los chips de juegos lanzan directo; el boost completo sigue en
    Herramientas → Juegos y rendimiento.
 6. **Las 3 suites**: 107/107 · todo correcto · SIN ERRORES.
+## Prueba de M8.5 — el launcher con detalle (1.60.0)
+
+1. **Herramientas → Pantalla de inicio**: ahora ves hora grande,
+   fecha larga («domingo28 de noviembre»), píldoras
+   **🔋 batería · RAM · Shizuku ✓**, su frase y — si hay —
+   **💭 su último pensamiento** y **♪ lo que está sonando**.
+2. Con partidas registradas aparece **«Esta semana: N partidas · …»**;
+   tócalo → el panel.
+3. Toca **📂 Aplicaciones** → cajón con **todas** tus apps (icono +
+   nombre): escribe para filtrar, toca una → se lanza; **✕ o Atrás**
+   cierra.
+4. Las tarjetas 💭 y ♪ abren chat y reproductor al tocarlas.
+5. **Las3 suites**: 107/107 · todo correcto · SIN ERRORES.
+
+
+
+1. **Herramientas → Juegos y rendimiento** → toca un juego y juega
+   unos minutos → vuelve al panel.
+2. En el panel, la nueva tarjeta **«Diario de partidas»** muestra
+   **«Esta semana: 1 partida · X min»** y la sesión recién hecha
+   («Free Fire · 12 min · ahora mismo»).
+3. **Abre el chat**: ella lo tiene anotado en su diario de vida y,
+   entre sus pensamientos/prompt, aparece su pregunta
+   *«Jugaste Free Fire 12 min. ¿Qué tal estuvo?»* (sin Shizuku también
+   se registra, solo dice «sin datos» de rendimiento).
+4. **Las 3 suites**: 107/107 · todo correcto · SIN ERRORES (+ 8 tests
+   JVM nuevos de `DiarioPartidas` en Android Studio).
+
+
+
+
+
 ## Prueba de M8.4 — diario de partidas (1.58.0)
 
 1. **Herramientas → Juegos y rendimiento** → toca un juego y juega
