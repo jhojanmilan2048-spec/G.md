@@ -5302,9 +5302,9 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             // A14.6 — «atrás»/toque se inyectan DETRÁS de Marionett.
             is ComandoUi.PonerSegundoPlano -> moveTaskToBack(true)
             is ComandoUi.SetAlarma -> {
-                // Primero con la hora precargada; si la ROM no recepta
-                // ACTION_SET_ALARM (hay HyperOS sin filtro), abre el reloj
-                // por categoría. Solo si falla todo, avisa.
+                // Cadena de apertura: hora precargada → lista de alarmas →
+                // lanzador del reloj (en este POCO HyperOS no recepta los
+                // dos primeros). Cada paso deja su log (AlarmaUI:).
                 val prellenada = Intent(AlarmClock.ACTION_SET_ALARM).apply {
                     putExtra(AlarmClock.EXTRA_HOUR,    comando.hora)
                     putExtra(AlarmClock.EXTRA_MINUTES, comando.minuto)
@@ -5312,21 +5312,32 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     putExtra(AlarmClock.EXTRA_SKIP_UI, false)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                // La categoría APP_CLOCK del reloj NO existe en el SDK
-                // (rompió v1.64.3); abrir alarmas se hace con SHOW_ALARMS.
-                val soloReloj = Intent(AlarmClock.ACTION_SHOW_ALARMS).apply {
+                val listaAlarmas = Intent(AlarmClock.ACTION_SHOW_ALARMS).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                val abierto = try {
-                    startActivity(prellenada)
-                    true
-                } catch (_: Exception) {
-                    Log.w("ChatActivity", "SET_ALARM sin receptor; abriendo lista de alarmas (SHOW_ALARMS)")
+                var abierto = false
+                fun intentar(paso: String, bloque: () -> Unit) {
+                    if (abierto) return
                     try {
-                        startActivity(soloReloj)
-                        true
-                    } catch (_: Exception) {
-                        false
+                        bloque()
+                        abierto = true
+                        Log.w("ChatActivity", "AlarmaUI: abierto con $paso")
+                    } catch (e: Exception) {
+                        Log.w("ChatActivity", "AlarmaUI: $paso falló: ${e::class.simpleName}")
+                    }
+                }
+                intentar("SET_ALARM") { startActivity(prellenada) }
+                intentar("SHOW_ALARMS") { startActivity(listaAlarmas) }
+                if (!abierto) {
+                    for (paquete in listOf(
+                        "com.android.deskclock",
+                        "com.google.android.deskclock",
+                        "com.xiaomi.clock"
+                    )) {
+                        val lanzador = packageManager.getLaunchIntentForPackage(paquete)
+                        if (lanzador != null) {
+                            intentar("lanzador $paquete") { startActivity(lanzador) }
+                        }
                     }
                 }
                 if (!abierto) {

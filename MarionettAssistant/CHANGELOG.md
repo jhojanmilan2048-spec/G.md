@@ -1,5 +1,21 @@
 # Registro de cambios
 
+## 1.64.5 — La alarma abre el reloj en3 pasos (en el POCO, ninguno de los dos intents de sistema tenía receptor)
+
+v1.64.4 compiló bien pero en el POCO salió el toast «No se pudo abrir
+la alarma»: ni `ACTION_SET_ALARM` ni `ACTION_SHOW_ALARMS` encontraron
+receptor (los dos pasos anteriores fallan en esta ROM).
+
+- **Cadena v2**: (1) `SET_ALARM` con hora precargada → (2)
+  `SHOW_ALARMS` (lista) → (3) **lanzador del reloj** por paquete
+  (`com.android.deskclock`, Google Clock, `com.xiaomi.clock`) — el
+  lanzador está en el cajón de apps, siempre resuelve si hay reloj.
+- **Log por paso** con prefijo `AlarmaUI:` (éxito o excepción): si
+  vuelve a fallar, `adb logcat -d -s ChatActivity | findstr AlarmaUI`
+  dice exactamente qué paso y qué excepción.
+
+**Build**: `versionCode97` / `versionName1.64.5`.
+
 ## 1.64.4 — Fix de compilación: la categoría del reloj no existe
 
 v1.64.3 no compilaba: `Unresolved reference 'CATEGORY_APP_CLOCK'`

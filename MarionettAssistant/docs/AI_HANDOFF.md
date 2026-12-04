@@ -1029,3 +1029,13 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
   apuntar el intent con `setPackage(...)`.
 - La frase rápida exige `HH:MM` («a las7:30»); sin `:mm` responde
   «Di la hora exacta. No adivino.» — por diseño.
+
+## Continuar v1.64.5 (alarma en el POCO)
+- Cadena `SetAlarma`: SET_ALARM → SHOW_ALARMS → lanzador por paquete
+  (deskclock/google/xiaomi). Log `AlarmaUI:` por paso.
+- Diagnóstico en el teléfono:
+  `adb shell cmd package query-activities -a android.intent.action.SET_ALARM --brief`
+  (y lo mismo con SHOW_ALARMS) + `adb shell pm list packages | findstr clock`.
+- Si el lanzador tampoco abre: el reloj de HyperOS no expone nada →
+  proponer a la usuaria alarma en la app (capa exacta M9.1) o abrir el
+  formulario de tarea.
