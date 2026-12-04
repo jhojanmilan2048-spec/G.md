@@ -1051,3 +1051,13 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
 - **Pendiente**: cancelación por voz («cancela la alarma») — hoy solo
   desde el panel Tareas; y probar si Doze/HyperOS deja sonar el
   IMPORTANCE_HIGH a la hora exacta con pantalla apagada.
+
+## Continuar v1.64.7 (WhatsApp programado)
+- Agenda: `contactosLauncher` (ACTION_PICK teléfonos) + READ_CONTACTS;
+  número limpio y nombre por `PhoneLookup.CONTENT_FILTER_URI`; refs
+  `waPhoneInput/waTitleInput` con clear en dismiss del diálogo.
+- **Pendiente de la usuaria**: diagnosticar «ya no hace nada» — falta
+  el texto de «Ver o cancelar» del ÚLTIMO intento + si la pantalla
+  estaba encendida. El intento anterior llegó a `title_mismatch`
+  (WhatsApp sí se abrió). sospecha: bloqueo de inicio en segundo
+  plano o deep link `wa.me` sin navegar.

@@ -22,6 +22,7 @@ import android.os.SystemClock
 import android.os.Bundle
 import android.util.Log
 import android.provider.Settings
+import android.provider.ContactsContract
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -3613,6 +3614,84 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         mostrarFormularioProgramarWhatsApp()
     }
 
+    // ── Agenda para programar WhatsApp (v1.64.7) ──────────────────────
+    private var waPhoneInput: EditText? = null
+    private var waTitleInput: EditText? = null
+    private var contactoPendiente = false
+
+    private val contactosPermisoLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (concedido) {
+            if (contactoPendiente) lanzarSelectorContacto()
+        } else {
+            Toast.makeText(this, R.string.whatsapp_schedule_contact_no_permission, Toast.LENGTH_LONG).show()
+        }
+        contactoPendiente = false
+    }
+
+    private val contactosLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val uri = result.data?.data
+        if (uri == null) return@registerForActivityResult
+        val contacto = leerContactoDeAgenda(uri)
+        if (contacto == null) {
+            Toast.makeText(this, R.string.whatsapp_schedule_contact_failed, Toast.LENGTH_LONG).show()
+            return@registerForActivityResult
+        }
+        val (numeroCrudo, nombre) = contacto
+        val limpio = numeroCrudo.replace(Regex("[^0-9+]"), "")
+        val conPais = when {
+            limpio.startsWith("+") -> limpio
+            limpio.startsWith("00") -> "+" + limpio.drop(2)
+            else -> limpio
+        }
+        waPhoneInput?.setText(conPais)
+        if (!nombre.isNullOrBlank()) waTitleInput?.setText(nombre)
+        if (!conPais.startsWith("+") && !conPais.startsWith("00")) {
+            Toast.makeText(this, R.string.whatsapp_schedule_contact_no_country, Toast.LENGTH_LONG).show()
+        } else {
+            Toast.makeText(this, R.string.whatsapp_schedule_contact_filled, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun lanzarSelectorContacto() {
+        runCatching {
+            contactosLauncher.launch(
+                Intent(Intent.ACTION_PICK, ContactsContract.CommonDataKinds.Phone.CONTENT_URI)
+            )
+        }.onFailure {
+            Toast.makeText(this, R.string.whatsapp_schedule_contact_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Número + nombre (PhoneLookup: como está guardado en la agenda). */
+    private fun leerContactoDeAgenda(uri: Uri): Pair<String, String?>? {
+        val numero = try {
+            contentResolver.query(
+                uri,
+                arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
+                null, null, null
+            )?.use { c ->
+                if (c.moveToFirst()) c.getString(0) else null
+            }
+        } catch (_: Exception) { null }
+        if (numero.isNullOrBlank()) return null
+        val nombre = try {
+            val filtro = Uri.withAppendedPath(
+                ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+                Uri.encode(numero.trim())
+            )
+            contentResolver.query(
+                filtro,
+                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME),
+                null, null, null
+            )?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        } catch (_: Exception) { null }
+        return numero.trim() to nombre
+    }
+
     private fun mostrarFormularioProgramarWhatsApp() {
         val phoneInput = EditText(this).apply {
             hint = getString(R.string.whatsapp_schedule_phone_hint)
@@ -3643,6 +3722,9 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val scheduleLabel = TextView(this).apply { textSize = 14f }
         val dateButton = Button(this).apply { setText(R.string.whatsapp_schedule_date_button) }
         val timeButton = Button(this).apply { setText(R.string.whatsapp_schedule_time_button) }
+        val contactButton = Button(this).apply {
+            setText(R.string.whatsapp_schedule_pick_contact)
+        }
 
         fun updateScheduleLabel() {
             scheduleLabel.text = SimpleDateFormat("EEE d MMM yyyy · HH:mm", Locale.getDefault())
@@ -3699,6 +3781,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 ).apply { bottomMargin = (8 * density).toInt() })
             }
             addField(phoneInput)
+            addField(contactButton)
             addField(chatTitleInput)
             addField(messageInput)
             addField(scheduleLabel)
@@ -3709,6 +3792,19 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             })
         }
 
+        contactButton.setOnClickListener {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) ==
+                PackageManager.PERMISSION_GRANTED
+            ) {
+                lanzarSelectorContacto()
+            } else {
+                contactoPendiente = true
+                contactosPermisoLauncher.launch(Manifest.permission.READ_CONTACTS)
+            }
+        }
+        waPhoneInput = phoneInput
+        waTitleInput = chatTitleInput
+
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.whatsapp_schedule_dialog_title)
             .setMessage(R.string.whatsapp_schedule_instructions)
@@ -3716,6 +3812,10 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .setPositiveButton(R.string.whatsapp_schedule_confirm, null)
             .setNegativeButton(android.R.string.cancel, null)
             .create()
+        dialog.setOnDismissListener {
+            waPhoneInput = null
+            waTitleInput = null
+        }
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
                 val phone = WhatsAppScheduledMessageInput.normalizePhoneNumber(

@@ -1,5 +1,21 @@
 # Registro de cambios
 
+## 1.64.7 — Agenda: elegir contacto al programar WhatsApp
+
+El envío programado fallaba en `title_mismatch` (título manual ≠
+encabezado del chat). Nuevo botón **«Elegir contacto de la agenda»**
+en el formulario:
+
+- Selector del sistema (`ACTION_PICK` de teléfonos) + permiso
+  `READ_CONTACTS` (solo se lee el contacto elegido).
+- Rellena el **número** (normaliza `+`/`00`/espacios) y el **nombre**
+  vía `PhoneLookup` (como está guardado en la agenda).
+- Toast que recuerda: el título debe ser EXACTO al encabezado del
+  WhatsApp; si el contacto no trae código de país, avisa para añadirlo.
+- Los campos siguen siendo editables (el encabezado de WhatsApp manda).
+
+**Build**: `versionCode99` / `versionName1.64.7`.
+
 ## 1.64.6 — «Programa una alarma» se programa EN LA APP (decisión de la usuaria)
 
 Diagnóstico con el log `AlarmaUI:` del teléfono: en el POCO,
