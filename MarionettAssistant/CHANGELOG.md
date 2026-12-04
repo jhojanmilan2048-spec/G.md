@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## 1.64.9 — Fix de compilación: la constante de pantalla no existe en Intent
+
+**v1.64.8 no compilaba** (SU build es la autoridad):
+`Unresolved reference 'FLAG_TURN_SCREEN_ON'` — ese flag pertenece a
+`WindowManager.LayoutParams` y solo enciende la ventana PROPIA; no se
+puede pedir desde un Intent hacia WhatsApp. Se quita la línea (verificado
+contra AOSP: `Intent.java` no lo declara). La apertura en segundo plano
+la sigue garantizando la ventana que concede `setAlarmClock`; si la
+pantalla está apagada, el chat se abre igual y la verificación completa
+en cuanto la pantalla despierta. El resto de v1.64.8 queda intacto.
+
 ## 1.64.8 — A la hora exacta: adiós al retraso de 5–10 minutos
 
 La usuaria midió el problema: WhatsApp abría con el borrador correcto y

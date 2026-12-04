@@ -1052,6 +1052,19 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
   desde el panel Tareas; y probar si Doze/HyperOS deja sonar el
   IMPORTANCE_HIGH a la hora exacta con pantalla apagada.
 
+## Continuar v1.64.9 (fix de build de1.64.8)
+
+- **v1.64.9 — LA SUYA GANÓ OTRA VEZ**: v1.64.8 no compiló —
+  `Intent.FLAG_TURN_SCREEN_ON` no existe en el SDK (es de
+  `WindowManager.LayoutParams`, solo para la ventana propia). **Regla
+  reforzada**: CADA constante nueva se verifica contra AOSP antes de
+  entregarse (esta vez con `git/trees?recursive=1` + blobs: `AlarmManager`
+  está ahora en `apex/jobscheduler/framework/java/android/app/`;
+  `setAlarmClock(AlarmClockInfo, PendingIntent)` ✓;
+  `USE_EXACT_ALARM` en `core/api/current.txt` ✓; `Intent.java` NO
+  declara `FLAG_TURN_SCREEN_ON` ✓). v1.64.8 queda como tag roto; la
+  buena es v1.64.9.
+
 ## Continuar v1.64.8 (retraso de la programación — diagnosticado)
 
 - **v1.64.8 — DIAGNÓSTICO MEDIDO DE LA USUARIA**: «Abrió WhatsApp, puso
