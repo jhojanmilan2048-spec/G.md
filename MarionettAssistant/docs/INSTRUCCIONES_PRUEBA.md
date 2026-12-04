@@ -38,7 +38,7 @@ El botón del chat permite elegir **Automático**, **Groq** o **Gemma local** pa
 
 El agente solo puede buscar datos locales si la petición alude a recuerdos, historial, TXT o un archivo/documento propio o importado; una orden genérica «busca X» no autoriza la búsqueda local. Solo puede guardar si hay una orden explícita y solo abrir una app si el usuario lo pidió de forma afirmativa. Las consultas de nota se separan del comando para guardarla. Los comandos simples de guardar/abrir siguen siendo locales; los compuestos pueden usar tools.
 
-El ciclo limita cada turno a dos llamadas de herramienta (incluida la web), una invocación a `search_web` y cuatro peticiones HTTP a Groq como máximo; argumentos/resultados están acotados y los nombres se validan localmente. No hay tools de alarma, recordatorio ni evento. Los comandos deterministas de alarma/calendario requieren una acción explícita y abren la interfaz del sistema; no guardan nada silenciosamente. En turnos normales, Groq puede recibir hasta 20 turnos recientes y fragmentos RAG locales; al habilitar web se omiten esos adjuntos automáticos. Si el mismo pedido también solicita datos locales, la herramienta local puede devolver a Groq únicamente los fragmentos consultados. No importes documentos sensibles.
+El ciclo limita cada turno a dos llamadas de herramienta (incluida la web), una invocación a `search_web` y cuatro peticiones HTTP a Groq como máximo; argumentos/resultados están acotados y los nombres se validan localmente. No hay tools de alarma, recordatorio ni evento. Los comandos deterministas de alarma/calendario requieren una acción explícita: la alarma se programa en la app (capa exacta M9.1, aviso con sonido de alarma) y el calendario abre la interfaz del sistema; nada se guarda sin orden explícita. En turnos normales, Groq puede recibir hasta 20 turnos recientes y fragmentos RAG locales; al habilitar web se omiten esos adjuntos automáticos. Si el mismo pedido también solicita datos locales, la herramienta local puede devolver a Groq únicamente los fragmentos consultados. No importes documentos sensibles.
 
 ## Compilación y pruebas
 
@@ -786,3 +786,8 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 ### Privacidad
 6. Las alarmas solo cargan tipo/id/hora: **ningún teléfono ni texto**
    viaja en la intención (revisable en `AlarmaExacta.kt`).
+7. **Alarma por voz** (v1.64.6): «programa una alarma a las HH:MM»
+   (a2-3 min) → responde «Alarma puesta para las HH:mm», aparece en
+   **Tareas** como «Alarma de Marionett — HH:mm» y a la hora exacta
+   suena el aviso (canal `marionett_alarmas`, sonido de alarma).
+   Cancelarla desde Tareas antes de la hora → no suena nada.

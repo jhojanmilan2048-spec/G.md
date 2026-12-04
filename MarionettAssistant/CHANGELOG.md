@@ -1,5 +1,31 @@
 # Registro de cambios
 
+## 1.64.6 — «Programa una alarma» se programa EN LA APP (decisión de la usuaria)
+
+Diagnóstico con el log `AlarmaUI:` del teléfono: en el POCO,
+`SET_ALARM` y `SHOW_ALARMS` lanzan **SecurityException**
+(`HandleSetAlarmActivity` no admite terceros en HyperOS); el lanzador
+abría el reloj pero **sin la hora**. Elegida la opción «alarma en la
+app»:
+
+- La frase rápida ya **no toca el reloj del sistema**: crea una tarea
+  **«Alarma de Marionett — HH:mm»** con toda la maquinaria M9.1
+  (alarma exacta + WorkManager + re-armado tras boot + cancelación
+  desde el panel Tareas + privacidad: la intención solo lleva
+  tipo/id/runAt).
+- **Canal nuevo `marionett_alarmas`**: IMPORTANCE_HIGH, sonido
+  `TYPE_ALARM` **a volumen de alarma** (USAGE_ALARM) + vibración +
+  categoría ALARM. Canal aparte porque Android no deja cambiar el
+  sonido de un canal ya creado; los canales existentes no se tocan.
+- Respuesta: «Alarma puesta para las HH:mm. No me agradezcas.»; si la
+  cola está llena: «No me caben más alarmas. Cancela una antes.».
+- Se retira `ComandoUi.SetAlarma` (la vía al reloj, inutilizable en
+  esta ROM).
+- Docs: especificación actualizada en INSTRUCCIONES y paso7 de la
+  prueba M9.1.
+
+**Build**: `versionCode98` / `versionName1.64.6`.
+
 ## 1.64.5 — La alarma abre el reloj en3 pasos (en el POCO, ninguno de los dos intents de sistema tenía receptor)
 
 v1.64.4 compiló bien pero en el POCO salió el toast «No se pudo abrir

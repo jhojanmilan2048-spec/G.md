@@ -1039,3 +1039,15 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
 - Si el lanzador tampoco abre: el reloj de HyperOS no expone nada →
   proponer a la usuaria alarma en la app (capa exacta M9.1) o abrir el
   formulario de tarea.
+
+## Continuar v1.64.6 (alarma en la app)
+- Frase rápida → `LocalActionTask("Alarma de Marionett — HH:mm")` vía
+  `LocalActionScheduler.scheduleTask` (nada de intents al reloj;
+  `ComandoUi.SetAlarma` retirado). HyperOS: SET_ALARM/SHOW_ALARMS =
+  SecurityException (diagnóstico propio con log `AlarmaUI:`).
+- Sonido: canal nuevo `marionett_alarmas` (HIGH + TYPE_ALARM a
+  volumen USAGE_ALARM + vibración + CATEGORY_ALARM) — detectado por
+  prefijo del título en `LocalActionNotification.showTask`.
+- **Pendiente**: cancelación por voz («cancela la alarma») — hoy solo
+  desde el panel Tareas; y probar si Doze/HyperOS deja sonar el
+  IMPORTANCE_HIGH a la hora exacta con pantalla apagada.

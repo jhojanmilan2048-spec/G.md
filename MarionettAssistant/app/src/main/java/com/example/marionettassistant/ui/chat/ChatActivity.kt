@@ -21,7 +21,6 @@ import android.os.Build
 import android.os.SystemClock
 import android.os.Bundle
 import android.util.Log
-import android.provider.AlarmClock
 import android.provider.Settings
 import android.view.MotionEvent
 import android.view.View
@@ -5301,50 +5300,6 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         when (comando) {
             // A14.6 — «atrás»/toque se inyectan DETRÁS de Marionett.
             is ComandoUi.PonerSegundoPlano -> moveTaskToBack(true)
-            is ComandoUi.SetAlarma -> {
-                // Cadena de apertura: hora precargada → lista de alarmas →
-                // lanzador del reloj (en este POCO HyperOS no recepta los
-                // dos primeros). Cada paso deja su log (AlarmaUI:).
-                val prellenada = Intent(AlarmClock.ACTION_SET_ALARM).apply {
-                    putExtra(AlarmClock.EXTRA_HOUR,    comando.hora)
-                    putExtra(AlarmClock.EXTRA_MINUTES, comando.minuto)
-                    putExtra(AlarmClock.EXTRA_MESSAGE, "Alarma de Marionett")
-                    putExtra(AlarmClock.EXTRA_SKIP_UI, false)
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                val listaAlarmas = Intent(AlarmClock.ACTION_SHOW_ALARMS).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                var abierto = false
-                fun intentar(paso: String, bloque: () -> Unit) {
-                    if (abierto) return
-                    try {
-                        bloque()
-                        abierto = true
-                        Log.w("ChatActivity", "AlarmaUI: abierto con $paso")
-                    } catch (e: Exception) {
-                        Log.w("ChatActivity", "AlarmaUI: $paso falló: ${e::class.simpleName}")
-                    }
-                }
-                intentar("SET_ALARM") { startActivity(prellenada) }
-                intentar("SHOW_ALARMS") { startActivity(listaAlarmas) }
-                if (!abierto) {
-                    for (paquete in listOf(
-                        "com.android.deskclock",
-                        "com.google.android.deskclock",
-                        "com.xiaomi.clock"
-                    )) {
-                        val lanzador = packageManager.getLaunchIntentForPackage(paquete)
-                        if (lanzador != null) {
-                            intentar("lanzador $paquete") { startActivity(lanzador) }
-                        }
-                    }
-                }
-                if (!abierto) {
-                    Toast.makeText(this, "No se pudo abrir la alarma",
-                        Toast.LENGTH_SHORT).show()
-                }
-            }
             is ComandoUi.AbrirCalendario -> {
                 try {
                     startActivity(

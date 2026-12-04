@@ -2096,8 +2096,39 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                             "pm" -> (horaOriginal % 12) + 12
                             else -> horaOriginal
                         }
-                        _comandoUi.value = ComandoUi.SetAlarma(hora, minuto)
-                        "Alarma para las $hora:${minuto.toString().padStart(2, '0')}. No me agradezcas."
+                        // v1.64.6 — la alarma se programa EN LA APP. HyperOS
+                        // bloquea precargar el reloj del sistema (Security
+                        // Exception en SET_ALARM/SHOW_ALARMS): usamos la
+                        // maquinaria M9.1 de tareas (alarma exacta + Work
+                        // Manager + re-armado en boot + cancelar desde el
+                        // panel Tareas).
+                        val etiqueta = "$hora:${minuto.toString().padStart(2, '0')}"
+                        val ahora = System.currentTimeMillis()
+                        val cal = java.util.Calendar.getInstance().apply {
+                            set(java.util.Calendar.HOUR_OF_DAY, hora)
+                            set(java.util.Calendar.MINUTE, minuto)
+                            set(java.util.Calendar.SECOND, 0)
+                            set(java.util.Calendar.MILLISECOND, 0)
+                            if (timeInMillis <= ahora) add(java.util.Calendar.DAY_OF_YEAR, 1)
+                        }
+                        val tarea = com.example.marionettassistant.service.LocalActionTask(
+                            id = java.util.UUID.randomUUID().toString(),
+                            title = "Alarma de Marionett \u2014 $etiqueta",
+                            dueAtMillis = cal.timeInMillis,
+                            source = "alarma por voz",
+                            createdAtMillis = ahora
+                        )
+                        val programada = runCatching {
+                            com.example.marionettassistant.service.LocalActionScheduler
+                                .scheduleTask(getApplication<Application>(), tarea)
+                        }.getOrDefault(false)
+                        if (programada) {
+                            com.example.marionettassistant.service.AlarmaExacta
+                                .avisarSiNoPuede(getApplication<Application>())
+                            "Alarma puesta para las $etiqueta. No me agradezcas."
+                        } else {
+                            "No me caben m\u00e1s alarmas. Cancela una antes."
+                        }
                     }
                 }
             }
@@ -2576,7 +2607,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
 // ─── Comandos de UI ───────────────────────────────────────────────────────────
 sealed class ComandoUi {
-    data class SetAlarma(val hora: Int, val minuto: Int)   : ComandoUi()
     data class AbrirCalendario(val descripcion: String)    : ComandoUi()
     data class AbrirApp(val packageName: String)           : ComandoUi()
     /** A14.6 — pide a la Activity poner Marionett en segundo plano. */

@@ -13,15 +13,23 @@ import com.example.marionettassistant.ui.chat.ChatActivity
 object LocalActionNotification {
     private const val CHANNEL_ID = "marionett_local_actions"
     private const val CHANNEL_NAME = "Recordatorios y rutinas locales"
+    // v1.64.6 — canal propio para alarmas: IMPORTANCE_HIGH + sonido de
+    // ALARMA (a volumen de alarma) + vibración. Canal nuevo porque
+    // Android no deja cambiar el sonido de un canal ya creado.
+    private const val ALARM_CHANNEL_ID = "marionett_alarmas"
+    private const val ALARM_CHANNEL_NAME = "Alarmas de Marionett"
+    private const val ALARM_PREFIX = "Alarma de Marionett"
     const val EXTRA_OPEN_ACTION_CENTER = "open_local_action_center"
 
     fun showTask(context: Context, task: LocalActionTask) {
+        val esAlarma = task.title.startsWith(ALARM_PREFIX)
         show(
             context = context,
             kind = LocalActionScheduler.KIND_TASK,
             id = task.id,
-            title = "Recordatorio local",
-            text = task.title
+            title = if (esAlarma) ALARM_PREFIX else "Recordatorio local",
+            text = task.title,
+            alarma = esAlarma
         )
     }
 
@@ -40,19 +48,50 @@ object LocalActionNotification {
         manager.cancel(notificationId(kind, id))
     }
 
-    private fun show(context: Context, kind: String, id: String, title: String, text: String) {
+    private fun show(
+        context: Context,
+        kind: String,
+        id: String,
+        title: String,
+        text: String,
+        alarma: Boolean = false
+    ) {
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager ?: return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            manager.createNotificationChannel(
-                NotificationChannel(
-                    CHANNEL_ID,
-                    CHANNEL_NAME,
-                    NotificationManager.IMPORTANCE_DEFAULT
-                ).apply {
-                    description = "Avisos locales; WorkManager puede retrasarlos."
-                    setShowBadge(true)
-                }
-            )
+            if (alarma) {
+                manager.createNotificationChannel(
+                    NotificationChannel(
+                        ALARM_CHANNEL_ID,
+                        ALARM_CHANNEL_NAME,
+                        NotificationManager.IMPORTANCE_HIGH
+                    ).apply {
+                        description = "Alarmas programadas por voz; suenan a la hora exacta."
+                        val sonido = android.media.RingtoneManager
+                            .getDefaultUri(android.media.RingtoneManager.TYPE_ALARM)
+                            ?: android.media.RingtoneManager
+                                .getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+                        val attrs = android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_ALARM)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                        setSound(sonido, attrs)
+                        enableVibration(true)
+                        vibrationPattern = longArrayOf(0, 400, 200, 400, 200, 400)
+                        setShowBadge(true)
+                    }
+                )
+            } else {
+                manager.createNotificationChannel(
+                    NotificationChannel(
+                        CHANNEL_ID,
+                        CHANNEL_NAME,
+                        NotificationManager.IMPORTANCE_DEFAULT
+                    ).apply {
+                        description = "Avisos locales; WorkManager puede retrasarlos."
+                        setShowBadge(true)
+                    }
+                )
+            }
         }
         val intent = Intent(context, ChatActivity::class.java).apply {
             putExtra(EXTRA_OPEN_ACTION_CENTER, true)
@@ -64,13 +103,19 @@ object LocalActionNotification {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(
+            context,
+            if (alarma) ALARM_CHANNEL_ID else CHANNEL_ID
+        )
             .setSmallIcon(R.drawable.ic_proactive_marionett)
             .setColor(android.graphics.Color.rgb(123, 14, 38))
             .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
-            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setCategory(
+                if (alarma) NotificationCompat.CATEGORY_ALARM
+                else NotificationCompat.CATEGORY_REMINDER
+            )
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
             .setOnlyAlertOnce(false)
             .setAutoCancel(true)
