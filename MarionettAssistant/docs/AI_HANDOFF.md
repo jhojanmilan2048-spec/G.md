@@ -1019,8 +1019,11 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
 
 ## Continuar v1.64.3 (alarma no abría el reloj)
 - `ComandoUi.SetAlarma` intenta `ACTION_SET_ALARM` y, si la ROM no lo
-  recepta, cae a `ACTION_MAIN + CATEGORY_APP_CLOCK`; solo si falla todo,
-  toast. Log: `SET_ALARM sin receptor`.
+  recepta, cae a `AlarmClock.ACTION_SHOW_ALARMS` (v1.64.4 — **no**
+  `CATEGORY_APP_CLOCK`, que no existe en el SDK y rompió v1.64.3);
+  solo si falla todo, toast. Log: `SET_ALARM sin receptor`.
+- **Regla**: antes de entregar, verificar toda constante nueva contra
+  el fuente AOSP en api.github.com (el sandbox no compila Kotlin).
 - Si en el POCO sigue sin abrir: `adb shell cmd package query-activities
   -a android.intent.action.SET_ALARM --brief` para ver el receptor y
   apuntar el intent con `setPackage(...)`.

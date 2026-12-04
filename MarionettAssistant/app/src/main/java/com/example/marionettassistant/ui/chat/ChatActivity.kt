@@ -5312,15 +5312,16 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     putExtra(AlarmClock.EXTRA_SKIP_UI, false)
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
-                val soloReloj = Intent(Intent.ACTION_MAIN).apply {
-                    addCategory(Intent.CATEGORY_APP_CLOCK)
+                // La categoría APP_CLOCK del reloj NO existe en el SDK
+                // (rompió v1.64.3); abrir alarmas se hace con SHOW_ALARMS.
+                val soloReloj = Intent(AlarmClock.ACTION_SHOW_ALARMS).apply {
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }
                 val abierto = try {
                     startActivity(prellenada)
                     true
                 } catch (_: Exception) {
-                    Log.w("ChatActivity", "SET_ALARM sin receptor; abriendo reloj por categoría")
+                    Log.w("ChatActivity", "SET_ALARM sin receptor; abriendo lista de alarmas (SHOW_ALARMS)")
                     try {
                         startActivity(soloReloj)
                         true

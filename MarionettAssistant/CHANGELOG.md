@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## 1.64.4 — Fix de compilación: la categoría del reloj no existe
+
+v1.64.3 no compilaba: `Unresolved reference 'CATEGORY_APP_CLOCK'`
+(`ChatActivity:5316`). El fallback de la alarma usaba
+`Intent.ACTION_MAIN + Intent.CATEGORY_APP_CLOCK`, pero **esa constante
+no está en el SDK de Android** (las `CATEGORY_APP_*` existen para
+browser/calculator/calendar/contacts/email/gallery/maps/music — no para
+el reloj).
+
+- Fallback corregido a **`AlarmClock.ACTION_SHOW_ALARMS`** (abre la
+  lista de alarmas del reloj por defecto; constante verificada en el
+  fuente AOSP de `AlarmClock.java`).
+- El intent primario sigue siendo `ACTION_SET_ALARM` con la hora
+  precargada; `SHOW_ALARMS` es el respaldo; el toast, si falla todo.
+- Fue el único error del build (Kotlin lo reporta todo junto:1 error).
+
+**Build**: `versionCode96` / `versionName1.64.4`.
+
 ## 1.64.3 — Fix: «programa una alarma» no abría el reloj
 
 La frase rápida («programa una alarma a las7:30») respondía
