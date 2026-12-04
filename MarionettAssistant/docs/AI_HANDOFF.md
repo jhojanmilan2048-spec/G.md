@@ -1000,3 +1000,12 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
   `RECEIVE_BOOT_COMPLETED`; receivers en el manifest.
 - Sin permiso = comportamiento anterior exacto. WhatsApp sin cambios de
   validación. `versionCode92` / `versionName1.64.0`.
+
+## Continuar v1.64.1 (fix de compilación)
+- El launcher **no usa la clase BatteryManager**: batería vía sticky
+  `ACTION_BATTERY_CHANGED` (`leerBateria()`), patrón de
+  `AndroidAgentStateMonitor`. Ojo: su entorno resuelve
+  `android.os.BatteryManager` pero **no** `android.app.BatteryManager`.
+- `tiempoEncendido` usa `$horas` (no `$h`); el umbral se llama
+  `Cuerpo.UMBRALES_ETAPA_CORPORAL`; `btnPlay` es `MaterialButton`.
+  `versionCode93` / `versionName1.64.1`.

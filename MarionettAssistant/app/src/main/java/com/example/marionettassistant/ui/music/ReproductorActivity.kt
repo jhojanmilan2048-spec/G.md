@@ -8,6 +8,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Button
+import com.google.android.material.button.MaterialButton
 import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
@@ -46,7 +47,7 @@ class ReproductorActivity : AppCompatActivity() {
     private lateinit var tiempoPos: TextView
     private lateinit var tiempoDur: TextView
     private lateinit var barra: SeekBar
-    private lateinit var btnPlay: Button
+    private lateinit var btnPlay: MaterialButton
     private lateinit var btnAnterior: Button
     private lateinit var btnSiguiente: Button
     private lateinit var btnRepetir: Button

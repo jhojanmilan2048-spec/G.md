@@ -1,5 +1,28 @@
 # Registro de cambios
 
+## 1.64.1 — Arreglo de compilación (v1.64.0 no compilaba)
+
+Los17 errores del build de Android Studio (15 en `HomeLauncherActivity`,
+2 en `ReproductorActivity`),4 causas raíz:
+
+- **Batería**: `import android.app.BatteryManager` no resolvía con su
+  compileSdk → `pintarEstado()` lee ahora el **sticky
+  `ACTION_BATTERY_CHANGED`** (nivel/escala/estado), el mismo patrón que
+  `AndroidAgentStateMonitor.readBatteryIntent` — **cero símbolos
+  `BatteryManager`** en el launcher (mismos datos, mismos colores).
+- **`$h` → `$horas`** en `tiempoEncendido()` (referencia inexistente en
+  la plantilla del pie).
+- **`Cuerpo.UMRALES_ETAPA_CORPORAL` → `Cuerpo.UMBRALES_ETAPA_CORPORAL`**
+  (el nombre real declarado en `Cuerpo.kt`; rompía la barra de etapa).
+- **`btnPlay: Button` → `MaterialButton`** en `ReproductorActivity`
+  (`setIconResource` es de MaterialButton).
+
+Todo lo demás de M9.1 (alarmas, receivers, schedulers, ChatActivity)
+**compiló sin errores** en ese mismo build.
+
+**Build**: `versionCode93` / `versionName1.64.1`. Compila en Android
+Studio (si algo persiste: Build > Clean Project).
+
 ## 1.64.0 (M9.1) — Alarmas exactas (recordatorios puntuales)
 
 PENDIENTES §1.2: todo se apoyaba en WorkManager («mejor esfuerzo»), que

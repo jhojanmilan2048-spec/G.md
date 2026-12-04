@@ -1,8 +1,8 @@
 package com.example.marionettassistant.ui.home
 
 import android.app.ActivityManager
-import android.app.BatteryManager
 import android.content.Intent
+import android.content.IntentFilter
 import android.graphics.Color
 import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
@@ -311,7 +311,7 @@ class HomeLauncherActivity : AppCompatActivity() {
         val ms = SystemClock.elapsedRealtime()
         val dias = ms / 86_400_000L
         val horas = (ms % 86_400_000L) / 3_600_000L
-        return if (dias > 0) "$dias d $h h" else "${ms / 3_600_000L} h"
+        return if (dias > 0) "$dias d $horas h" else "${ms / 3_600_000L} h"
     }
 
     /** Frase por franja horaria: misma hora, misma frase (sin azar). */
@@ -327,12 +327,27 @@ class HomeLauncherActivity : AppCompatActivity() {
 
     // ─── M8.5/M8.6: píldoras de estado con color semántico ────────────
 
+    @Suppress("DEPRECATION")
+    private fun leerBateria(): Pair<Int, Boolean>? {
+        // Sticky ACTION_BATTERY_CHANGED: mismos datos que BatteryManager
+        // (nivel/escala/estado) sin depender de esa clase — mismo patrón
+        // que AndroidAgentStateMonitor.readBatteryIntent.
+        val bruto = runCatching {
+            registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        }.getOrNull() ?: return null
+        val nivel = bruto.getIntExtra("level", -1)
+        val escala = bruto.getIntExtra("scale", 100)
+        val estado = bruto.getIntExtra("status", 1) // 1..5;2 = cargando
+        if (nivel < 0 || escala <= 0) return null
+        val pct = (nivel * 100 / escala).coerceIn(0, 100)
+        return pct to (estado == 2)
+    }
+
     private fun pintarEstado() {
-        val bm = getSystemService(BatteryManager::class.java)
-        val pct = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY) ?: -1
+        val bateria = leerBateria()
+        val pct = bateria?.first ?: -1
+        val cargando = bateria?.second == true
         if (pct in 0..100) {
-            val cargando = bm?.getIntProperty(BatteryManager.BATTERY_PROPERTY_STATUS) ==
-                BatteryManager.BATTERY_STATUS_CHARGING
             pillBateria.text = getString(
                 if (cargando) R.string.home_bateria_carga else R.string.home_bateria, pct
             )
@@ -436,7 +451,7 @@ class HomeLauncherActivity : AppCompatActivity() {
 
         val etapa = CuerpoStore.etapaCorporal(this)
         val practica = CuerpoStore.practicaSeg(this)
-        val umbrales = Cuerpo.UMRALES_ETAPA_CORPORAL
+        val umbrales = Cuerpo.UMBRALES_ETAPA_CORPORAL
         var linea = getString(
             R.string.home_estado_cuerpo,
             CuerpoStore.nivel(this),
