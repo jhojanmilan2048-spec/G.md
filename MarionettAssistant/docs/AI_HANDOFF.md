@@ -1016,3 +1016,13 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
   mejor **solo líneas** (M/h/v/l/z). `icono_bateria` reescrito así.
 - El crash validó en runtime que `home_sombra_*`, `pill_estado` y
   `home_barra_*` (shapes) inflan bien. `versionCode94` / `versionName1.64.2`.
+
+## Continuar v1.64.3 (alarma no abría el reloj)
+- `ComandoUi.SetAlarma` intenta `ACTION_SET_ALARM` y, si la ROM no lo
+  recepta, cae a `ACTION_MAIN + CATEGORY_APP_CLOCK`; solo si falla todo,
+  toast. Log: `SET_ALARM sin receptor`.
+- Si en el POCO sigue sin abrir: `adb shell cmd package query-activities
+  -a android.intent.action.SET_ALARM --brief` para ver el receptor y
+  apuntar el intent con `setPackage(...)`.
+- La frase rápida exige `HH:MM` («a las7:30»); sin `:mm` responde
+  «Di la hora exacta. No adivino.» — por diseño.

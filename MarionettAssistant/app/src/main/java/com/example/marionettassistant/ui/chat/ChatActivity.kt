@@ -5302,17 +5302,33 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             // A14.6 — «atrás»/toque se inyectan DETRÁS de Marionett.
             is ComandoUi.PonerSegundoPlano -> moveTaskToBack(true)
             is ComandoUi.SetAlarma -> {
-                try {
-                    startActivity(
-                        Intent(AlarmClock.ACTION_SET_ALARM).apply {
-                            putExtra(AlarmClock.EXTRA_HOUR,    comando.hora)
-                            putExtra(AlarmClock.EXTRA_MINUTES, comando.minuto)
-                            putExtra(AlarmClock.EXTRA_MESSAGE, "Alarma de Marionett")
-                            putExtra(AlarmClock.EXTRA_SKIP_UI, false)
-                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        }
-                    )
-                } catch (e: Exception) {
+                // Primero con la hora precargada; si la ROM no recepta
+                // ACTION_SET_ALARM (hay HyperOS sin filtro), abre el reloj
+                // por categoría. Solo si falla todo, avisa.
+                val prellenada = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+                    putExtra(AlarmClock.EXTRA_HOUR,    comando.hora)
+                    putExtra(AlarmClock.EXTRA_MINUTES, comando.minuto)
+                    putExtra(AlarmClock.EXTRA_MESSAGE, "Alarma de Marionett")
+                    putExtra(AlarmClock.EXTRA_SKIP_UI, false)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                val soloReloj = Intent(Intent.ACTION_MAIN).apply {
+                    addCategory(Intent.CATEGORY_APP_CLOCK)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }
+                val abierto = try {
+                    startActivity(prellenada)
+                    true
+                } catch (_: Exception) {
+                    Log.w("ChatActivity", "SET_ALARM sin receptor; abriendo reloj por categoría")
+                    try {
+                        startActivity(soloReloj)
+                        true
+                    } catch (_: Exception) {
+                        false
+                    }
+                }
+                if (!abierto) {
                     Toast.makeText(this, "No se pudo abrir la alarma",
                         Toast.LENGTH_SHORT).show()
                 }

@@ -1,5 +1,21 @@
 # Registro de cambios
 
+## 1.64.3 — Fix: «programa una alarma» no abría el reloj
+
+La frase rápida («programa una alarma a las7:30») respondía
+«Alarma para las7:30. No me agradezcas.» pero `startActivity(ACTION_SET_ALARM)`
+no encontraba receptor en HyperOS y solo salía el toast (o nada visible):
+
+- Cadena de intentos: **SET_ALARM con hora precargada → reloj por
+  `CATEGORY_APP_CLOCK` → toast**. Si la ROM no exporta el filtro de
+  alarma, al menos se abre el reloj del sistema.
+- Registro en logcat (`SET_ALARM sin receptor…`) para diagnosticar si
+  vuelve a fallar.
+- El collector de comandos estaba vivo (mismo bloque que «atrás»,
+  validado en el POCO); el fallo era solo el lanzamiento del intent.
+
+**Build**: `versionCode95` / `versionName1.64.3`.
+
 ## 1.64.2 — Fix: crash al abrir el cuarto (icono de batería)
 
 `Resources$NotFoundException: drawable/icono_bateria` al inflar
