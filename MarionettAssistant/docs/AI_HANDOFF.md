@@ -1009,3 +1009,10 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
 - `tiempoEncendido` usa `$horas` (no `$h`); el umbral se llama
   `Cuerpo.UMBRALES_ETAPA_CORPORAL`; `btnPlay` es `MaterialButton`.
   `versionCode93` / `versionName1.64.1`.
+
+## Continuar v1.64.2 (fix de crash en el cuarto)
+- **Regla de vector drawables en este proyecto**: Android NO admite los
+  flags de arco pegados (`0 0 12,2`); usar espacios (`0 0 1 2,2`) o
+  mejor **solo líneas** (M/h/v/l/z). `icono_bateria` reescrito así.
+- El crash validó en runtime que `home_sombra_*`, `pill_estado` y
+  `home_barra_*` (shapes) inflan bien. `versionCode94` / `versionName1.64.2`.

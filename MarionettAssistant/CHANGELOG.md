@@ -1,5 +1,22 @@
 # Registro de cambios
 
+## 1.64.2 — Fix: crash al abrir el cuarto (icono de batería)
+
+`Resources$NotFoundException: drawable/icono_bateria` al inflar
+`activity_home` línea105 (píldora de batería):
+
+- El `pathData` del icono tenía **los flags de arco pegados**
+  (`a2,2 0 0 12,2` en vez de `0 0 1 2,2`); Android no los parsea (a diferencia
+  de los navegadores) y el vector fallaba al cargar en el dispositivo.
+- Reescrito **solo con líneas** (rectángulo + borne): misma pinta, cero
+  riesgo de parseo. Barrido de todos los `icono_*` y `drawable/`: ninguno
+  más tiene arcos; los `ic_*` antiguos (ya probados en el teléfono) los
+  traen bien formateados.
+- El crash llegaba hasta la línea105: píldoras anteriores, degradados y
+  tarjetas del layout inflan correctamente.
+
+**Build**: `versionCode94` / `versionName1.64.2`.
+
 ## 1.64.1 — Arreglo de compilación (v1.64.0 no compilaba)
 
 Los17 errores del build de Android Studio (15 en `HomeLauncherActivity`,
