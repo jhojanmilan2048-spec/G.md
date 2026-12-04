@@ -107,6 +107,9 @@ object WhatsAppScheduledMessageScheduler {
         return Intent(Intent.ACTION_VIEW, uri).apply {
             setPackage(WhatsAppAccessibilityService.WHATSAPP_PACKAGE)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        // Enciende la pantalla si está apagada: con la ventana que concede la
+        // alarma, el chat se abre y la verificación puede correr de inmediato.
+        addFlags(Intent.FLAG_TURN_SCREEN_ON)
         }
     }
 

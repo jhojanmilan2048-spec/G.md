@@ -1052,6 +1052,24 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
   desde el panel Tareas; y probar si Doze/HyperOS deja sonar el
   IMPORTANCE_HIGH a la hora exacta con pantalla apagada.
 
+## Continuar v1.64.8 (retraso de la programación — diagnosticado)
+
+- **v1.64.8 — DIAGNÓSTICO MEDIDO DE LA USUARIA**: «Abrió WhatsApp, puso
+  el borrador, tenía el mismo título, pero se abrió 5 a 10 minutos
+  DESPUÉS de la hora» → el problema era el RETARDO. Cadena encontrada:
+  obra de WorkManager con `initialDelay` (imprecisa) + alarma
+  `setExactAndAllowWhileIdle` (el POCO/HyperOS la aplaza en Doze o el
+  permiso `SCHEDULE_EXACT_ALARM` se revoca tras actualizar →
+  `puedeProgramar` false → solo WM) + expedido con
+  `RUN_AS_NON_EXPEDITED_WORK_REQUEST` (si se agota la cuota → cola
+  normal). Además el worker se NIEGA a abrir con pantalla apagada
+  (`SCREEN_OFF`/`KEYGUARD_LOCKED` = «para revisión»). Fix v1.64.8:
+  `setAlarmClock` (máximo privilegio + ventana BAS para el receptor),
+  apertura directa desde `AlarmaExactaReceiver` (reclama + abre ya),
+  `FLAG_TURN_SCREEN_ON`, `USE_EXACT_ALARM`, timeout15→30s. Cadena de
+  envío intacta: compositor → `findComposerMatches` (DUE/SENDING,
+  texto exacto) → `sameChat` → botón; **no se debilitó la validación**.
+
 ## Continuar v1.64.7 (WhatsApp programado)
 - Agenda: `contactosLauncher` (ACTION_PICK teléfonos) + READ_CONTACTS;
   número limpio y nombre por `PhoneLookup.CONTENT_FILTER_URI`; refs

@@ -20,8 +20,29 @@ class AlarmaExactaReceiver : BroadcastReceiver() {
             LocalActionScheduler.KIND_ROUTINE ->
                 LocalActionScheduler.reencolarYa(context, tipo, id, runAt)
 
-            AlarmaExacta.TIPO_WHATSAPP ->
+            AlarmaExacta.TIPO_WHATSAPP -> {
+                abrirWhatsAppPendiente(context, id)
                 WhatsAppScheduledMessageScheduler.reencolarYa(context, id)
+            }
+        }
+    }
+
+    /**
+     * v1.64.8 — Dentro de la ventana que Android concede al disparar una
+     * `setAlarmClock`, se reclama el mensaje y se abre el chat YA, con el
+     * texto preparado, sin esperar la cola de WorkManager (esa espera era
+     * el retraso de 5–10 minutos). Si algo falla, la obra expedida de
+     * `reencolarYa` sigue siendo la red de seguridad.
+     */
+    private fun abrirWhatsAppPendiente(context: Context, id: String) {
+        try {
+            val mensaje = WhatsAppScheduledMessagePrefs.getById(context, id) ?: return
+            if (mensaje.status != WhatsAppScheduledMessagePrefs.STATUS_PENDING) return
+            val ahora = System.currentTimeMillis()
+            if (!WhatsAppScheduledMessagePrefs.acquireForWorker(context, id, ahora)) return
+            context.startActivity(WhatsAppScheduledMessageScheduler.createWhatsAppIntent(mensaje))
+        } catch (_: Exception) {
+            // la red de seguridad (worker expedido) se encarga
         }
     }
 }

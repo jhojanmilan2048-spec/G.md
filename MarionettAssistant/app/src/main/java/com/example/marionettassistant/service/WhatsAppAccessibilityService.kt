@@ -919,7 +919,7 @@ class WhatsAppAccessibilityService : AccessibilityService() {
         const val WHATSAPP_PACKAGE = "com.whatsapp"
         private const val COMMAND_DRAFT_TTL_MS = 15_000L
         private const val SEND_SETTLE_DELAY_MS = 400L
-        private const val SCHEDULED_UI_TIMEOUT_MS = 15_000L
+        private const val SCHEDULED_UI_TIMEOUT_MS = 30_000L
         private const val RECONCILE_STEP_MS = 500L
         private const val MAX_SEND_ANCESTOR_DEPTH = 3
         private const val REPLY_INSERT_DELAY_MS = 350L

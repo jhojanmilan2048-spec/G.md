@@ -14,7 +14,7 @@ import com.example.marionettassistant.R
  *
  * WorkManager es «mejor esfuerzo»: en un POCO con HyperOS y batería
  * restringida un recordatorio puede llegar minutos tarde. Esta capa
- * añade `setExactAndAllowWhileIdle` **encima** de la obra de WorkManager
+ * añade `setAlarmClock` **encima** de la obra de WorkManager
  * (que sigue siendo la red de seguridad y la que sobrevive a reinicios):
  *
  *  - `programar()` — alarma exacta con `clave` = nombre único de la obra.
@@ -49,17 +49,37 @@ object AlarmaExacta {
         if (!puedeProgramar(context)) return false
         return try {
             val alarmas = context.getSystemService(AlarmManager::class.java) ?: return false
-            alarmas.setExactAndAllowWhileIdle(
-                AlarmManager.RTC_WAKEUP,
-                enMillis,
-                pending(context, clave, tipo, id, enMillis)
-            )
+            val disparo = pending(context, clave, tipo, id, enMillis)
+            // setAlarmClock es la alarma más privilegiada de Android: despierta
+            // en Doze sin los aplazamientos del fabricante (el POCO retrasaba
+            // setExactAndAllowWhileIdle5–10 minutos) y al disparar concede al
+            // receptor la ventana para abrir actividades en segundo plano.
+            try {
+                alarmas.setAlarmClock(
+                    AlarmManager.AlarmClockInfo(enMillis, verAlarma(context)),
+                    disparo
+                )
+            } catch (_: SecurityException) {
+                alarmas.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, enMillis, disparo)
+            }
             true
         } catch (_: SecurityException) {
             false
         } catch (_: Exception) {
             false
         }
+    }
+
+    /** Aviso en la barra de estado: tocar el reloj abre la app. */
+    private fun verAlarma(context: Context): PendingIntent {
+        val lanzador = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?: Intent()
+        return PendingIntent.getActivity(
+            context,
+            "alarma_ver".hashCode(),
+            lanzador,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
     }
 
     /** Cancela la alarma con esa [clave] (identidad = URI, no los extras). */

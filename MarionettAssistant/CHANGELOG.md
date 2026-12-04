@@ -1,5 +1,26 @@
 # Registro de cambios
 
+## 1.64.8 — A la hora exacta: adiós al retraso de 5–10 minutos
+
+La usuaria midió el problema: WhatsApp abría con el borrador correcto y
+el título correcto, pero **5 a 10 minutos tarde** — el fallo era el
+RETRASO, no el título ni el bloqueo. Arreglos:
+
+- **`AlarmaExacta.programar` → `setAlarmClock`**: la alarma más
+  privilegiada de Android (despierta en Doze; el fabricante no la
+  aplaza como hacía con `setExactAndAllowWhileIdle`), con `fallback`
+  si falta el permiso. Al disparar, Android concede al receptor la
+  ventana para abrir actividades en segundo plano.
+- **Apertura directa desde `AlarmaExactaReceiver`**: en esa ventana se
+  reclama el mensaje (`acquireForWorker`) y se abre el chat con el
+  texto YA, sin esperar la cola de WorkManager; el worker expedido
+  sigue como verificación y red de seguridad.
+- **`FLAG_TURN_SCREEN_ON`** en el deep link: si la pantalla está
+  apagada se enciende para que el chat se abra y se verifique.
+- **`USE_EXACT_ALARM`** en el manifiesto (Android13+): alarmas
+  exactas sin depender del interruptor de Ajustes especiales.
+- Ventana de verificación del envío **15 s → 30 s** (cargas lentas).
+
 ## 1.64.7 — Agenda: elegir contacto al programar WhatsApp
 
 El envío programado fallaba en `title_mismatch` (título manual ≠
