@@ -1,5 +1,25 @@
 # Registro de cambios
 
+## 1.64.15 — Pulido: el centro de mensajes programados, con tarjetas
+
+- **Lista rediseñada** (antes filas de texto plano):
+  - cada mensaje es una fila con **título del chat en negrita**, **hora en
+    dorado** a la derecha, **vista previa** del mensaje en gris y una línea de
+    **estado de color** (pendiente gris, por enviar/enviando dorado, enviado
+    verde, requiere atención rojo) con el **número al lado** (ayuda a
+    distinguir contactos con el mismo nombre);
+  - separadores finos entre filas y efecto de toque; al tocar se abre el
+    detalle de siempre.
+- **Detalle**: el título ahora es el **nombre del chat** (antes el genérico
+  «Mensajes programados»); el cuerpo y las acciones no cambian.
+- **`estadoYColor`**: el mapeo de estado/color lo comparten lista y detalle
+  (antes estaba escrito dos veces).
+- Decisión de eficiencia: `WhatsAppScheduledMessagePrefs.getAll` **no se
+  cachea** — lo escriben muchos caminos (insertar, reclamar, finish, cancelar,
+  etapas) y una copia obsoleta podría hacer fallar el worker; se mantiene la
+  lectura directa con su bloqueo.
+- Sin permisos nuevos, sin emojis.
+
 ## 1.64.14 — Pulido: diálogo de WhatsApp con secciones y eficiencia de metadatos
 
 - **Rediseño del formulario «Programar para WhatsApp»** (petición de la

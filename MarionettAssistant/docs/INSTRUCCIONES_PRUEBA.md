@@ -822,3 +822,13 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 5. Rellena los3 campos y **Programar**: la validación debe ser la de siempre
    (errores en cada campo, mensajes exactos).
 
+
+### Centro de mensajes programados (1.64.15)
+
+1. Chip **Programar mensaje → Ver o cancelar** (o Herramientas → mensajes).
+2. Cada fila debe mostrar: **título en negrita**, **fecha/hora en dorado**,
+   vista previa del mensaje, **estado de color** (gris pendiente · dorado por
+   enviar · verde enviado · rojo requiere atención) y el **número** a la derecha.
+3. Toca una fila: el detalle abre con **el nombre del chat de título** y las
+   acciones de siempre (Cancelar programación / Aceptar).
+

@@ -4020,32 +4020,131 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 .show()
             return
         }
-        val labels = messages.map { message ->
-            val status = when (message.status) {
-                WhatsAppScheduledMessagePrefs.STATUS_PENDING -> getString(R.string.whatsapp_schedule_status_pending)
-                WhatsAppScheduledMessagePrefs.STATUS_DUE -> getString(R.string.whatsapp_schedule_status_due)
-                WhatsAppScheduledMessagePrefs.STATUS_SENDING -> getString(R.string.whatsapp_schedule_status_sending)
-                WhatsAppScheduledMessagePrefs.STATUS_SENT -> getString(R.string.whatsapp_schedule_status_sent)
-                else -> getString(R.string.whatsapp_schedule_status_attention)
+        // Lista con tarjetas: título + hora dorada arriba, vista previa y estado
+        // de color con el número al lado (antes: filas de texto plano sin jerarquía).
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        val lista = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(4), dp(20), dp(4))
+        }
+        val ripple = obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
+            .getResourceId(0, 0)
+        messages.forEachIndexed { index, message ->
+            val (estadoTexto, estadoColor) = estadoYColor(message.status)
+            val fila = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(0, dp(10), 0, dp(10))
+                setBackgroundResource(ripple)
+                isClickable = true
+                isFocusable = true
+                setOnClickListener { mostrarDetalleMensajeProgramado(message) }
             }
-            "${formatScheduledDate(message.scheduledAtMillis)} · ${message.expectedChatTitle}\n$status\n${message.messageText.take(48)}"
-        }.toTypedArray()
+            val cabecera = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val titulo = TextView(this).apply {
+                text = message.expectedChatTitle
+                textSize = 15f
+                setTextColor(getColor(R.color.marionett_text))
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+            val hora = TextView(this).apply {
+                text = formatScheduledDate(message.scheduledAtMillis)
+                textSize = 12f
+                setTextColor(getColor(R.color.marionett_gold))
+                setPadding(dp(8), 0, 0, 0)
+            }
+            cabecera.addView(titulo, LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            ))
+            cabecera.addView(hora, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            val vistaPrevia = TextView(this).apply {
+                text = message.messageText
+                textSize = 13f
+                setTextColor(getColor(R.color.marionett_muted))
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+            val pie = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            val estado = TextView(this).apply {
+                text = estadoTexto
+                textSize = 12f
+                setTextColor(getColor(estadoColor))
+                typeface = android.graphics.Typeface.DEFAULT_BOLD
+            }
+            val numero = TextView(this).apply {
+                text = message.phoneNumber
+                textSize = 12f
+                setTextColor(getColor(R.color.marionett_muted))
+                maxLines = 1
+                ellipsize = android.text.TextUtils.TruncateAt.END
+            }
+            pie.addView(estado, LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            ))
+            pie.addView(numero, LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 0.6f
+            ).apply { gravity = Gravity.END })
+            val contenido = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                addView(cabecera, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ))
+                addView(vistaPrevia, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(2) })
+                addView(pie, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = dp(4) })
+            }
+            fila.addView(contenido, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            lista.addView(fila, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            if (index < messages.lastIndex) {
+                lista.addView(View(this).apply {
+                    setBackgroundColor(getColor(R.color.marionett_border))
+                }, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, dp(1)
+                ))
+            }
+        }
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.whatsapp_schedule_menu_title)
-            .setItems(labels) { _, index -> mostrarDetalleMensajeProgramado(messages[index]) }
+            .setView(lista)
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
+    /** Texto y color del estado; lo comparten la lista y el detalle. */
+    private fun estadoYColor(status: String): Pair<String, Int> = when (status) {
+        WhatsAppScheduledMessagePrefs.STATUS_PENDING ->
+            getString(R.string.whatsapp_schedule_status_pending) to R.color.marionett_muted
+        WhatsAppScheduledMessagePrefs.STATUS_DUE ->
+            getString(R.string.whatsapp_schedule_status_due) to R.color.marionett_gold
+        WhatsAppScheduledMessagePrefs.STATUS_SENDING ->
+            getString(R.string.whatsapp_schedule_status_sending) to R.color.marionett_gold
+        WhatsAppScheduledMessagePrefs.STATUS_SENT ->
+            getString(R.string.whatsapp_schedule_status_sent) to R.color.marionett_success
+        WhatsAppScheduledMessagePrefs.STATUS_CANCELLED ->
+            getString(R.string.whatsapp_schedule_status_cancelled) to R.color.marionett_muted
+        else ->
+            getString(R.string.whatsapp_schedule_status_attention) to R.color.marionett_error
+    }
+
     private fun mostrarDetalleMensajeProgramado(message: ScheduledWhatsAppMessage) {
-        val status = when (message.status) {
-            WhatsAppScheduledMessagePrefs.STATUS_PENDING -> getString(R.string.whatsapp_schedule_status_pending)
-            WhatsAppScheduledMessagePrefs.STATUS_DUE -> getString(R.string.whatsapp_schedule_status_due)
-            WhatsAppScheduledMessagePrefs.STATUS_SENDING -> getString(R.string.whatsapp_schedule_status_sending)
-            WhatsAppScheduledMessagePrefs.STATUS_SENT -> getString(R.string.whatsapp_schedule_status_sent)
-            WhatsAppScheduledMessagePrefs.STATUS_CANCELLED -> getString(R.string.whatsapp_schedule_status_cancelled)
-            else -> getString(R.string.whatsapp_schedule_status_attention)
-        }
+        val status = estadoYColor(message.status).first
         val diagnostico = descripcionEtapa(message.stage)
         val details = buildString {
             append(formatScheduledDate(message.scheduledAtMillis))
@@ -4064,7 +4163,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             WhatsAppScheduledMessagePrefs.STATUS_NEEDS_ATTENTION
         )
         val builder = MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.whatsapp_schedule_menu_title)
+            .setTitle(message.expectedChatTitle)
             .setMessage(details)
             .setNegativeButton(android.R.string.cancel, null)
         if (canCancel) {

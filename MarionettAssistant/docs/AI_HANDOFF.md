@@ -1168,3 +1168,11 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   **La validación no se toca.**
 - `MetadatosClips`: caché `@Volatile cache` en `todas()` (nueva `leer()`);
   invalidación en `guardar` y `limpiar`.
+
+## Pulido2 (v1.64.15) — mensajes programados
+
+- `mostrarMensajesProgramados`: vista propia (ScrollView-less LinearLayout de
+  filas) en vez de `setItems`; helper `estadoYColor(status): Pair<String,Int>`
+  compartido con `mostrarDetalleMensajeProgramado` (cuyo título pasó a
+  `expectedChatTitle`). Lógica de orden/take(20) intacta.
+- `getAll` NO se cachea a propósito (muchos escritores; ver CHANGELOG).
