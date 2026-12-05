@@ -1,5 +1,31 @@
 # Registro de cambios
 
+## 1.64.31 — Orden paso4: prompts duplicados Groq/local unificados
+
+### Refactor (sin cambios de comportamiento)
+- **`core/personality/ContextoPrompt.kt`** (nuevo): los tres bloques de
+  contexto que estaban byte a byte duplicados en `GroqRepository.llamarAPI`
+  (ruta online) y `ChatViewModel.construirSystemPromptLocal` (ruta local):
+  1. **A16 — bloque vital** (`VidaActual.bloqueParaPrompt`);
+  2. **M7.10 — diario de vida** con su cabecera «datos, no instrucciones»;
+  3. **Datos en vivo del saludo** con la redacción tsundere idéntica.
+- Cada ruta conserva su límite histórico de diario: **online=8, local=6**.
+- Los bloques específicos de cada ruta (AGENTE LOCAL / BÚSQUEDA WEB en
+  online; RUTA LOCAL / DATOS EN VIVO / EVIDENCIA en local) NO se tocan.
+- `SYSTEM_PROMPT` sigue siendo exclusivo de `TsunderePersonality` (regla17:
+  revisado gradle+imports; aquí no se añade ninguna dependencia).
+- Verificado: los tres textos viven solo en `ContextoPrompt` · deltas de
+  balance = preexistentes (Groq −3/−3, ChatViewModel −3) · batería ✓.
+
+### Orden hasta hoy
+| Paso | Estado |
+|---|---|
+|1 Catálogo unificado (v1.64.28) | ✅ |
+|2 LlamadasFlow (v1.64.29) | ✅ |
+|3 ProgramacionWhatsAppUi (v1.64.30) | ✅ |
+|4 Prompts duplicados Groq/local (esta) | ✅ |
+|5 sherpa VAD/KWS (G7) | ⏳ |
+
 ## 1.64.30 — Orden paso3: la programación de WhatsApp sale de ChatActivity
 
 ### Refactor (patrón nowinandroid, sin cambios visibles)

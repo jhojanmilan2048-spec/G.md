@@ -1361,3 +1361,13 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   isWhatsAppAccessibilityEnabled, solicitarPermisoNotificaciones,
   formatScheduledDate.
 - Próximo paso del orden: prompts duplicados Groq/local.
+
+## Orden paso4 — ContextoPrompt (v1.64.31)
+
+- `core/personality/ContextoPrompt.kt`: `bloqueVital()`,
+  `bloqueDiario(context, limite)` (¡cada ruta elige su límite: online=8,
+  local=6 — no unificar!), `bloqueSaludo(saludoDatos?)`.
+- GroqRepository → `ContextoPrompt.…` en `llamarAPI`; ChatViewModel → en
+  `construirSystemPromptLocal`. Bloques específicos de ruta sin tocar.
+- Próximo paso: sherpa **VAD/KWS** (G7) — revisar build.gradle primero
+  (regla17: sherpa ya está desde v1.31).
