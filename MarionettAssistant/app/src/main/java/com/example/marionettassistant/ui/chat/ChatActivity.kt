@@ -119,6 +119,7 @@ import com.example.marionettassistant.domain.avatar.CoreografiaDeBaile
 import com.example.marionettassistant.domain.avatar.Rutinas
 import com.example.marionettassistant.domain.avatar.SeleccionDeClips
 import com.example.marionettassistant.ui.avatar.MetadatosClips
+import com.example.marionettassistant.ui.avatar.BpmConocido
 import com.example.marionettassistant.ui.avatar.PreferenciasClips
 import com.example.marionettassistant.ui.avatar.VrmaLibrary
 import com.example.marionettassistant.ui.avatar.AvatarView
@@ -907,6 +908,35 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var bpmAplicado = 0
 
     /**
+     * M10: elige el clip base cuyo ritmo se acerca más al de la música.
+     *
+     * Determinista: gana el más cercano y, si empantan, el de nombre más
+     * pequeño. Solo entre bases (una preferida que no sea base la ignora
+     * `programar`). Vacío si ningún candidato tiene BPM conocido: entonces se
+     * sigue con el azar de siempre.
+     */
+    private fun elegirBasePorRitmo(
+        candidatos: List<CoreografiaDeBaile.Candidato>,
+        medidas: Map<String, MetadatosClips.Medida>,
+        bpmMusica: Int
+    ): String? {
+        val bases = CoreografiaDeBaile.clasificar(candidatos).first
+            .map { it.ruta }
+            .toSet()
+        val conRitmo = candidatos.mapNotNull { c ->
+            if (c.ruta !in bases) return@mapNotNull null
+            val bpm = medidas[c.ruta]?.bpm?.takeIf { it > 0 }
+                ?: BpmConocido.porRuta(c.ruta).takeIf { it > 0 }
+                ?: return@mapNotNull null
+            c.ruta to bpm
+        }
+        if (conRitmo.isEmpty()) return null
+        return conRitmo.minWithOrNull(
+            compareBy({ kotlin.math.abs(it.second - bpmMusica) }, { it.first })
+        )?.first
+    }
+
+    /**
      * Cuando hay música y hay bailes importados, el avatar baila con un clip
      * real a la velocidad que marque la canción.
      */
@@ -953,9 +983,18 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 val huellaAhora = MusicReactionPolicy.huellaTema(
                     cancionAhora?.title, cancionAhora?.artist
                 )
+                val pareja = parejaGuardada(huellaAhora)
+                // M10: sin pareja aprobada, manda el ritmo: el base cuyo BPM se
+                // acerca más al de la música (medido en la galería o conocido del
+                // pack). Sin ritmo medido (0) se mantiene el azar de siempre.
+                val porRitmo = if (pareja == null && bpmClip > 0) {
+                    elegirBasePorRitmo(candidatos, medidas, bpmClip)
+                } else {
+                    null
+                }
                 val programa = CoreografiaDeBaile.programar(
                     candidatos, kotlin.random.Random.nextDouble(),
-                    preferida = parejaGuardada(huellaAhora)
+                    preferida = pareja ?: porRitmo
                 )
                 if (programa.isEmpty()) return@collect
                 baileAnimadoActivo = programa.first().ruta
@@ -2426,7 +2465,17 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         // Solo las bases pueden abrir una coreografía: se ensaya entre ellas.
         val medidas = MetadatosClips.todas(this)
         val candidatos = bailes.map { CoreografiaDeBaile.Candidato(it.ruta, medidas[it.ruta]?.duracion) }
-        val programa = CoreografiaDeBaile.programar(candidatos, kotlin.random.Random.nextDouble())
+        // M10: sin pareja guardada, el ritmo de la canción elige el base (el
+        // mismo criterio del modo automático); sin ritmo medido, el azar.
+        val bpmAhora = musicReactionController.state.value.bpmParaClip
+        val porRitmoEnsayo = if (bpmAhora > 0) {
+            elegirBasePorRitmo(candidatos, medidas, bpmAhora)
+        } else {
+            null
+        }
+        val programa = CoreografiaDeBaile.programar(
+            candidatos, kotlin.random.Random.nextDouble(), preferida = porRitmoEnsayo
+        )
         if (programa.isEmpty()) {
             Toast.makeText(this, R.string.ensayo_sin_bailes, Toast.LENGTH_SHORT).show()
             return

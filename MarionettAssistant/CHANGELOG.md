@@ -1,5 +1,18 @@
 # Registro de cambios
 
+## 1.64.13 — El baile elige el paso por el ritmo de la música (M10 / G1)
+
+- **Selección por BPM**: en «baila con la música», si la canción no tiene
+  pareja aprobada en el ensayo, el clip base ahora se elige por **ritmo**: el
+  cuyo BPM se acerca más al de la música (empate → nombre más pequeño;
+  determinista). Antes el base salía al azar.
+- **`BpmConocido`**: tabla con el BPM medido de los18 bailes del pack
+  (análisis por reproducción cuadro a cuadro); respalda cuando la galería aún
+  no midió el clip. `MetadatosClips.bpmDe`: manda lo medido, cae a la tabla.
+- **Mismo criterio en el ensayo**: «Herramientas → Ensayar baile con canción»
+  arranca por el clip de BPM cercano si no hay pareja guardada.
+- Sin permisos nuevos, sin constantes nuevas, sin emojis.
+
 ## 1.64.12 — Daniela casi nunca cede la palabra al sistema
 
 La usuaria: «a veces no usa la voz de Daniela y usa la voz del

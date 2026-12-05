@@ -10,6 +10,25 @@
 - El entorno de trabajo no tiene Android SDK en `/tmp/marionett-android-sdk`; por eso no se pudo completar aquí una compilación de la fuente actual. Sigue pendiente una validación independiente/reproducible con Android SDK, especialmente el diagnóstico del envío programado de WhatsApp. Consulta `docs/ESTUDIO_LOCAL_INGENIERIA.md`, `docs/PANTALLA_LOCAL_GEMMA.md`, `docs/WHATSAPP_Y_DOCUMENTOS_LOCALES.md` y `docs/AI_HANDOFF.md`.
 - El ZIP omite `local.properties`, directorios de build/caché y credenciales. El SDK de prueba usado localmente no se incluye.
 
+### M10 — «Baila al ritmo de la música» (el paso lo elige el BPM)
+
+1. Importa los bailes del pack (Herramientas → Importar animaciones) y deja el
+   avatar visible.
+2. Pon a sonar una canción (reproductor de la pantalla) y activa
+   **Herramientas → «Baila con la música»** (viene activado).
+3. Mide el ritmo: en **Herramientas → Sincronizar ritmo**, toca el pulso con la
+   canción sonando (o deja que la detecte con el micrófono). Con el ritmo
+   medido, el avatar:
+   - **elige el baile base con el BPM más cercano** al de la canción (antes salía
+     al azar; con pareja aprobada en el ensayo manda la pareja), y
+   - **estira el clip** a ese ritmo (si el ritmo no está medido, baila a su
+     velocidad natural — regla F0, no se adivina).
+4. Comprueba con dos canciones de ritmo distinto (por ejemplo una lenta ~90 y
+   otra rápida ~130): debe cambiar el baile base y/o la velocidad.
+5. «Herramientas → Ensayar baile con canción» usa el mismo criterio y te deja
+   **aprobar** la pareja para esa canción (manda sobre el BPM).
+
+
 ## Preparación
 
 1. Descomprime el ZIP y abre en Android Studio la carpeta raíz que contiene `settings.gradle.kts` y `app/`. Para compartir pantalla, prepara Gemma local y sigue `docs/PANTALLA_LOCAL_GEMMA.md`. No configures una API key de Gemini ni despliegues Cloud Run para esta función.

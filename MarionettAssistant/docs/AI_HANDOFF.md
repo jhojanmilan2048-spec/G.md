@@ -1144,3 +1144,17 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
   estaba encendida. El intento anterior llegó a `title_mismatch`
   (WhatsApp sí se abrió). sospecha: bloqueo de inicio en segundo
   plano o deep link `wa.me` sin navegar.
+
+## M10 (v1.64.13) — G1 «baile al ritmo»: reparto
+
+La maquinura de música (NowPlayingWatcher, DetectorDePulso, bpmParaClip,
+ajustarRitmo→window.setTempoObjetivo, F0 no estirar sin medir, F9 pareja
+aprobada) **ya existía** de M8.x. M10 aporta:
+
+- **Selección por BPM**: `ChatActivity.elegirBasePorRitmo(candidatos, medidas,
+  bpmMusica)` → base con |BPM clip − BPM música| mínimo (empate → nombre);
+  determinista. Cableada en `observarMusicaParaBailar` (preferida =
+  pareja ?: porRitmo) y en `ensayarBaileConCancion`.
+- **`BpmConocido`** (ui/avatar): tabla de los18 BPM del pack (análisis
+  cuadro a cuadro); **`MetadatosClips.bpmDe`** = medido → tabla.
+- Resto intacto: coreografía, estirado por el motor, procedural de respaldo.

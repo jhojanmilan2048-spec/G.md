@@ -79,6 +79,15 @@ object MetadatosClips {
 
     fun de(context: Context, ruta: String): Medida? = todas(context)[ruta]
 
+    /**
+     * M10: BPM del clip para elegir baile por ritmo. Lo que midió la galería
+     * manda; si aún no está medido (o salió0), se cae al dato conocido del pack.
+     */
+    fun bpmDe(context: Context, ruta: String): Int {
+        val medido = de(context, ruta)?.bpm ?: 0
+        return if (medido > 0) medido else BpmConocido.porRuta(ruta)
+    }
+
     /** Guarda lo que devolvió el WebView. Devuelve cuántas medidas se incorporaron. */
     fun guardar(context: Context, json: String): Int {
         val nuevas = try {
