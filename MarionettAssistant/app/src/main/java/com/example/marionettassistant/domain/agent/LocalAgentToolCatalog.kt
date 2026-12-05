@@ -13,7 +13,8 @@ object LocalAgentToolCatalog {
      */
     val nombres: Set<String> = setOf(
         "search_local_memory", "search_conversation", "save_note",
-        "open_allowed_app", "get_local_datetime", "buscar_contacto"
+        "open_allowed_app", "get_local_datetime", "buscar_contacto",
+        "get_weather", "get_news", "get_location"
     )
 
     fun schemas(): List<String> = listOf(
@@ -51,6 +52,26 @@ object LocalAgentToolCatalog {
             properties = JSONObject().put("nombre", stringProperty(
                 "Nombre o parte del nombre, por ejemplo: mamá, Juan, Ana.", 1, 60)),
             required = JSONArray().put("nombre")
+        ),
+        tool(
+            name = "get_weather",
+            description = "Clima actual y de hoy: si el usuario da una ciudad, pásala; si no, se usa la ubicación del teléfono (pide el permiso si falta).",
+            properties = JSONObject().put("ciudad", stringProperty(
+                "Ciudad mencionada, por ejemplo: Lima, Puno. Omítela si no la dice.", 1, 60)),
+            required = JSONArray()
+        ),
+        tool(
+            name = "get_news",
+            description = "Titulares de noticias actuales en español (BBC Mundo, El País, DW). Tema opcional para filtrar.",
+            properties = JSONObject().put("tema", stringProperty(
+                "Tema opcional, por ejemplo: política, deportes, economía.", 1, 40)),
+            required = JSONArray()
+        ),
+        tool(
+            name = "get_location",
+            description = "Ubicación actual del teléfono (lugar y coordenadas). Úsala cuando pregunte dónde está o para el clima de su zona.",
+            properties = JSONObject(),
+            required = JSONArray()
         ),
         tool(
             name = "get_local_datetime",

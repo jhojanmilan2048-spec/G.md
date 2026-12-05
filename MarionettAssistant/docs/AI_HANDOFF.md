@@ -1248,3 +1248,22 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   del dispatcher LiteRT (único path con tools; Groq pasa `emptyList()`).
 - `normalizeChatTitle` exige no-vacío → el auto-título evita el error
   `invalid_title` cuando el número está en la agenda.
+
+## Clima/Noticias/Ubicación (v1.64.23)
+
+- **`data/remote/ClimaNoticias.kt`** (objeto, todo en Dispatchers.IO):
+  `clima(context, ciudad?)` = geocodificación Open-Meteo o LocationManager
+  (lastKnown GPS/NETWORK/PASSIVE → getCurrentLocation API30 con latch5 s) +
+  forecast actual/diario (weather_code → español); `noticias(tema?)` = RSS
+  BBC/El País/DW con XmlPullParser (máx.8 por feed, filtro por palabras ≥3
+  letras, fallback a todo); `ubicacion(context)` = lugar Geocoder + coords2
+  decimales. HTTP propio con HttpURLConnection (8 s timeout).
+- **Hermes doble**: `get_weather`/`get_news`/`get_location` en
+  LocalAgentToolCatalog (nombres+schemas) Y en GroqRepository
+  (`crearHerramientasAgente` + `herramientasPermitidas`); el executor de
+  Groq YA era `ejecutarHerramientaAgente` de ChatViewModel →3 casos nuevos
+  ahí sirven a ambos. `buscar_contacto` se agregó también al allowlist de
+  Groq (faltaba desde1.64.22).
+- Manifest: ACCESS_FINE/COARSE_LOCATION; ChatActivity:
+  `ubicacionInicioLauncher` en onCreate + string `location_permission_needed`.
+- Errores = IllegalStateException con mensaje en español → `errorAgente`.

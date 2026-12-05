@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.marionettassistant.AppDatabase
 import com.example.marionettassistant.MemoriaIA
 import com.example.marionettassistant.core.personality.TsunderePersonality
+import com.example.marionettassistant.data.remote.ClimaNoticias
 import com.example.marionettassistant.data.remote.GroqRepository
 import com.example.marionettassistant.data.local.AndroidAgentStateMonitor
 import com.example.marionettassistant.data.local.LocalHistoryTurn
@@ -1448,6 +1449,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         "save_note" -> guardarNotaParaAgente(argumentos, solicitudActual)
         "open_allowed_app" -> abrirAplicacionParaAgente(argumentos, solicitudActual)
         "buscar_contacto" -> buscarContactoParaAgente(argumentos)
+        "get_weather" -> getWeatherParaAgente(argumentos)
+        "get_news" -> getNoticiasParaAgente(argumentos)
+        "get_location" -> getUbicacionParaAgente(argumentos)
         else -> JSONObject()
             .put("ok", false)
             .put("error", "Herramienta local no permitida.")
@@ -1488,6 +1492,44 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             .put("ok", true)
             .put("contacts", JSONArray(resultados))
             .toString()
+    }
+
+    /** Clima real (Open-Meteo): ciudad o ubicación del teléfono (v1.64.23). */
+    private suspend fun getWeatherParaAgente(argumentos: JSONObject): String {
+        val ciudad = argumentos.optString("ciudad", "").trim().takeIf { it.isNotEmpty() }
+        return try {
+            val texto = ClimaNoticias.clima(getApplication(), ciudad)
+            JSONObject().put("ok", true).put("weather", texto).toString()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            errorAgente(e.message ?: "No pude obtener el clima.")
+        }
+    }
+
+    /** Noticias reales (RSS en español): BBC Mundo, El País, DW (v1.64.23). */
+    private suspend fun getNoticiasParaAgente(argumentos: JSONObject): String {
+        val tema = argumentos.optString("tema", "").trim().takeIf { it.isNotEmpty() }
+        return try {
+            val texto = ClimaNoticias.noticias(tema)
+            JSONObject().put("ok", true).put("news", texto).toString()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            errorAgente(e.message ?: "No pude leer las noticias.")
+        }
+    }
+
+    /** Ubicación del teléfono (v1.64.23). */
+    private suspend fun getUbicacionParaAgente(argumentos: JSONObject): String {
+        return try {
+            val texto = ClimaNoticias.ubicacion(getApplication())
+            JSONObject().put("ok", true).put("location", texto).toString()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            errorAgente(e.message ?: "No pude obtener la ubicación.")
+        }
     }
 
     private suspend fun buscarMemoriaParaAgente(

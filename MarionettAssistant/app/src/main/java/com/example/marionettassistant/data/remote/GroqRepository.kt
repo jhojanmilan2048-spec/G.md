@@ -626,6 +626,59 @@ class GroqRepository(
                 })
             })
         })
+        put(JSONObject().apply {
+            put("type", "function")
+            put("function", JSONObject().apply {
+                put("name", "get_weather")
+                put("description", "Clima actual y de hoy: si el usuario da una ciudad, pásala; si no, se usa la ubicación del teléfono.")
+                put("parameters", JSONObject().apply {
+                    put("type", "object")
+                    put("properties", JSONObject().apply {
+                        put("ciudad", JSONObject().apply {
+                            put("type", "string")
+                            put("description", "Ciudad mencionada, por ejemplo: Lima, Puno. Omítela si no la dice.")
+                            put("minLength", 1)
+                            put("maxLength", 60)
+                        })
+                    })
+                    put("required", JSONArray())
+                    put("additionalProperties", false)
+                })
+            })
+        })
+        put(JSONObject().apply {
+            put("type", "function")
+            put("function", JSONObject().apply {
+                put("name", "get_news")
+                put("description", "Titulares de noticias actuales en español (BBC Mundo, El País, DW). Tema opcional para filtrar.")
+                put("parameters", JSONObject().apply {
+                    put("type", "object")
+                    put("properties", JSONObject().apply {
+                        put("tema", JSONObject().apply {
+                            put("type", "string")
+                            put("description", "Tema opcional, por ejemplo: política, deportes, economía.")
+                            put("minLength", 1)
+                            put("maxLength", 40)
+                        })
+                    })
+                    put("required", JSONArray())
+                    put("additionalProperties", false)
+                })
+            })
+        })
+        put(JSONObject().apply {
+            put("type", "function")
+            put("function", JSONObject().apply {
+                put("name", "get_location")
+                put("description", "Ubicación actual del teléfono (lugar y coordenadas). Úsala cuando pregunte dónde está o para el clima de su zona.")
+                put("parameters", JSONObject().apply {
+                    put("type", "object")
+                    put("properties", JSONObject())
+                    put("required", JSONArray())
+                    put("additionalProperties", false)
+                })
+            })
+        })
         if (incluirBusquedaWeb) {
             put(JSONObject().apply {
                 put("type", "function")
@@ -879,6 +932,10 @@ class GroqRepository(
         "get_local_datetime",
         "save_note",
         "open_allowed_app",
+        "buscar_contacto",
+        "get_weather",
+        "get_news",
+        "get_location",
         "search_web"
     )
 

@@ -1,5 +1,26 @@
 # Registro de cambios
 
+## 1.64.23 — Acceso a Clima, Noticias y Ubicación
+
+### Tres herramientas nuevas (en la nube Y en el modelo local)
+- **`get_weather`** — clima actual + máxima/mínima de hoy vía **Open-Meteo**
+  (gratuito, sin clave): con ciudad (geocodificación en español) o con la
+  **ubicación del teléfono**. Sensación térmica, humedad y viento.
+- **`get_news`** — titulares reales en español de **BBC Mundo, El País y DW**
+  (RSS), con filtro opcional por tema («noticias de deportes»).
+- **`get_location`** — lugar y coordenadas actuales (LocationManager del
+  sistema, sin Google Play Services; si está frío, espera hasta5 s).
+
+### Cómo llega el permiso
+- **ACCESS_FINE/COARSE_LOCATION** se pide **al abrir la app** (una vez).
+  Sin permiso: el clima sigue funcionando **diciendo la ciudad** («clima en
+  Puno») — solo se pierde la ubicación automática.
+
+### Extras
+- **`buscar_contacto`** (v1.64.22) se sumó también a las herramientas de la
+  nube (Groq) — antes solo existía en el modelo local.
+- Sin claves de API ni servicios nuevos que pagar: todo es público.
+
 ## 1.64.22 — Marionett conoce tus contactos (el título de cada número)
 
 ### El título del número, automático

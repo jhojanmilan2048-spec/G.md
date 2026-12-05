@@ -435,6 +435,11 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         ) {
             contactosInicioLauncher.launch(Manifest.permission.READ_CONTACTS)
         }
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            ubicacionInicioLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+        }
         if (intent.getBooleanExtra(LocalActionNotification.EXTRA_OPEN_ACTION_CENTER, false)) {
             window.decorView.post { mostrarCentroAcciones() }
             intent.removeExtra(LocalActionNotification.EXTRA_OPEN_ACTION_CENTER)
@@ -3775,6 +3780,15 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     ) { concedido ->
         if (!concedido) {
             Toast.makeText(this, R.string.contacts_permission_needed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** v1.64.23: ubicación para clima/dónde está (se usa al abrir; sin ella, ciudad a mano). */
+    private val ubicacionInicioLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (!concedido) {
+            Toast.makeText(this, R.string.location_permission_needed, Toast.LENGTH_LONG).show()
         }
     }
 

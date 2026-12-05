@@ -899,3 +899,12 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 4. Por voz en el modelo local: **«¿cuál es el número de mamá?»** → usa la
    herramienta nueva `buscar_contacto`.
 
+
+### Clima · Noticias · Ubicación (1.64.23)
+
+1. Al abrir pide **Ubicación** → acepta (o di la ciudad cuando te la pida).
+2. En el chat: **«¿qué tiempo hace en Puno?»** → responde con clima real.
+3. **«¿qué tiempo hace aquí?»** (con permiso) → usa tu ubicación.
+4. **«¿qué noticias hay?»** → titulares de BBC Mundo / El País / DW.
+5. **«¿dónde estoy?»** → lugar + coordenadas.
+
