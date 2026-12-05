@@ -1,5 +1,22 @@
 # Registro de cambios
 
+## 1.64.26 — Consciente de su entorno: la hora manda el saludo
+
+### Los tres problemas reportados → tres arreglos
+1. **«Debería ser buenas tardes»**: el bloque del saludo ahora incluye
+   **HORA ACTUAL SIEMPRE** (reloj + día + franja:6-11 mañana → buenos días,
+  12-18 tarde → buenas tardes, resto → buenas noches) y la orden de
+   **corregir el saludo del usuario** con su estilo. Funciona **sin internet**
+   (antes: si el clima fallaba, no se inyectaba nada y ella repetía el saludo
+   a ciegas).
+2. **«Respondió 'buenos días' sin más»**: regla explícita en ambos motores —
+   **«NUNCA respondas con un mero saludo de relleno: saluda con el saludo de
+   la hora, comenta el dato y suelta tu estilo»**.
+3. **«Sin personalidad»**: el ejemplo few-shot ya no fuerza la mañana —
+   ahora demuestra **ella corrigiendo**: *«Son las tres de la tarde y me dices
+   «buenos días»… Buenas tardes, Jhojan…»* + regla nueva en el kernel
+   (online y offline) de saludo por hora real.
+
 ## 1.64.25 — Los datos en vivo hablan como ella (voz tsundere)
 
 ### El problema

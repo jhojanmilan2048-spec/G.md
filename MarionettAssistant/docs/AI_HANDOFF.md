@@ -1296,3 +1296,15 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   personalidad tsundere de siempre (hasta tres oraciones en este saludo)» —
   el «hasta tres» sobrelimita el «máximo dos oraciones» del kernel solo en
   saludos con datos (regla más específica gana).
+
+## Consciencia de entorno (v1.64.26)
+
+- `ClimaNoticias.saludoAutomatico` ahora **siempre** devuelve bloque:
+  HORA (reloj+día+franja Vitalidad-compatible6-11/12-18/else + regla de
+  corrección) + CLIMA/NOTICIAS si hubo, o nota «sin datos → intenta
+  get_weather una vez». Tipo String (los callers siguen con try/catch → String?).
+- Bloques de saludo (Groq+local): frase anti-relleno añadida.
+- TsunderePersonality: ejemplo «buenos días» reemplazado por demo de corrección horaria
+  horaria; regla de saludo-por-hora en online+offlineInstructions.
+- Lección: un few-shot estático de saludo SOBREESCRIBE la hora — siempre
+  demostrar la CORRECCIÓN, no un saludo fijo.

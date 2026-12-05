@@ -162,19 +162,39 @@ object ClimaNoticias {
      * DATO EN VIVO PARA SALUDOS AUTÓNOMOS (v1.64.24): clima (ubicación o
      * ciudad recordada) + noticias. null si no hubo datos (sin red).
      */
-    suspend fun saludoAutomatico(context: Context): String? = withContext(Dispatchers.IO) {
+    suspend fun saludoAutomatico(context: Context): String = withContext(Dispatchers.IO) {
+        // La HORA siempre está (funciona sin internet): es el piso del saludo
+        // consciente — ella debe usar el saludo de ESTA franja (v1.64.26).
+        val ahora = java.util.Calendar.getInstance()
+        val hora = ahora.get(java.util.Calendar.HOUR_OF_DAY)
+        val minuto = ahora.get(java.util.Calendar.MINUTE)
+        val dias = listOf(
+            "domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"
+        )
+        val dia = dias[ahora.get(java.util.Calendar.DAY_OF_WEEK) - 1]
+        val franja = when (hora) {
+            in 6..11 -> "mañana → saluda «buenos días»"
+            in 12..18 -> "tarde → saluda «buenas tardes»"
+            else -> "noche → saluda «buenas noches»"
+        }
         val climaTexto = try {
             clima(context, null)
         } catch (_: Exception) { null }
         val noticiasTexto = try {
             noticias(null)
         } catch (_: Exception) { null }
-        when {
-            climaTexto != null && noticiasTexto != null ->
-                "CLIMA — $climaTexto\nNOTICIAS — $noticiasTexto"
-            climaTexto != null -> "CLIMA — $climaTexto"
-            noticiasTexto != null -> "NOTICIAS — $noticiasTexto"
-            else -> null
+        buildString {
+            append("HORA ACTUAL — son las ")
+            append(if (hora < 10) "0$hora" else hora.toString()).append(":")
+            append(if (minuto < 10) "0$minuto" else minuto.toString())
+            append(", $dia. Franja: ").append(franja).append(". ")
+            append("Si el usuario saludó con otro saludo, corrígelo con naturalidad en tu estilo.")
+            if (climaTexto != null) append("\nCLIMA — ").append(climaTexto)
+            if (noticiasTexto != null) append("\nNOTICIAS — ").append(noticiasTexto)
+            if (climaTexto == null && noticiasTexto == null) {
+                append("\nSin datos en vivo ahora: puedes intentar get_weather una vez; ")
+                append("si falla, saluda sin dato (no insistas).")
+            }
         }
     }
 

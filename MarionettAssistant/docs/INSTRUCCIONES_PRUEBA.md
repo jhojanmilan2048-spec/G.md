@@ -926,3 +926,12 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 2. «¿qué noticias hay?» → igual: dato + su estilo.
 3. Regresión: saludos sin internet → sigue respondiendo con su personalidad.
 
+
+### Consciencia de entorno (1.64.26)
+
+1. **A la tarde/noche** di «buenos días» → debe **corregir**: «buenas
+   tardes/noches» + clima + noticias, con su tono (nunca un «buenos días»
+   plano de relleno).
+2. Con internet caído → igual responde con el saludo de la hora (la hora va
+   siempre en el prompt).
+

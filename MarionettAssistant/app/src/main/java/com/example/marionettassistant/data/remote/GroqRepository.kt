@@ -319,7 +319,9 @@ class GroqRepository(
                     append("para tu saludo):\n").append(saludoDatos)
                     append("\nRedáctalos con tu personalidad tsundere de siempre (hasta tres ")
                     append("oraciones en este saludo): el dato vive dentro de tu voz, nunca ")
-                    append("como boletín de noticiero. NO vuelvas a llamar get_weather/get_news.")
+                    append("como boletín de noticiero. NUNCA respondas con un mero «buenos días» ")
+                    append("de relleno: saluda con el saludo de la HORA indicada, comenta el ")
+                    append("dato y suelta tu estilo. NO vuelvas a llamar get_weather/get_news.")
                 }
             }
             if (ejecutarHerramienta != null) {
