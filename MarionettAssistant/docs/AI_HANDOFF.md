@@ -1211,3 +1211,12 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   pedidoDeBaile, baile con música, schedule WA, envío WA (accessibility),
   AlarmaExactaReceiver, Shimeji. Visor: `mostrarDiarioDeVida` (strings
   `memory_diary_view/empty`).
+
+## FIX v1.64.20 — la1.64.19 no compilaba (8 errores)
+
+- `AnimatorSet` NO tiene repeatMode/repeatCount → ValueAnimator+listener.
+- `ColorStateList` = **android.content.res** (NO android.content).
+- String = `tools_import_animations` (inglés), no `_animaciones`.
+- **Regla añadida**: sin compilador, la batería JS/balance NO cubre errores
+  semánticos de API → revisar paquete y método de cada API nueva contra el
+  SDK (extiende la regla de constantes AOSP).

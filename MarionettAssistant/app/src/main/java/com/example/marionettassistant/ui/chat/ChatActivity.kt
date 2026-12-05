@@ -759,7 +759,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 Herramienta(getString(R.string.tools_game_panel)) { abrirPanelJuegos() },
                 Herramienta(getString(R.string.tools_home)) { abrirPantallaInicio() },
                 Herramienta(getString(R.string.tools_animations)) { mostrarAnimaciones() },
-                Herramienta(getString(R.string.tools_import_animaciones)) { importarAnimaciones() },
+                Herramienta(getString(R.string.tools_import_animations)) { importarAnimaciones() },
                 Herramienta(getString(R.string.tools_delete_animations)) { mostrarBorrarAnimaciones() },
                 Herramienta(getString(R.string.tools_sync_music)) { mostrarRitmoYCancion() },
                 Herramienta(getString(R.string.tools_animo)) { mostrarAnimoAfectivo() },
@@ -3874,10 +3874,10 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             setText(texto)
             isAllCaps = false
             setTextColor(getColor(R.color.marionett_gold))
-            strokeColor = android.content.ColorStateList.valueOf(getColor(R.color.marionett_border))
+            strokeColor = android.content.res.ColorStateList.valueOf(getColor(R.color.marionett_border))
             strokeWidth = dp(1)
             backgroundTintList =
-                android.content.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
+                android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
         }
         val dateButton = botónContornado(R.string.whatsapp_schedule_date_button)
         val timeButton = botónContornado(R.string.whatsapp_schedule_time_button)
@@ -3886,7 +3886,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             isAllCaps = false
             setTextColor(getColor(R.color.marionett_gold))
             backgroundTintList =
-                android.content.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
+                android.content.res.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
         }
 
         fun updateScheduleLabel() {

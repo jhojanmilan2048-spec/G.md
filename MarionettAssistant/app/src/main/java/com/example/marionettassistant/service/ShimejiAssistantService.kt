@@ -882,29 +882,33 @@ class ShimejiAssistantService : Service() {
     private fun reaccionarOverlay(tipo: String) {
         val image = overlayImage ?: return
         overlayReaction?.cancel()
+        // ValueAnimator + listener: AnimatorSet NO tiene repeatMode/repeatCount
+        // (error de compilación de la1.64.19, corregido aquí).
         overlayReaction = when (tipo) {
-            "escucha" -> android.animation.AnimatorSet().apply {
-                playTogether(
-                    ObjectAnimator.ofFloat(image, "scaleX", 1f, 1.05f),
-                    ObjectAnimator.ofFloat(image, "scaleY", 1f, 1.05f)
-                )
+            "escucha" -> ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = 620L
                 repeatMode = ValueAnimator.REVERSE
                 repeatCount = ValueAnimator.INFINITE
+                addUpdateListener { a ->
+                    val f = 1f + 0.05f * (a.animatedValue as Float)
+                    image.scaleX = f
+                    image.scaleY = f
+                }
             }
             "pensando" -> ObjectAnimator.ofFloat(image, "rotation", -3.5f, 3.5f).apply {
                 duration = 480L
                 repeatMode = ValueAnimator.REVERSE
                 repeatCount = ValueAnimator.INFINITE
             }
-            "saludo" -> android.animation.AnimatorSet().apply {
-                playTogether(
-                    ObjectAnimator.ofFloat(image, "scaleX", 1f, 1.14f),
-                    ObjectAnimator.ofFloat(image, "scaleY", 1f, 1.14f)
-                )
+            "saludo" -> ValueAnimator.ofFloat(0f, 1f).apply {
                 duration = 340L
                 repeatMode = ValueAnimator.REVERSE
                 repeatCount = 1
+                addUpdateListener { a ->
+                    val f = 1f + 0.14f * (a.animatedValue as Float)
+                    image.scaleX = f
+                    image.scaleY = f
+                }
             }
             else -> null
         }

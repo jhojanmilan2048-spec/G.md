@@ -1,5 +1,22 @@
 # Registro de cambios
 
+## 1.64.20 — ARREGLO: la1.64.19 no compilaba (8 errores)
+
+> **La1.64.19 estaba rota** (no pasó el build de Android Studio). Esta versión
+> la corrige; usa esta.
+
+- **Shimeji**: `AnimatorSet` no tiene `repeatMode`/`repeatCount` (4 errores) —
+  las reacciones «escucha» y «saludo» ahora usan `ValueAnimator` con
+  `addUpdateListener` (mismo efecto: pulso y brinco).
+- **ColorStateList** (3 errores): la clase vive en **`android.content.res`**,
+  no en `android.content` — FQN corregido en los botones del formulario de
+  WhatsApp.
+- **`tools_import_animaciones`** (1 error): el string real es
+  **`tools_import_animations`**.
+- Lección registrada en el handoff: la batería JS y el balance de llaves **no
+  detectan errores semánticos de API** — ante código nuevo sin compilador, hay
+  que verificar el paquete/método contra el SDK.
+
 ## 1.64.19 — Modo Shimeji vivo + memoria consciente de todo
 
 ### Modo Shimeji («solo movía la boca»)
