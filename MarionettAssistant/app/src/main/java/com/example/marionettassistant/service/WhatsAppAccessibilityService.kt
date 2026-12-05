@@ -182,7 +182,7 @@ class WhatsAppAccessibilityService : AccessibilityService() {
                     }
                     try {
                         etapa(WhatsAppSendDiagnostics.ROOT_FOUND)
-                        if (!sameChat(findChatTitle(root), message.expectedChatTitle)) {
+                        if (!tituloProgramadoCoincide(root, message.expectedChatTitle)) {
                             motivo = WhatsAppSendDiagnostics.TITLE_MISMATCH
                             delay(RECONCILE_STEP_MS)
                             continue
@@ -662,6 +662,33 @@ class WhatsAppAccessibilityService : AccessibilityService() {
 
     private fun compactText(value: String): String =
         value.lowercase(Locale.ROOT).filterNot { it.isWhitespace() }
+
+    /**
+     * v1.64.10 — El encabezado real de WhatsApp ya no siempre expone el
+     * nodo `conversation_*` ni un «TextView» detectable (la usuaria vio
+     * el título correcto y el bucle decía TITLE_MISMATCH). Se comprueba
+     * además si el TÍTULO ESPERADO aparece como texto en la franja del
+     * encabezado, sea cual sea la clase del nodo: la MISMA regla de
+     * siempre (igualdad exacta, trim + ignoreCase), más tolerante con
+     * el árbol. No debilita la validación: el título esperado tiene que
+     * estar ahí, igual que antes.
+     */
+    private fun tituloProgramadoCoincide(root: AccessibilityNodeInfo, esperado: String): Boolean {
+        if (sameChat(findChatTitle(root), esperado)) return true
+        val objetivo = esperado.trim()
+        if (objetivo.isEmpty()) return false
+        var coincide = false
+        walk(root, maxNodes = MAX_TREE_NODES) { node ->
+            if (coincide) return@walk
+            val texto = node.text?.toString()?.trim().orEmpty()
+            if (texto.isEmpty() || texto.length > MAX_CHAT_TITLE_CHARS) return@walk
+            if (!texto.equals(objetivo, ignoreCase = true)) return@walk
+            val bounds = Rect()
+            node.getBoundsInScreen(bounds)
+            if (bounds.top in 0..(TITLE_TOP_MAX_PX * 2)) coincide = true
+        }
+        return coincide
+    }
 
     private fun findChatTitle(root: AccessibilityNodeInfo): String? {
         val titleIds = listOf(

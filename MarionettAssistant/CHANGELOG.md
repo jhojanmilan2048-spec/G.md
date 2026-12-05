@@ -1,5 +1,22 @@
 # Registro de cambios
 
+## 1.64.10 — El título SÍ está bien: el detector de nodos no lo ve
+
+Datos de la usuaria con v1.64.9: **WhatsApp abrió A LA HORA** (el
+`setAlarmClock` funcionó) y el aviso fue «el chat abierto no coincide
+con el destinatario» **pero «el título sí estaba bien»** →
+`findChatTitle` leyó el NODO equivocado (el encabezado de WhatsApp ya
+no siempre expone `conversation_*` ni un «TextView» detectable) y el
+bucle de envío rechazaba pese a ver el título correcto.
+
+- **`tituloProgramadoCoincide`**: además del detector clásico, se
+  acepta si el TÍTULO ESPERADO aparece como texto en la franja del
+  encabezado (cualquier clase de nodo), con la MISMA regla de igualdad
+  exacta (`trim` + `ignoreCase`). No se debilita la validación: el
+  título esperado debe estar presente, igual que antes.
+- Se aplica solo al bucle del envío programado (el resto de flujos
+  quedan intactos).
+
 ## 1.64.9 — Fix de compilación: la constante de pantalla no existe en Intent
 
 **v1.64.8 no compilaba** (SU build es la autoridad):

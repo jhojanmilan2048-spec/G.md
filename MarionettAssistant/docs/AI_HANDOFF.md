@@ -1052,6 +1052,20 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
   desde el panel Tareas; y probar si Doze/HyperOS deja sonar el
   IMPORTANCE_HIGH a la hora exacta con pantalla apagada.
 
+## Continuar v1.64.10 (título detectado mal por el árbol)
+
+- **v1.64.10 — EVIDENCIA DE LA USUARIA**: con1.64.9 «se abrió a la
+  hora programada» (**`setAlarmClock` CONFIRMADO en el POCO**) y el
+  aviso fue TITLE_MISMATCH con «el título sí estaba bien» →
+  `findChatTitle` (IDs `conversation_*` + fallback TextView topmost)
+  lee otro nodo en SU versión de WhatsApp. Fix: `tituloProgramadoCoincide`
+  (igualdad exacta del título esperado en la franja del encabezado,
+  cualquier className, `top in 0..TITLE_TOP_MAX_PX*2`), usado SOLO en
+  el bucle de `iniciarEnvioProgramado` (línea del TITLE check). El
+  trigger ya era tolerante (`?: matches.first()`). Si aún falla: pedir
+  el «Diagnóstico:» exacto del diálogo (etapa) y si la voz responde
+  (para saber si el árbol afecta también a `findChatTitle` clásico).
+
 ## Continuar v1.64.9 (fix de build de1.64.8)
 
 - **v1.64.9 — LA SUYA GANÓ OTRA VEZ**: v1.64.8 no compiló —
