@@ -1332,3 +1332,17 @@ aprobada) **ya existía** de M8.x. M10 aporta:
 - Al agregar herramienta: SOLO `LocalAgentToolCatalog` (nombres + schemas) —
   Groq la recibe solo. Regla17 del diario: verificar gradle/imports antes de
   proponer dependencias.
+
+## Orden paso2 — LlamadasFlow (v1.64.29)
+
+- `ui/chat/LlamadasFlow.kt`: clase con `private val activity: ChatActivity`;
+  launchers vía `activity.registerForActivityResult` (crear SIEMPRE como
+  propiedad del Activity). Públicos: `pedirLlamarAContacto`,
+  `intentarLlamadaPorTexto`, `alternarContestarLlamadas`.
+- ChatActivity: `private val llamadasFlujo = LlamadasFlow(this)` +3 shims
+  (nombres idénticos → menú :761/:762 y pipeline :5623 no cambian).
+- `data/contactos/ContactosLocal`: `nombreDeNumero(context, n)` y
+  `leerContactoDeAgenda(context, uri)` compartidos (formulario de
+  programación los usa vía `ContactosLocal.…`).
+- `abrirAjustesAccesibilidad()` ahora es pública.
+- Próximo paso del orden: extraer el flujo de PROGRAMACIÓN de WhatsApp.

@@ -60,10 +60,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.28** (versionCode **120**) |
+| Versión entregada | **v1.64.29** (versionCode **121**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.28.zip` (SHA en `SHA256-v1.64.28.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.29.zip` (SHA en `SHA256-v1.64.29.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
 | Pendiente de Jhojan | compilar v1.64.27 y probar el saludo determinista |
@@ -127,14 +127,22 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
 
+### 2026-11-28 — Orden paso2 (v1.64.29): LlamadasFlow
+- Extraído TODO el flujo de llamadas de ChatActivity a `ui/chat/LlamadasFlow.kt`
+  (3 launchers +9 funciones); `nombreDeNumero`/`leerContactoDeAgenda` a
+  `data/contactos/ContactosLocal` (compartido con programación). ChatActivity
+  conserva3 shims con los mismos nombres →0 cambios en menú/pipeline.
+  Verificado:0 referencias huérfanas + llaves parejas. ChatActivity:6.233 →
+  ~6.050 líneas.
+
 ### 2026-11-28 — Orden paso1 (v1.64.28): catálogo unificado
 - `GroqRepository` ahora envuelve `LocalAgentToolCatalog.schemas()` y deriva
   su allowlist de `LocalAgentToolCatalog.nombres + search_web`. Adiós a la
   duplicación que causó el bug de `buscar_contacto` (regla15 resuelta en la
   raíz).
-- **Próximos pasos de orden (nowinandroid):**2) extraer de ChatActivity
-  (~6k líneas) los flujos de llamadas, programación y formulario a clases
-  propias (con su compilación de Jhojan como red) ·3) revisar prompts
+- **Próximos pasos de orden (nowinandroid):** ~~2) extraer flujos~~ HECHO
+  en v1.64.29 (llamadas → `LlamadasFlow` + `ContactosLocal` compartido) ·
+  2b) extraer el flujo de PROGRAMACIÓN de WhatsApp ·3) revisar prompts
   duplicados Groq/local.
 
 ### 2026-11-28 — Corrección de prioridad de repos

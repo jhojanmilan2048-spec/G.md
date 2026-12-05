@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## 1.64.29 — Orden paso2: el flujo de llamadas sale de ChatActivity
+
+### Refactor (patrón nowinandroid, sin cambios visibles)
+- **`ui/chat/LlamadasFlow.kt`** (nuevo): todo el flujo de llamadas —
+ 3 permisos/launchers, picker, confirmación, marcado (CALL_PHONE →
+  marcador), «llama a X» por voz/texto y el interruptor de contestar.
+- **`data/contactos/ContactosLocal.kt`** (nuevo): `nombreDeNumero` y
+  `leerContactoDeAgenda` — compartidos por llamadas Y programación (antes
+  estaban duplicados en ChatActivity).
+- `ChatActivity` (que ya pasa de6.200 a ~6.050 líneas) conserva solo **3
+  delegaciones** con los mismos nombres → menú y pipeline intactos.
+- `abrirAjustesAccesibilidad()` pasa a público (lo usa el flujo).
+
+### Por qué
+- ChatActivity era monolítico: cada función nueva lo hacía más frágil.
+  Extraer por flujos = tocar menos líneas por cambio y revisión más fácil.
+- Siguiente paso del orden: extraer el flujo de programación de WhatsApp.
+
 ## 1.64.28 — Orden (patrón nowinandroid): una sola fuente de verdad
 
 ### Catálogo de herramientas unificado
