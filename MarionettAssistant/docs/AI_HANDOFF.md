@@ -1052,6 +1052,29 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
   desde el panel Tareas; y probar si Doze/HyperOS deja sonar el
   IMPORTANCE_HIGH a la hora exacta con pantalla apagada.
 
+## Continuar v1.64.12 (voz) + pendientes de la usuaria
+
+- **v1.64.12 — VOZ**: «a veces usa la voz del sistema» = carrera de los
+ 600 ms en `hablar()` (generate no interrumpible > bandera ocupada →
+  false → `hablarConSistema`). Fix: frase encolada en `hilo` (single
+  thread, orden FIFO, espera4 s, `cancelarPendiente` para «cállate»),
+  cuerpo extraído a `arrancarSintesis`. **Pendiente de ella**: probar
+  varias frases seguidas (intercambios rápidos) y confirmar que casi
+  nunca suena el sistema.
+- **ANIMACIONES (su reporte «ya no usa las animaciones»)**: los clips
+  viven en `filesDir/anim` (importados; el APK NO incluye terceros) →
+  sospecha #1: pack perdido al desinstalar o no importado en esta
+  instalación → pedir **Herramientas → Comprobar animaciones** (salida
+  de `diagnosticar`: motor/avatar/clip) y **reimportar** el pack.
+  Sospecha #2: `motorListo/avatarListo` en false (silencioso en
+  `AvatarController.animar`). Esperar su informe antes de tocar código.
+- **ZIP de animaciones de Google Drive**: drive.google.com NO está en
+  los hosts accesibles del sandbox → pedir que lo **ADJUNTE en el
+  chat** (como las capturas). Análisis pedido: cada animación →
+  situación + baile→música.
+- **«Funciones gigantescas»**: pidió pulir + añadir funciones
+  grandiosas — esperar su lista.
+
 ## Continuar v1.64.11 (+11 min medidos → disparo directo)
 
 - **v1.64.11 — EVIDENCIA**: screenshots de la usuaria: dialog «Se pulsó

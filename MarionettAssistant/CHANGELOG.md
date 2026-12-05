@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## 1.64.12 — Daniela casi nunca cede la palabra al sistema
+
+La usuaria: «a veces no usa la voz de Daniela y usa la voz del
+sistema». Causa: `VozDaniela.hablar()` esperaba como máximo600 ms a
+que la síntesis EN CURSO soltara la bandera — pero `generate()` no se
+puede interrumpir a mitad de frase y tarda más → se rendía y la frase
+se mandaba al TTS del sistema.
+
+- **Frase encolada en el hilo de Daniela**: si el hilo está ocupado, la
+  nueva frase se encola (máx.4 s de espera) y arranca sola en cuanto el
+  actual suelte la bandera — el llamador recibe `true` y NO activa el
+  TTS del sistema. Solo si el motor sigue ocupado tras4 s, `alFallar`
+  (el sistema habla: la app jamás queda muda).
+- **`cancelarPendiente`**: «cállate» mientras una frase espera en la
+  cola la cancela sin sonido (sin disparar el sistema).
+- Cuerpo de síntesis extraído a `arrancarSintesis()` (misma tubería de
+  siempre, sin cambios de comportamiento).
+
 ## 1.64.11 — Tiempo exacto: verificación directa al disparar la alarma
 
 Evidencia de la usuaria (screenshots): **el envío FUNCIONÓ** («Se pulsó

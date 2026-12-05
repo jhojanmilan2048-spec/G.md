@@ -46,6 +46,8 @@ object VozDaniela {
     private val sintetizando = AtomicBoolean(false)
     @Volatile private var trackActual: AudioTrack? = null
     @Volatile private var abortar = false
+    /** v1.64.12 — «cállate» mientras espera una frase encolada. */
+    @Volatile private var cancelarPendiente = false
 
     /** ¿Descarga en curso? (para no lanzar dos). */
     val instalando = AtomicBoolean(false)
@@ -315,19 +317,49 @@ object VozDaniela {
         if (limpio.isBlank()) return false
         val frases = VozDanielaModelo.partirEnFrases(limpio)
         if (frases.isEmpty()) return false
-        // M7.11 «al iniciar no usa la voz de Daniela»: el motor puede estar
-        // precalentándose o acabar de tropezar en frío, y la bandera
-        // `sintetizando` tarda un pelín en soltarse tras `detener()`.
-        // Esperamos ambas cosas (máx.2 s / 600 ms) antes de rendirnos y
-        // mandar la frase a la voz del sistema.
+        // M7.11 + v1.64.12: motor frío → esperamos (máx.2 s). Si hay una
+        // síntesis EN CURSO (`generate` no se puede interrumpir y la
+        // bandera tarda >600 ms en soltarse), ANTES nos rendíamos y la
+        // frase se iba a la voz del sistema — «a veces no usa la voz de
+        // Daniela». Ahora la encolamos en el MISMO hilo de Daniela: cuando
+        // la actual suelte la bandera, seguimos con esta (máx.4 s). El
+        // llamador recibe `true` y no pisa a Daniela con el TTS del sistema.
         val tts = esperarMotor(context) ?: return false
         if (!sintetizando.compareAndSet(false, true)) {
-            val tope = System.currentTimeMillis() + 600
-            while (sintetizando.get() && System.currentTimeMillis() < tope) {
-                Thread.sleep(25)
+            cancelarPendiente = false
+            hilo.execute {
+                val tope = System.currentTimeMillis() + 4_000
+                while (sintetizando.get() && !cancelarPendiente &&
+                    System.currentTimeMillis() < tope
+                ) {
+                    Thread.sleep(50)
+                }
+                when {
+                    cancelarPendiente -> runCatching { alTerminar() }
+                    sintetizando.compareAndSet(false, true) ->
+                        arrancarSintesis(tts, frases, alEmpezar, alTerminar, alFallar, alFrase)
+                    else -> runCatching { alFallar() }
+                }
             }
-            if (!sintetizando.compareAndSet(false, true)) return false   // ocupada: que hable el sistema
+            return true
         }
+        arrancarSintesis(tts, frases, alEmpezar, alTerminar, alFallar, alFrase)
+        return true
+    }
+
+    /**
+     * Adquirida la bandera `sintetizando`: la tubería de siempre (parlante +
+     * sintetizador), extraída para poder encolar frases cuando el hilo
+     * estaba ocupado (v1.64.12).
+     */
+    private fun arrancarSintesis(
+        tts: OfflineTts,
+        frases: List<String>,
+        alEmpezar: () -> Unit,
+        alTerminar: () -> Unit,
+        alFallar: () -> Unit,
+        alFrase: (frase: String, duracionMs: Long, retrasoMs: Long) -> Unit
+    ) {
         abortar = false
 
         val cola = ArrayBlockingQueue<Any>(2)   // FraseLista | Throwable | FIN
@@ -458,7 +490,6 @@ object VozDaniela {
                 else runCatching { alFallar() }
             }
         }
-        return true
     }
 
     /** Paquete de la tubería: una frase lista para sonar. */
@@ -481,6 +512,7 @@ object VozDaniela {
     /** Corta la frase en curso (cambio de pantalla, «cállate», etc.). */
     fun detener() {
         abortar = true
+        cancelarPendiente = true   // v1.64.12: también a la frase encolada
         runCatching { trackActual?.pause(); trackActual?.flush() }
     }
 
