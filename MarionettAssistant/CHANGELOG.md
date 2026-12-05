@@ -1,5 +1,18 @@
 # Registro de cambios
 
+## 1.64.17 — Pulido: el encabezado de la pantalla principal
+
+- **Subtítulo a una sola línea** (antes el código forzaba2 y el encabezado
+  crecía empujando todo lo demás — la captura del5 de diciembre): ahora usa el
+  `maxLines=1` del layout con corte al final; texto de estado listo acortado a
+  «Gemma 4 E2B verificado · chat y pantalla sin nube».
+- **Línea de diagnóstico más corta y en una línea**: «LiteRT-LM local · en
+  línea · RAM 5.2 GB · batería 32%» (antes «Motor: … · conexión validada ·
+  RAM libre …» ocupaba hasta2 líneas). El aviso de poca memoria se mantiene.
+- **Eficiencia**: el texto del diagnóstico y el del subtítulo solo se reescriben
+  si **cambiaron** (antes se fijaban en cada actualización de estado).
+- Chips y línea de gestos sin cambios.
+
 ## 1.64.16 — Pulido: la hoja de Herramientas con buscador
 
 - **Buscador en vivo** arriba de la hoja: filtra por nombre de herramienta o

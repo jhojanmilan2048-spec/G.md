@@ -3306,11 +3306,11 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 "Comprobando tamaño e integridad SHA-256 del modelo.",
                 true
             )
-            OfflineModelStatus.Ready -> Triple(
-                "IA local",
-                "Gemma 4 E2B verificado; disponible para chat offline y análisis local de pantalla.",
-                false
-            )
+                OfflineModelStatus.Ready -> Triple(
+                    "IA local",
+                    "Gemma 4 E2B verificado · chat y pantalla sin nube",
+                    false
+                )
             is OfflineModelStatus.Failed -> Triple(
                 "Reintentar IA local",
                 estado.userMessage,
@@ -3319,9 +3319,11 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         offlineModelButton.text = etiquetaBoton
         offlineModelButton.contentDescription = detalle
-        offlineModelStatusText.text = detalle
-        offlineModelStatusText.maxLines = 2
-        offlineModelStatusText.ellipsize = android.text.TextUtils.TruncateAt.END
+        // Una sola línea: el layout ya trae maxLines=1 y ellipsize; con dos
+        // líneas el encabezado crecía y empujaba todo lo demás (captura2026-12-05).
+        if (offlineModelStatusText.text?.toString() != detalle) {
+            offlineModelStatusText.text = detalle
+        }
         offlineModelProgress.visibility = if (progresoVisible) View.VISIBLE else View.GONE
         when (estado) {
             is OfflineModelStatus.Downloading -> {
@@ -3390,20 +3392,23 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             return
         }
         val motor = when (estado.activeEngine) {
-            EngineType.GROQ_API -> "Motor: Groq"
-            EngineType.LITERT_LM_LOCAL -> "Motor: LiteRT-LM local"
-            EngineType.NONE -> "Motor: sin respuesta"
+            EngineType.GROQ_API -> "Groq"
+            EngineType.LITERT_LM_LOCAL -> "LiteRT-LM local"
+            EngineType.NONE -> "sin respuesta"
         }
-        val conexion = if (estado.isOnline) "conexión validada" else "sin conexión validada"
+        val conexion = if (estado.isOnline) "en línea" else "sin línea"
         val ram = BoostJuegos.formatoGbMb(estado.availableRamMb)
         val bateria = estado.batteryLevel?.let { nivel ->
             "batería $nivel%${if (estado.isCharging) " · cargando" else ""}"
         } ?: "batería sin dato"
         val memoria = if (estado.isLowMemory) " · Android indica poca memoria" else ""
-        agentDeviceStateText.text = "$motor · $conexion · RAM libre $ram · $bateria$memoria"
-        agentDeviceStateText.maxLines = 2
-        agentDeviceStateText.ellipsize = android.text.TextUtils.TruncateAt.END
+        // Versión corta (una línea) y solo se toca el TextView si cambió: el
+        // layout ya trae maxLines=1 con ellipsize.
+        val linea = "$motor · $conexion · RAM $ram · $bateria$memoria"
         agentDeviceStateText.visibility = View.VISIBLE
+        if (agentDeviceStateText.text?.toString() != linea) {
+            agentDeviceStateText.text = linea
+        }
     }
 
     private val visionPerceptorInstaller by lazy { VisionPerceptorInstaller(this) }

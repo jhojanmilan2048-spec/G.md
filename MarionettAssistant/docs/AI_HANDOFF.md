@@ -1183,3 +1183,10 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   `lista`), `fun pintar(filtro)` reconstruye categorías/filas; el TextWatcher se
   ata DESPUÉS de declarar `pintar` (alcance de funciones locales). Mismas
   `Herramienta`/acciones. Nuevos strings: `tools_search_hint`, `tools_no_results`.
+
+## Pulido4 (v1.64.17) — encabezado
+
+- Subtítulo: sin `maxLines=2` en código (manda el layout=1); texto Ready acortado.
+- `actualizarEstadoDispositivoUI`: copia corta (`Groq`/`LiteRT-LM local`,
+  `en línea`/`sin línea`, `RAM …`) + guard `text != línea` antes de reescribir;
+  `visibility = VISIBLE` FUERA del guard (caso null → mismo estado).

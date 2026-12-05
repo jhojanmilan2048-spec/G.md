@@ -843,3 +843,13 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 4. Sin coincidencias → «Ninguna herramienta con ese nombre».
 5. Toca cualquier herramienta: se cierra la hoja y abre la de siempre.
 
+
+### Encabezado de la pantalla principal (1.64.17)
+
+1. Abre el chat: el subtítulo bajo «Marionett» debe caber en **una línea**
+   (con corte «…» si no cabe) — sin empujar las píldoras Modelo/IA local.
+2. La línea de diagnóstico (debajo de las píldoras) debe ser **una línea**:
+   «LiteRT-LM local · en línea · RAM … · batería …». Si Android indica poca
+   memoria, el aviso sigue ahí al final.
+3. Chips y línea de gestos: igual que siempre.
+
