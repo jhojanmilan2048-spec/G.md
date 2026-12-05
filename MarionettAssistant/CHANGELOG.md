@@ -1,5 +1,27 @@
 # Registro de cambios
 
+## 1.64.27 — El saludo ya NO depende del modelo (determinista)
+
+### Por qué «aún respondía mal»
+- Todo seguía pasando por el modelo: si el SLM local (o el turno) no
+  seguía las instrucciones, el saludo salía plano o equivocado.
+
+### La solución: respuesta de saludo ELLA, sin modelo
+- **Saludos puros** («buenos días», «hola, marionett», «hey buenos días»…)
+  los responde **`interpretarSaludoConDatos`** directamente — igual que las
+  alarmas/música/manos, que ya eran deterministas:
+  1. **Saludo de la HORA REAL** (6-11 → buenos días · 12-18 → buenas
+     tardes · resto → buenas noches) con reloj y día.
+  2. **Corrección tsundere** si él saludó de otra franja: *«Dices «buenos
+     días», pero son las15:40 del viernes… corrección aceptada, ¿eh?»*.
+  3. **Clima** (ubicación o ciudad recordada) con comentario según los
+     grados; si no hay ubicación ni ciudad, **le pide la ciudad**.
+  4. **Un titular** con su toque: *«Para que estés al día —no es que me
+     importe—: …»*.
+  5. Frases con **variantes** (misma hora, misma variante del día).
+- Frases con acciones («hola, abre YouTube») **no** se toman: siguen su
+  camino normal. El modelo conserva el bloque de datos para preguntas largas.
+
 ## 1.64.26 — Consciente de su entorno: la hora manda el saludo
 
 ### Los tres problemas reportados → tres arreglos

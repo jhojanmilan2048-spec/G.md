@@ -2185,6 +2185,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             Log.w(TAG, "Las manos fallaron: ${e::class.simpleName}")
         }
 
+        // v1.64.27 — SALUDO CONSCIENTE DETERMINISTA: la hora manda, con
+        // clima/noticias y su voz — sin depender del modelo (ni de su humor).
+        interpretarSaludoConDatos(original)?.let { return it }
+
         return when {
             esComandoBorrado(buscar) -> COMANDO_BORRADO
 
@@ -2331,6 +2335,108 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     }
                 }
             }
+        }
+    }
+
+    /**
+     * v1.64.27 — Saludo DETERMINISTA: responde ELLA (sin modelo) con la hora
+     * real, corrige el saludo del usuario si se equivocó de franja, y suma
+     * clima + titular con su tono tsundere. Solo saludos «puros» (cualquier
+     * frase con acciones sigue su camino normal al modelo/ramas de antes).
+     */
+    private suspend fun interpretarSaludoConDatos(original: String): String? {
+        val t = original.lowercase().trim()
+        if (t.isEmpty() || t.length > 40) return null
+        var resto = t
+        val prefijos = listOf(
+            "buenas tardes", "buenas noches", "buenos días", "buenos dias",
+            "buen dia", "buen día", "buenas", "hola"
+        )
+        val idx = prefijos.firstNotNullOfOrNull { p ->
+            resto.indexOf(p).takeIf { i -> i >= 0 }?.let { p to it }
+        } ?: return null
+        resto = resto.removeRange(idx.second, idx.second + idx.first.length)
+        resto = resto.trim { it.isWhitespace() || it in ".,!?¡¿;:" }
+        if (resto.isNotEmpty() && resto !in setOf("marionett", "daniela", "jhojan")) {
+            return null // no es un saludo puro: que decida el modelo.
+        }
+
+        val ahora = java.util.Calendar.getInstance()
+        val hora = ahora.get(java.util.Calendar.HOUR_OF_DAY)
+        val minuto = ahora.get(java.util.Calendar.MINUTE)
+        val diaSemana = listOf(
+            "domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"
+        )[ahora.get(java.util.Calendar.DAY_OF_WEEK) - 1]
+        val reloj = String.format(java.util.Locale.US, "%02d:%02d", hora, minuto)
+
+        val (franja, saludos) = when (hora) {
+            in 6..11 -> "mañana" to listOf(
+                "Buenos días, Jhojan. Ya sé, no es que me alegrara verte. Pero amaneció.",
+                "Buenos días. Si vas a quedarte en la cama, al menos háblame.",
+                "Buenos días. Hoy toca ser productivo; no me mires así."
+            )
+            in 12..18 -> "tarde" to listOf(
+                "Buenas tardes. Llegas tarde a tu propio día, ¿eh?",
+                "Buenas tardes… ya era hora. ¿Qué quieres ahora?",
+                "Buenas tardes. La mañana se te escapó; la tarde es tuya — supongo."
+            )
+            else -> "noche" to listOf(
+                "Buenas noches. Todavía despierto… no es asunto mío, pero cuida tus ojos.",
+                "Buenas noches. Duerme pronto; no quiero un zombi mañana.",
+                "Buenas noches… quédate si quieres. No es que quiera compañía."
+            )
+        }
+        val saludo = saludos[(ahora.get(java.util.Calendar.DAY_OF_YEAR) + hora) % saludos.size]
+
+        // Si él saludó de otra franja, lo corrige con su estilo.
+        val dijo = when {
+            "buenos días" in t || "buenos dias" in t || "buen dia" in t || "buen día" in t -> "mañana"
+            "buenas tardes" in t -> "tarde"
+            "buenas noches" in t -> "noche"
+            else -> null
+        }
+        val correccion = if (dijo != null && dijo != franja) {
+            val frase = when (dijo) {
+                "mañana" -> "buenos días"
+                "tarde" -> "buenas tardes"
+                else -> "buenas noches"
+            }
+            " Dices «$frase», pero son las $reloj del $diaSemana… corrección aceptada, ¿eh?"
+        } else ""
+
+        val climaTexto = try {
+            ClimaNoticias.clima(getApplication(), null)
+        } catch (_: Exception) { null }
+        val seccionClima = if (climaTexto != null) {
+            val grados = Regex("(\\d+)\\s*°C").find(climaTexto)
+                ?.groupValues?.get(1)?.toIntOrNull()
+            val comentario = when {
+                grados == null -> ""
+                grados <= 10 -> " Hace frío: abrígate, ¿eh? No es que me preocupe."
+                grados >= 28 -> " Hace calor; hidrátate o no vengas a quejarte."
+                else -> " Con este clima ni excusa tienes para quedarte dentro."
+            }
+            "\n$climaTexto.$comentario"
+        } else {
+            "\nNo sé dónde estás todavía: dime tu ciudad («clima en Puno») y la guardo."
+        }
+
+        val noticiasTexto = try {
+            ClimaNoticias.noticias(null)
+        } catch (_: Exception) { null }
+        val titular = noticiasTexto?.lineSequence()
+            ?.map { it.trim() }
+            ?.firstOrNull { it.startsWith("•") }
+            ?.removePrefix("• ")
+            ?.trim()
+        val seccionNoticias = if (titular != null) {
+            "\nPara que estés al día —no es que me importe—: $titular"
+        } else ""
+
+        return buildString {
+            append(saludo).append(correccion)
+            append(seccionClima)
+            append(seccionNoticias)
         }
     }
 

@@ -935,3 +935,11 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 2. Con internet caído → igual responde con el saludo de la hora (la hora va
    siempre en el prompt).
 
+
+### Saludo determinista (1.64.27)
+
+1. «buenos días» **a la tarde** → «Buenas tardes… (dices «buenos días»,
+   pero son las15:40…)» + clima + titular — **sin pasar por el modelo**.
+2. «hola, marionett» → igual, con el saludo de la hora.
+3. «hola, abre YouTube» → sigue abriendo YouTube (no se lo come el saludo).
+

@@ -1308,3 +1308,15 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   horaria; regla de saludo-por-hora en online+offlineInstructions.
 - Lección: un few-shot estático de saludo SOBREESCRIBE la hora — siempre
   demostrar la CORRECCIÓN, no un saludo fijo.
+
+## Saludo determinista (v1.64.27)
+
+- `ChatViewModel.interpretarSaludoConDatos(original)` — inserto ANTES del
+  `return when` final de procesarComandosRapidos (DESPUÉS de manos, para no
+  comerse acciones). Pureza: quita el saludo y el resto debe ser vacío o
+  «marionett/daniela/jhojan»; si no → null (modelo decide).
+- Variantes por (DAY_OF_YEAR+hora)%3; corrección si `dijo != franja`;
+  clima con comentario por grados (≤10/≥28) o petición de ciudad; titular
+  = primera línea «•» de noticias().
+- `esSaludoDelDia` ampliado a `contains(" $it")` (para el bloque del modelo).
+- Lección: para UX crítica (saludos), respaldo DETERMINISTA > más prompts.

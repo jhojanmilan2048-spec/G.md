@@ -157,7 +157,10 @@ object AgentIntentPolicy {
             "buenos días", "buen dia", "buen día",
             "buenas tardes", "buenas noches", "buenas", "hola"
         )
-        return prefijos.any { t == it || t.startsWith("$it ") || t.startsWith("$it,") }
+        // Contiene («hey buenos días») además de igualar o empezar.
+        return prefijos.any {
+            t == it || t.startsWith("$it ") || t.startsWith("$it,") || t.contains(" $it")
+        }
     }
 
     fun normalizar(texto: String): String = Normalizer
