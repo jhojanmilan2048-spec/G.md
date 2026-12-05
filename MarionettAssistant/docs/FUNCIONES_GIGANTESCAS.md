@@ -1,0 +1,119 @@
+# Funciones gigantescas — propuesta (diciembre 2026)
+
+> Contexto: ya está el esqueleto — avatar3D con cuarto, voz Daniela local,
+> Gemma4 E2B offline, Shizuku, alarmas exactas, diario, misiones de cuerpo,
+> habilidades, reacciones a la música, programación de WhatsApp y **55
+> animaciones analizadas**. Estas propuestas son el siguiente salto: cosas
+> que se sienten «de película» pero se apoyan en lo que ya existe.
+
+## Las10, por orden de impacto
+
+### G1 — 🎵 Baile sincronizado con la música real («baila con esto»)
+**Qué es:** cuando suena música (por cualquier app o la micrófono), ella
+**elige el baile cuyo BPM medida coincide con la canción** y lo baila en
+loop mientras suena; al parar, vuelve al reposo.
+**Por qué es gigante:** une tres piezas ya hechas: análisis de pulso
+(`AnalisisDePulso`), los **18 bailes con su ritmo medido** (informe de
+animaciones) y el motor de clips (`CoreografiaDeBaile`). Nadie más tiene
+una compañera que baile TEMPO A TEMPO con tu música.
+**Tamaño:** G — el match BPM ya está calculado; falta el detector de
+música ambiente (micrófono) y el bucle de control.
+
+### G2 — 🌅 El día con ella (rutina viva)
+**Qué es:** su día tiene horario: mañana → estirón + «buenos días»
+(`Stretch` + voz), tarde → actividad según lo tuyo, noche → bostezo y
+sueño (`yawn`, `Sleepy`). Ella **vive contigo**, no espera.
+**Por qué es gigante:** convierte el cuarto en una vida compartida.
+Apalancado en alarmas exactas (ya exactas), rutinas (`rutinas.json`) y el
+pack (31 gestos ya fichados para cada momento).
+**Tamaño:** M — la coreografía del día es diseño; la maquinaria existe.
+
+### G3 — 🧠 Memoria autobiográfica (recuerda tu vida)
+**Qué es:** de tus conversaciones extrae **hechos** — gente, gustos,
+planes, fechas — a un almacén local; y los usa: «¿cómo te fue con lo de
+la cita?», «sé que odias el chocolate». El diario (`DiarioStore`) deja de
+ser solo texto y se vuelve **recordar**.
+**Por qué es gigante:** es lo que separa a una compañera de un chatbot.
+Todo local (regla de la casa: nada sale del teléfono).
+**Tamaño:** G — extracción con el modelo local + búsqueda + disparadores
+de recuerdo en las respuestas.
+
+### G4 — 🎓 Entrenamiento en vivo (aprende de ti)
+**Qué es:** le dices «cuando te diga X, haz Y» o «nunca hagas Z» y **se
+queda** (reglas locales con prioridad sobre sus programas). Correcciones
+visibles con XP de confianza.
+**Por qué es gigante:** cumple tu pedido histórico de «entrenamiento
+extremo»: ella se moldea con tus órdenes, sin reentrenar modelos.
+**Tamaño:** M — `LocalAgentToolCatalog` y habilidades ya son catálogos;
+falta el alta/baja de reglas por voz y su peso en las decisiones.
+
+### G5 — 🖥️ Ojos locales («mira mi pantalla»)
+**Qué es:** captura de pantalla → Gemma4 la describe, resume o encuentra
+algo («¿dónde está el botón?») — y ella **señala** con
+`tutorial-apunta-*`. Anunciado en la cabecera de la app; falta
+formalizarlo.
+**Por qué es gigante:** te ayuda con lo que estás VIENDO, en tu idioma,
+sin subir nada.
+**Tamaño:** M — el modelo ya está; falta el flujo (captura → prompt →
+respuesta + señalar).
+
+### G6 — 🤚 Manos Shizuku gigantes (automatiza el teléfono)
+**Qué es:** una frase → **cadena de acciones reales** con plan visible y
+confirmación: «apaga el WiFi, pon alarma a las7 y avísame si hay
+actualizaciones». Hoy hay ejecutor puntual; esto es **plan multi-paso**.
+**Por qué es gigante:** convierte a Marionett en quien hace las cosas,
+no solo en quien las dice.
+**Tamaño:** G — Shizuku ya controla el sistema; falta planificador +
+pasos + confirmación deshacer.
+
+### G7 — 💬 Conversación natural total (interrúmpela)
+**Qué es:** hablas mientras ella habla → **se calla y te escucha**
+(barge-in), pausas naturales, turnos fluidos en modo conversación.
+**Por qué es gigante:** es la diferencia entre «hablas con un botón» y
+«hablas con alguien».
+**Tamaño:** M — `ListeningMode.CONVERSATION` ya existe; falta
+detección de voz durante TTS + micro abierto selectivo.
+
+### G8 — 🏋️ Gimnasio con entrenadora (programa de verdad)
+**Qué es:** plan semanal con metas, **Daniela cuenta las repeticiones en
+voz alta**, XP y racha, y el panel semanal lo refleja. Hoy: misiones
+sueltas.
+**Por qué es gigante:** el cuerpo (M2) se vuelve un camino con
+próximo objetivo, con ella encima contando.
+**Tamaño:** M-G — motor de misiones + voz + persistencia de programa.
+
+### G9 — 🎁 Regalos y rituales («compañera, no chatbot»)
+**Qué es:** fechas que importan (cumpleaños, aniversarios) → carta leída
+en voz alta, clip especial (`JumpForJoy`, `Cheers`) y **lo guarda**: el
+año que viene lo recuerda.
+**Por qué es gigante:** demuestra que la relación tiene memoria y
+celebración, no solo utilidad.
+**Tamaño:** M — alarmas + memoria + coreografía existen; el valor está
+en el diseño.
+
+### G10 — 🔐 Cofre del diario (cifrado local)
+**Qué es:** el diario y la memoria cifrados con tu clave; apertura con
+huella. Los datos sensibles, blindados incluso dentro del teléfono.
+**Por qué es gigante:** es la base de confianza de todo lo anterior.
+**Tamaño:** S-M — cifrado Android estándar, toca solo almacenamiento.
+
+---
+
+## Orden recomendado
+
+| Etapa | Qué | Por qué primero |
+|---|---|---|
+| **M10** | **G1** (baile al ritmo) | Aprovecha el informe recién hecho — resultado visible en una tarde |
+| **M11** | **G2** (día con ella) | Da vida al cuarto con el pack ya analizado |
+| **M12** | **G7** (interrupciones) + cerrar voz | La conversación se siente humana |
+| **M13** | **G3** (memoria) | Cimiento de todo lo demás |
+| **M14** | **G4** (entrenamiento) + **G5** (pantalla) | Ella aprende y te ve |
+| **M15** | **G6** (Shizuku multi-paso), **G8**, **G9**, **G10** | El salto a «hace cosas y celebra contigo» |
+
+## Antes de arrancar: pulir en curso (no bloqueante)
+1. Animaciones «ya no usa» → esperando tu **Herramientas → Comprobar
+   animaciones**.
+2. Voz **v1.64.12** → tu prueba de intercambios rápidos.
+3. Prueba Doze de alarmas (pantalla apagada + sin cargar) — la de
+   M9.1 pendiente.
+4. Shizuku **13.5.4** + desactivar auto-actualización de Play.
