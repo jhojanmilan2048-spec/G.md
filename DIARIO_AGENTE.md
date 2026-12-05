@@ -49,6 +49,10 @@
     → al agregar una herramienta, agregarla en AMBOS + sus schemas.
 16. **Personalidad SOLO se toca dentro de `TsunderePersonality`**
     (arquitectura lo exige: «NUNCA modificar el SYSTEM_PROMPT desde fuera»).
+17. **ANTES de proponer una dependencia: revisar `build.gradle.kts` + imports**
+    (caso real: propuse sherpa-onnx como #1 cuando **ya estaba desde la
+    v1.31** — `VozDaniela` ES sherpa-onnx + Piper). Error exactamente del
+    tipo que Jhojan creó este diario para evitar.
 
 ---
 
@@ -123,6 +127,14 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
 
+### 2026-11-28 — Corrección de prioridad de repos
+- Propuse sherpa-onnx primero **sin verificar dependencias** → Jhojan:
+  «Ya lo tenemos, usamos la voz de Daniela». Confirmado en gradle:
+  `com.k2fsa.sherpa.onnx:sherpa-onnx:1.12.40` desde v1.31 (`VozDaniela` =
+  OfflineTts + Piper). Nace la **regla17**.
+- Prioridad corregida: nowinandroid → sherpa (solo VAD p/ G7 + KWS p/
+  hotword) → LiteRT → (openWakeWord absorbido por KWS de sherpa).
+
 ### Histórico (entregas previas)
 M2 → v1.61.0 → … → v1.64.13 (M10) → pulido v1.64.14-18 → v1.64.19 (Shimeji
 vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
@@ -149,6 +161,14 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
 ---
 
 ## 🤖 Repos de GitHub que me ayudan a programarla
+
+**Prioridad CORREGIDA (2026-11-28, tras su corrección):**
+1. **nowinandroid** (orden) — primero: cimiento antes de M11-M15.
+2. **sherpa-onnx — solo la pieza VAD/KWS** (¡ya integrado! v1.31): VAD =
+   barge-in G7/M12; KWS = hotword «Marionett» → ya no haría falta
+   openWakeWord aparte.
+3. **LiteRT** — motor actual: tools, embeddings (G3), cuantización.
+4. ~~openWakeWord~~ → absorbido por sherpa KWS.
 
 (Ver análisis completo en `docs/ANALISIS_MARIONETT.md` — sección VI.)
 

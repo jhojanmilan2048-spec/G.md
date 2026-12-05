@@ -151,7 +151,7 @@ todo dentro del teléfono, con su voz de siempre.
 |---|---|---|
 | [`RikkaApps/Shizuku`](https://github.com/RikkaApps/Shizuku) |35.6k | Docs y patrones oficiales → **G6** (cadenas multi-paso con permisos, confirmación, deshacer) |
 | [`android/nowinandroid`](https://github.com/android/nowinandroid) |22.2k | Arquitectura de referencia: modularizar, `strict mode`, testing, patrones Compose/View modernos |
-| [`k2-fsa/sherpa-onnx`](https://github.com/k2-fsa/sherpa-onnx) |16.5k | **STT + TTS + VAD offline** → escucha continua sin gastar batería y voz mejor que la del sistema (habilita **G7** y mejora Daniela) |
+| [`k2-fsa/sherpa-onnx`](https://github.com/k2-fsa/sherpa-onnx) |16.5k | **YA INTEGRADO desde v1.31** (VozDaniela = OfflineTts+Piper). Queda usar su **VAD** (barge-in G7) y **KWS** (hotword) |
 | [`google-ai-edge/LiteRT`](https://github.com/google-ai-edge/LiteRT) |3.7k | El motor que YA usa → function calling mejorado, cuantización, embeddings para **G3** |
 | [`dscripka/openWakeWord`](https://github.com/dscripka/openWakeWord) |3.0k | Hotword **«Marionett»** sin app abierta ni batería |
 | [`ciddwd/overlay-translator`](https://github.com/ciddwd/overlay-translator) |1.5k | Overlay + LLM offline + TTS en pantalla → burbujas, **G5** («mira mi pantalla») |
@@ -161,10 +161,17 @@ todo dentro del teléfono, con su voz de siempre.
 | [`DenisovAV/flutter_edge_ai`](https://github.com/DenisovAV/flutter_edge_ai) |673 | Arquitectura Gemma on-device: function calling + embeddings + RAG + speech en una app |
 | [`youichi-uda/droidpilot`](https://github.com/youichi-uda/droidpilot) |12 | Dominio EXACTO: agentes de IA controlando Android vía Accessibility + MCP (comparar con nuestra cadena WhatsApp) |
 
-**Prioridad de adopción sugerida:**1) sherpa-onnx (voz, impacto diario) →
-2) nowinandroid (ordenar el código) → 3) LiteRT (sacar más al motor actual) →
-4) openWakeWord («Marionett» de verdad) →5) el resto según la meta M
-correspondiente.
+**Prioridad de adopción (CORREGIDA2026-11-28 — Jhojan notó que sherpa ya
+está):** `build.gradle.kts` tiene `com.k2fsa.sherpa.onnx:sherpa-onnx:1.12.40`
+desde la **v1.31** → `VozDaniela` YA es sherpa-onnx + voces Piper offline, y
+la escucha usa `SpeechRecognizer.createOnDeviceSpeechRecognizer`. Por eso:
+
+1. **nowinandroid** (orden) — primero: cimiento antes de M11-M15.
+2. **sherpa-onnx, solo piezas nuevas**: **VAD** (Silero) → barge-in
+   (G7/M12: que se calle cuando hablas) y **KWS** → hotword «Marionett»
+   (absorbe openWakeWord: una dependencia menos).
+3. **LiteRT** — sacar más al motor actual (tools, embeddings p/ G3).
+4. ~~openWakeWord~~ → innecesario: sherpa KWS cubre el hotword.
 
 ---
 
