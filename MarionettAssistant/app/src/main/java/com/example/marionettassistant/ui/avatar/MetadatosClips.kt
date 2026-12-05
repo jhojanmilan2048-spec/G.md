@@ -50,8 +50,23 @@ object MetadatosClips {
     private fun prefs(context: Context) =
         context.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 
+    /**
+     * Copia en memoria de las medidas. Se relee el JSON en cada consulta
+     * (galería, baile con música, ensayo) y eso se notaba; solo se invalida al
+     * guardar o limpiar, que son las únicas vías de escritura.
+     */
+    @Volatile
+    private var cache: Map<String, Medida>? = null
+
     /** Todas las medidas conocidas, por ruta (`anim/...`). */
     fun todas(context: Context): Map<String, Medida> {
+        cache?.let { return it }
+        val leidas = leer(context)
+        cache = leidas
+        return leidas
+    }
+
+    private fun leer(context: Context): Map<String, Medida> {
         val crudo = prefs(context).getString(CLAVE, null) ?: return emptyMap()
         return try {
             val obj = JSONObject(crudo)
@@ -117,7 +132,10 @@ object MetadatosClips {
             )
             contador++
         }
-        if (contador > 0) prefs(context).edit { putString(CLAVE, obj.toString()) }
+        if (contador > 0) {
+            prefs(context).edit { putString(CLAVE, obj.toString()) }
+            cache = null
+        }
         return contador
     }
 
@@ -129,5 +147,6 @@ object MetadatosClips {
 
     fun limpiar(context: Context) {
         prefs(context).edit { remove(CLAVE) }
+        cache = null
     }
 }

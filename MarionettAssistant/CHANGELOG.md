@@ -1,5 +1,21 @@
 # Registro de cambios
 
+## 1.64.14 — Pulido: diálogo de WhatsApp con secciones y eficiencia de metadatos
+
+- **Rediseño del formulario «Programar para WhatsApp»** (petición de la
+  usuaria: mejorar interfaces):
+  - aviso corto de2 líneas + **«Ver detalles»** que despliega el texto completo
+    (antes: párrafo largo siempre visible que tapaba el formulario);
+  - **secciones** «Destino / Mensaje / Cuándo» con cabeceras doradas;
+  - fecha y hora en **botones contorneados con el oro de la app** (antes grises
+    genéricos) y «Elegir contacto de la agenda» en texto dorado;
+  - fecha programada en dorado y en negrita.
+  - Validación y programación **sin cambios** (regla intacta).
+- **Eficiencia**: `MetadatosClips` guarda en memoria lo que lee de preferencias
+  (antes reparseaba el JSON en cada consulta: galería, baile, ensayo); la copia
+  se invalida al guardar o limpiar, las únicas vías de escritura.
+- Sin permisos nuevos, sin emojis.
+
 ## 1.64.13 — El baile elige el paso por el ritmo de la música (M10 / G1)
 
 - **Selección por BPM**: en «baila con la música», si la canción no tiene

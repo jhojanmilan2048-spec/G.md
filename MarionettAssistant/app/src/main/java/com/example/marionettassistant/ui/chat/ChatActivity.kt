@@ -3742,6 +3742,8 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun mostrarFormularioProgramarWhatsApp() {
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
         val phoneInput = EditText(this).apply {
             hint = getString(R.string.whatsapp_schedule_phone_hint)
             inputType = android.text.InputType.TYPE_CLASS_PHONE
@@ -3768,11 +3770,29 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
-        val scheduleLabel = TextView(this).apply { textSize = 14f }
-        val dateButton = Button(this).apply { setText(R.string.whatsapp_schedule_date_button) }
-        val timeButton = Button(this).apply { setText(R.string.whatsapp_schedule_time_button) }
+        val scheduleLabel = TextView(this).apply {
+            textSize = 15f
+            setTextColor(getColor(R.color.marionett_gold))
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
+        }
+        // Botón contornado con el oro de la app (antes gris material genérico).
+        fun botónContornado(texto: Int) = MaterialButton(this).apply {
+            setText(texto)
+            isAllCaps = false
+            setTextColor(getColor(R.color.marionett_gold))
+            strokeColor = android.content.ColorStateList.valueOf(getColor(R.color.marionett_border))
+            strokeWidth = dp(1)
+            backgroundTintList =
+                android.content.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
+        }
+        val dateButton = botónContornado(R.string.whatsapp_schedule_date_button)
+        val timeButton = botónContornado(R.string.whatsapp_schedule_time_button)
         val contactButton = Button(this).apply {
             setText(R.string.whatsapp_schedule_pick_contact)
+            isAllCaps = false
+            setTextColor(getColor(R.color.marionett_gold))
+            backgroundTintList =
+                android.content.ColorStateList.valueOf(android.graphics.Color.TRANSPARENT)
         }
 
         fun updateScheduleLabel() {
@@ -3818,27 +3838,78 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             ).show()
         }
 
-        val density = resources.displayMetrics.density
+        // Aviso corto arriba y el texto completo a un toque: antes el párrafo
+        // largo venía siempre y tapaba el formulario.
+        val notaCorta = TextView(this).apply {
+            text = getString(R.string.whatsapp_schedule_short_note)
+            textSize = 13f
+            setTextColor(getColor(R.color.marionett_muted))
+        }
+        val detallesTexto = TextView(this).apply {
+            text = getString(R.string.whatsapp_schedule_instructions)
+            textSize = 13f
+            setTextColor(getColor(R.color.marionett_muted))
+            visibility = View.GONE
+        }
+        val detallesBoton = TextView(this).apply {
+            text = getString(R.string.whatsapp_schedule_more_details)
+            textSize = 13f
+            setTextColor(getColor(R.color.marionett_gold))
+            setOnClickListener {
+                val abierto = detallesTexto.visibility == View.VISIBLE
+                detallesTexto.visibility = if (abierto) View.GONE else View.VISIBLE
+                text = getString(
+                    if (abierto) R.string.whatsapp_schedule_more_details
+                    else R.string.whatsapp_schedule_hide_details
+                )
+            }
+        }
         val form = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            val padding = (20 * density).toInt()
-            setPadding(padding, padding / 2, padding, 0)
-            fun addField(view: View) {
+            val padding = dp(20)
+            setPadding(padding, dp(4), padding, 0)
+            fun addField(view: View, margen: Int = 8) {
                 addView(view, LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (8 * density).toInt() })
+                ).apply { bottomMargin = dp(margen) })
             }
+            fun seccion(texto: Int) {
+                addView(TextView(this@ChatActivity).apply {
+                    text = getString(texto)
+                    textSize = 11f
+                    letterSpacing = 0.08f
+                    setTextColor(getColor(R.color.marionett_gold_soft))
+                    typeface = android.graphics.Typeface.DEFAULT_BOLD
+                    setPadding(0, dp(10), 0, dp(2))
+                }, LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ))
+            }
+            addField(notaCorta, 0)
+            addField(detallesBoton, 2)
+            addField(detallesTexto, 4)
+            seccion(R.string.whatsapp_schedule_section_destino)
             addField(phoneInput)
             addField(contactButton)
             addField(chatTitleInput)
+            seccion(R.string.whatsapp_schedule_section_mensaje)
             addField(messageInput)
-            addField(scheduleLabel)
+            seccion(R.string.whatsapp_schedule_section_cuando)
+            addField(scheduleLabel, 4)
             addView(LinearLayout(this@ChatActivity).apply {
                 orientation = LinearLayout.HORIZONTAL
-                addView(dateButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-                addView(timeButton, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-            })
+                addView(dateButton, LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                ).apply { rightMargin = dp(4) })
+                addView(timeButton, LinearLayout.LayoutParams(
+                    0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                ).apply { leftMargin = dp(4) })
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = dp(8) })
         }
 
         contactButton.setOnClickListener {
@@ -3856,7 +3927,6 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.whatsapp_schedule_dialog_title)
-            .setMessage(R.string.whatsapp_schedule_instructions)
             .setView(form)
             .setPositiveButton(R.string.whatsapp_schedule_confirm, null)
             .setNegativeButton(android.R.string.cancel, null)

@@ -810,3 +810,15 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    **Tareas** como «Alarma de Marionett — HH:mm» y a la hora exacta
    suena el aviso (canal `marionett_alarmas`, sonido de alarma).
    Cancelarla desde Tareas antes de la hora → no suena nada.
+
+### Pulido de interfaces (1.64.14) — el formulario de WhatsApp
+
+1. Abre **Programar mensaje** (chips superiores).
+2. Comprueba: arriba un **aviso de2 líneas** + enlace **«Ver detalles»** (al
+   tocarlo se despliega el texto completo y cambia a «Ocultar detalles»).
+3. Deben verse las **cabeceras** Destino / Mensaje / Cuándo en dorado.
+4. «Elegir contacto de la agenda» en **texto dorado**; **Elegir fecha** y
+   **Elegir hora** con borde dorado; la fecha programada en dorado y negrita.
+5. Rellena los3 campos y **Programar**: la validación debe ser la de siempre
+   (errores en cada campo, mensajes exactos).
+

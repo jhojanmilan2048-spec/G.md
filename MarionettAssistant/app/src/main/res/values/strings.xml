@@ -247,6 +247,12 @@
     <string name="whatsapp_schedule_manage">Ver o cancelar</string>
     <string name="whatsapp_schedule_dialog_title">Programar para WhatsApp</string>
     <string name="whatsapp_schedule_instructions">El mensaje se guardará solo en este teléfono. WorkManager puede ejecutarse con retraso. Con la pantalla activa, Marionett intentará abrir WhatsApp (esto puede interrumpir la app que estés usando) y enviar el texto solo si Accesibilidad reconoce el chat, el compositor y el botón Enviar. Android puede impedirlo, en especial con el teléfono bloqueado; recibirás un aviso para abrir el chat manualmente. Escribe el título exactamente como aparece en el encabezado y comprueba que corresponda al número; los nombres duplicados pueden ser ambiguos.</string>
+    <string name="whatsapp_schedule_short_note">Se guarda solo en este teléfono. Se enviará solo si Accesibilidad reconoce el chat; si no, te aviso para abrirlo a mano.</string>
+    <string name="whatsapp_schedule_more_details">Ver detalles</string>
+    <string name="whatsapp_schedule_hide_details">Ocultar detalles</string>
+    <string name="whatsapp_schedule_section_destino">Destino</string>
+    <string name="whatsapp_schedule_section_mensaje">Mensaje</string>
+    <string name="whatsapp_schedule_section_cuando">Cuándo</string>
     <string name="whatsapp_schedule_phone_hint">Número internacional (p. ej., +51 987 654 321)</string>
     <string name="whatsapp_schedule_chat_title_hint">Título exacto del chat en WhatsApp</string>
     <string name="whatsapp_schedule_pick_contact">Elegir contacto de la agenda</string>

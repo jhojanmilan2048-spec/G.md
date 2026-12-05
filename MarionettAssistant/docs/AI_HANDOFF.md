@@ -1158,3 +1158,13 @@ aprobada) **ya existía** de M8.x. M10 aporta:
 - **`BpmConocido`** (ui/avatar): tabla de los18 BPM del pack (análisis
   cuadro a cuadro); **`MetadatosClips.bpmDe`** = medido → tabla.
 - Resto intacto: coreografía, estirado por el motor, procedural de respaldo.
+
+## Pulido (v1.64.14) — interfaz + eficiencia
+
+- `mostrarFormularioProgramarWhatsApp`: sin `setMessage`; nota corta +
+  `whatsapp_schedule_more_details`/`hide_details` (TextView con GONE), secciones
+  `whatsapp_schedule_section_*`, botones contorneados con `marionett_border` y
+  texto `marionett_gold`; `density`/`dp` subidos al inicio de la función.
+  **La validación no se toca.**
+- `MetadatosClips`: caché `@Volatile cache` en `todas()` (nueva `leer()`);
+  invalidación en `guardar` y `limpiar`.
