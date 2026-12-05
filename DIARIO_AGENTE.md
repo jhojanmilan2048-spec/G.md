@@ -1,0 +1,167 @@
+# 📓 Diario del agente — Marionett
+
+> **Protocolo:** lee este archivo ANTES de cada entrega. Si algo importante
+> no está aquí, está mal. Actualízalo en CADA versión entregada y en cada
+> corrección que pida Jhojan. Este diario es MÍO (el agente), no el de ella
+> (el de ella es `DiarioStore` dentro de la app).
+
+---
+
+## 🥇 Reglas de oro (aprendidas a fuego — ninguna se salta)
+
+1. **Entrega = ZIP de fuentes** para Android Studio. NUNCA compilar ni
+   entregar APK, NUNCA CI de APK (regla de Jhojan).
+2. **Batería de pruebas** = `cd analisis/jspruebas && node ejecutar_pagina.mjs`
+   → debe dar `EXIT=0` y «Documento y ganchos: todo correcto».
+   `grep -c PASS`=0 NO es fallo.
+3. **El disco manda sobre la memoria comprimida**: números de línea y nombres
+   de funciones del contexto pueden estar desfasados → SIEMPRE `grep`/`sed`
+   contra el archivo real antes de tocar nada.
+4. **Toda API nueva se verifica contra AOSP/SDK antes de entregar**
+   (api.github.com/aosp-mirror). La batería JS NO detecta errores semánticos
+   de Kotlin (caso v1.64.19:8 errores).
+5. **`git add` SIEMPRE con rutas explícitas** — NUNCA `git add -A`
+   (hay archivos ajenos/ignorados en el workspace).
+6. **Anclas exactas con `assert` ANTES de reemplazar**; los writes van al
+   FINAL del script python (si un assert falla, no se escribe nada).
+7. **`gh release create` SIEMPRE con `--notes-file`**; el upload da EOF
+   recurrente → verificar con `curl -I` el link **raw** (302 = OK) y ofrecer
+   raw + tag + release.
+8. **Nada de CI/workflows**: los pushes de `.github/workflows` fueron
+   rechazados (sin permiso). No reintentar.
+9. **Build local IMPOSIBLE** (sin Java/SDK; hosts Google/Gradle/apt
+   bloqueados). No reintentar `./gradlew`. La compilación real es la de
+   Android Studio de Jhojan.
+10. **Push workflow descartado, APK descartado** — solo fuentes.
+11. **Antes de staging**: `git fetch origin -q && git reset -q --mixed
+    origin/arena/3e6c26aa-g-md` (preserva worktree; NUNCA `--hard` ni
+    `--soft`).
+12. **Anomalía conocida**: el puntero de rama fue reiniciado al commit base
+    una vez (2026-11-28) → recuperación = fetch + `reset --mixed` desde
+    origin. Ver «Bitácora».
+13. **Few-shot estático de saludo SOBREESCRIBE la hora** — demostrar la
+    CORRECCIÓN, nunca un saludo fijo (caso v1.64.25→26).
+14. **Para UX crítica (saludos) → respaldo DETERMINISTA** (sin modelo) igual
+    que alarmas/música/manos. Los prompts solos no bastan (caso v1.64.24→27).
+15. **Duplicar un allowlist = bug garantizado**: `buscar_contacto` se añadió
+    al catálogo local pero NO al de Groq (v1.64.22). Hoy hay DOS catálogos:
+    `LocalAgentToolCatalog.nombres` y `GroqRepository.herramientasPermitidas`
+    → al agregar una herramienta, agregarla en AMBOS + sus schemas.
+16. **Personalidad SOLO se toca dentro de `TsunderePersonality`**
+    (arquitectura lo exige: «NUNCA modificar el SYSTEM_PROMPT desde fuera»).
+
+---
+
+## 📍 Estado actual
+
+| Campo | Valor |
+|---|---|
+| Versión entregada | **v1.64.27** (versionCode **119**) |
+| Commit | `6881949` (limpieza) ← `bbf0ce3` (v1.64.27) ← `efcf0b4` (v1.64.26) |
+| Rama | `arena/3e6c26aa-g-md` |
+| ZIP vigente | `MarionettAssistant-v1.64.27.zip` (SHA en `SHA256-v1.64.27.txt`) |
+| Paquete real | `com.example.marionettassistant` |
+| Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
+| Pendiente de Jhojan | compilar v1.64.27 y probar el saludo determinista |
+
+---
+
+## 🧭 Activas (estado real)
+
+| Activa | Descripción | Estado |
+|---|---|---|
+| **I** | Llamadas: hacer (contacto/voz) y contestar (accesibilidad) | ENTREGADA v1.64.21 — cerrar con su prueba |
+| **H** | Fix de8 errores de compilación | CERRADA v1.64.20 — cerrar cuando confirme que compila |
+| **G** | Rendimiento + Shimeji vivo + memoria consciente | ENTREGADA v1.64.19/20 — probar |
+| **F** | Pulido de interfaces | ENTREGADA v1.64.14-18 — cerrar con sus pruebas |
+| **E** | M10 (baile al ritmo, G1) | ENTREGADA v1.64.13 |
+| **C** | Pack de animaciones | ESPERA «Comprobar animaciones» (usa `analisis_animaciones/`) |
+| **D** | Voz v1.64.12 | ESPERA su prueba de intercambios rápidos |
+| **Nuevas** | Contactos con título auto (22) · Clima/Noticias/Ubicación (23) · Autonomía (24) · Voz tsundere en datos (25) · Consciencia de entorno (26) · Saludo determinista (27) | ENTREGADAS — probar todas |
+
+**Pendientes de él (de `FUNCIONES_GIGANTESCAS.md`):** Comprobar animaciones ·
+prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
+
+---
+
+## 🗺️ Futuro (orden M — de `docs/FUNCIONES_GIGANTESCAS.md`)
+
+| Etapa | Meta | Qué |
+|---|---|---|
+| M11 | **G2** | Día con ella (rutina viva: mañana/tarde/noche) |
+| M12 | **G7** + voz | Interrupciones (barge-in) + cerrar voz |
+| M13 | **G3** | Memoria autobiográfica (hechos de tus conversaciones) |
+| M14 | **G4 + G5** | Entrenamiento en vivo + ojos locales («mira mi pantalla») |
+| M15 | **G6/G8/G9/G10** | Manos multi-paso · gimnasio con programa · regalos/rituales · cofre cifrado |
+
+---
+
+## 📖 Bitácora
+
+### 2026-11-28 — Jornada larga v1.64.20 → v1.64.27 + limpieza + análisis
+- **v1.64.20** (fix8 errores de la19): ValueAnimator p/ repeat,
+  `android.content.res.ColorStateList`, string `tools_import_animations`.
+- **v1.64.21** Llamadas (ACTIVA I): CALL_PHONE, `intentarContestar`,
+  `intentarLlamadaPorTexto`, accesibilidad sin `packageNames`.
+- **v1.64.22** Contactos: READ_CONTACTS al abrir, auto-TÍTULO del número
+  (PhoneLookup al teclear/pegar), tool `buscar_contacto` (¡olvidé añadirla a
+  Groq! corregido en23).
+- **v1.64.23** Clima/Noticias/Ubicación: `ClimaNoticias.kt` (Open-Meteo sin
+  clave, RSS BBC/El País/DW, LocationManager nativo), tools en AMBOS motores.
+- **v1.64.24** Autonomía: prompts «úsalas POR INICIATIVA PROPIA», saludo con
+  dato en vivo, ciudad recordada (`marionett_clima`).
+- **v1.64.25** Voz tsundere en datos: regla en kernel + ejemplo few-shot.
+- **v1.64.26** Consciencia de entorno: HORA SIEMPRE en el saludo + anti-relleno
+  + ejemplo que corrige la franja.
+- **v1.64.27** Saludo DETERMINISTA `interpretarSaludoConDatos` (sin modelo):
+  hora real + corrección tsundere + clima con comentario + titular.
+- **Anomalía**: el HEAD de la rama fue reiniciado a `2eab455` por un proceso
+  externo; aparecieron archivos ajenos (`habitacion-marionett.*`,
+  `ANALISIS_MARIONETT.md`). Recuperación: fetch + `reset --mixed` desde
+  origin (worktree intacto) → todo el historial vuelve.
+- **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
+  ajenos + `uso_workspace.png`.
+- **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### Histórico (entregas previas)
+M2 → v1.61.0 → … → v1.64.13 (M10) → pulido v1.64.14-18 → v1.64.19 (Shimeji
+vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
+
+---
+
+## ✅ Checklist PRE-entrega (correr siempre)
+
+1. `grep`/`sed` de cada ancla contra el disco (nada de números de memoria).
+2. APIs nuevas verificadas en AOSP (si aplica).
+3. Herramientas nuevas: ¿en `LocalAgentToolCatalog.nombres`+schemas Y en
+   `GroqRepository.herramientasPermitidas`+`crearHerramientasAgente`?
+4. CHANGELOG (ancla `##1.64.x`), gradle versionCode/Name, INSTRUCCIONES,
+   AI_HANDOFF (versión).
+5. Batería: EXIT=0 + «todo correcto».
+6. Conteo de llaves/paréntesis del archivo tocado vs HEAD (el −3 de
+   Groq/ChatViewModel es PRE-EXISTENTE en strings).
+7. ZIP nuevo (borrar el anterior) + `sha256sum` + add explícito (¿borrados
+   incluidos?) + commit + push.
+8. `gh release create --notes-file` + upload (EOF posible) + verificar
+   `curl -I` del link raw (302).
+9. Actualizar ESTE diario (estado + bitácora).
+
+---
+
+## 🤖 Repos de GitHub que me ayudan a programarla
+
+(Ver análisis completo en `docs/ANALISIS_MARIONETT.md` — sección VI.)
+
+| Repo | ★ | Para qué en Marionett |
+|---|---|---|
+| `android/nowinandroid` |22k | Arquitectura Android de referencia (modularizar `study/`, `manos/`, testing) |
+| `k2-fsa/sherpa-onnx` |16k | STT/TTS/VAD offline → escucha continua y voz mejor que la del sistema (G7) |
+| `RikkaApps/Shizuku` |35k | Docs oficiales para G6 (manos multi-paso con plan) |
+| `google-ai-edge/LiteRT` |3.6k | El motor que YA usa → function calling, cuantización, RAG |
+| `dscripka/openWakeWord` |3k | Hotword «Marionett» sin gastar batería |
+| `ciddwd/overlay-translator` |1.5k | Overlay + LLM offline en pantalla (G5 ojos, burbujas) |
+| `Voine/ChatWaifu_Mobile` |1.4k | UX de companion con avatar (referencia de relación) |
+| `shubham0204/SmolChat-Android` |929 | SLM local con herramientas (patrones de tools) |
+| `memex-lab/memex` |870 | Diario local-first con agentes (G3 memoria, G10 cifrado) |
+| `DenisovAV/flutter_edge_ai` |673 | Gemma on-device: function calling + embeddings + RAG |
+| `youichi-uda/droidpilot` |12 | Accessibility + MCP: agentes IA controlando Android (nuestro dominio exacto) |

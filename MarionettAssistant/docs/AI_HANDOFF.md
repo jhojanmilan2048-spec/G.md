@@ -1,3 +1,5 @@
+> 📓 **Primero lee `DIARIO_AGENTE.md`** (raíz del repo): reglas de oro, estado, bitácora y checklist pre-entrega. Análisis completo: `docs/ANALISIS_MARIONETT.md`.
+
 # MarionettAssistant — handoff técnico y de producto
 
 **Última actualización:** 2026-12-02 (1.60.0)  
