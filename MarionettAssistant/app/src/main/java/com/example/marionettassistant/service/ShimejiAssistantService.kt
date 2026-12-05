@@ -109,6 +109,8 @@ class ShimejiAssistantService : Service() {
     private var overlayBubble: TextView? = null
     private var overlayMouth: ShimejiLipSyncView? = null
     private var overlayAnimator: ObjectAnimator? = null
+    private var overlayImage: ImageView? = null
+    private var overlayReaction: android.animation.Animator? = null
     private var overlayParams: WindowManager.LayoutParams? = null
     private var listeningMode = ListeningMode.WAKE_WORD
     private var recognitionActive = false
@@ -285,6 +287,10 @@ class ShimejiAssistantService : Service() {
             recognitionActive = true
             consecutiveRecognizerErrors = 0
             consecutiveStartFailures = 0
+            if (listeningMode == ListeningMode.CONVERSATION && !waitingForGroq && !speaking) {
+                setOverlayBubble("Escuchando…")
+                reaccionarOverlay("escucha")
+            }
         }
 
         override fun onBeginningOfSpeech() = Unit
@@ -380,6 +386,10 @@ class ShimejiAssistantService : Service() {
         }
         notificationStatus = "Escucha local; a Groq solo se envía la transcripción, nunca audio."
         updateNotification()
+        reaccionarOverlay("saludo")
+        com.example.marionettassistant.data.local.DiarioStore.agregar(
+            this, "shimeji", "Se activó el Chibi flotante"
+        )
         if (initialQuestion.isNotBlank()) sendTranscriptToGroq(initialQuestion)
         else speakResponse("Ya estoy aquí. Te escucho.")
     }
@@ -393,6 +403,10 @@ class ShimejiAssistantService : Service() {
         stopRecognition()
         waitingForGroq = true
         setOverlayBubble("Pensando…")
+        reaccionarOverlay("pensando")
+        com.example.marionettassistant.data.local.DiarioStore.agregar(
+            this, "shimeji", "Le preguntó algo por el Chibi"
+        )
         notificationStatus = "Consulta de voz: esperando respuesta de Groq."
         updateNotification()
 
@@ -672,8 +686,12 @@ class ShimejiAssistantService : Service() {
         currentSpeechText = ""
         speaking = false
         stopLipSync()
-        if (listeningMode == ListeningMode.CONVERSATION && !waitingForGroq) {
-            scheduleRecognitionRestart(350L)
+        if (listeningMode == ListeningMode.CONVERSATION) {
+            cancelarReaccionOverlay()
+            if (!waitingForGroq) {
+                setOverlayBubble("Te escucho…")
+                scheduleRecognitionRestart(350L)
+            }
         }
     }
 
@@ -748,6 +766,7 @@ class ShimejiAssistantService : Service() {
             }
             avatarFrame.addView(closeButton, closeParams)
             image.setOnTouchListener(overlayTouchListener)
+            overlayImage = image
             layout.addView(bubble)
             layout.addView(avatarFrame)
 
@@ -855,8 +874,56 @@ class ShimejiAssistantService : Service() {
         overlayBubble?.text = text
     }
 
+    /**
+     * Reacciones del Chibi por estado (v1.64.19): antes solo se movía la boca.
+     * «escucha» = pulso suave, «pensando» = inclinación, «saludo» = brinco
+     * único. Se cancela solo al cambiar de estado o al quitar el overlay.
+     */
+    private fun reaccionarOverlay(tipo: String) {
+        val image = overlayImage ?: return
+        overlayReaction?.cancel()
+        overlayReaction = when (tipo) {
+            "escucha" -> android.animation.AnimatorSet().apply {
+                playTogether(
+                    ObjectAnimator.ofFloat(image, "scaleX", 1f, 1.05f),
+                    ObjectAnimator.ofFloat(image, "scaleY", 1f, 1.05f)
+                )
+                duration = 620L
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = ValueAnimator.INFINITE
+            }
+            "pensando" -> ObjectAnimator.ofFloat(image, "rotation", -3.5f, 3.5f).apply {
+                duration = 480L
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = ValueAnimator.INFINITE
+            }
+            "saludo" -> android.animation.AnimatorSet().apply {
+                playTogether(
+                    ObjectAnimator.ofFloat(image, "scaleX", 1f, 1.14f),
+                    ObjectAnimator.ofFloat(image, "scaleY", 1f, 1.14f)
+                )
+                duration = 340L
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = 1
+            }
+            else -> null
+        }
+        overlayReaction?.start()
+    }
+
+    private fun cancelarReaccionOverlay() {
+        overlayReaction?.cancel()
+        overlayReaction = null
+        val image = overlayImage ?: return
+        image.scaleX = 1f
+        image.scaleY = 1f
+        image.rotation = 0f
+    }
+
     private fun removeOverlay() {
         stopLipSync()
+        cancelarReaccionOverlay()
+        overlayImage = null
         overlayAnimator?.cancel()
         overlayAnimator = null
         val root = overlayRoot

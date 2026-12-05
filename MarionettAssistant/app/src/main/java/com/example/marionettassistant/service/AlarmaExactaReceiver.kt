@@ -15,6 +15,9 @@ class AlarmaExactaReceiver : BroadcastReceiver() {
         val id = intent.getStringExtra(AlarmaExacta.EXTRA_ID) ?: return
         val runAt = intent.getLongExtra(AlarmaExacta.EXTRA_RUN_AT, -1L)
         if (id.isBlank() || runAt <= 0L) return
+        com.example.marionettassistant.data.local.DiarioStore.agregar(
+            context, "alarma", "Sonó una alarma programada"
+        )
         when (tipo) {
             LocalActionScheduler.KIND_TASK,
             LocalActionScheduler.KIND_ROUTINE ->

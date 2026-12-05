@@ -1199,3 +1199,15 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   fecha/footer. `mostrarAccionesDocumentos`: filas propias con `var dialogo`
   (dismiss antes de la acción). Reproductor XML: tiempos +4dp, vacío centrado.
   Estudio: sin cambios (ya pulido).
+
+## Frente Shimeji+memoria (v1.64.19)
+
+- Shimeji: `reaccionarOverlay(tipo)` con `overlayReaction: Animator?`
+  (AnimatorSet para escucha/saludo, ObjectAnimator p/ pensando);
+  `cancelarReaccionOverlay()` en finishSpeaking y removeOverlay; hooks en
+  activateShimeji / sendTranscriptToGroq / onReadyForSpeech.
+- Memoria: hooks con `DiarioStore.agregar` (reusar, NO crear store nuevo) en
+  enviarMensaje(+imagen), respuesta del ViewModel, filas de herramientas,
+  pedidoDeBaile, baile con música, schedule WA, envío WA (accessibility),
+  AlarmaExactaReceiver, Shimeji. Visor: `mostrarDiarioDeVida` (strings
+  `memory_diary_view/empty`).

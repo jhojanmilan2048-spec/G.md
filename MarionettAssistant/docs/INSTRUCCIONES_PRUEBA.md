@@ -864,3 +864,14 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 3. **Inicio**: el reloj de segundos sigue vivo; sin textos parpadeando.
 4. **Estudio**: sin cambios (ya estaba pulido) — comprueba que sigue igual.
 
+
+### Shimeji vivo + diario (1.64.19)
+
+1. Activa Shimeji («Marionett, actívate» o el interruptor): el Chibi debe
+   **brincar** al aparecer; mientras escucha, **pulsa suave**; mientras piensa,
+   **se inclina**; la burbuja cambia (Escuchando… / Pensando… / Te escucho…).
+2. **Herramientas → Memoria → Ver diario de vida**: deben verse tus mensajes,
+   sus respuestas, bailes, herramientas abiertas, WhatsApp y alarmas, con fecha.
+3. Toca «baila» o programa WhatsApp y recarga el diario: el hecho nuevo debe
+   aparecer arriba del todo.
+

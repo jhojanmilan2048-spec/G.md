@@ -138,6 +138,8 @@
     <string name="engineering_numeric_failure">No se pudo calcular la integral definida en este intervalo:</string>
     <string name="engineering_supported_functions">Funciones offline: +, −, ×, ÷, potencias, pi, e, sin, cos, tan, asin, acos, atan, sqrt, abs, exp, ln, log10, floor y ceil. Primitivas simbólicas disponibles para polinomios y algunas funciones comunes; el resto conserva el resultado numérico.</string>
     <string name="memory_center_title">Memoria local de Marionett</string>
+    <string name="memory_diary_view">Ver diario de vida</string>
+    <string name="memory_diary_empty">El diario está vacío todavía: se irá llenando con lo que hagan él y Marionett.</string>
     <string name="memory_center_open">Gestionar recuerdos locales</string>
     <string name="memory_center_search_hint">Buscar en frases y etiquetas</string>
     <string name="memory_center_count">%1$d de %2$d recuerdos mostrados</string>

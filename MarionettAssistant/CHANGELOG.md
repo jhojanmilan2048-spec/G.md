@@ -1,5 +1,34 @@
 # Registro de cambios
 
+## 1.64.19 — Modo Shimeji vivo + memoria consciente de todo
+
+### Modo Shimeji («solo movía la boca»)
+- **Reacciones del Chibi por estado**: brinco de saludo al activarse, **pulso
+  suave** mientras escucha, **inclinación** mientras piensa, y la burbuja ahora
+  dice «Escuchando…» / «Pensando…» / «Te escucho…» según toque (antes casi
+  nunca cambiaba). Al terminar de hablar se resetea a «Te escucho…».
+- Todo se **cancela solo** al cambiar de estado o al cerrar el overlay (sin
+  animadores huérfanos; los tres estados comparten una sola referencia).
+
+### Memoria consciente (ella y él)
+- El **diario de vida** (ya existente y ya inyectado en el prompt online,
+  offline y de pensamientos) ahora registra además:
+  - **usuario**: envió mensaje · envió imagen · programó WhatsApp ·
+    abrió cada herramienta (con su nombre);
+  - **Marionett**: respondió (motor local o nube) · bailó «clip» ·
+    bailó con la música;
+  - **sistema**: WhatsApp enviado · sonó alarma · Shimeji activado ·
+    preguntó por el Chibi.
+- **Herramientas → Memoria → «Ver diario de vida»**: lista las últimas40
+  entradas con fecha y tipo (lo mismo que ella lee para responderte).
+- Nada de contenido de los mensajes (solo HECHOS), texto truncado a300
+  caracteres por entrada (límite del diario).
+
+### Rendimiento
+- Reacciones del Chibi con un **único** animador por estado (cancelado al
+  cambiar); sin bucles nuevos; escrituras del diario por la vía existente
+  (JsonListStore, aplicaciones asíncronas).
+
 ## 1.64.18 — Pulido «todas las pantallas»: Documentos, Reproductor, Inicio
 
 - **Documentos** (menú del chip): ahora son **filas con barrita dorada y flecha

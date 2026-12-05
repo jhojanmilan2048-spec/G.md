@@ -292,6 +292,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         if (textoLimpio.isEmpty()) return
         if (_estado.value is ConversationState.Loading) return
+        // Conciencia (v1.64.19): el diario registra lo que hace cada quien.
+        com.example.marionettassistant.data.local.DiarioStore.agregar(
+            getApplication<android.app.Application>(), "usuario", "Él envió un mensaje al chat"
+        )
 
         val buscar = textoLimpio.lowercase(Locale.ROOT)
         val permitirBusquedaWeb = AgentIntentPolicy.esSolicitudBusquedaWeb(textoLimpio)
@@ -454,6 +458,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 if (guardarMemoria && !permitirBusquedaWeb && reply.persistirEnMemoria) {
                     guardarEnMemoriaLargoPlazo(textoUsuario, respuesta)
                 }
+                // Conciencia (v1.64.19): qué respondió y con qué motor.
+                com.example.marionettassistant.data.local.DiarioStore.agregar(
+                    getApplication(), "marionett",
+                    if (reply.engine == EngineType.LITERT_LM_LOCAL)
+                        "Respondió con el motor local"
+                    else "Respondió con el motor de nube"
+                )
                 _agentSelfState.value = _agentSelfState.value
                     ?.copy(activeEngine = reply.engine)
                 _emocionActual.value = emocion
@@ -491,6 +502,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
      * avisa de ello en el detalle.
      */
     fun enviarMensajeConImagen(pregunta: String, imageBytes: ByteArray) {
+        com.example.marionettassistant.data.local.DiarioStore.agregar(
+            getApplication<android.app.Application>(), "usuario", "Él envió una imagen al chat"
+        )
         if (_estado.value is ConversationState.Loading) {
             imageBytes.fill(0)
             return

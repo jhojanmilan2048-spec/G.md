@@ -853,6 +853,9 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         setPadding(0, dp(4), dp(4), dp(4))
                         setOnClickListener {
                             hoja.dismiss()
+                            com.example.marionettassistant.data.local.DiarioStore.agregar(
+                                this@ChatActivity, "herramienta", "Abrió «${h.titulo}»"
+                            )
                             h.accion()
                         }
                     }
@@ -1075,6 +1078,11 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     preferida = pareja ?: porRitmo
                 )
                 if (programa.isEmpty()) return@collect
+                if (baileAnimadoActivo == null) {
+                    com.example.marionettassistant.data.local.DiarioStore.agregar(
+                        this@ChatActivity, "marionett", "Bailó con la música que sonaba"
+                    )
+                }
                 baileAnimadoActivo = programa.first().ruta
                 bpmAplicado = bpmClip
                 // El motivo lo pone el motor ('baile'): es lo que permite volver al
@@ -1242,6 +1250,9 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 val clip = encontrados.first()
                 avatarController.interrumpirReposo()
                 avatarController.animar(clip.ruta, bucle = true, motivo = "manual")
+                com.example.marionettassistant.data.local.DiarioStore.agregar(
+                    this, "marionett", "Bailó «${clip.nombre}»"
+                )
                 Toast.makeText(
                     this,
                     getString(R.string.animations_started, clip.nombre),
@@ -4060,6 +4071,9 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                         WhatsAppScheduledMessageScheduler.schedule(applicationContext, record)
                     }
                     if (scheduled) {
+                        com.example.marionettassistant.data.local.DiarioStore.agregar(
+                            this@ChatActivity, "whatsapp", "Programó un mensaje de WhatsApp"
+                        )
                         Toast.makeText(this@ChatActivity, R.string.whatsapp_schedule_created, Toast.LENGTH_LONG).show()
                         AlarmaExacta.avisarSiNoPuede(this@ChatActivity)
                     } else {
@@ -4760,6 +4774,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private fun mostrarAccionesMemoria() {
         val actions = arrayOf(
             getString(R.string.memory_center_open),
+            getString(R.string.memory_diary_view),
             getString(R.string.memory_export),
             getString(R.string.memory_center_clear_all)
         )
@@ -4768,12 +4783,42 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             .setItems(actions) { _, index ->
                 when (index) {
                     0 -> mostrarCentroMemoria()
-                    1 -> confirmarExportacionMemoria()
-                    2 -> confirmarBorrarMemoriaCompleta()
+                    1 -> mostrarDiarioDeVida()
+                    2 -> confirmarExportacionMemoria()
+                    3 -> confirmarBorrarMemoriaCompleta()
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    /**
+     * v1.64.19 — Conciencia: el diario de vida (los mismos hechos que van al
+     * prompt de ella) se puede LEER aquí, con fecha y tipo.
+     */
+    private fun mostrarDiarioDeVida() {
+        lifecycleScope.launch {
+            val entradas = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                com.example.marionettassistant.data.local.DiarioStore.entradas(this@ChatActivity, 40)
+            }
+            if (entradas.isEmpty()) {
+                MaterialAlertDialogBuilder(this@ChatActivity)
+                    .setTitle(R.string.memory_diary_view)
+                    .setMessage(R.string.memory_diary_empty)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show()
+                return@launch
+            }
+            val fmt = java.text.SimpleDateFormat("dd/MM HH:mm", java.util.Locale.getDefault())
+            val texto = entradas.asReversed().joinToString("\n") { e ->
+                "${fmt.format(java.util.Date(e.fecha))} · ${e.tipo}: ${e.texto}"
+            }
+            MaterialAlertDialogBuilder(this@ChatActivity)
+                .setTitle(R.string.memory_diary_view)
+                .setMessage(texto)
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+        }
     }
 
     private fun mostrarCentroMemoria() {

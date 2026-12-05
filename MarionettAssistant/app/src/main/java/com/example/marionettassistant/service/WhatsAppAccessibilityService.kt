@@ -428,6 +428,9 @@ class WhatsAppAccessibilityService : AccessibilityService() {
                 )
                 WhatsAppScheduledMessageScheduler.cancelWork(this, scheduled.id)
                 WhatsAppScheduledMessageNotification.cancel(this, scheduled.id)
+                com.example.marionettassistant.data.local.DiarioStore.agregar(
+                    this, "whatsapp", "Se envió un mensaje programado"
+                )
                 clearPendingDraft()
                 showStatus("Se pulsó Enviar para el mensaje programado; comprueba que haya salido.")
                 return true
