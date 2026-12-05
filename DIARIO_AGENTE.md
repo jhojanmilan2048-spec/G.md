@@ -60,10 +60,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.29** (versionCode **121**) |
+| Versión entregada | **v1.64.30** (versionCode **122**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.29.zip` (SHA en `SHA256-v1.64.29.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.30.zip` (SHA en `SHA256-v1.64.30.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
 | Pendiente de Jhojan | compilar v1.64.27 y probar el saludo determinista |
@@ -127,6 +127,14 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
 
+### 2026-11-28 — Orden paso3 (v1.64.30): ProgramacionWhatsAppUi
+- Extraídos ~600 líneas (menú, formulario+picker, lista, detalle,
+  estadoYColor, descripcionEtapa) a `ui/chat/ProgramacionWhatsAppUi.kt`.
+  ChatActivity:6.088 → ~5.480. **Trampas**: el slice se tragó los shims de
+  LlamadasFlow (devueltos); `this`→`activity` en5 puntos; `formatScheduledDate`
+  compartida con Tareas → se queda pública. Auditado:0 `this`,0 llamadas
+  crudas, llaves parejas.
+
 ### 2026-11-28 — Orden paso2 (v1.64.29): LlamadasFlow
 - Extraído TODO el flujo de llamadas de ChatActivity a `ui/chat/LlamadasFlow.kt`
   (3 launchers +9 funciones); `nombreDeNumero`/`leerContactoDeAgenda` a
@@ -142,8 +150,8 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
   raíz).
 - **Próximos pasos de orden (nowinandroid):** ~~2) extraer flujos~~ HECHO
   en v1.64.29 (llamadas → `LlamadasFlow` + `ContactosLocal` compartido) ·
-  2b) extraer el flujo de PROGRAMACIÓN de WhatsApp ·3) revisar prompts
-  duplicados Groq/local.
+   ~~2b) programación~~ HECHO en v1.64.30 (`ProgramacionWhatsAppUi`) ·
+  3) revisar prompts duplicados Groq/local.
 
 ### 2026-11-28 — Corrección de prioridad de repos
 - Propuse sherpa-onnx primero **sin verificar dependencias** → Jhojan:

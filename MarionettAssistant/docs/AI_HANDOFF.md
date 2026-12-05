@@ -1346,3 +1346,18 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   programación los usa vía `ContactosLocal.…`).
 - `abrirAjustesAccesibilidad()` ahora es pública.
 - Próximo paso del orden: extraer el flujo de PROGRAMACIÓN de WhatsApp.
+
+## Orden paso3 — ProgramacionWhatsAppUi (v1.64.30)
+
+- `ui/chat/ProgramacionWhatsAppUi.kt`: clase con `activity`; launchers vía
+  `activity.registerForActivityResult` (propiedad del Activity). ChatActivity
+  conserva `programacionUi` + shim `mostrarMenuProgramacionWhatsApp` (:645).
+- **Trampas aprendidas**: (a) el trazo del slice se tragó los shims de
+  LlamadasFlow (estaban ENTRE contactosPermisoLauncher y contactosLauncher)
+  → devueltos a ChatActivity; (b) `this` del Activity → `activity` en todo
+  (ContactosLocal, is24HourFormat, Toast multilinea); (c) `formatScheduledDate`
+  es compartida con Tareas → se queda pública en ChatActivity.
+- Públicas en ChatActivity: mostrarControlWhatsApp,
+  isWhatsAppAccessibilityEnabled, solicitarPermisoNotificaciones,
+  formatScheduledDate.
+- Próximo paso del orden: prompts duplicados Groq/local.

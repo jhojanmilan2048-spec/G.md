@@ -1,5 +1,29 @@
 # Registro de cambios
 
+## 1.64.30 — Orden paso3: la programación de WhatsApp sale de ChatActivity
+
+### Refactor (patrón nowinandroid, sin cambios visibles)
+- **`ui/chat/ProgramacionWhatsAppUi.kt`** (nuevo, ~600 líneas): menú,
+  formulario completo (con picker de agenda y auto-título), lista de
+  mensajes programados, detalle con cancelación, `estadoYColor` y
+  `descripcionEtapa`.
+- `ChatActivity`: **6.088 → ~5.480 líneas** — conserva una delegación con
+  el mismo nombre (el botón del menú no cambió).
+- Se quedaron en el Activity, compartidas: `formatScheduledDate` (la usa
+  también el detalle de Tareas) y las de control de WhatsApp
+  (`mostrarControlWhatsApp`, `isWhatsAppAccessibilityEnabled`,
+  `solicitarPermisoNotificaciones`) — el helper las llama vía `activity.`.
+- Verificado: **0 `this` huérfanos** en el helper,0 llamadas crudas al
+  Activity, shims de llamadas intactos, llaves parejas.
+
+### Balance del orden hasta hoy
+| Paso | Estado |
+|---|---|
+|1 Catálogo unificado (v1.64.28) | ✅ |
+|2 LlamadasFlow (v1.64.29) | ✅ |
+|3 Programación WhatsApp (esta) | ✅ |
+|4 Prompts duplicados Groq/local | ⏳ |
+
 ## 1.64.29 — Orden paso2: el flujo de llamadas sale de ChatActivity
 
 ### Refactor (patrón nowinandroid, sin cambios visibles)
