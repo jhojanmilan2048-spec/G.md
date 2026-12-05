@@ -6,6 +6,7 @@ import android.os.PowerManager
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.example.marionettassistant.service.ScheduledWhatsAppMessage
+import com.example.marionettassistant.service.WhatsAppAccessibilityService
 import com.example.marionettassistant.service.WhatsAppAutomationPrefs
 import com.example.marionettassistant.service.WhatsAppScheduledMessageNotification
 import com.example.marionettassistant.service.WhatsAppScheduledMessagePrefs
@@ -101,6 +102,7 @@ class WhatsAppScheduledMessageWorker(
                 id,
                 WhatsAppSendDiagnostics.WA_OPEN_REQUESTED
             )
+            WhatsAppAccessibilityService.instancia?.procesarProgramadoPendiente()
             Result.success()
         } catch (_: Exception) {
             WhatsAppScheduledMessagePrefs.finish(

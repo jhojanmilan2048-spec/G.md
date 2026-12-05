@@ -36,6 +36,8 @@ import java.util.concurrent.atomic.AtomicBoolean
 class WhatsAppAccessibilityService : AccessibilityService() {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    /** v1.64.11 — instancia viva para que la alarma dispare la verificación directa. */
+    @Volatile private var procesandoProgramadoPendiente = false
     private val mainHandler = Handler(Looper.getMainLooper())
     private val generationInFlight = AtomicBoolean(false)
     private val scheduledSendInFlight = AtomicBoolean(false)
@@ -56,6 +58,7 @@ class WhatsAppAccessibilityService : AccessibilityService() {
 
     override fun onServiceConnected() {
         super.onServiceConnected()
+        instancia = this
         if (installer == null) {
             installer = OfflineModelInstaller(applicationContext)
             deviceMonitor = AndroidAgentStateMonitor(applicationContext)
@@ -84,9 +87,8 @@ class WhatsAppAccessibilityService : AccessibilityService() {
         if (!WhatsAppAutomationPrefs.isEnabled(this) ||
             !WhatsAppScheduledMessagePrefs.hasComposerDispatch(this)
         ) return false
-        val root = rootInActiveWindow ?: return false
+        val root = ventanaWhatsApp() ?: return false
         try {
-            if (root.packageName?.toString() != WHATSAPP_PACKAGE) return false
             val composer = findWhatsAppComposer(root) ?: return false
             try {
                 val composerText = composer.text?.toString()?.trim().orEmpty()
@@ -246,6 +248,30 @@ class WhatsAppAccessibilityService : AccessibilityService() {
             } finally {
                 activeScheduledMessageId = null
                 scheduledSendInFlight.set(false)
+            }
+        }
+    }
+
+    /**
+     * v1.64.11 — Disparo DIRECTO: la alarma abre WhatsApp y esto verifica
+     * y pulsa Enviar sin esperar eventos de interfaz (con la pantalla
+     * apagada no llegan: el envío se retrasaba hasta que la persona tocaba
+     * el teléfono — +11 minutos medidos). Reintenta medio segundo hasta
+     * que la ventana esté lista; los guardas internos de
+     * tryProcessScheduledMessage evitan duplicados.
+     */
+    fun procesarProgramadoPendiente() {
+        if (procesandoProgramadoPendiente) return
+        procesandoProgramadoPendiente = true
+        scope.launch {
+            try {
+                repeat(60) {
+                    if (!WhatsAppAutomationPrefs.isEnabled(this@WhatsAppAccessibilityService)) return@launch
+                    if (tryProcessScheduledMessage()) return@launch
+                    delay(RECONCILE_STEP_MS)
+                }
+            } finally {
+                procesandoProgramadoPendiente = false
             }
         }
     }
@@ -935,6 +961,7 @@ class WhatsAppAccessibilityService : AccessibilityService() {
             ) marcarProgramadoNecesitaAtencion(id)
         }
         activeScheduledMessageId = null
+        instancia = null
         scope.cancel()
         val repository = localRepository
         localRepository = null
@@ -943,6 +970,7 @@ class WhatsAppAccessibilityService : AccessibilityService() {
     }
 
     companion object {
+        @Volatile var instancia: WhatsAppAccessibilityService? = null
         const val WHATSAPP_PACKAGE = "com.whatsapp"
         private const val COMMAND_DRAFT_TTL_MS = 15_000L
         private const val SEND_SETTLE_DELAY_MS = 400L

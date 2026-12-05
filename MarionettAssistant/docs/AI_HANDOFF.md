@@ -1052,6 +1052,21 @@ El último comando necesita dispositivo/emulador. No hagas llamadas reales de Gr
   desde el panel Tareas; y probar si Doze/HyperOS deja sonar el
   IMPORTANCE_HIGH a la hora exacta con pantalla apagada.
 
+## Continuar v1.64.11 (+11 min medidos → disparo directo)
+
+- **v1.64.11 — EVIDENCIA**: screenshots de la usuaria: dialog «Se pulsó
+  Enviar» (SENT/CLICK_OK ✓, el fix del título de1.64.10 FUNCIONÓ) y
+  WhatsApp con los mensajes a **19:51** pese a estar programado a
+  **19:40** → «Tiempo. Inexacto.» La verificación dependía de EVENTOS
+  de interfaz; con pantalla apagada no llegan y el envío esperaba su
+  toque (~11 min, apenas dentro del stale de15 min). Fix:
+  `procesarProgramadoPendiente()` (llamada directa desde
+  `AlarmaExactaReceiver` y desde el worker,60 reintentos ×0.5 s),
+  trigger con `ventanaWhatsApp()` en vez de `rootInActiveWindow`, y
+  `companion instancia` (set en onServiceConnected / clear en
+  onDestroy). Ojo: el ancla del trigger aparece2 veces — usar la firma
+  `tryProcessScheduledMessage(): Boolean` como ancla.
+
 ## Continuar v1.64.10 (título detectado mal por el árbol)
 
 - **v1.64.10 — EVIDENCIA DE LA USUARIA**: con1.64.9 «se abrió a la

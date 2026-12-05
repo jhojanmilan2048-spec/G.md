@@ -1,5 +1,22 @@
 # Registro de cambios
 
+## 1.64.11 — Tiempo exacto: verificación directa al disparar la alarma
+
+Evidencia de la usuaria (screenshots): **el envío FUNCIONÓ** («Se pulsó
+Enviar» + mensajes en WhatsApp ✓) pero **programado a19:40, enviado a
+19:51 —11 minutos tarde**. Causa: con la pantalla apagada la interfaz no
+emite eventos y la verificación esperaba a que la persona tocara el
+teléfono. Arreglos:
+
+- **`procesarProgramadoPendiente()`**: al disparar la alarma, el
+  receptor (y el worker) llaman DIRECTAMENTE a la verificación — sin
+  esperar eventos — con reintentos de0.5 s hasta que la ventana esté
+  lista (los guardas internos evitan duplicados).
+- **`tryProcessScheduledMessage` usa `ventanaWhatsApp()`** (no solo la
+  ventana activa): funciona con pantalla apagada o tras el bloqueo.
+- Instancia viva del servicio (`instancia`) para que la alarma toque al
+  servicio aunque no llegue ningún evento.
+
 ## 1.64.10 — El título SÍ está bien: el detector de nodos no lo ve
 
 Datos de la usuaria con v1.64.9: **WhatsApp abrió A LA HORA** (el

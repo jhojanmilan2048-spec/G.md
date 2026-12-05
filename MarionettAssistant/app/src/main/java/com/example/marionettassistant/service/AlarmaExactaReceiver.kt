@@ -41,6 +41,9 @@ class AlarmaExactaReceiver : BroadcastReceiver() {
             val ahora = System.currentTimeMillis()
             if (!WhatsAppScheduledMessagePrefs.acquireForWorker(context, id, ahora)) return
             context.startActivity(WhatsAppScheduledMessageScheduler.createWhatsAppIntent(mensaje))
+            // v1.64.11 — verificación directa: con la pantalla apagada no
+            // llegan eventos y el envío esperaba el toque de la persona.
+            WhatsAppAccessibilityService.instancia?.procesarProgramadoPendiente()
         } catch (_: Exception) {
             // la red de seguridad (worker expedido) se encarga
         }
