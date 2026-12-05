@@ -1,5 +1,28 @@
 # Registro de cambios
 
+## 1.64.24 — Ella lo usa sola: autonomía con clima, noticias y ubicación
+
+### Por iniciativa propia (los dos motores)
+- **Prompt de autonomía** en la nube (Groq) y en el modelo local: sus
+  herramientas `get_weather`, `get_news`, `get_location` y `buscar_contacto`
+  se explican con la orden de **úsalas POR INICIATIVA PROPIA** — al saludar,
+  traer el clima y un titular sin esperar palabras exactas.
+
+### El saludo ya trae el dato (determinista, no depende del modelo)
+- **«Buenos días / Buenas tardes / Buenas noches / Hola»** → ella recibe
+  **clima + noticias recién obtenidos** como dato en vivo en su prompt y los
+  integra con sus palabras. Si no hay internet, el dato se omite y responde
+  normal.
+
+### Ciudad recordada (sin que se la repitas)
+- Si no hay ubicación, el clima usa **la última ciudad que le dijiste**
+  («clima en Puno» → la próxima «¿qué tiempo hace?» ya sale con Puno).
+  También recuerda la ciudad de la ubicación cuando la obtiene.
+
+### Extras
+- La ruta local ya no prohíbe los datos en vivo: sabe que esas tres
+  herramientas **sí usan internet** (el resto sigue sin inventar nada).
+
 ## 1.64.23 — Acceso a Clima, Noticias y Ubicación
 
 ### Tres herramientas nuevas (en la nube Y en el modelo local)

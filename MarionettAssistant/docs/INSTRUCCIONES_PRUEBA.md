@@ -908,3 +908,13 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 4. **«¿qué noticias hay?»** → titulares de BBC Mundo / El País / DW.
 5. **«¿dónde estoy?»** → lugar + coordenadas.
 
+
+### Autonomía (1.64.24)
+
+1. **Saluda**: «buenos días» → su respuesta debe traer **clima + titulares**
+   ella sola (sin pedirlo). Igual «buenas tardes/noches» o «hola».
+2. **Ciudad recordada**: di «clima en Arequipa» una vez → luego solo
+   «¿qué tiempo hace?» debe salir con Arequipa (aunque niegues la ubicación).
+3. **Por iniciativa**: «voy a salir» / «¿qué hago hoy?» → puede traer el
+   clima ella sola (herramientas en ambos motores).
+

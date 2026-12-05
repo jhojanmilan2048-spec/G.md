@@ -41,10 +41,24 @@ object ClimaNoticias {
                 geocodificar(ciudad)
                     ?: throw IllegalStateException("No encontré la ciudad «$ciudad».")
             } else {
-                ubicacionDeTelefono(context)
-                    ?: throw IllegalStateException(
-                        "No pude ubicarte: dime tu ciudad o permite la ubicación de Marionett."
-                    )
+                ubicacionDeTelefono(context) ?: run {
+                    // AUTONOMÍA: sin ubicación, usa la ciudad recordada (v1.64.24).
+                    val guardada = ciudadRecordada(context)
+                    if (!guardada.isNullOrBlank()) {
+                        geocodificar(guardada)
+                            ?: throw IllegalStateException("No pude ubicarte ni con «$guardada».")
+                    } else {
+                        throw IllegalStateException(
+                            "No pude ubicarte: dime tu ciudad o permite la ubicación de Marionett."
+                        )
+                    }
+                }
+            }
+            // Recuerda la ciudad usada: la próxima no hace falta repetirla.
+            if (!ciudad.isNullOrBlank()) {
+                recordarCiudad(context, ciudad)
+            } else if (punto.lugar.any { it.isLetter() }) {
+                recordarCiudad(context, punto.lugar)
             }
             val url = "https://api.open-meteo.com/v1/forecast" +
                 "?latitude=${punto.lat}&longitude=${punto.lon}" +
@@ -126,6 +140,42 @@ object ClimaNoticias {
                 "No pude ubicarte: permite la ubicación de Marionett o dime tu ciudad."
             )
         punto.lugar + " — " + coordenada(punto.lat) + ", " + coordenada(punto.lon)
+    }
+
+    // ── Memoria de ciudad (ella la recuerda sola) ─────────────────────
+
+    private const val PREFS_CIUDAD = "marionett_clima"
+
+    fun ciudadRecordada(context: Context): String? =
+        context.getSharedPreferences(PREFS_CIUDAD, Context.MODE_PRIVATE)
+            .getString("ciudad", null)
+
+    fun recordarCiudad(context: Context, ciudad: String) {
+        if (ciudad.isBlank()) return
+        context.getSharedPreferences(PREFS_CIUDAD, Context.MODE_PRIVATE)
+            .edit()
+            .putString("ciudad", ciudad.trim().take(60))
+            .apply()
+    }
+
+    /**
+     * DATO EN VIVO PARA SALUDOS AUTÓNOMOS (v1.64.24): clima (ubicación o
+     * ciudad recordada) + noticias. null si no hubo datos (sin red).
+     */
+    suspend fun saludoAutomatico(context: Context): String? = withContext(Dispatchers.IO) {
+        val climaTexto = try {
+            clima(context, null)
+        } catch (_: Exception) { null }
+        val noticiasTexto = try {
+            noticias(null)
+        } catch (_: Exception) { null }
+        when {
+            climaTexto != null && noticiasTexto != null ->
+                "CLIMA — $climaTexto\nNOTICIAS — $noticiasTexto"
+            climaTexto != null -> "CLIMA — $climaTexto"
+            noticiasTexto != null -> "NOTICIAS — $noticiasTexto"
+            else -> null
+        }
     }
 
     // ── Internos ──────────────────────────────────────────────────────

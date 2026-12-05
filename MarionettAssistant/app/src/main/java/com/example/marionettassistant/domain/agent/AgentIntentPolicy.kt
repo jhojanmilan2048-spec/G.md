@@ -145,6 +145,21 @@ object AgentIntentPolicy {
     private val separators = Regex("[^\\p{L}\\p{N}]+")
     private val combiningMarks = Regex("\\p{M}+")
 
+    /**
+     * Saludos del día (buenos días…) — disparan el dato en vivo automático
+     * (clima + noticias) en la respuesta de ella: autonomía v1.64.24.
+     * Conservador: frases cortas que empiezan con un saludo.
+     */
+    fun esSaludoDelDia(texto: String): Boolean {
+        val t = texto.lowercase().trim().trim('¿', '¡', ' ', '.', '!', '?', ',', ':')
+        if (t.isEmpty() || t.length > 45) return false
+        val prefijos = listOf(
+            "buenos días", "buen dia", "buen día",
+            "buenas tardes", "buenas noches", "buenas", "hola"
+        )
+        return prefijos.any { t == it || t.startsWith("$it ") || t.startsWith("$it,") }
+    }
+
     fun normalizar(texto: String): String = Normalizer
         .normalize(texto.lowercase(Locale.ROOT), Normalizer.Form.NFD)
         .replace(combiningMarks, "")

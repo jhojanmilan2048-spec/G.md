@@ -1267,3 +1267,21 @@ aprobada) **ya existía** de M8.x. M10 aporta:
 - Manifest: ACCESS_FINE/COARSE_LOCATION; ChatActivity:
   `ubicacionInicioLauncher` en onCreate + string `location_permission_needed`.
 - Errores = IllegalStateException con mensaje en español → `errorAgente`.
+
+## Autonomía (v1.64.24)
+
+- `AgentIntentPolicy.esSaludoDelDia(texto)` — prefijos cortos (≤45): buenos
+  días/buenas tardes/noches/hola (+ coma o espacio). Compartido por ambos.
+- `ClimaNoticias`: `PREFS_CIUDAD="marionett_clima"/key ciudad`,
+  `ciudadRecordada`/`recordarCiudad`; `clima()` con fallback a la ciudad
+  recordada si no hay ubicación y `recordarCiudad` al resolver (letras en el
+  lugar → no guarda coordenadas); `saludoAutomatico(context)` = clima+noticias
+  o null (todo con try aparte).
+- Groq (`llamarAPI`, suspend ✓): bloque `if (ejecutarHerramienta != null &&
+  esSaludoDelDia(mensajeUsuario))` → `ClimaNoticias.saludoAutomatico(context)`
+  en el system; AGENTE LOCAL ampliado con las4 herramientas + autonomía.
+- Local: `construirSystemPromptLocal(evidenciaLocal, saludoDatos)` (1 caller);
+  bloque DATOS EN VIVO + reconciliación con «no tienes web» (las3 sí usan
+  internet); caller calcula `saludoDatos` antes.
+- Ambos bloque DATOS EN VIVO AUTOMÁTICOS dicen «NO vuelvas a llamar
+  get_weather/get_news» para evitar doble fetch.
