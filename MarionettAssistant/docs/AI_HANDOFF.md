@@ -1190,3 +1190,12 @@ aprobada) **ya existía** de M8.x. M10 aporta:
 - `actualizarEstadoDispositivoUI`: copia corta (`Groq`/`LiteRT-LM local`,
   `en línea`/`sin línea`, `RAM …`) + guard `text != línea` antes de reescribir;
   `visibility = VISIBLE` FUERA del guard (caso null → mismo estado).
+
+## Pulido5 (v1.64.18) — todas las pantallas
+
+- `ReproductorActivity.observarEstado`: guards con `ultimoReproduciendo/
+  ultimaRepeticion/ultimoAleatorio/ultimoIndicePintado`; `pintar` solo al
+  cambiar índice. `HomeLauncherActivity.pintarReloj`: guards de hora/segundos/
+  fecha/footer. `mostrarAccionesDocumentos`: filas propias con `var dialogo`
+  (dismiss antes de la acción). Reproductor XML: tiempos +4dp, vacío centrado.
+  Estudio: sin cambios (ya pulido).

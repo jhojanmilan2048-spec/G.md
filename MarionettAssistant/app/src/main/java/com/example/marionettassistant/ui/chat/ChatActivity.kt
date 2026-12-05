@@ -4300,24 +4300,63 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun mostrarAccionesDocumentos() {
-        val actions = arrayOf(
-            getString(R.string.document_action_ask_local),
-            getString(R.string.document_action_import_txt),
-            getString(R.string.memory_center_open),
-            getString(R.string.local_action_center_title)
+        // Mismo estilo que Herramientas: barrita dorada, nombre y flecha (antes
+        // era una lista de texto plano).
+        val acciones: List<Pair<String, () -> Unit>> = listOf(
+            getString(R.string.document_action_ask_local) to { mostrarAvisoPrivacidadDocumentoLocal() },
+            getString(R.string.document_action_import_txt) to { mostrarAvisoPrivacidadImportacion() },
+            getString(R.string.memory_center_open) to { mostrarAccionesMemoria() },
+            getString(R.string.local_action_center_title) to { mostrarCentroAcciones() }
         )
-        MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.document_actions_title)
-            .setItems(actions) { _, index ->
-                when (index) {
-                    0 -> mostrarAvisoPrivacidadDocumentoLocal()
-                    1 -> mostrarAvisoPrivacidadImportacion()
-                    2 -> mostrarAccionesMemoria()
-                    3 -> mostrarCentroAcciones()
+        val density = resources.displayMetrics.density
+        fun dp(v: Int) = (v * density).toInt()
+        val lista = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(8), dp(20), dp(8))
+        }
+        val ripple = obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackground))
+            .getResourceId(0, 0)
+        var dialogo: AlertDialog? = null
+        for ((texto, accion) in acciones) {
+            val fila = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(ripple)
+                setPadding(0, dp(11), dp(4), dp(11))
+                setOnClickListener {
+                    dialogo?.dismiss()
+                    accion()
                 }
             }
+            fila.addView(View(this).apply {
+                setBackgroundColor(getColor(R.color.marionett_gold))
+            }, LinearLayout.LayoutParams(dp(2), ViewGroup.LayoutParams.MATCH_PARENT)
+                .apply { rightMargin = dp(10) })
+            fila.addView(TextView(this).apply {
+                text = texto
+                setTextColor(getColor(R.color.marionett_text))
+                textSize = 15f
+            }, LinearLayout.LayoutParams(
+                0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+            ))
+            fila.addView(TextView(this).apply {
+                text = "›"
+                textSize = 16f
+                setTextColor(getColor(R.color.marionett_muted))
+                setPadding(dp(6), 0, 0, 0)
+            }, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+            lista.addView(fila, LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+            ))
+        }
+        dialogo = MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.document_actions_title)
+            .setView(lista)
             .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .create()
+        dialogo?.show()
     }
 
     private fun mostrarAvisoPrivacidadDocumentoLocal() {

@@ -281,11 +281,14 @@ class HomeLauncherActivity : AppCompatActivity() {
 
     private fun pintarReloj() {
         val cal = Calendar.getInstance()
-        hora.text = String.format(
+        // Cada tic (1 s) solo reescribe lo que cambió de verdad.
+        val nuevaHora = String.format(
             Locale.US, "%02d:%02d",
             cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE)
         )
-        segundos.text = String.format(Locale.US, ":%02d", cal.get(Calendar.SECOND))
+        if (hora.text?.toString() != nuevaHora) hora.text = nuevaHora
+        val nuevosSegundos = String.format(Locale.US, ":%02d", cal.get(Calendar.SECOND))
+        if (segundos.text?.toString() != nuevosSegundos) segundos.text = nuevosSegundos
 
         val dias = arrayOf(
             "domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"
@@ -294,17 +297,17 @@ class HomeLauncherActivity : AppCompatActivity() {
             "enero", "febrero", "marzo", "abril", "mayo", "junio",
             "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
         )
-        fecha.text = buildString {
+        val nuevaFecha = buildString {
             append(dias[cal.get(Calendar.DAY_OF_WEEK) - 1]).append(' ')
             append(cal.get(Calendar.DAY_OF_MONTH)).append(" de ")
             append(meses[cal.get(Calendar.MONTH)])
             append(" · semana ").append(cal.get(Calendar.WEEK_OF_YEAR))
             append(" · día ").append(cal.get(Calendar.DAY_OF_YEAR))
         }
+        if (fecha.text?.toString() != nuevaFecha) fecha.text = nuevaFecha
 
-        footer.text = getString(
-            R.string.home_footer, versionApp, tiempoEncendido()
-        )
+        val nuevoFooter = getString(R.string.home_footer, versionApp, tiempoEncendido())
+        if (footer.text?.toString() != nuevoFooter) footer.text = nuevoFooter
     }
 
     private fun tiempoEncendido(): String {

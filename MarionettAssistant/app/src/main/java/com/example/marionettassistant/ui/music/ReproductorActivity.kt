@@ -139,44 +139,71 @@ class ReproductorActivity : AppCompatActivity() {
         return if (d > 0) d else 1L
     }
 
+    // Estado anterior: no reescribir vistas en cada tic de posición (el estado
+    // puede emitir4 veces por segundo mientras suena una canción).
+    private var ultimoReproduciendo: Boolean? = null
+    private var ultimaRepeticion: Reproductor.Repeticion? = null
+    private var ultimoAleatorio: Boolean? = null
+    private var ultimoIndicePintado: Int? = null
+
     private fun observarEstado() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 Reproductor.estado.collect { estado ->
-                    titulo.text = estado.actual?.titulo ?: getString(R.string.player_idle)
-                    artista.text = estado.actual?.artista ?: getString(R.string.player_idle_artist)
-                    if (estado.reproduciendo) {
-                        btnPlay.setText(R.string.player_pause)
-                        btnPlay.setIconResource(R.drawable.icono_pausa)
-                    } else {
-                        btnPlay.setText(R.string.player_play)
-                        btnPlay.setIconResource(R.drawable.icono_play)
-                    }
-                    btnRepetir.setText(
-                        when (estado.repeticion) {
-                            Reproductor.Repeticion.NO -> R.string.player_repeat_off
-                            Reproductor.Repeticion.TODO -> R.string.player_repeat_all
-                            Reproductor.Repeticion.UNA -> R.string.player_repeat_one
+                    val nuevoTitulo = estado.actual?.titulo ?: getString(R.string.player_idle)
+                    if (titulo.text?.toString() != nuevoTitulo) titulo.text = nuevoTitulo
+                    val nuevaArtista =
+                        estado.actual?.artista ?: getString(R.string.player_idle_artist)
+                    if (artista.text?.toString() != nuevaArtista) artista.text = nuevaArtista
+                    if (estado.reproduciendo != ultimoReproduciendo) {
+                        ultimoReproduciendo = estado.reproduciendo
+                        if (estado.reproduciendo) {
+                            btnPlay.setText(R.string.player_pause)
+                            btnPlay.setIconResource(R.drawable.icono_pausa)
+                        } else {
+                            btnPlay.setText(R.string.player_play)
+                            btnPlay.setIconResource(R.drawable.icono_play)
                         }
-                    )
-                    btnAleatorio.setText(
-                        if (estado.aleatorio) R.string.player_shuffle_on
-                        else R.string.player_shuffle_off
-                    )
+                    }
+                    if (estado.repeticion != ultimaRepeticion) {
+                        ultimaRepeticion = estado.repeticion
+                        btnRepetir.setText(
+                            when (estado.repeticion) {
+                                Reproductor.Repeticion.NO -> R.string.player_repeat_off
+                                Reproductor.Repeticion.TODO -> R.string.player_repeat_all
+                                Reproductor.Repeticion.UNA -> R.string.player_repeat_one
+                            }
+                        )
+                    }
+                    if (estado.aleatorio != ultimoAleatorio) {
+                        ultimoAleatorio = estado.aleatorio
+                        btnAleatorio.setText(
+                            if (estado.aleatorio) R.string.player_shuffle_on
+                            else R.string.player_shuffle_off
+                        )
+                    }
                     val dur = estado.duracionMs
                     if (dur > 0) {
                         val pos = estado.posicionMs.coerceAtMost(dur)
                         if (!barraArrastrada) {
                             barra.progress = ((pos * 1000L) / dur).toInt()
                         }
-                        tiempoPos.text = MusicaLocal.formatoTiempo(pos)
-                        tiempoDur.text = MusicaLocal.formatoTiempo(dur)
+                        val tPos = MusicaLocal.formatoTiempo(pos)
+                        if (tiempoPos.text?.toString() != tPos) tiempoPos.text = tPos
+                        val tDur = MusicaLocal.formatoTiempo(dur)
+                        if (tiempoDur.text?.toString() != tDur) tiempoDur.text = tDur
                     } else {
                         if (!barraArrastrada) barra.progress = 0
-                        tiempoPos.text = "00:00"
-                        tiempoDur.text = MusicaLocal.formatoTiempo(estado.actual?.duracionMs ?: 0L)
+                        if (tiempoPos.text?.toString() != "00:00") tiempoPos.text = "00:00"
+                        val tDur = MusicaLocal.formatoTiempo(estado.actual?.duracionMs ?: 0L)
+                        if (tiempoDur.text?.toString() != tDur) tiempoDur.text = tDur
                     }
-                    adaptador.pintar(biblioteca, estado.indice)
+                    // La biblioteca solo se repinta al cambiar el índice: antes se
+                    // reataba en cada tic de posición.
+                    if (estado.indice != ultimoIndicePintado) {
+                        ultimoIndicePintado = estado.indice
+                        adaptador.pintar(biblioteca, estado.indice)
+                    }
                 }
             }
         }

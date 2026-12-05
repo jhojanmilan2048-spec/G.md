@@ -1,5 +1,21 @@
 # Registro de cambios
 
+## 1.64.18 — Pulido «todas las pantallas»: Documentos, Reproductor, Inicio
+
+- **Documentos** (menú del chip): ahora son **filas con barrita dorada y flecha
+  ›** (mismo estilo que Herramientas); al tocar, se cierra el diálogo y se abre
+  la acción — antes era una lista de texto plano.
+- **Reproductor**:
+  - **eficiencia**: mientras suena, el estado puede emitir4 veces por segundo;
+    ahora título, artista, play, repetir, aleatorio, tiempos y **la biblioteca
+    solo se reescriben si cambiaron** (antes la lista se reataba en cada tic);
+  - **diseño**: tiempos con aire debajo de la barra y estado vacío centrado.
+- **Inicio**: el reloj (cada1 s) solo reescribe **hora, fecha y pie si cambiaron**
+  (antes cada tic rehacía los4 textos).
+- **Estudio**: revisado — ya está al nivel del resto (tarjetas, jerarquía
+  dorada, chip de privacidad); **sin cambios** (no se toca lo que está bien).
+- Sin permisos nuevos, sin emojis.
+
 ## 1.64.17 — Pulido: el encabezado de la pantalla principal
 
 - **Subtítulo a una sola línea** (antes el código forzaba2 y el encabezado

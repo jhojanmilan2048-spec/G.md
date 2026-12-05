@@ -853,3 +853,14 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    memoria, el aviso sigue ahí al final.
 3. Chips y línea de gestos: igual que siempre.
 
+
+### Todas las pantallas (1.64.18)
+
+1. **Documentos** (chip): el menú debe verse con **barritas doradas y ›**; tocar
+   una acción cierra el menú y la abre.
+2. **Reproductor**: pon una canción y **arrastra la barra** — la biblioteca no
+   debe parpadear (solo cambia al cambiar de canción); tiempos con aire; estado
+   vacío centrado.
+3. **Inicio**: el reloj de segundos sigue vivo; sin textos parpadeando.
+4. **Estudio**: sin cambios (ya estaba pulido) — comprueba que sigue igual.
+
