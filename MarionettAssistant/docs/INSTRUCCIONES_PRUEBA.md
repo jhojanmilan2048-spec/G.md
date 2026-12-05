@@ -832,3 +832,14 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 3. Toca una fila: el detalle abre con **el nombre del chat de título** y las
    acciones de siempre (Cancelar programación / Aceptar).
 
+
+### Hoja de Herramientas (1.64.16)
+
+1. Abre **Herramientas** (chip o botón lateral).
+2. Arriba debe haber un **campo «Buscar herramienta…»**: escribe «baile» o
+   «orden» y la lista debe filtrarse al momento (cabeceras con contador).
+3. Cada fila: **barrita dorada** a la izquierda, nombre y **›** a la derecha;
+   separadores entre categorías.
+4. Sin coincidencias → «Ninguna herramienta con ese nombre».
+5. Toca cualquier herramienta: se cierra la hoja y abre la de siempre.
+

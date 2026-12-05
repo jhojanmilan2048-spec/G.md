@@ -1176,3 +1176,10 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   compartido con `mostrarDetalleMensajeProgramado` (cuyo título pasó a
   `expectedChatTitle`). Lógica de orden/take(20) intacta.
 - `getAll` NO se cachea a propósito (muchos escritores; ver CHANGELOG).
+
+## Pulido3 (v1.64.16) — hoja de Herramientas
+
+- `mostrarMenuHerramientas` reescrita: `raiz` (título + buscador + ScrollView de
+  `lista`), `fun pintar(filtro)` reconstruye categorías/filas; el TextWatcher se
+  ata DESPUÉS de declarar `pintar` (alcance de funciones locales). Mismas
+  `Herramienta`/acciones. Nuevos strings: `tools_search_hint`, `tools_no_results`.

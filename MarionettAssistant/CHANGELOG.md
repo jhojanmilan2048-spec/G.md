@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## 1.64.16 — Pulido: la hoja de Herramientas con buscador
+
+- **Buscador en vivo** arriba de la hoja: filtra por nombre de herramienta o
+  categoría (con27 herramientas,13 de avatar, era fácil perderse).
+- **Filas renovadas**: barrita dorada a la izquierda, texto15sp y **flecha ›**
+  a la derecha; separadores finos entre categorías y **contador** en cada
+  cabecera («AVATAR (13)»).
+- Sin resultados → aviso «Ninguna herramienta con ese nombre».
+- Mismas acciones de siempre (al tocar, se cierra la hoja y se ejecuta).
+- Sin permisos nuevos, sin emojis.
+
 ## 1.64.15 — Pulido: el centro de mensajes programados, con tarjetas
 
 - **Lista rediseñada** (antes filas de texto plano):

@@ -1,5 +1,7 @@
 <resources>
     <string name="app_name">Marionett Assistant</string>
+    <string name="tools_search_hint">Buscar herramienta…</string>
+    <string name="tools_no_results">Ninguna herramienta con ese nombre.</string>
     <string name="tools_menu_title">Herramientas rápidas</string>
     <string name="tools_change_engine">Cambiar motor del chat</string>
     <string name="tools_search_chat">Buscar en esta conversación</string>

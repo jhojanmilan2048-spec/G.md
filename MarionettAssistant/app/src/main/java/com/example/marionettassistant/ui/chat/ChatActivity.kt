@@ -759,7 +759,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 Herramienta(getString(R.string.tools_game_panel)) { abrirPanelJuegos() },
                 Herramienta(getString(R.string.tools_home)) { abrirPantallaInicio() },
                 Herramienta(getString(R.string.tools_animations)) { mostrarAnimaciones() },
-                Herramienta(getString(R.string.tools_import_animations)) { importarAnimaciones() },
+                Herramienta(getString(R.string.tools_import_animaciones)) { importarAnimaciones() },
                 Herramienta(getString(R.string.tools_delete_animations)) { mostrarBorrarAnimaciones() },
                 Herramienta(getString(R.string.tools_sync_music)) { mostrarRitmoYCancion() },
                 Herramienta(getString(R.string.tools_animo)) { mostrarAnimoAfectivo() },
@@ -783,46 +783,124 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val densidad = resources.displayMetrics.density
         fun dp(v: Int) = (v * densidad).toInt()
 
-        val lista = android.widget.LinearLayout(this).apply {
-            orientation = android.widget.LinearLayout.VERTICAL
-            setPadding(dp(20), dp(16), dp(20), dp(24))
-        }
-        lista.addView(android.widget.TextView(this).apply {
+        val raiz = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        raiz.addView(TextView(this).apply {
             text = getString(R.string.tools_menu_title)
             setTextColor(getColor(R.color.marionett_gold))
             textSize = 17f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(dp(20), dp(16), dp(20), dp(4))
         })
-        for ((categoria, herramientas) in categorias) {
-            lista.addView(android.widget.TextView(this).apply {
-                text = categoria.uppercase(Locale.ROOT)
-                setTextColor(getColor(R.color.marionett_gold_soft))
-                textSize = 11f
-                letterSpacing = 0.08f
-                setPadding(0, dp(16), 0, dp(4))
-            })
-            for (h in herramientas) {
-                lista.addView(android.widget.TextView(this).apply {
-                    text = h.titulo
-                    setTextColor(getColor(R.color.marionett_text))
-                    textSize = 15f
-                    setPadding(dp(4), dp(11), dp(4), dp(11))
-                    val fondo = android.util.TypedValue()
-                    theme.resolveAttribute(android.R.attr.selectableItemBackground, fondo, true)
-                    setBackgroundResource(fondo.resourceId)
-                    setOnClickListener {
-                        hoja.dismiss()
-                        h.accion()
+        // Buscador en vivo: con27 herramientas (13 de avatar) scrollear a ciegas
+        // era el mayor problema de la hoja.
+        val buscador = EditText(this).apply {
+            hint = getString(R.string.tools_search_hint)
+            setHintTextColor(getColor(R.color.marionett_muted))
+            setTextColor(getColor(R.color.marionett_text))
+            textSize = 15f
+            isSingleLine = true
+            setPadding(dp(20), dp(2), dp(20), dp(8))
+        }
+        raiz.addView(buscador, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+        ))
+        val lista = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(4), dp(20), dp(24))
+        }
+        raiz.addView(android.widget.ScrollView(this).apply {
+            addView(lista)
+        }, LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
+
+        fun pintar(filtro: String) {
+            lista.removeAllViews()
+            val q = filtro.trim().lowercase(Locale.ROOT)
+            var alguna = false
+            var primera = true
+            for ((categoria, herramientas) in categorias) {
+                val visibles = if (q.isEmpty()) herramientas else herramientas.filter {
+                    it.titulo.lowercase(Locale.ROOT).contains(q) ||
+                        categoria.lowercase(Locale.ROOT).contains(q)
+                }
+                if (visibles.isEmpty()) continue
+                alguna = true
+                if (!primera) {
+                    lista.addView(View(this).apply {
+                        setBackgroundColor(getColor(R.color.marionett_border))
+                    }, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, dp(1)
+                    ).apply { topMargin = dp(8); bottomMargin = dp(2) })
+                }
+                primera = false
+                lista.addView(TextView(this).apply {
+                    text = "${categoria.uppercase(Locale.ROOT)} (${visibles.size})"
+                    setTextColor(getColor(R.color.marionett_gold_soft))
+                    textSize = 11f
+                    letterSpacing = 0.08f
+                    setPadding(0, dp(12), 0, dp(2))
+                })
+                for (h in visibles) {
+                    val fila = LinearLayout(this).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        gravity = Gravity.CENTER_VERTICAL
+                        val fondo = android.util.TypedValue()
+                        theme.resolveAttribute(
+                            android.R.attr.selectableItemBackground, fondo, true
+                        )
+                        setBackgroundResource(fondo.resourceId)
+                        setPadding(0, dp(4), dp(4), dp(4))
+                        setOnClickListener {
+                            hoja.dismiss()
+                            h.accion()
+                        }
                     }
+                    // Barrita dorada a la izquierda: ancla visual de cada fila.
+                    fila.addView(View(this).apply {
+                        setBackgroundColor(getColor(R.color.marionett_gold))
+                    }, LinearLayout.LayoutParams(dp(2), ViewGroup.LayoutParams.MATCH_PARENT)
+                        .apply { rightMargin = dp(10) })
+                    fila.addView(TextView(this).apply {
+                        text = h.titulo
+                        setTextColor(getColor(R.color.marionett_text))
+                        textSize = 15f
+                    }, LinearLayout.LayoutParams(
+                        0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f
+                    ))
+                    fila.addView(TextView(this).apply {
+                        text = "›"
+                        textSize = 16f
+                        setTextColor(getColor(R.color.marionett_muted))
+                        setPadding(dp(6), 0, 0, 0)
+                    }, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ))
+                    lista.addView(fila, LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = dp(2); bottomMargin = dp(2) })
+                }
+            }
+            if (!alguna) {
+                lista.addView(TextView(this).apply {
+                    text = getString(R.string.tools_no_results)
+                    setTextColor(getColor(R.color.marionett_muted))
+                    textSize = 14f
+                    setPadding(0, dp(16), 0, 0)
                 })
             }
         }
-        // Sin fondo propio: lo pone el tema de la hoja (superficie ciruela con
-        // esquinas superiores redondeadas, ThemeOverlay.Marionett.HojaInferior).
-        val envoltura = android.widget.ScrollView(this).apply {
-            addView(lista)
-        }
-        hoja.setContentView(envoltura)
+        pintar("")
+        // Se ata aquí (y no al crear el campo) porque `pintar` se declara debajo.
+        buscador.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {
+                pintar(s?.toString().orEmpty())
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+
+        hoja.setContentView(raiz)
         hoja.show()
     }
 
