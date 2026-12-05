@@ -1220,3 +1220,16 @@ aprobada) **ya existía** de M8.x. M10 aporta:
 - **Regla añadida**: sin compilador, la batería JS/balance NO cubre errores
   semánticos de API → revisar paquete y método de cada API nueva contra el
   SDK (extiende la regla de constantes AOSP).
+
+## Llamadas (v1.64.21)
+
+- ChatActivity: `llamadaPendiente`/`agendaPendienteDeLlamada`/`nombreLlamadaVoz`
+  +3 launchers (permiso llamada, permiso agenda, picker); `ejecutarLlamada` →
+  `marcarDirecto` (ACTION_CALL con permiso, ACTION_DIAL sin él);
+  `intentarLlamadaPorTexto` enganchado en el pipeline de envío (antes de
+  `enviarMensaje`); `alternarContestarLlamadas` (pref
+  `MarionettLlamadas/contestar_activo`, pide accesibilidad).
+- Servicio: xml SIN `packageNames`; `onAccessibilityEvent` enruta no-WA a
+  `manejarLlamadaEntrante`; `intentarContestar(forzar)` = busca «Contestar»
+  (8 s de enfriamiento) + DiarioStore. Verificado en AOSP: ACTION_CALL,
+  findAccessibilityNodeInfosByText, ACTION_CLICK.

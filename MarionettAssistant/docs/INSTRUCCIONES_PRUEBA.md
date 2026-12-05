@@ -875,3 +875,14 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 3. Toca «baila» o programa WhatsApp y recarga el diario: el hecho nuevo debe
    aparecer arriba del todo.
 
+
+### Llamadas (1.64.21)
+
+1. **Llamar**: Herramientas → «Llamar a un contacto» → elige → confirma.
+   Primera vez: pide permiso para llamar; si lo niegas, se abre el marcador.
+   Por texto: «llama a …» o «marca al …» → confirma.
+2. **Contestar**: Herramientas → «Contestar llamadas (automático)» (pide
+   accesibilidad si no está activa) → que te llamen → debe pulsar «Contestar»
+   solo. Por texto: «contesta la llamada».
+3. Revisa el **diario**: «Llamó a …», «Contestó una llamada entrante».
+

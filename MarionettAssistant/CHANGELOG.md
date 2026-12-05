@@ -1,5 +1,32 @@
 # Registro de cambios
 
+## 1.64.21 — Llamadas: hacerlas y contestarlas
+
+### Llamar (saliente)
+- **Herramientas → «Llamar a un contacto»**: agenda → confirmación («¿Llamar a
+  X al +51…») → llamada. Pide **CALL_PHONE**; si se niega, abre el **marcador**
+  con el número listo (nunca se queda sin opción).
+- **Por voz/texto**: «llama a mamá», «marca al987654321» — busca en la agenda
+  (LIKE por nombre), confirma y marca. Interceptado ANTES de que responda el
+  modelo (no gasta IA).
+- APIs verificadas en AOSP: `Intent.ACTION_CALL` ✓.
+- El hecho queda en el diario («Llamó a …» / «Marcó el número de …»).
+
+### Contestar (entrante)
+- **Herramientas → «Contestar llamadas (automático)»**: cuando suena, el
+  servicio de accesibilidad busca el botón **«Contestar»/«Aceptar»/«Answer»**
+  en la ventana del marcador (AOSP, MIUI, Samsung…) y lo pulsa (máx. un clic
+  cada8 s). Requiere la accesibilidad de Marionett activa.
+- **Por voz/texto**: «contesta la llamada» lo fuerza en ese momento aunque el
+  automático esté apagado.
+- Verificado en AOSP: `AccessibilityNodeInfo.findAccessibilityNodeInfosByText`
+  y `ACTION_CLICK` ✓.
+- El servicio de accesibilidad ya **observa todos los paquetes** (antes solo
+  WhatsApp; internamente todo lo demás sigue ignorándose salvo llamadas).
+
+### Permisos
+- `CALL_PHONE` nuevo (se pide al primer uso). Sin permisos de nube nuevos.
+
 ## 1.64.20 — ARREGLO: la1.64.19 no compilaba (8 errores)
 
 > **La1.64.19 estaba rota** (no pasó el build de Android Studio). Esta versión

@@ -66,7 +66,12 @@ class WhatsAppAccessibilityService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null || event.packageName?.toString() != WHATSAPP_PACKAGE) return
+        if (event == null) return
+        // v1.64.21 — fuera de WhatsApp solo interesan las llamadas entrantes.
+        if (event.packageName?.toString() != WHATSAPP_PACKAGE) {
+            manejarLlamadaEntrante(event)
+            return
+        }
         if (!WhatsAppAutomationPrefs.isEnabled(this)) {
             replySequence++
             clearPendingDraft()
@@ -948,6 +953,66 @@ class WhatsAppAccessibilityService : AccessibilityService() {
     @Suppress("DEPRECATION")
     private fun recycleVentana(ventana: AccessibilityWindowInfo?) {
         if (ventana != null) ventana.recycle()
+    }
+
+    // ─── Llamadas entrantes (v1.64.21) ─────────────────────────────
+    /** Marca de la última contestación (evita varios clics en el mismo tono). */
+    private var ultimaLlamadaContestada = 0L
+
+    /** Prefs compartidas con el chat (mismo archivo, mismo valor). */
+    fun contestarAutomaticoActivo(): Boolean =
+        getSharedPreferences("MarionettLlamadas", MODE_PRIVATE)
+            .getBoolean("contestar_activo", false)
+
+    private fun esPaqueteDeTelefono(paquete: String): Boolean =
+        paquete == "com.android.dialer" || paquete == "com.google.android.dialer" ||
+            paquete == "com.android.incallui" || paquete == "com.miui.phone" ||
+            paquete == "com.android.server.telecom" ||
+            paquete.contains("dialer") || paquete.contains("incallui") ||
+            paquete.endsWith(".phone") || paquete.contains("telecom")
+
+    /**
+     * Busca el botón «Contestar» en la ventana activa y lo pulsa.
+     * `forzar=true` lo permite aunque el automático esté apagado (orden por voz
+     * o texto: «contesta la llamada»). APIs verificadas en AOSP:
+     * `AccessibilityNodeInfo.findAccessibilityNodeInfosByText` y `ACTION_CLICK`.
+     */
+    fun intentarContestar(forzar: Boolean = false): Boolean {
+        if (!forzar && !contestarAutomaticoActivo()) return false
+        val ahora = SystemClock.uptimeMillis()
+        if (ahora - ultimaLlamadaContestada < 8_000L) return false
+        val root = rootInActiveWindow ?: return false
+        val paquete = root.packageName?.toString() ?: return false
+        if (!esPaqueteDeTelefono(paquete)) return false
+        val candidatos = mutableListOf<AccessibilityNodeInfo>()
+        for (texto in listOf("Contestar", "Contestar llamada", "Aceptar", "Answer")) {
+            root.findAccessibilityNodeInfosByText(texto)?.let { candidatos += it }
+        }
+        for (nodo in candidatos) {
+            val objetivo = if (nodo.isClickable) nodo else nodo.parent
+            if (objetivo != null && objetivo.isClickable &&
+                objetivo.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            ) {
+                ultimaLlamadaContestada = ahora
+                com.example.marionettassistant.data.local.DiarioStore.agregar(
+                    this, "llamada", "Contestó una llamada entrante"
+                )
+                return true
+            }
+        }
+        return false
+    }
+
+    private fun manejarLlamadaEntrante(event: AccessibilityEvent) {
+        if (!contestarAutomaticoActivo()) return
+        val paquete = event.packageName?.toString() ?: return
+        if (!esPaqueteDeTelefono(paquete)) return
+        val tipo = event.eventType
+        if (tipo == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED ||
+            tipo == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED
+        ) {
+            intentarContestar()
+        }
     }
 
     override fun onInterrupt() {

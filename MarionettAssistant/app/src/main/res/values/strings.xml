@@ -1,5 +1,20 @@
 <resources>
     <string name="app_name">Marionett Assistant</string>
+    <string name="tools_call_contact">Llamar a un contacto</string>
+    <string name="tools_answer_calls">Contestar llamadas (automático)</string>
+    <string name="call_confirm_title">¿Llamar?</string>
+    <string name="call_confirm_message">Llamar a %1$s al %2$s</string>
+    <string name="call_confirm_yes">Llamar</string>
+    <string name="call_invalid_number">Ese número no es válido.</string>
+    <string name="call_failed">No se pudo abrir la llamada.</string>
+    <string name="call_contact_unreadable">No pude leer ese contacto.</string>
+    <string name="call_contacts_needed">Sin permiso de contactos no puedo marcar.</string>
+    <string name="call_no_match">No encontré ese contacto en la agenda.</string>
+    <string name="call_answer_on">Contestar llamadas activado.</string>
+    <string name="call_answer_off">Contestar llamadas apagado.</string>
+    <string name="call_need_accessibility">Activa la accesibilidad de Marionett para contestar llamadas.</string>
+    <string name="call_answered">Contesté la llamada.</string>
+    <string name="call_no_incoming">No hay ninguna llamada entrante ahora.</string>
     <string name="tools_search_hint">Buscar herramienta…</string>
     <string name="tools_no_results">Ninguna herramienta con ese nombre.</string>
     <string name="tools_menu_title">Herramientas rápidas</string>
@@ -237,7 +252,7 @@
     <string name="whatsapp_automation_active">WhatsApp · activo</string>
     <string name="whatsapp_automation_paused">WhatsApp · pausado</string>
     <string name="whatsapp_accessibility_label">Marionett · automatización local de WhatsApp</string>
-    <string name="whatsapp_accessibility_description">Lee el texto visible en WhatsApp para responder localmente a comandos salientes @Marionett y, si programas un mensaje, puede intentar abrir el chat y pulsar Enviar a la hora elegida. Verifica el título del chat y el compositor; Android puede retrasar o impedir la acción. No lee la base privada de WhatsApp ni usa la nube.</string>
+    <string name="whatsapp_accessibility_description">Lee el texto visible en WhatsApp para responder localmente a comandos salientes @Marionett y, si programas un mensaje, puede intentar abrir el chat y pulsar Enviar a la hora elegida. Verifica el título del chat y el compositor; Android puede retrasar o impedir la acción. No lee la base privada de WhatsApp ni usa la nube. Si activas «Contestar llamadas», también pulsa Contestar en llamadas entrantes de este teléfono.</string>
     <string name="whatsapp_consent_title">Automatización local de WhatsApp</string>
     <string name="whatsapp_consent_message">El permiso de Accesibilidad puede leer el contenido visible y pulsar controles en WhatsApp. Marionett solo actuará con un comando saliente @Marionett enviado desde el botón Enviar de WhatsApp (no el del teclado), o al intentar enviar un mensaje único que hayas programado explícitamente. Para una programación puede abrir WhatsApp e interrumpir otra app; Android puede retrasar o impedir la acción y no se garantiza la entrega. Los mensajes programados quedan en este teléfono. Para respuestas a @Marionett, usará Gemma instalado localmente y enviará automáticamente la respuesta al mismo chat. Si Gemma no está instalado o falta memoria, no responderá. El comando quedará visible. El contexto visible no se guarda en el historial ni se envía a Groq u otra nube. No se accede a la base privada de WhatsApp. Las respuestas pueden ser incorrectas; puedes pausar la automatización aquí o desactivar el servicio en Ajustes de Accesibilidad. Si WhatsApp cambia o no se reconoce con seguridad el chat, el comando, el compositor o el botón Enviar, Marionett no enviará nada.</string>
     <string name="whatsapp_enable_accessibility">Activar en Ajustes</string>
