@@ -3,6 +3,7 @@ package com.example.marionettassistant.ui.chat
 import android.app.Application
 import android.content.Context
 import android.content.Intent
+import android.provider.ContactsContract
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.room.withTransaction
@@ -1446,9 +1447,46 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         )
         "save_note" -> guardarNotaParaAgente(argumentos, solicitudActual)
         "open_allowed_app" -> abrirAplicacionParaAgente(argumentos, solicitudActual)
+        "buscar_contacto" -> buscarContactoParaAgente(argumentos)
         else -> JSONObject()
             .put("ok", false)
             .put("error", "Herramienta local no permitida.")
+            .toString()
+    }
+
+    /** Agenda real del usuario (READ_CONTACTS): nombre → número (v1.64.22). */
+    private suspend fun buscarContactoParaAgente(argumentos: JSONObject): String {
+        val nombre = argumentos.optString("nombre", "").trim()
+        if (nombre.isEmpty()) return errorAgente("Dime qué nombre busco en tu agenda.")
+        val resultados = mutableListOf<String>()
+        try {
+            getApplication<android.app.Application>().contentResolver.query(
+                ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                arrayOf(
+                    ContactsContract.CommonDataKinds.Phone.NUMBER,
+                    ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
+                ),
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " LIKE ?",
+                arrayOf("%$nombre%"),
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC"
+            )?.use { c ->
+                val iNum = c.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.NUMBER)
+                val iNom = c.getColumnIndexOrThrow(ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME)
+                val vistos = mutableSetOf<String>()
+                while (c.moveToNext() && resultados.size < 10) {
+                    val n = c.getString(iNom)?.trim().orEmpty()
+                    val t = c.getString(iNum)?.trim().orEmpty()
+                    if (n.isEmpty() || t.isEmpty() || !vistos.add("$n|$t")) continue
+                    resultados.add("• $n: $t")
+                }
+            }
+        } catch (_: Exception) { }
+        if (resultados.isEmpty()) {
+            return errorAgente("No encontré a nadie llamado «$nombre» en tu agenda (¿o falta el permiso de contactos?).")
+        }
+        return JSONObject()
+            .put("ok", true)
+            .put("contacts", JSONArray(resultados))
             .toString()
     }
 

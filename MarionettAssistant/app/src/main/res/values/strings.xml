@@ -9,6 +9,7 @@
     <string name="call_failed">No se pudo abrir la llamada.</string>
     <string name="call_contact_unreadable">No pude leer ese contacto.</string>
     <string name="call_contacts_needed">Sin permiso de contactos no puedo marcar.</string>
+    <string name="contacts_permission_needed">Sin permiso de contactos no puedo leer tu agenda (nombres y números).</string>
     <string name="call_no_match">No encontré ese contacto en la agenda.</string>
     <string name="call_answer_on">Contestar llamadas activado.</string>
     <string name="call_answer_off">Contestar llamadas apagado.</string>

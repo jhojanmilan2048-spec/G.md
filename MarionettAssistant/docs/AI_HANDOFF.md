@@ -1233,3 +1233,18 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   `manejarLlamadaEntrante`; `intentarContestar(forzar)` = busca «Contestar»
   (8 s de enfriamiento) + DiarioStore. Verificado en AOSP: ACTION_CALL,
   findAccessibilityNodeInfosByText, ACTION_CLICK.
+
+## Contactos (v1.64.22)
+
+- ChatActivity: `contactosInicioLauncher` (READ_CONTACTS en onCreate);
+  `nombreDeNumero(numero)` = PhoneLookup → título real; TextWatcher con
+  antirrebote500 ms en `phoneInput` (auto-título respeta el que escriba el
+  usuario vía `tituloAuto`); respaldo de título en el botón confirmar del
+  formulario (`var expectedTitle` + `nombreDeNumero(phone)`); `dialogarLlamada`
+  enriquece cuando `nombre == numero` o ≥6 dígitos.
+- LocalAgentToolCatalog: `buscar_contacto` en `nombres` + schema (nombre1-60).
+- ChatViewModel: caso `"buscar_contacto"` → `buscarContactoParaAgente`
+  (LIKE por DISPLAY_NAME, máx10, dedup) bajo `runBlocking(Dispatchers.IO)`
+  del dispatcher LiteRT (único path con tools; Groq pasa `emptyList()`).
+- `normalizeChatTitle` exige no-vacío → el auto-título evita el error
+  `invalid_title` cuando el número está en la agenda.

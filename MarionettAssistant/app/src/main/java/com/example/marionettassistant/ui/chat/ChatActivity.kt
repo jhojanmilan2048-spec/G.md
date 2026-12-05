@@ -430,6 +430,11 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         // ni reposos automáticos ni baile con animación. Solo se enviaba al importar.
         actualizarCatalogoAnimaciones()
         verificarPermisoMicrofono()
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_CONTACTS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            contactosInicioLauncher.launch(Manifest.permission.READ_CONTACTS)
+        }
         if (intent.getBooleanExtra(LocalActionNotification.EXTRA_OPEN_ACTION_CENTER, false)) {
             window.decorView.post { mostrarCentroAcciones() }
             intent.removeExtra(LocalActionNotification.EXTRA_OPEN_ACTION_CENTER)
@@ -3764,6 +3769,15 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private var waTitleInput: EditText? = null
     private var contactoPendiente = false
 
+    /** v1.64.22: pide la agenda AL ABRIR — sin ella solo hay números, sin nombres. */
+    private val contactosInicioLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (!concedido) {
+            Toast.makeText(this, R.string.contacts_permission_needed, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private val contactosPermisoLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { concedido ->
@@ -3844,11 +3858,17 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun dialogarLlamada(nombre: String, numero: String) {
+        // Si solo hay número (marcado a mano o por voz), buscar el título real (v1.64.22).
+        val titulo = if (nombre == numero || nombre.count { it.isDigit() } >= 6) {
+            nombreDeNumero(numero) ?: nombre
+        } else {
+            nombre
+        }
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.call_confirm_title)
-            .setMessage(getString(R.string.call_confirm_message, nombre, numero))
+            .setMessage(getString(R.string.call_confirm_message, titulo, numero))
             .setPositiveButton(R.string.call_confirm_yes) { _, _ ->
-                ejecutarLlamada(nombre, numero)
+                ejecutarLlamada(titulo, numero)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -3996,6 +4016,23 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }.onFailure {
             Toast.makeText(this, R.string.whatsapp_schedule_contact_failed, Toast.LENGTH_LONG).show()
         }
+    }
+
+    /** Título real de un número (PhoneLookup) — «sabe el título del número» (v1.64.22). */
+    private fun nombreDeNumero(numero: String): String? {
+        val limpio = numero.replace(Regex("[^+0-9]"), "")
+        if (limpio.length < 6) return null
+        return try {
+            val filtro = Uri.withAppendedPath(
+                ContactsContract.PhoneLookup.CONTENT_FILTER_URI,
+                Uri.encode(limpio)
+            )
+            contentResolver.query(
+                filtro,
+                arrayOf(ContactsContract.PhoneLookup.DISPLAY_NAME),
+                null, null, null
+            )?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+        } catch (_: Exception) { null }
     }
 
     /** Número + nombre (PhoneLookup: como está guardado en la agenda). */
@@ -4207,6 +4244,27 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         waPhoneInput = phoneInput
         waTitleInput = chatTitleInput
+        // v1.64.22: si el número existe en tu agenda, el TÍTULO se rellena solo
+        // (aunque el número se teclee o se pegue). El título que escribas tú se respeta.
+        var tituloAuto: String? = null
+        val buscarTituloRunnable = Runnable {
+            if (waTitleInput == null) return@Runnable
+            val actual = chatTitleInput.text?.toString()?.trim().orEmpty()
+            if (actual.isNotEmpty() && actual != tituloAuto) return@Runnable
+            val nombre = nombreDeNumero(phoneInput.text?.toString().orEmpty())
+                ?: return@Runnable
+            tituloAuto = nombre
+            chatTitleInput.setText(nombre)
+        }
+        phoneInput.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: android.text.Editable?) {
+                phoneInput.removeCallbacks(buscarTituloRunnable)
+                val digitos = s?.toString()?.count { it.isDigit() } ?: 0
+                if (digitos >= 7) phoneInput.postDelayed(buscarTituloRunnable, 500)
+            }
+        })
 
         val dialog = MaterialAlertDialogBuilder(this)
             .setTitle(R.string.whatsapp_schedule_dialog_title)
@@ -4227,9 +4285,17 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     phoneInput.error = getString(R.string.whatsapp_schedule_invalid_phone)
                     return@setOnClickListener
                 }
-                val expectedTitle = WhatsAppScheduledMessageInput.normalizeChatTitle(
+                var expectedTitle = WhatsAppScheduledMessageInput.normalizeChatTitle(
                     chatTitleInput.text?.toString().orEmpty()
                 )
+                if (expectedTitle == null) {
+                    // Título vacío: si el número está en la agenda, su nombre lo sabe ella.
+                    val auto = nombreDeNumero(phone)
+                    if (auto != null) {
+                        chatTitleInput.setText(auto)
+                        expectedTitle = WhatsAppScheduledMessageInput.normalizeChatTitle(auto)
+                    }
+                }
                 if (expectedTitle == null) {
                     chatTitleInput.error = getString(R.string.whatsapp_schedule_invalid_title)
                     return@setOnClickListener

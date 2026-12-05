@@ -1,5 +1,26 @@
 # Registro de cambios
 
+## 1.64.22 — Marionett conoce tus contactos (el título de cada número)
+
+### El título del número, automático
+- **Programación de WhatsApp**: si el número está en tu agenda — aunque lo
+  teclees o pegues — el **título se rellena solo** con el nombre guardado
+  (PhoneLookup). Antes solo quedaba el número y había que escribir el título
+  a mano («ni siquiera sabe cómo es el título del número»).
+- **Llamadas**: si solo hay número (a mano o por voz), el diálogo de
+  confirmación muestra **el nombre real** del contacto antes de marcar.
+
+### Acceso real a la agenda
+- **READ_CONTACTS se pide al abrir la app** (una vez): sin ese permiso,
+  todas las búsquedas por nombre fallaban en silencio y todo caía a número.
+- Nueva herramienta del agente **`buscar_contacto`**: Marionett busca en tu
+  agenda por nombre (parcial) y devuelve nombre + número, para llamar,
+  escribir o programar. «¿Cuál es el número de mamá?» ya tiene respuesta.
+
+### Permisos
+- `READ_CONTACTS` ya estaba en el manifest; ahora se pide también en runtime
+  al inicio (antes solo se pedía en algunos flujos).
+
 ## 1.64.21 — Llamadas: hacerlas y contestarlas
 
 ### Llamar (saliente)

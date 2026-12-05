@@ -13,7 +13,7 @@ object LocalAgentToolCatalog {
      */
     val nombres: Set<String> = setOf(
         "search_local_memory", "search_conversation", "save_note",
-        "open_allowed_app", "get_local_datetime"
+        "open_allowed_app", "get_local_datetime", "buscar_contacto"
     )
 
     fun schemas(): List<String> = listOf(
@@ -44,6 +44,13 @@ object LocalAgentToolCatalog {
                 .put("type", "string")
                 .put("enum", JSONArray().put("youtube").put("minecraft").put("albion").put("drive"))),
             required = JSONArray().put("app")
+        ),
+        tool(
+            name = "buscar_contacto",
+            description = "Busca en la agenda del usuario por nombre (parcial) y devuelve nombres con sus números. Úsala cuando mencione a una persona para llamarle, escribirle o programarle un mensaje de WhatsApp.",
+            properties = JSONObject().put("nombre", stringProperty(
+                "Nombre o parte del nombre, por ejemplo: mamá, Juan, Ana.", 1, 60)),
+            required = JSONArray().put("nombre")
         ),
         tool(
             name = "get_local_datetime",

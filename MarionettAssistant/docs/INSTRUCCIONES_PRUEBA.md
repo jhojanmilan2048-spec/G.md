@@ -886,3 +886,16 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    solo. Por texto: «contesta la llamada».
 3. Revisa el **diario**: «Llamó a …», «Contestó una llamada entrante».
 
+
+### Contactos (1.64.22)
+
+1. Al abrir la app por primera vez pide **Contactos** → acepta (si no, no
+   habrá nombres, solo números).
+2. **Programación de WhatsApp**: escribe o pega un número → si está en tu
+   agenda, el **título se rellena solo** con el nombre (si no, se resuelve
+   igual al confirmar).
+3. **Llamada con número suelto**: «llama al987…» → el diálogo muestra el
+   nombre real del contacto si está guardado.
+4. Por voz en el modelo local: **«¿cuál es el número de mamá?»** → usa la
+   herramienta nueva `buscar_contacto`.
+
