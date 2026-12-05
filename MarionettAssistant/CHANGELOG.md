@@ -1,5 +1,24 @@
 # Registro de cambios
 
+## 1.64.25 — Los datos en vivo hablan como ella (voz tsundere)
+
+### El problema
+- El saludo con clima/noticias salía con **tono de noticiero**: el dato
+  llegaba, pero sin la personalidad de Marionett.
+
+### La corrección — dentro del módulo de personalidad (como manda su arquitectura)
+- **Regla nueva en el kernel** (online y offline): «cuando traigas datos en
+  vivo — clima, noticias, ubicación o agenda — el dato va **dentro de tu voz
+  tsundere**: coméntalo con tu estilo (despechos, orgullo, quejas graciosas),
+  nunca como un boletín de noticiero».
+- **Ejemplo nuevo** en los intercambios ejemplares: «buenos días» →
+  *«Buenos días. Dicen que hoy está nublado y fresco, así que abrígate, ¿eh?
+  No es que me preocupe.»* — así aprende el formato **con su voz**.
+- Los bloques de datos automáticos (Groq y modelo local) ahora piden
+  explícitamente **redactar con su personalidad, hasta tres oraciones en el
+  saludo** (antes «máximo dos oraciones» comprimía el dato y se perdía el
+  tono).
+
 ## 1.64.24 — Ella lo usa sola: autonomía con clima, noticias y ubicación
 
 ### Por iniciativa propia (los dos motores)

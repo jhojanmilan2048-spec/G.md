@@ -918,3 +918,11 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 3. **Por iniciativa**: «voy a salir» / «¿qué hago hoy?» → puede traer el
    clima ella sola (herramientas en ambos motores).
 
+
+### Voz tsundere en los datos (1.64.25)
+
+1. «buenos días» → la respuesta debe traer clima + noticias **con su tono**
+   (despechos/quejas graciosas), **NO** un boletín neutro.
+2. «¿qué noticias hay?» → igual: dato + su estilo.
+3. Regresión: saludos sin internet → sigue respondiendo con su personalidad.
+

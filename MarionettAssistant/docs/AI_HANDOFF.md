@@ -1285,3 +1285,14 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   internet); caller calcula `saludoDatos` antes.
 - Ambos bloque DATOS EN VIVO AUTOMÁTICOS dicen «NO vuelvas a llamar
   get_weather/get_news» para evitar doble fetch.
+
+## Voz tsundere en datos en vivo (v1.64.25)
+
+- TsunderePersonality (ÚNICA vía para tocar la personalidad): regla en
+  `onlineInstructions` + `offlineInstructions` («el dato va dentro de tu voz
+  tsundere… nunca boletín») y ejemplo `exemplaryExchanges` «buenos días» →
+  muestra con datos + tono. El kernel se inyecta en AMBOS prompts.
+- Bloques DATOS EN VIVO AUTOMÁTICOS (Groq + local): «Redáctalos con tu
+  personalidad tsundere de siempre (hasta tres oraciones en este saludo)» —
+  el «hasta tres» sobrelimita el «máximo dos oraciones» del kernel solo en
+  saludos con datos (regla más específica gana).
