@@ -60,10 +60,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.27** (versionCode **119**) |
-| Commit | `6881949` (limpieza) ← `bbf0ce3` (v1.64.27) ← `efcf0b4` (v1.64.26) |
+| Versión entregada | **v1.64.28** (versionCode **120**) |
+| Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.27.zip` (SHA en `SHA256-v1.64.27.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.28.zip` (SHA en `SHA256-v1.64.28.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
 | Pendiente de Jhojan | compilar v1.64.27 y probar el saludo determinista |
@@ -126,6 +126,16 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-11-28 — Orden paso1 (v1.64.28): catálogo unificado
+- `GroqRepository` ahora envuelve `LocalAgentToolCatalog.schemas()` y deriva
+  su allowlist de `LocalAgentToolCatalog.nombres + search_web`. Adiós a la
+  duplicación que causó el bug de `buscar_contacto` (regla15 resuelta en la
+  raíz).
+- **Próximos pasos de orden (nowinandroid):**2) extraer de ChatActivity
+  (~6k líneas) los flujos de llamadas, programación y formulario a clases
+  propias (con su compilación de Jhojan como red) ·3) revisar prompts
+  duplicados Groq/local.
 
 ### 2026-11-28 — Corrección de prioridad de repos
 - Propuse sherpa-onnx primero **sin verificar dependencias** → Jhojan:

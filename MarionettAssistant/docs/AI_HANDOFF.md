@@ -1322,3 +1322,13 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   = primera línea «•» de noticias().
 - `esSaludoDelDia` ampliado a `contains(" $it")` (para el bloque del modelo).
 - Lección: para UX crítica (saludos), respaldo DETERMINISTA > más prompts.
+
+## Orden paso1 — catálogo unificado (v1.64.28)
+
+- `GroqRepository.crearHerramientasAgente` = envuelve
+  `LocalAgentToolCatalog.schemas()` en formato `{type:function, function:…}`
+  + bloque `search_web` condicional (único exclusivo de la nube).
+- `herramientasPermitidas = LocalAgentToolCatalog.nombres + "search_web"`.
+- Al agregar herramienta: SOLO `LocalAgentToolCatalog` (nombres + schemas) —
+  Groq la recibe solo. Regla17 del diario: verificar gradle/imports antes de
+  proponer dependencias.

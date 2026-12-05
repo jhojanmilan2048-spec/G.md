@@ -1,5 +1,17 @@
 # Registro de cambios
 
+## 1.64.28 — Orden (patrón nowinandroid): una sola fuente de verdad
+
+### Catálogo de herramientas unificado
+- Los **schemas** y la **lista permitida** de la nube (Groq) ahora salen de
+  `LocalAgentToolCatalog` — los mismos que usa el modelo local. Solo
+  `search_web` sigue siendo exclusivo de la nube.
+- **Por qué**: estaban DUPLICADOS y ya falló una vez (`buscar_contacto`
+  existía en local y no en nube, v1.64.22). Con esto, agregar una herramienta
+  = **un solo lugar**; es imposible que los dos motores se desincronicen.
+- Sin cambios visibles: mismas herramientas que siempre (ahora con las
+  descripciones idénticas en ambos motores).
+
 ## 1.64.27 — El saludo ya NO depende del modelo (determinista)
 
 ### Por qué «aún respondía mal»
