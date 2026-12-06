@@ -20,8 +20,8 @@ android {
         applicationId = "com.example.marionettassistant"
         minSdk = 26
         targetSdk = 36
-        versionCode = 135
-        versionName = "1.64.43"
+        versionCode = 136
+        versionName = "1.64.44"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Clave de desarrollo desde local.properties; no es un secreto en el APK.

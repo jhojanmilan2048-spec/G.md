@@ -74,6 +74,28 @@ class Entrenador {
         return candidatos[Math.floorMod(dia, candidatos.size)]
     }
 
+    /**
+     * G8 — días CONSECUTIVOS con al menos un registro (hoy o desde ayer;
+     * si hoy aún no entrenaste, la racha de ayer sigue viva).
+     */
+    fun racha(): Int {
+        val dias = entradas.map { it.fecha }.distinct().toSet()
+        if (dias.isEmpty()) return 0
+        val hoy = java.time.LocalDate.now()
+        val ancla = when {
+            dias.contains(hoy.toString()) -> hoy
+            dias.contains(hoy.minusDays(1).toString()) -> hoy.minusDays(1)
+            else -> return 0
+        }
+        var racha = 0
+        var dia = ancla
+        while (dias.contains(dia.toString())) {
+            racha++
+            dia = dia.minusDays(1)
+        }
+        return racha
+    }
+
     fun resumenHoy(fecha: String): String {
         val hoy = entradasDe(fecha)
         if (hoy.isEmpty()) {

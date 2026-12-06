@@ -88,6 +88,9 @@ object EntrenadorStore {
 
     fun resumenXP(context: Context): String = cargar(context).resumenXP()
 
+    /** G8 — racha de días consecutivos entrenados (0 = sin racha). */
+    fun racha(context: Context): Int = cargar(context).racha()
+
     /** M3: tipo elegido por ella (la que menos entrena hoy). */
     fun elegirTipo(context: Context): String = cargar(context).elegirTipo(hoy())
 

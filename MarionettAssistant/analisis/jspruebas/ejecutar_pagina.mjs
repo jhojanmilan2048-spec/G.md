@@ -500,5 +500,25 @@ ok(vm.indexOf('manosGigantes(original)') <
     vm.indexOf('interpretarOrdenDeMusica(original)'),
     'G6: el plan/confirmación va PRIMERO («sí» no cae en música ni archivos)');
 
+// ── G8: gimnasio con programa (M15) ──
+const progSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/ProgramaGimnasio.kt'), 'utf8');
+const ordenEntSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/entrenamiento/OrdenDeEntrenamiento.kt'), 'utf8');
+const entSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/entrenamiento/Entrenador.kt'), 'utf8');
+ok(progSrc.includes('object ProgramaGimnasio') &&
+    progSrc.includes('fun resumen') && progSrc.includes('metaHechaHoy'),
+    'G8: programa semanal con metas + estado de hoy (✅/⏳)');
+ok(ordenEntSrc.includes('Accion.PROGRAMAR') && ordenEntSrc.includes('RE_CONTAR') &&
+    ordenEntSrc.includes('fun numeroALetra') &&
+    vm.includes('ProgramaGimnasio') && vm.includes('agregar(contexto, dia, ejercicio, series, reps)'),
+    'G8: alta «gimnasio lunes: sentadillas3 por10» (parseo puro)');
+ok(entSrc.includes('fun racha') && progSrc.includes('EntrenadorStore.racha'),
+    'G8: racha de días consecutivos en el resumen semanal');
+ok(vm.includes('iniciarConteo') && vm.includes('VozDaniela.hablar') &&
+    ordenEntSrc.includes('CANCELAR_CONTAR'),
+    'G8: Daniela cuenta las repeticiones en voz alta y «para» la corta');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

@@ -1557,3 +1557,19 @@ Slice1 = **cadenas solo-manos** (mixtas pendientes).
   brillo/toque/pantallazo/matar-app sin inversa.
 - Imports nuevos en ChatViewModel: `ManosPolicy` (domain.manos) + `ManosShizuku`.
 - Batería +4 tests G6 → EXIT=0. **M15 sigue: G8 (gimnasio con programa).**
+
+
+## M15 = G8 — Gimnasio con programa (v1.64.44)
+**Promesa**: plan semanal con metas · Daniela cuenta repeticiones en voz · XP y racha ·
+panel semanal. (Misiones sueltas ya existían.)
+- **`ProgramaGimnasio`** (nuevo): metas día+ejercicio+series+reps, dedup/validación,
+  `metaHechaHoy` cruza con `EntrenadorStore.entradasDe(hoy)`, `resumen()` con ✅/⏳.
+- **`OrdenDeEntrenamiento` ampliado** (defaults en `Orden`, no rompe nada):
+  `PROGRAMAR` (3 formatos: «N por M», «N series de M ejercicio», «ejNxM»), `SEMANA`
+  («¿qué toca hoy?»/«mi programa»), `CONTAR` (1..60 + `numeroALetra`), `CANCELAR_CONTAR`.
+- **`Entrenador.racha()`**: días consecutivos con registro (ancla hoy/ayer) +
+  `EntrenadorStore.racha`.
+- **VM**: ramas nuevas en `interpretarEntrenamiento` + `iniciarConteo` (VozDaniela por
+  número, pausa2.5 s, timeout10 s, cancelable; sin Daniela → aviso).
+- Batería: `ordenSrc` local chocaban (renombrado `ordenEntSrc`) +4 tests G8 → EXIT=0.
+  **Sigue G9 (regalos) → G10 (cofre).**

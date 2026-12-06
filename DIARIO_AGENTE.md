@@ -68,13 +68,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.43** (versionCode **135**) |
+| Versión entregada | **v1.64.44** (versionCode **136**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.43.zip` (SHA en `SHA256-v1.64.43.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.44.zip` (SHA en `SHA256-v1.64.44.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
-| Pendiente de Jhojan | probar G6: cadena «apaga el wifi y el bluetooth» → sí → deshacer (v1.64.43) |
+| Pendiente de Jhojan | probar G8: «gimnasio lunes: sentadillas3 por10» + «cuenta10» (v1.64.44) |
 
 ---
 
@@ -134,6 +134,31 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-12-06 — M15 = G8: GIMNASIO CON PROGRAMA (v1.64.44)
+- «continua» → G8: **plan semanal con metas + Daniela cuenta repeticiones en voz +
+  XP y racha + panel hablado** (hoy: misiones sueltas).
+- **`data/local/ProgramaGimnasio.kt`** (nuevo, prefs `programa_gimnasio`, máx80):
+  `Meta(dia, ejercicio, series, reps)` · `agregar` con dedup día+ejercicio (actualiza →
+  true) y validación1-50 series/1-500 reps · `metasDe(dia)` · `diaDeHoy()` ·
+  `metaHechaHoy` (cruce honesto con `EntrenadorStore.entradasDe(hoy)`) · `resumen()`
+  con ✅/⏳ y racha.
+- **`OrdenDeEntrenamiento`** (parseo puro, ampliado — no rompe EMPEZAR/PARAR/DIARIO/XP):
+  - `PROGRAMAR`: «gimnasio lunes: sentadillas3 por10» / «3 series de10 sentadillas» /
+    «sentadillas3x10» (días ES sin acentos; `Orden` gana `dia/ejercicio/series/reps`
+    con defaults).
+  - `SEMANA`: «¿qué toca hoy?», «mi programa», «¿cómo va mi semana?»…
+  - `CONTAR`: «cuenta10 sentadillas» (1..60) + **`numeroALetra`** (0-60 con «y»).
+  - `CANCELAR_CONTAR`: «para/basta/cancela/detente» — solo corta si hay conteo vivo.
+- **`Entrenador.racha()`** (dominio, puro): días consecutivos con registro — ancla hoy
+  o ayer (gracia de un día) → `EntrenadorStore.racha(context)`.
+- **ChatViewModel**: ramas PROGRAMAR/SEMANA/CONTAR/CANCELAR en
+  `interpretarEntrenamiento` + **`iniciarConteo`** (`viewModelScope`, `VozDaniela.hablar`
+  por número con `CompletableDeferred`+timeout10 s, pausa2.5 s, cancelable con Job;
+  si Daniela no está → aviso honesto). Import `kotlinx.coroutines.isActive`.
+- **Batería**: renombre `ordenSrc`→`ordenEntSrc` (chocaba con el existente de la línea167)
+  +4 tests G8 → **EXIT=0** + «Documento y ganchos: todo correcto».
+- Sigue **G9** (regalos y rituales) → G10 (cofre).
 
 ### 2026-12-06 — M15 = G6: MANOS GIGANTES slice1 (v1.64.43)
 - «continua» → M15 = G6/G8/G9/G10; empiezo **G6**: «apaga el wifi y el bluetooth» →

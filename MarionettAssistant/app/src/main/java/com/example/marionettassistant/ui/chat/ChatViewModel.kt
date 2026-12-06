@@ -75,6 +75,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
@@ -2150,7 +2151,84 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 .OrdenDeEntrenamiento.Accion.XP ->
                 com.example.marionettassistant.data.local.EntrenadorStore.resumenXP(contexto)
 
+            // G8 — PROGRAMA SEMANAL: «gimnasio lunes: sentadillas3 por10».
+            com.example.marionettassistant.domain.entrenamiento
+                .OrdenDeEntrenamiento.Accion.PROGRAMAR -> {
+                val dia = orden.dia ?: return null
+                val ejercicio = orden.ejercicio ?: return null
+                val series = orden.series ?: return null
+                val reps = orden.reps ?: return null
+                if (com.example.marionettassistant.data.local.ProgramaGimnasio
+                        .agregar(contexto, dia, ejercicio, series, reps)
+                ) {
+                    "Programado: $dia — $ejercicio ${series}×$reps. Ya está en tu semana."
+                } else {
+                    "No lo tomé: revisa el día, series (1-50) y reps (1-500)."
+                }
+            }
+
+            // G8 — «¿qué toca hoy?» / «mi programa» → panel hablado + racha.
+            com.example.marionettassistant.domain.entrenamiento
+                .OrdenDeEntrenamiento.Accion.SEMANA ->
+                com.example.marionettassistant.data.local.ProgramaGimnasio.resumen(contexto)
+
+            // G8 — DANIELA CUENTA EN VOZ: «cuenta10 sentadillas».
+            com.example.marionettassistant.domain.entrenamiento
+                .OrdenDeEntrenamiento.Accion.CONTAR -> {
+                val n = orden.meta ?: return null
+                if (!VozDaniela.disponible(contexto)) {
+                    "Para contar en voz necesito a Daniela: actívala (voz) y pídemelo otra vez."
+                } else {
+                    iniciarConteo(n)
+                    "Contando $n en voz alta. ¡Dale! Di «para» cuando acabes."
+                }
+            }
+
+            // «para»/«basta» solo corta si hay conteo vivo; si no, sigue su curso.
+            com.example.marionettassistant.domain.entrenamiento
+                .OrdenDeEntrenamiento.Accion.CANCELAR_CONTAR -> {
+                val job = conteoJob
+                if (job != null && job.isActive) {
+                    job.cancel()
+                    conteoJob = null
+                    "Conteo parado."
+                } else null
+            }
+
             else -> null
+        }
+    }
+
+    /** G8 — el conteo de repeticiones de Daniela (uno, dos, … con pausa). */
+    @Volatile
+    private var conteoJob: kotlinx.coroutines.Job? = null
+
+    private fun iniciarConteo(n: Int) {
+        conteoJob?.cancel()
+        conteoJob = viewModelScope.launch {
+            try {
+                for (i in 1..n) {
+                    if (!isActive) break
+                    val terminado = kotlinx.coroutines.CompletableDeferred<Unit>()
+                    val ok = VozDaniela.hablar(
+                        getApplication(),
+                        com.example.marionettassistant.domain.entrenamiento
+                            .OrdenDeEntrenamiento.numeroALetra(i),
+                        alTerminar = { terminado.complete(Unit) },
+                        alFallar = { terminado.complete(Unit) }
+                    )
+                    if (!ok) {
+                        Log.w(TAG, "G8: Daniela no aceptó el conteo en $i")
+                        break
+                    }
+                    kotlinx.coroutines.withTimeoutOrNull(10_000L) { terminado.await() }
+                    kotlinx.coroutines.delay(2_500L)
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                Log.w(TAG, "G8: conteo interrumpido (${t.message})")
+            }
         }
     }
 

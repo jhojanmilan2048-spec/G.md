@@ -157,3 +157,8 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 ## v1.64.43 — G6 slice1: manos gigantes (M15)
 - «apaga el wifi y el bluetooth» → plan numerado → «sí» ejecuta → «deshacer» revierte
   (inversas LIFO). Conservador: solo cadenas con ≥2 órdenes de manos reales.
+
+
+## v1.64.44 — G8: gimnasio con programa (M15)
+- «gimnasio lunes: sentadillas3 por10» → plan semanal; «¿qué toca hoy?» → ✅/⏳ + racha.
+- «cuenta10 sentadillas» → Daniela cuenta en voz (uno, dos…); «para» la corta.
