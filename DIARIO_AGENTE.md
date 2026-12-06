@@ -60,10 +60,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.31** (versionCode **123**) |
+| Versión entregada | **v1.64.32** (versionCode **124**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.31.zip` (SHA en `SHA256-v1.64.31.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.32.zip` (SHA en `SHA256-v1.64.32.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
 | Pendiente de Jhojan | compilar v1.64.27 y probar el saludo determinista |
@@ -127,6 +127,17 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
 
+### 2026-11-28 — G7 primera rebanada (v1.64.32): barge-in VAD
+- **Regla17 aplicada**: sherpa ya en gradle (:84) → sin dependencias
+  nuevas. API canónica leída del AAR vía api.github.com (`Vad.kt` tag
+  v1.12.40): `Vad/VadModelConfig/SileroVadModelConfig`, no de memoria.
+- `VadSherpa` (silero_vad.onnx =643.854 bytes medidos en la API de
+  GitHub; umbral0.65) + `BargeInMonitor` (VOICE_COMMUNICATION→MIC+AEC,
+  300 ms sostenidos) + setter de `speaking` en el servicio.
+- Sandbox no puede bajar assets de release → sin SHA pineado del
+  silero (verificación por tamaño exacto). KWS «Marionett» queda para
+  la siguiente rebanada.
+
 ### 2026-11-28 — Orden paso4 (v1.64.31): prompts duplicados Groq/local
 - Hallazgos:3 bloques byte a byte duplicados entre `GroqRepository.llamarAPI`
   y `construirSystemPromptLocal` → `core/personality/ContextoPrompt.kt`.
@@ -159,8 +170,9 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Próximos pasos de orden (nowinandroid):** ~~2) extraer flujos~~ HECHO
   en v1.64.29 (llamadas → `LlamadasFlow` + `ContactosLocal` compartido) ·
    ~~2b) programación~~ HECHO en v1.64.30 · ~~3) prompts duplicados~~
-  HECHO en v1.64.31 (`ContextoPrompt`: vital+diario+saludo) · 4) sherpa
-  VAD/KWS (G7, revisar gradle primero).
+  HECHO en v1.64.31 (`ContextoPrompt`) · ~~4) sherpa VAD~~ HECHO en
+  v1.64.32 (G7 primera rebanada: barge-in) · 5) KWS «Marionett» +
+  cerrar voz (G7 restante).
 
 ### 2026-11-28 — Corrección de prioridad de repos
 - Propuse sherpa-onnx primero **sin verificar dependencias** → Jhojan:

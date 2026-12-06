@@ -116,7 +116,19 @@ class ShimejiAssistantService : Service() {
     private var recognitionActive = false
     private var ttsReady = false
     private var ttsInitializationComplete = false
+    // G7 (v1.64.32) — barge-in: al empezar a hablar se abre el micro
+    // selectivo con el VAD de sherpa; al parar, se cierra. Todos los
+    // caminos de speaking pasan por este setter.
+    private val bargeIn = BargeInMonitor(this) {
+        mainHandler.post { alDetectarVozEnReproduccion() }
+    }
     private var speaking = false
+        set(value) {
+            val antes = field
+            field = value
+            if (value && !antes) bargeIn.iniciar()
+            else if (!value && antes) bargeIn.detener()
+        }
     private var waitingForGroq = false
     private var pendingSpeech: String? = null
     private var currentUtteranceId: String? = null
@@ -492,6 +504,29 @@ class ShimejiAssistantService : Service() {
             return
         }
         speakNow(spokenText)
+    }
+
+    /**
+     * G7 — barge-in: la persona habló mientras Marionett reproducía →
+     * se calla, cierra labios y pasa a escuchar. Idempotente: si el
+     * TTS ya terminó solo, no hace nada.
+     */
+    private fun alDetectarVozEnReproduccion() {
+        if (!speaking) return
+        Log.i(TAG, "Barge-in: voz durante la reproducción → interrumpo y escucho")
+        VozDaniela.detener()
+        runCatching { tts?.stop() }
+        currentUtteranceId = null
+        currentSpeechText = ""
+        pendingSpeech = null
+        speaking = false   // el setter cierra el monitor
+        stopLipSync()
+        overlayMouth?.animateOpening(0f, 70L)
+        notificationStatus = "Te escucho: interrumpiste a Marionett."
+        updateNotification()
+        if (listeningMode == ListeningMode.CONVERSATION) {
+            scheduleRecognitionRestart(150L)
+        }
     }
 
     private fun speakNow(text: String) {

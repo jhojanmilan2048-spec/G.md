@@ -1371,3 +1371,20 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   `construirSystemPromptLocal`. Bloques específicos de ruta sin tocar.
 - Próximo paso: sherpa **VAD/KWS** (G7) — revisar build.gradle primero
   (regla17: sherpa ya está desde v1.31).
+
+## G7 barge-in — VadSherpa + BargeInMonitor (v1.64.32)
+
+- `domain/voz/VadSherpa.kt`: VAD Silero (API canónica `Vad.kt` del AAR
+  1.12.40 leída de api.github.com, tag v1.12.40). Modelo oficial
+  `asr-models/silero_vad.onnx` = **643 854 bytes** exactos (medidos vía
+  API de GitHub); descarga a `filesDir/vad-silero/` con verificación de
+  tamaño. Umbral 0.65.
+- `service/BargeInMonitor.kt`: mic 16 kHz (`VOICE_COMMUNICATION`→`MIC`,
+  AEC si existe), patrón de `DetectorDePulso`, dispara a los 300 ms de
+  voz sostenida. Corre SOLO mientras `speaking=true` (el reconocedor
+  está quieto: nunca dos micrófonos).
+- Servicio: `speaking` = propiedad con setter (abre/cierra monitor) +
+  `alDetectarVozEnReproduccion()` (corta Daniela+TTS, cierra labios,
+  reanuda escucha).
+- Pendiente G7: KWS «Marionett» con sherpa (absorbe openWakeWord),
+  afinar umbral/AEC en el dispositivo real.

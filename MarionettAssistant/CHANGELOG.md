@@ -1,5 +1,47 @@
 # Registro de cambios
 
+## 1.64.32 — G7 (primera rebanada): barge-in con VAD de sherpa
+
+### Qué hace
+Hablas mientras Marionett habla → **se calla y te escucha** (G7 del
+roadmap, «conversación natural total»).
+
+### Cómo
+- **`domain/voz/VadSherpa.kt`** (nuevo): VAD Silero sobre el sherpa-onnx
+  que ya está en el proyecto (regla17: sin dependencias nuevas). El
+  modelo `silero_vad.onnx` (643 854 bytes, release oficial `asr-models`
+  de k2-fsa — tamaño medido vía api.github.com) se baja la primera vez a
+  `filesDir/vad-silero/` y se verifica por tamaño exacto. Umbral 0.65
+  (no0.5: con el altavoz sonando,0.5 se auto-dispara).
+- **`service/BargeInMonitor.kt`** (nuevo): micro selectivo 16 kHz con el
+  patrón de `DetectorDePulso`; fuente `VOICE_COMMUNICATION` (AEC del
+  hardware) con respaldo a `MIC` + `AcousticEchoCanceler`. Dispara tras
+  **300 ms de voz sostenida** (anti-eco y anti-ruido).
+- **`ShimejiAssistantService`**: `speaking` ahora tiene setter — al
+  encenderse abre el monitor, al apagarse lo cierra (todos los caminos
+  del TTS pasan por ahí). `alDetectarVozEnReproduccion()` corta a
+  Daniela (`detener()`), corta el TTS del sistema, cierra labios y
+  reanuda la escucha en modo conversación.
+- Sin dos micrófonos a la vez: el monitor solo corre mientras
+  `speaking=true`, que es justo cuando el reconocedor está quieto.
+
+### Límites honestos (primera rebanada M)
+- En dispositivos sin AEC real, su propia voz por el altavoz podría
+  auto-dispararse en casos extremos → subir `threshold` en `VadSherpa`.
+- Primera activación: descarga ~644 KB del modelo (verificada por
+  tamaño; no pudimos pinear SHA-256 porque el sandbox no puede leer
+  assets de release de GitHub).
+
+### Orden hasta hoy
+| Paso | Estado |
+|---|---|
+|1 Catálogo unificado (v1.64.28) | ✅ |
+|2 LlamadasFlow (v1.64.29) | ✅ |
+|3 ProgramacionWhatsAppUi (v1.64.30) | ✅ |
+|4 ContextoPrompt (v1.64.31) | ✅ |
+|5 G7 barge-in (esta) | ✅ primera rebanada |
+|6 G7 restante + cerrar voz / KWS | ⏳ |
+
 ## 1.64.31 — Orden paso4: prompts duplicados Groq/local unificados
 
 ### Refactor (sin cambios de comportamiento)
