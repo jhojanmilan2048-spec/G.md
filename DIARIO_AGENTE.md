@@ -53,6 +53,14 @@
     (caso real: propuse sherpa-onnx como #1 cuando **ya estaba desde la
     v1.31** — `VozDaniela` ES sherpa-onnx + Piper). Error exactamente del
     tipo que Jhojan creó este diario para evitar.
+18. **ENTREGA: el ZIP sube a GitHub y se da la descarga directa** (regla
+    de Jhojan, 2026-11-28) — el ZIP va commiteado en el repo (así desde
+    v1.64.27) y CADA entrega informa el enlace raw fijo por commit:
+    `https://github.com/jhojanmilan2048-spec/G.md/raw/<commit>/MarionettAssistant-vX.Y.Z.zip`
+    (+ enlace por rama). El asset de la release NO es posible desde el
+    sandbox (`uploads.github.com` bloqueado a nivel TLS, reconfirmado
+    2026-11-28): no reintentar; el canal GitHub oficial es el raw del
+    repo. No desperdiciar canales extra (sin servidores locales).
 
 ---
 
