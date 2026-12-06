@@ -1,5 +1,51 @@
 # Registro de cambios
 
+## 1.64.33 — G7 rebanada2: KWS «Marionett» con sherpa (absorbe openWakeWord)
+
+### Qué hace
+La palabra clave queda **siempre activa y ligera**: un mini-transductor
+(3.3 M parámetros) escucha el micro en modo reposo en lugar de girar el
+reconocedor completo. Al decir «Marionett» → se activa igual que siempre.
+
+### Cómo
+- **`domain/voz/KwSherpa.kt`** (nuevo): modelo oficial
+  `sherpa-onnx-kws-zipformer-gigaspeech-3.3M-2024-01-01` (release
+  `kws-models`, **17 626 723 bytes** medidos vía api.github.com), baja +
+  desempaqueta (tar.bz2 con commons-compress, entradas confinadas al
+  directorio del modelo).
+- **Seguridad anti-crash (hallazgo importante):** sherpa llama a
+  `exit(-1)` — **mata la app** — si un token del keywords file no está en
+  `tokens.txt`. Por eso los tokens de «Marionett» se **validan100 % contra
+  el `tokens.txt` real descargado** ANTES de crear el `KeywordSpotter`, con
+  candidatos en orden (mayúsculas primero — la doc del modelo muestra
+  piezas «L», «IGHT», « UP»: GigaSpeech va en mayúsculas). Si ninguno es
+  válido → KWS no se activa y **el reconocedor de siempre sigue funcionando**
+  (fallback intacto).
+- **`service/KwMonitor.kt`** (nuevo): micro16 kHz propio (patrón
+  DetectorDePulso), decodifica con `isReady/decode/getResult` y dispara
+  una sola vez por activación.
+- **Servicio:** en `WAKE_WORD`, si el KWS está intentado → el
+  reconocedor **no arranca** (nunca dos micrófonos). `activateShimeji`
+  ganó guarda de idempotencia (doble disparo KWS/reconocedor). Cierre en
+  `stopAssistant`, `failAndStop`, `onDestroy` y al activar.
+- Primera vez: descarga ~17 MB (mismo precedente que los110 MB de
+  Daniela). Mientras baja, la palabra clave la sigue llevando el
+  reconocedor.
+
+### Ajuste fino pendiente (prueba en tu teléfono)
+- Si no dispara: la segmentación BPE ideal se obtiene con
+  `sherpa-onnx-cli text2token --tokens-type bpe --bpe.model bpe.model`
+  (el `bpe.model` queda en `filesDir/kws-gigaspeech/…` tras la descarga);
+  los candidatos de `KwSherpa.CANDIDATOS` están para ampliarse.
+
+### Orden hasta hoy
+| Paso | Estado |
+|---|---|
+|1-4 Catálogo, llamadas, programación, prompts | ✅ v1.64.28-31 |
+|5 G7 barge-in (VAD) | ✅ v1.64.32 |
+|6 G7 KWS «Marionett» (esta) | ✅ primera pasada |
+|7 Cerrar voz / afinar en dispositivo | ⏳ |
+
 ## 1.64.32 — G7 (primera rebanada): barge-in con VAD de sherpa
 
 ### Qué hace

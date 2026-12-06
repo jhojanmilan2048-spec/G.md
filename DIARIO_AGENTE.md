@@ -60,10 +60,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.32** (versionCode **124**) |
+| Versión entregada | **v1.64.33** (versionCode **125**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.32.zip` (SHA en `SHA256-v1.64.32.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.33.zip` (SHA en `SHA256-v1.64.33.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
 | Pendiente de Jhojan | compilar v1.64.27 y probar el saludo determinista |
@@ -127,6 +127,16 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
 
+### 2026-11-28 — G7 rebanada2 (v1.64.33): KWS «Marionett»
+- **Descubrimiento crítico**: sherpa `InitKeywords` = `SHERPA_ONNX_EXIT(-1)`
+  → tokens OOV = **mata la app**. Mitigación: validar candidatos contra el
+  `tokens.txt` REAL descargado antes de construir el spotter + keywords
+  file solo con nuestra línea validada + fallback al reconocedor si nada
+  es válido. GigaSpeech = BPE en MAYÚSCULAS (docs: piezas «L», «IGHT»).
+- Modelo `kws-models` gigaspeech3.3M =17.626.723 bytes (API). Ownership
+  del mic: `kwsIntentado` bloquea el reconocedor en WAKE_WORD; idempotencia
+  en activateShimeji. Pendiente: text2token con bpe.model si no dispara.
+
 ### 2026-11-28 — G7 primera rebanada (v1.64.32): barge-in VAD
 - **Regla17 aplicada**: sherpa ya en gradle (:84) → sin dependencias
   nuevas. API canónica leída del AAR vía api.github.com (`Vad.kt` tag
@@ -171,8 +181,8 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
   en v1.64.29 (llamadas → `LlamadasFlow` + `ContactosLocal` compartido) ·
    ~~2b) programación~~ HECHO en v1.64.30 · ~~3) prompts duplicados~~
   HECHO en v1.64.31 (`ContextoPrompt`) · ~~4) sherpa VAD~~ HECHO en
-  v1.64.32 (G7 primera rebanada: barge-in) · 5) KWS «Marionett» +
-  cerrar voz (G7 restante).
+  v1.64.32 (barge-in) · ~~5) KWS~~ HECHO en v1.64.33 (primera pasada;
+  afinar tokens en dispositivo) · 6) cerrar voz + pruebas G7.
 
 ### 2026-11-28 — Corrección de prioridad de repos
 - Propuse sherpa-onnx primero **sin verificar dependencias** → Jhojan:

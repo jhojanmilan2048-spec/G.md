@@ -34,6 +34,8 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.Manifest
+import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.example.marionettassistant.AppDatabase
@@ -122,6 +124,21 @@ class ShimejiAssistantService : Service() {
     private val bargeIn = BargeInMonitor(this) {
         mainHandler.post { alDetectarVozEnReproduccion() }
     }
+    // G7 (v1.64.33) — KWS «Marionett»: en WAKE_WORD manda el KWS y el
+    // reconocedor NO arranca (nunca dos micrófonos). Si el KWS no puede
+    // prepararse, alFallar devuelve el mando al reconocedor de siempre.
+    @Volatile private var kwsIntentado = false
+    private val kwMonitor = KwMonitor(
+        this,
+        mainHandler,
+        alFallar = {
+            kwsIntentado = false
+            startRecognitionIfAllowed()
+        },
+        alPalabraClave = {
+            if (listeningMode == ListeningMode.WAKE_WORD) activateShimeji("")
+        },
+    )
     private var speaking = false
         set(value) {
             val antes = field
@@ -213,6 +230,7 @@ class ShimejiAssistantService : Service() {
 
     override fun onDestroy() {
         listeningMode = ListeningMode.STOPPED
+        kwMonitor.detener()
         mainHandler.removeCallbacksAndMessages(null)
         responseJob?.cancel()
         responseJob = null
@@ -240,6 +258,12 @@ class ShimejiAssistantService : Service() {
                 setRecognitionListener(recognitionListener)
             }
             listeningMode = ListeningMode.WAKE_WORD
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO)
+                == PackageManager.PERMISSION_GRANTED
+            ) {
+                kwsIntentado = true
+                kwMonitor.iniciar()
+            }
             startRecognitionIfAllowed()
         } catch (error: Exception) {
             Log.w(TAG, "No se pudo crear el reconocedor on-device: ${error.javaClass.simpleName}")
@@ -259,6 +283,8 @@ class ShimejiAssistantService : Service() {
 
     private fun startRecognitionIfAllowed() {
         if (listeningMode == ListeningMode.STOPPED || recognitionActive || speaking || waitingForGroq) return
+        // G7: el KWS de palabra clave manda en WAKE_WORD (si puede).
+        if (listeningMode == ListeningMode.WAKE_WORD && kwsIntentado) return
         val recognizer = speechRecognizer ?: return
         try {
             recognitionActive = true
@@ -385,6 +411,8 @@ class ShimejiAssistantService : Service() {
     }
 
     private fun activateShimeji(initialQuestion: String) {
+        if (listeningMode == ListeningMode.CONVERSATION) return  // doble disparo (KWS/reconocedor)
+        kwMonitor.detener()
         if (!Settings.canDrawOverlays(this)) {
             failAndStop("Falta el permiso «Mostrar sobre otras apps». La activación quedó apagada.")
             return
@@ -1001,6 +1029,7 @@ class ShimejiAssistantService : Service() {
     private fun stopAssistant(clearPreference: Boolean) {
         if (clearPreference) setWakeEnabled(this, false)
         listeningMode = ListeningMode.STOPPED
+        kwMonitor.detener()
         responseJob?.cancel()
         responseJob = null
         waitingForGroq = false
@@ -1016,6 +1045,7 @@ class ShimejiAssistantService : Service() {
     }
 
     private fun failAndStop(message: String) {
+        kwMonitor.detener()
         notificationStatus = message
         postErrorNotification(message)
         stopAssistant(clearPreference = true)

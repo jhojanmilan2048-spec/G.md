@@ -1388,3 +1388,19 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   reanuda escucha).
 - Pendiente G7: KWS «Marionett» con sherpa (absorbe openWakeWord),
   afinar umbral/AEC en el dispositivo real.
+
+## G7 rebanada2 — KwSherpa + KwMonitor (v1.64.33)
+
+- **REGLA DE ORO para KWS sherpa**: `InitKeywords` usa
+  `SHERPA_ONNX_EXIT(-1)` → tokens OOV = **proceso muerto**. SIEMPRE
+  validar cada token contra `tokens.txt` antes de construir
+  `KeywordSpotter`, y nunca dejar `keywordsFile` apuntando a un archivo
+  inexistente (Validate() → ptr=0 → crash al usar).
+- `KwSherpa`: tar17 626 723 bytes (tag `kws-models`) → desempaquetado
+  confinado → vocab de tokens.txt (tab-separated: `símbolo\tid`) →
+  candidato válido → keywords file nuestro (`M A R I O N E T T @Marionett`).
+- `KwMonitor`: mic propio; en WAKE_WORD el servicio marca `kwsIntentado`
+  y el reconocedor NO arranca; `alFallar` devuelve el mando al
+  reconocedor (fallback). `activateShimeji` idempotente.
+- Si no dispara en el dispositivo: obtener la segmentación exacta con
+  text2token + el bpe.model ya descargado y ampliar `CANDIDATOS`.
