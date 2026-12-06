@@ -31,7 +31,13 @@ object HechosStore {
         "JSON de la forma [{\"t\":\"hecho en español\",\"k\":\"gente|gusto|plan|fecha|" +
         "lugar|trabajo|salud|otro\"}] y sin ningún texto adicional; [] si no hay."
 
-    data class Hecho(val fecha: Long, val tipo: String, val texto: String, val veces: Int)
+    data class Hecho(
+        val fecha: Long,
+        val tipo: String,
+        val texto: String,
+        val veces: Int,
+        val retomado: Boolean = false
+    )
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -72,6 +78,7 @@ object HechosStore {
                         .put("tipo", tipo.take(20).ifBlank { "otro" })
                         .put("texto", limpio)
                         .put("veces", 1)
+                        .put("retomado", false)
                 )
             }
             while (arr.length() > MAX_HECHOS) arr.remove(0)
@@ -93,7 +100,8 @@ object HechosStore {
                     o.optLong("fecha", 0L),
                     o.optString("tipo", "otro"),
                     o.optString("texto", ""),
-                    o.optInt("veces", 1)
+                    o.optInt("veces", 1),
+                    o.optBoolean("retomado", false)
                 )
             }
         } catch (t: Throwable) {
@@ -137,6 +145,39 @@ object HechosStore {
             .map { it.first }
         if (coincidentes.isNotEmpty()) return coincidentes.take(limite)
         return todos.sortedByDescending { it.fecha }.take(minOf(3, limite))
+    }
+
+    /**
+     * G3 slice2 — RECUERDO PROACTIVO: el hecho más reciente de las últimas
+     * [horas] que todavía no se ha retomado en un saludo (la promesa:
+     * «¿cómo te fue con lo de la cita?»). null si no hay nada fresco.
+     */
+    fun frescoParaRetomar(context: Context, horas: Int = 48): Hecho? {
+        val limite = System.currentTimeMillis() - horas * 3_600_000L
+        return hechos(context)
+            .filter { it.fecha >= limite && !it.retomado }
+            .maxByOrNull { it.fecha }
+    }
+
+    /** Marca un hecho como ya retomado para no repetirlo en cada saludo. */
+    fun marcarRetomado(context: Context, texto: String): Boolean {
+        return try {
+            val arr = JsonListStore.leer(context, PREFS, CLAVE)
+            val norm = normalizar(texto)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                if (normalizar(o.optString("texto")) == norm) {
+                    o.put("retomado", true)
+                    arr.put(i, o)
+                    prefs(context).edit().putString(CLAVE, arr.toString()).apply()
+                    return true
+                }
+            }
+            false
+        } catch (t: Throwable) {
+            Log.w(TAG, "No pude marcar el retomado: ${t.message}")
+            false
+        }
     }
 
     /** Bloque para el prompt ("" si no hay memoria todavía). */

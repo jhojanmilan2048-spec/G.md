@@ -68,13 +68,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.39** (versionCode **131**) |
+| Versión entregada | **v1.64.40** (versionCode **132**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.39.zip` (SHA en `SHA256-v1.64.39.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.40.zip` (SHA en `SHA256-v1.64.40.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
-| Pendiente de Jhojan | probar G3: preguntarle algo de su vida tras unos chats (v1.64.39) |
+| Pendiente de Jhojan | probar G3: contar algo y ver si lo retoma en el saludo (v1.64.40) |
 
 ---
 
@@ -134,6 +134,27 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-12-06 — G3 slice2: RECUERDO PROACTIVO (v1.64.40)
+- «continua» → slice2 de G3. **Embeddings LiteRT DESCARTADOS por ahora**: `LiteRtLmBridge`
+  solo expone `generate/generateWithImage` (sin embed) y el AAR `litertlm-android:0.17.1`
+  no es inspeccionable desde el sandbox (Google Maven fuera de hosts permitidos) → **regla17**:
+  no api arriesgada sin verificar. Búsqueda por tokens se queda (slice1).
+- **Recuerdo proactivo** — la promesa «¿cómo te fue con lo de la cita?»:
+  - `HechosStore`: campo **`retomado`** (default false, compatible con registros viejos),
+    **`frescoParaRetomar(horas=48)`** (el más reciente no retomado) y **`marcarRetomado()`**
+    (dedup por texto normalizado).
+  - **3 vías de saludo** retoman UN hecho fresco y lo marcan (una sola vez):
+    1. determinista (`interpretarSaludoConDatos`): «\nY otra cosa — {hecho}.»
+       (quita prefijos «él/tú» para que suene a segunda persona);
+    2. ruta local: `bloqueSaludo(saludoDatos, hechoFresco?.texto)` con sección
+       **RECUERDO FRESCO** («retómalo UNA vez… sin sonar a interrogatorio»);
+    3. Groq: idéntico.
+  - `bloqueSaludo` ahora acepta `hechoRetomar` (default null, no rompe call sites).
+  - Anti-repeticion en `bloqueHechos`: «No repitas en turnos seguidos un hecho que ya
+    hayas mencionado.»
+- **Batería**: +3 tests slice2 → **EXIT=0** + «Documento y ganchos: todo correcto».
+- Pendiente: embeddings (cuando haya API verificable) → M14 = G4+G5.
 
 ### 2026-12-06 — M13 = G3: MEMORIA AUTOBIOGRÁFICA (v1.64.39)
 - «¿Con qué continuamos?» → orden comprometido: M11=G2 ✓, M12=G7+voz ✓ → **M13=G3**.

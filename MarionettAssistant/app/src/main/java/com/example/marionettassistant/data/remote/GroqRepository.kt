@@ -7,6 +7,7 @@ import com.example.marionettassistant.AppDatabase
 import com.example.marionettassistant.BuildConfig
 import com.example.marionettassistant.MemoriaDao
 import com.example.marionettassistant.core.personality.ContextoPrompt
+import com.example.marionettassistant.data.local.HechosStore
 import com.example.marionettassistant.core.personality.TsunderePersonality
 import com.example.marionettassistant.data.local.entities.ConversationMetadata
 import com.example.marionettassistant.data.local.entities.MessageEntity
@@ -310,7 +311,12 @@ class GroqRepository(
                 val saludoDatos = try {
                     ClimaNoticias.saludoAutomatico(context)
                 } catch (_: Exception) { null }
-                append(ContextoPrompt.bloqueSaludo(saludoDatos))
+                val hechoFresco = try {
+                    HechosStore.frescoParaRetomar(context)?.also {
+                        HechosStore.marcarRetomado(context, it.texto)
+                    }
+                } catch (_: Exception) { null }
+                append(ContextoPrompt.bloqueSaludo(saludoDatos, hechoFresco?.texto))
             }
             if (ejecutarHerramienta != null) {
                 append(

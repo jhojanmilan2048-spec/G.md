@@ -1490,3 +1490,17 @@ extraídos de las conversaciones, almacén y uso LOCAL (nada sale del teléfono)
   mensajeUsuario)` (nuevo parámetro con default) y `GroqRepository.llamarAPI`.
 - **Batería**: +4 aserciones G3 → EXIT=0. **Slice2 pendiente**: embeddings LiteRT
   (búsqueda semántica) + disparadores de recuerdo proactivos.
+
+
+## G3 slice2 — Recuerdo proactivo (v1.64.40)
+- **Embeddings LiteRT**: `LiteRtLmBridge` NO expone embeddings (solo generate/imagen) y el
+  AAR `litertlm-android:0.17.1` no es inspeccionable (Google Maven bloqueado) → **regla17**:
+  no proponer API sin verificar. Búsqueda por tokens queda (slice1).
+- **`HechosStore`**: campo `retomado` + `frescoParaRetomar(context, horas=48)` (el hecho
+  más reciente aún no retomado) + `marcarRetomado(context, texto)`.
+- **Saludo proactivo en las3 vías** (todas marcan `retomado` = una sola vez):
+  determinista («Y otra cosa — {hecho}.», sin prefijos él/tú) · local
+  (`bloqueSaludo(datos, hecho)` → sección RECUERDO FRESCO con «retómalo UNA vez, sin
+  interrogatorio») · Groq (idéntico). `bloqueSaludo(saludoDatos, hechoRetomar=null)`.
+- **Anti-repetición** en `bloqueHechos` («No repitas en turnos seguidos…»).
+- Batería +3 tests slice2 → EXIT=0.

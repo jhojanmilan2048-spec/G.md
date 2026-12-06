@@ -135,3 +135,8 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 - `HechosStore`: hechos locales con dedup, búsqueda por consulta y contador de repeticiones.
 - Extracción con el modelo LOCAL tras cada respuesta (embudo `aplicarResultadoAgente`).
 - Bloque «HECHOS REALES DE TU VIDA» en el prompt de ambas rutas;4 tests G3 en la batería.
+
+
+## v1.64.40 — G3 slice2: recuerdo proactivo
+- Hecho fresco (≤48 h, no retomado) mencionado UNA vez en el saludo (las3 vías).
+- Anti-repetición de hechos en conversación. Embeddings: pendiente API verificable.

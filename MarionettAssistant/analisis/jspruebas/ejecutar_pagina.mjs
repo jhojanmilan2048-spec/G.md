@@ -446,6 +446,14 @@ ok(ctxSrc.includes('HECHOS REALES DE TU VIDA') &&
     'G3: los hechos entran al prompt de ambas rutas (local y Groq)');
 ok(hechosSrc.includes('nada sale del teléfono') || hechosSrc.includes('LOCALMENTE'),
     'G3: todo local (la memoria no sale del teléfono)');
+ok(hechosSrc.includes('frescoParaRetomar') && hechosSrc.includes('marcarRetomado') &&
+    hechosSrc.includes('retomado'),
+    'G3 slice2: recuerdo proactivo — hecho fresco (≤48 h) no retomado');
+ok(vm.includes('seccionHecho') && ctxSrc.includes('RECUERDO FRESCO') &&
+    groqSrc.includes('frescoParaRetomar') && vm.includes('frescoParaRetomar'),
+    'G3 slice2: el saludo retoma UN hecho fresco en las3 vías (determinista, local, Groq)');
+ok(ctxSrc.includes('No repitas en turnos seguidos'),
+    'G3 slice2: anti-repetición de hechos en la conversación');
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

@@ -38,14 +38,15 @@ object ContextoPrompt {
             append("de él, guardados en tu teléfono; no los inventes ni los enumeres. ")
             append("Úsalos SOLO si encajan naturalmente en lo que hablan (p. ej. ")
             append("«sé que odias el chocolate», «¿y la cita?»), con tu voz de siempre; ")
-            append("si te preguntan por algo que recuerdas, responde como quien lo vivió.")
+            append("si te preguntan por algo que recuerdas, responde como quien lo vivió. ")
+            append("No repitas en turnos seguidos un hecho que ya hayas mencionado.")
             append(hechos)
         }
     }
 
     /** Datos en vivo del saludo — misma redacción tsundere en ambas rutas. */
-    fun bloqueSaludo(saludoDatos: String?): String {
-        if (saludoDatos.isNullOrEmpty()) return ""
+    fun bloqueSaludo(saludoDatos: String?, hechoRetomar: String? = null): String {
+        if (saludoDatos.isNullOrEmpty() && hechoRetomar.isNullOrEmpty()) return ""
         return buildString {
             append("\n\nDATOS EN VIVO AUTOMÁTICOS (obtenidos ahora; son datos para tu saludo):\n")
             append(saludoDatos)
@@ -56,6 +57,12 @@ object ContextoPrompt {
             append("«buenos días» de relleno: saluda con el saludo de la HORA indicada, ")
             append("comenta el dato y suelta tu estilo. NO des noticias en el saludo — ")
             append("los titulares solo si te los piden. NO vuelvas a llamar get_weather/get_news.")
+        }
+        if (!hechoRetomar.isNullOrEmpty()) {
+            append("\n\nRECUERDO FRESCO (él lo dijo hace poco y todavía no lo has retomado; ")
+            append("hazlo UNA vez en este saludo con tu voz —p. ej. «¿y lo de…?»—, ")
+            append("sin sonar a interrogatorio ni a lista de pendientes):\n")
+            append(hechoRetomar)
         }
     }
 }
