@@ -74,7 +74,7 @@
 | ZIP vigente | `MarionettAssistant-v1.64.48.zip` (SHA en `SHA256-v1.64.48.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
-| Pendiente de Jhojan | compilar v1.64.48 (botón sala oculto en la app) y seguir pruebas |
+| Pendiente de Jhojan | ~~compilar v1.64.48~~ ✓ confirmado («Ya está resuelto»); siguiente: M15 G9 |
 
 ---
 
@@ -149,6 +149,8 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
   sigue vivo en el HTML para la preview); el medio de entrada en la app se
   decide después con Jhojan.
 - **Batería**: tests UX reescritos (4) → **EXIT=0** + «Documento y ganchos: todo correcto».
+- **Confirmado por Jhojan**: «Ya está resuelto» (2026-12-06) → **bug CERRADO**
+  tras3 intentos (v1.64.46 CSS · v1.64.47 empuje nativo · v1.64.48 oculto total).
 
 ### 2026-12-06 — FIX UX2 (v1.64.47): el botón de la sala lo posiciona el nativo
 - **Usuario**: «Sigue bug.» (v1.64.46 no bastó)
