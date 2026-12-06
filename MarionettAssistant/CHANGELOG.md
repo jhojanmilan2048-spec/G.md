@@ -1,5 +1,33 @@
 # Registro de cambios
 
+## 1.64.35 — Fix de compilación: los99 errores de v1.64.34
+
+### Arreglos (build de Android Studio,99 errores →0)
+- **`ProgramacionWhatsAppUi.kt` (92)**: al extraer el archivo no se
+  copiaron todos los imports que el código movido necesita → añadidos:
+  `Intent`, `ContactsContract`, `Editable/InputType/TextUtils/TextWatcher`,
+  `Color/ColorStateList/Typeface`, `ActivityResultContracts`,
+  `lifecycleScope`, `launch`, `Calendar`, `ContactosLocal`, `DiarioStore`,
+  `MaterialButton`. Además se quitaron de aquí los launchers
+  `contactosInicioLauncher`/`ubicacionInicioLauncher` (son de arranque:
+  los usa `onCreate` del Activity) y `mostrarMenuProgramacionWhatsApp`
+  quedó **pública** (el shim del Activity la llama).
+- **`ChatActivity.kt` (3)**: devueltos los dos launchers de permisos de
+  arranque (agenda/ubicación) que el trazo se había tragado; el error del
+  shim desaparece con la visibilidad pública del menú.
+- **`LlamadasFlow.kt` (4)**: import incorrecto
+  `androidx.appcompat.app.MaterialAlertDialogBuilder` (esa clase NO
+  existe) → `com.google.android.material.dialog.MaterialAlertDialogBuilder`;
+  los dos errores de inferencia `it` eran cascada de eso.
+
+### Lección (diario)
+Extracción de código **sin compilador local**: los balances de llaves no
+alcanzan. Checklist mínimo post-extracción: (1) identificadores
+capitalizados sin importar, (2) visibilidad de todo lo que llama el shim,
+(3) propiedades/launchers movidas con referencias desde el archivo de
+origen, (4) imports = SUPERCONJUNTO del archivo origen (los de más son
+warning, no error).
+
 ## 1.64.34 — Cerrar voz (M12): despedida hablada + fix de la palabra clave
 
 ### Qué hace

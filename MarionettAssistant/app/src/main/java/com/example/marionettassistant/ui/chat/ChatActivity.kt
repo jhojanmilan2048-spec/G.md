@@ -280,6 +280,24 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         solicitarPermisoNotificaciones()
     }
 
+    /** v1.64.22: pide la agenda AL ABRIR — sin ella solo hay números, sin nombres. */
+    private val contactosInicioLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (!concedido) {
+            Toast.makeText(this, R.string.contacts_permission_needed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** v1.64.23: ubicación para clima/dónde está (se usa al abrir; sin ella, ciudad a mano). */
+    private val ubicacionInicioLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (!concedido) {
+            Toast.makeText(this, R.string.location_permission_needed, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private val mediaProjectionLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { resultado ->

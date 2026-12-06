@@ -68,10 +68,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.34** (versionCode **126**) |
+| Versión entregada | **v1.64.35** (versionCode **127**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.34.zip` (SHA en `SHA256-v1.64.34.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.35.zip` (SHA en `SHA256-v1.64.35.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
 | Pendiente de Jhojan | compilar v1.64.27 y probar el saludo determinista |
@@ -134,6 +134,18 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-11-28 — FIX build (v1.64.35):99 errores de v1.64.34
+- Jhojan compiló por primera vez desde v1.64.27 → saltaron los errores
+  acumulados de v1.64.29/30: Programacion92 (imports: Intent, ContactsContract,
+  InputType/TextUtils/TextWatcher/Editable, Color/ColorStateList/Typeface,
+  ActivityResultContracts, lifecycleScope+launch, Calendar, ContactosLocal,
+  DiarioStore, MaterialButton; launchers de inicio devueltos al Activity;
+  menú público), ChatActivity3 (launchers), LlamadasFlow4 (import builder
+  material — androidx.appcompat.app.MaterialAlertDialogBuilder NO existe).
+- **LECCIÓN (checklist obligatorio)**: sin compilador, balances NO bastan:
+  identificadores sin importar · visibilidad de shims · propiedades
+  movidas con referencias externas · imports = SUPERCONJUNTO del origen.
 
 ### 2026-11-28 — Cerrar voz (v1.64.34): despedida hablada + fix KWS
 - Despedida determinista (esDespedida → frase de Daniela →
@@ -199,8 +211,9 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
   HECHO en v1.64.31 (`ContextoPrompt`) · ~~4) sherpa VAD~~ HECHO en
   v1.64.32 (barge-in) · ~~5) KWS~~ HECHO en v1.64.33 (primera pasada;
   afinar tokens en dispositivo) · ~~6) cerrar voz~~ HECHO en v1.64.34
-  (despedida hablada + FIX: «duerme» mataba la palabra clave tras el
-  guard de KWS) · 7) pruebas en dispositivo (barge-in, KWS, despedida).
+  (despedida hablada + FIX KWS) · ~~7) build de Jhojan:99 errores~~
+  FIX en v1.64.35 (imports+launchers+visibilidad+import inexistente) ·
+  8) pruebas en dispositivo (barge-in, KWS, despedida).
 
 ### 2026-11-28 — Corrección de prioridad de repos
 - Propuse sherpa-onnx primero **sin verificar dependencias** → Jhojan:

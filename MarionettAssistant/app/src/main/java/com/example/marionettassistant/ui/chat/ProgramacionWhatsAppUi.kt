@@ -3,10 +3,21 @@ package com.example.marionettassistant.ui.chat
 import android.Manifest
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.ColorStateList
+import android.graphics.Typeface
 import android.os.Build
+import android.provider.ContactsContract
+import android.text.Editable
 import android.text.InputFilter
+import android.text.InputType
+import android.text.TextUtils
+import android.text.TextWatcher
 import android.text.format.DateFormat
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -18,6 +29,8 @@ import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import com.example.marionettassistant.R
+import com.example.marionettassistant.data.contactos.ContactosLocal
+import com.example.marionettassistant.data.local.DiarioStore
 import com.example.marionettassistant.service.AlarmaExacta
 import com.example.marionettassistant.service.ScheduledWhatsAppMessage
 import com.example.marionettassistant.service.WhatsAppAutomationPrefs
@@ -25,10 +38,13 @@ import com.example.marionettassistant.service.WhatsAppScheduledMessageInput
 import com.example.marionettassistant.service.WhatsAppScheduledMessagePrefs
 import com.example.marionettassistant.service.WhatsAppScheduledMessageScheduler
 import com.example.marionettassistant.service.WhatsAppSendDiagnostics
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
@@ -45,7 +61,7 @@ import java.util.UUID
  */
 class ProgramacionWhatsAppUi(private val activity: ChatActivity) {
 
-    private fun mostrarMenuProgramacionWhatsApp() {
+    fun mostrarMenuProgramacionWhatsApp() {
         val actions = arrayOf(
             activity.getString(R.string.whatsapp_schedule_new),
             activity.getString(R.string.whatsapp_schedule_manage)
@@ -93,24 +109,6 @@ class ProgramacionWhatsAppUi(private val activity: ChatActivity) {
     private var waPhoneInput: EditText? = null
     private var waTitleInput: EditText? = null
     private var contactoPendiente = false
-
-    /** v1.64.22: pide la agenda AL ABRIR — sin ella solo hay números, sin nombres. */
-    private val contactosInicioLauncher = activity.registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { concedido ->
-        if (!concedido) {
-            Toast.makeText(activity, R.string.contacts_permission_needed, Toast.LENGTH_LONG).show()
-        }
-    }
-
-    /** v1.64.23: ubicación para clima/dónde está (se usa al abrir; sin ella, ciudad a mano). */
-    private val ubicacionInicioLauncher = activity.registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { concedido ->
-        if (!concedido) {
-            Toast.makeText(activity, R.string.location_permission_needed, Toast.LENGTH_LONG).show()
-        }
-    }
 
     private val contactosPermisoLauncher = activity.registerForActivityResult(
         ActivityResultContracts.RequestPermission()

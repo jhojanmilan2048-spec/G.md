@@ -8,7 +8,7 @@ import android.net.Uri
 import android.provider.ContactsContract
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.MaterialAlertDialogBuilder
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import androidx.core.content.ContextCompat
 import com.example.marionettassistant.R
 import com.example.marionettassistant.data.contactos.ContactosLocal

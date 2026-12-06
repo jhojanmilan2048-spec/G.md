@@ -1421,3 +1421,17 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   detenido).
 - `KwSherpa.crearSpotter` = `@Synchronized` (evita doble descarga si
   se reinicia rápido).
+
+## Fix de compilación v1.64.34 (v1.64.35) — checklist de extracción
+
+- Los99 errores venían de v1.64.29/30 (nunca compiladas hasta la prueba
+  de Jhojan): imports faltantes en el archivo nuevo, launchers de
+  arranque tragados por el trazo, shim llamando a método privado e import
+  de un paquete inexistente (androidx.appcompat.app.MaterialAlertDialogBuilder
+  NO existe — el builder es com.google.android.material.dialog).
+- **Checklist obligatorio tras CADA extracción sin compilador**:
+  1. barrido de identificadores capitalizados → import faltante;
+  2. grep de `shim.metodo()` → visibilidad pública;
+  3. grep de propiedades usadas desde el archivo origen → moverlas o
+     duplicarlas (launchers de permisos de arranque);
+  4. imports = SUPERCONJUNTO del archivo origen.
