@@ -1609,3 +1609,14 @@ panel semanal. (Misiones sueltas ya existían.)
   + `avatarGestureHint.addOnLayoutChangeListener` (insets/teclado/progreso).
 - **Solo visible en modo avatar-grande** (en chat lo tapan header/recycler → fantasmas).
 - Batería: tests UX reescritos → **EXIT=0**.
+
+## FIX UX3 v1.64.48 — #btn-sala: oculto en la app (decisión del usuario)
+- «Aparece más abajo, pero en la izquierda; quiero que ya no aparezca» → el
+  empuje de v1.64.47 funcionaba; se RETIRA y el botón queda siempre oculto en la app.
+- CSS `#btn-sala{display:none;...}` + inline que solo lo enseña si
+  `location.hostname !== 'appassets.androidplatform.net'` (preview standalone, top:12px).
+- Borrados: `ChatActivity.pocicionarBotonSala` + listener de la pista,
+  `AvatarView.ajustarBotonSala`/`empujarBotonSala` + re-push en `onPageFinished`.
+- `__toggleSala`/`updateSalaBtn` siguen intactos en el HTML (preview y futuro
+  medio de entrada a la sala en la app — pendiente de decidir con Jhojan).
+- Batería: tests UX reescritos → EXIT=0.

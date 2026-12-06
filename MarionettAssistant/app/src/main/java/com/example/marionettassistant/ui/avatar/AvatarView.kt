@@ -145,9 +145,6 @@ class AvatarView @JvmOverloads constructor(
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 Log.d(TAG, "HTML cargado correctamente")
-                // v1.64.47: si el empuje llegó antes de que el HTML definiera
-                // __aplicarBtnSala, se pierde; lo reenviamos al terminar de cargar.
-                empujarBotonSala()
             }
         }
 
@@ -176,29 +173,6 @@ class AvatarView @JvmOverloads constructor(
 
     private fun cargarHTML() {
         loadUrl(HTML_PATH)
-    }
-
-    // ─── Botón «IR A LA SALA» (v1.64.47) ─────────────────────────────
-    // La posición/visibilidad real las decide ChatActivity (mide el chrome
-    // nativo); retenemos el último empuje para reenviarlo si la página carga.
-    private var btnSala: Pair<Float, Boolean>? = null
-
-    fun ajustarBotonSala(topFisico: Float, visible: Boolean) {
-        btnSala = topFisico to visible
-        empujarBotonSala()
-    }
-
-    private fun empujarBotonSala() {
-        val (top, visible) = btnSala ?: return
-        if (released) return
-        val vis = if (visible) "true" else "false"
-        post {
-            if (released) return@post
-            evaluateJavascript(
-                "if(window.__aplicarBtnSala) window.__aplicarBtnSala($top, $vis)",
-                null
-            )
-        }
     }
 
     // ─── Control desde Kotlin ─────────────────────────────────────────

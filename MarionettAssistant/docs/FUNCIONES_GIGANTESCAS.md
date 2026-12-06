@@ -177,3 +177,7 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 - «Sigue bug» → ChatActivity mide `avatarGestureHint.bottom` y empuja
   `__aplicarBtnSala(top, visible)` al HTML (oculto en la app hasta el primer
   empuje; visible solo en modo avatar-grande). Preview standalone: `top:12px`.
+
+## v1.64.48 — Fix UX3: botón de la sala oculto en la app
+- El usuario pidió que no aparezca: CSS `display:none` + solo visible en la
+  preview standalone (hostname ≠ appassets). Empuje nativo retirado (v47).

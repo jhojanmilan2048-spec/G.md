@@ -68,13 +68,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.47** (versionCode **139**) |
+| Versión entregada | **v1.64.48** (versionCode **140**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.47.zip` (SHA en `SHA256-v1.64.47.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.48.zip` (SHA en `SHA256-v1.64.48.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
-| Pendiente de Jhojan | compilar v1.64.47 (botón sala por empuje nativo) y seguir pruebas |
+| Pendiente de Jhojan | compilar v1.64.48 (botón sala oculto en la app) y seguir pruebas |
 
 ---
 
@@ -134,6 +134,21 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-12-06 — FIX UX3 (v1.64.48): el botón de la sala ya no se ve en la app
+- **Usuario** (respondió a la pregunta directa): «Aparece más abajo, pero en la
+  izquierda; yo quiero que ya no aparezca.» → el empuje nativo de la v1.64.47
+  **funcionaba** (movía el botón bajo la pista), pero el usuario lo quiere OCULTO.
+- **Fix**: CSS `#btn-sala` con `display:none` por defecto + inline que solo lo
+  enseña si `location.hostname !== 'appassets.androidplatform.net'` (preview
+  standalone, `top:12px`). Se retira TODO el empuje nativo
+  (`pocicionarBotonSala` + listener de la pista en ChatActivity;
+  `ajustarBotonSala`/`empujarBotonSala` + re-push en AvatarView) → nada puede
+  re-mostrarlo dentro de la app.
+- **Nota**: en la app queda SIN botón de entrada a la sala (`__toggleSala`
+  sigue vivo en el HTML para la preview); el medio de entrada en la app se
+  decide después con Jhojan.
+- **Batería**: tests UX reescritos (4) → **EXIT=0** + «Documento y ganchos: todo correcto».
 
 ### 2026-12-06 — FIX UX2 (v1.64.47): el botón de la sala lo posiciona el nativo
 - **Usuario**: «Sigue bug.» (v1.64.46 no bastó)
