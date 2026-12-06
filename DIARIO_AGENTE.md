@@ -68,13 +68,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.38** (versionCode **130**) |
+| Versión entregada | **v1.64.39** (versionCode **131**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.38.zip` (SHA en `SHA256-v1.64.38.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.39.zip` (SHA en `SHA256-v1.64.39.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
-| Pendiente de Jhojan | probar la habitación 3D rediseñada (v1.64.38) en el celular |
+| Pendiente de Jhojan | probar G3: preguntarle algo de su vida tras unos chats (v1.64.39) |
 
 ---
 
@@ -134,6 +134,29 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-12-06 — M13 = G3: MEMORIA AUTOBIOGRÁFICA (v1.64.39)
+- «¿Con qué continuamos?» → orden comprometido: M11=G2 ✓, M12=G7+voz ✓ → **M13=G3**.
+  G3 = «¿cómo te fue con lo de la cita?» — extraer hechos de SU vida de las conversaciones
+  a un almacén LOCAL y usarlos. Todo sale del teléfono (regla de la casa).
+- **`data/local/HechosStore.kt`** (nuevo, patrón DiarioStore/JsonListStore, prefs
+  `hechos_vida`, máx120): `agregar` con dedup normalizado (sin acentos; si se repite →
+  recencia + contador «lo ha dicho N veces»), `relevantes(consulta)` por solapamiento de
+  tokens (stopwords; sin coincidencias →3 más recientes), `bloque()` para el prompt,
+  `ingerir()` (parsea la salida JSON del extractor tolerando cercas markdown),
+  `PROMPT_EXTRACTOR` (solo array `[{"t","k"}]`, máx5, hechos explícitos de ÉL).
+- **Extracción** (`ChatViewModel.extraerHechosDeTurno`): fire-and-forget desde
+  **`aplicarResultadoAgente`** (embudo unificado → cubre rutas local/Groq/agente);
+  solo si el modelo local está instalado y el mensaje tiene ≥15 caracteres;
+  `generate(maxOutputTokens=160, preferGpu=false)` → `HechosStore.ingerir`.
+- **Inyección** (`ContextoPrompt.bloqueHechos(consulta)`): «HECHOS REALES DE TU VIDA…
+  úsalos SOLO si encajan naturalmente («sé que odias el chocolate», «¿y la cita?»)…»
+  + top6 relevantes a la consulta. **Ambas rutas**: `construirSystemPromptLocal`
+  (nuevo parámetro `mensajeUsuario`) y `GroqRepository.llamarAPI`.
+- **Batería**: +4 tests G3 (almacén/búsqueda/ingesta · extracción en el embudo ·
+  prompt en ambas rutas · todo local) → **EXIT=0** + «Documento y ganchos: todo correcto».
+- Pendiente slice2 (LiteRT/embeddings): búsqueda semántica y disparadores de recuerdo
+  proactivos; G4 (reglas por voz) y G5 (pantalla) después.
 
 ### 2026-12-06 — HABITACIÓN 3D REDISEÑADA (v1.64.38) — «Si funciona» + diseño mejorado
 - Usuario confirma **«Si funciona»** (saludo v1.64.37 ✓) y entrega su rediseño:

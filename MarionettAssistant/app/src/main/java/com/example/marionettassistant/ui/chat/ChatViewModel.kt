@@ -12,6 +12,7 @@ import com.example.marionettassistant.AppDatabase
 import com.example.marionettassistant.MemoriaIA
 import com.example.marionettassistant.core.personality.ContextoPrompt
 import com.example.marionettassistant.core.personality.TsunderePersonality
+import com.example.marionettassistant.data.local.HechosStore
 import com.example.marionettassistant.data.remote.ClimaNoticias
 import com.example.marionettassistant.data.remote.GroqRepository
 import com.example.marionettassistant.data.local.AndroidAgentStateMonitor
@@ -468,6 +469,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                         "Respondió con el motor local"
                     else "Respondió con el motor de nube"
                 )
+                // G3 — memoria autobiográfica: extrae hechos de SU vida con
+                // el modelo LOCAL (fire-and-forget; nada sale del teléfono).
+                extraerHechosDeTurno(textoUsuario, respuesta)
                 _agentSelfState.value = _agentSelfState.value
                     ?.copy(activeEngine = reply.engine)
                 _emocionActual.value = emocion
@@ -491,6 +495,36 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
         )
+    }
+
+    /**
+     * G3 — extracción de hechos con el modelo LOCAL tras cada respuesta.
+     *
+     * Disparada desde [aplicarResultadoAgente] (embudo unificado de las rutas
+     * local/ Groq/ agente). Fire-and-forget: si el modelo no está instalado o
+     * falla, se omite sin romper el chat. Solo aporta en mensajes con sustancia
+     * (>=15 caracteres: «ok», «jaja» no contienen hechos).
+     */
+    private fun extraerHechosDeTurno(textoUsuario: String, respuesta: String) {
+        val consulta = textoUsuario.trim()
+        if (consulta.length < 15) return
+        if (!offlineModelInstaller.isInstalled()) return
+        viewModelScope.launch {
+            try {
+                val salida = localModelRepository.generate(
+                    systemInstruction = HechosStore.PROMPT_EXTRACTOR,
+                    history = emptyList(),
+                    userMessage = "USUARIO: " + consulta.take(600) +
+                        "\nMARIONETT: " + respuesta.take(400),
+                    maxOutputTokens = 160,
+                    preferGpu = false
+                )
+                val nuevos = HechosStore.ingerir(getApplication(), salida.text)
+                if (nuevos > 0) Log.i(TAG, "G3: $nuevos hecho(s) nuevos en la memoria")
+            } catch (t: Throwable) {
+                Log.d(TAG, "G3: extracción omitida (${t.message})")
+            }
+        }
     }
 
     /**
@@ -1177,7 +1211,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 ClimaNoticias.saludoAutomatico(getApplication())
             } catch (_: Exception) { null }
         } else null
-        val promptSistema = construirSystemPromptLocal(evidenciaLocal, saludoDatos)
+        val promptSistema = construirSystemPromptLocal(evidenciaLocal, saludoDatos, mensajeUsuario)
         // Solo turnos: el kernel se manda por separado en systemInstruction y nunca entra en este recorte.
         val historial = db.messageDao()
             .getRecentMessages(LOCAL_HISTORY_MESSAGES + 1)
@@ -1250,12 +1284,15 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun construirSystemPromptLocal(
         evidenciaLocal: String,
-        saludoDatos: String?
+        saludoDatos: String?,
+        mensajeUsuario: String = ""
     ): String = buildString {
         append(TsunderePersonality.OFFLINE_SYSTEM_PROMPT)
         // A16 + M7.10 — bloques compartidos con la ruta online (v1.64.31).
         append(ContextoPrompt.bloqueVital())
         append(ContextoPrompt.bloqueDiario(getApplication(), limite = 6))
+        // G3 — memoria autobiográfica (M13): hechos buscados por consulta.
+        append(ContextoPrompt.bloqueHechos(getApplication(), mensajeUsuario))
         append("\n\nRUTA LOCAL DE MARIONETT:")
         append(" Estás ejecutándote en el dispositivo. No tienes acceso a la web ni a Groq en esta ruta; no afirmes haber buscado información actual salvo lo que te den get_weather, get_news y get_location (esas sí usan internet en vivo).")
         append(" Si la respuesta depende de precios o hechos actuales fuera de esas herramientas, dilo y pide conexión en vez de inventarlos.")

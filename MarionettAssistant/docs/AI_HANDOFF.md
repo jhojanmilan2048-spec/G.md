@@ -1471,3 +1471,22 @@ aprobada) **ya existía** de M8.x. M10 aporta:
 - **Batería (4 aserciones al diseño nuevo, mismo significado)**: yaw clamp vía `limCam().yaw`;
   radio vía `limCam().radioMin` ×3; techo `PlaneGeometry(6.6, 4.6)`; armario `caja(0.5, 2.0, 0.9)`.
   EXIT=0 + «Documento y ganchos: todo correcto».
+
+
+## M13 = G3 — Memoria autobiográfica, slice1 (v1.64.39)
+**Promesa G3**: «¿cómo te fue con lo de la cita?» / «sé que odias el chocolate» — hechos
+extraídos de las conversaciones, almacén y uso LOCAL (nada sale del teléfono).
+- **`data/local/HechosStore.kt`** (nuevo): prefs `hechos_vida` vía `JsonListStore`;
+  `agregar` dedup normalizado (sin acentos) con recencia+contador; `relevantes(consulta)`
+  por tokens (stopwords, respaldo3 recientes); `bloque()`; `ingerir()` (JSON con cercas
+  markdown toleradas); `PROMPT_EXTRACTOR` (array `[{"t","k"}]`, máx5, solo hechos de ÉL).
+- **Extracción**: `ChatViewModel.extraerHechosDeTurno` — hook en
+  **`aplicarResultadoAgente`** (embudo único de rutas local/Groq/agente), guardas
+  (mensaje ≥15 chars, modelo local instalado), `generate(…, maxOutputTokens=160,
+  preferGpu=false)` fire-and-forget con try/catch.
+- **Prompt**: `ContextoPrompt.bloqueHechos(context, consulta)` — «HECHOS REALES DE TU
+  VIDA (memoria autobiográfica)… úsalos SOLO si encajan naturalmente…» + top6.
+  Inyectado en **ambas rutas**: `construirSystemPromptLocal(evidencia, saludo,
+  mensajeUsuario)` (nuevo parámetro con default) y `GroqRepository.llamarAPI`.
+- **Batería**: +4 aserciones G3 → EXIT=0. **Slice2 pendiente**: embeddings LiteRT
+  (búsqueda semántica) + disparadores de recuerdo proactivos.

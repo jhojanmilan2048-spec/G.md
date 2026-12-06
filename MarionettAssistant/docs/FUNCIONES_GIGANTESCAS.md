@@ -129,3 +129,9 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 - `AvatarWebView.html` actualizado desde su `Habitacion-3D.zip` (repo `Marionett-`): ganchos y
   rutas intactos; vista «sala» con límites propios, cámaras por pieza, materiales/texturas nuevos.
 - Batería:4 aserciones M7 actualizadas a las medidas del diseño nuevo → EXIT=0.
+
+
+## v1.64.39 — G3 slice1: memoria autobiográfica (M13)
+- `HechosStore`: hechos locales con dedup, búsqueda por consulta y contador de repeticiones.
+- Extracción con el modelo LOCAL tras cada respuesta (embudo `aplicarResultadoAgente`).
+- Bloque «HECHOS REALES DE TU VIDA» en el prompt de ambas rutas;4 tests G3 en la batería.

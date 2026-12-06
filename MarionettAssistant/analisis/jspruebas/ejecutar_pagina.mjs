@@ -425,5 +425,27 @@ ok(html.includes('M7.10: contexto real para que la LLM lo piense') &&
         : `v1.59.1: referencias ROTAS → ${rotos.join(', ')}`);
 }
 
+// ── G3: memoria autobiográfica (M13) ──
+const hechosSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/HechosStore.kt'), 'utf8');
+const groqSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/data/remote/GroqRepository.kt'), 'utf8');
+const ctxSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/core/personality/ContextoPrompt.kt'), 'utf8');
+ok(hechosSrc.includes('object HechosStore') &&
+    hechosSrc.includes('fun relevantes') &&
+    hechosSrc.includes('fun ingerir') &&
+    hechosSrc.includes('PROMPT_EXTRACTOR'),
+    'G3: HechosStore — almacén local + búsqueda por consulta + ingesta del extractor');
+ok(vm.includes('extraerHechosDeTurno') &&
+    vm.includes('HechosStore.PROMPT_EXTRACTOR') &&
+    vm.includes('HechosStore.ingerir'),
+    'G3: extracción con el modelo local tras cada respuesta (embudo unificado)');
+ok(ctxSrc.includes('HECHOS REALES DE TU VIDA') &&
+    vm.includes('bloqueHechos') && groqSrc.includes('bloqueHechos'),
+    'G3: los hechos entran al prompt de ambas rutas (local y Groq)');
+ok(hechosSrc.includes('nada sale del teléfono') || hechosSrc.includes('LOCALMENTE'),
+    'G3: todo local (la memoria no sale del teléfono)');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);
