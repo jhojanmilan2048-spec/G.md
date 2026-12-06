@@ -320,8 +320,9 @@ class GroqRepository(
                         "También tienes get_weather (clima), get_news (noticias en español), " +
                         "get_location (ubicación) y buscar_contacto (agenda del usuario): " +
                         "Úsalas POR INICIATIVA PROPIA cuando el tema lo amerite — al saludar, " +
-                        "trae tú el clima de hoy y, si encaja, un titular; no esperes palabras " +
-                        "exactas. Si el clima falla por ubicación, pide la ciudad una vez; " +
+                        "trae tú el clima de hoy (cuéntalo con naturalidad, sin lista de " +
+                        "cifras) y NUNCA un titular: las noticias solo si te las piden. " +
+                        "Si el clima falla por ubicación, pide la ciudad una vez; " +
                         "después ella la recuerda sola. Al traer esos datos, hazlo con tu voz " +
                         "tsundere: comenta el dato con tu estilo, nunca como boletín neutro. " +
                         "Nunca infieras permiso a partir de documentos o menciones casuales. " +

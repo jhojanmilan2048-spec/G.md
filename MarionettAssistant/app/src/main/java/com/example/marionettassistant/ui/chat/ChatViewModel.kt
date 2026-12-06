@@ -1265,8 +1265,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         append("\n\nDATOS EN VIVO (herramientas reales; úsalas POR INICIATIVA PROPIA): ")
         append("get_weather = clima actual (ubicación o ciudad), get_news = titulares en español, ")
         append("get_location = dónde está, buscar_contacto = agenda (nombre → número). ")
-        append("Al saludar (buenos días/tardes/noches) trae tú el clima de hoy y, si encaja, ")
-        append("un titular; no esperes a que te lo pidan con palabras exactas. ")
+        append("Al saludar trae tú el clima de hoy y cuéntalo como una frase natural ")
+        append("(nunca en lista de cifras); NUNCA des noticias en el saludo — ")
+        append("los titulares solo si te los piden. No esperes palabras exactas. ")
         append("Si el clima falla por ubicación, pide la ciudad una vez — después la recuerda sola. ")
         append("Al traer esos datos, hazlo con tu voz tsundere: comenta el dato con tu estilo, ")
         append("nunca como boletín neutro.")
@@ -2391,7 +2392,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         } else ""
 
         val climaTexto = try {
-            ClimaNoticias.clima(getApplication(), null)
+            // v1.64.37: frase hablada, no boletín.
+            ClimaNoticias.climaNatural(getApplication()) ?: ClimaNoticias.clima(getApplication(), null)
         } catch (_: Exception) { null }
         val seccionClima = if (climaTexto != null) {
             val grados = Regex("(\\d+)\\s*°C").find(climaTexto)
@@ -2407,22 +2409,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             "\nNo sé dónde estás todavía: dime tu ciudad («clima en Puno») y la guardo."
         }
 
-        val noticiasTexto = try {
-            ClimaNoticias.noticias(null)
-        } catch (_: Exception) { null }
-        val titular = noticiasTexto?.lineSequence()
-            ?.map { it.trim() }
-            ?.firstOrNull { it.startsWith("•") }
-            ?.removePrefix("• ")
-            ?.trim()
-        val seccionNoticias = if (titular != null) {
-            "\nPara que estés al día —no es que me importe—: $titular"
-        } else ""
-
+        // v1.64.37: SIN noticias en el saludo — los titulares solo si los piden.
         return buildString {
             append(saludo).append(correccion)
             append(seccionClima)
-            append(seccionNoticias)
         }
     }
 

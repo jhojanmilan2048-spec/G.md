@@ -160,7 +160,8 @@ object ClimaNoticias {
 
     /**
      * DATO EN VIVO PARA SALUDOS AUTÓNOMOS (v1.64.24): clima (ubicación o
-     * ciudad recordada) + noticias. null si no hubo datos (sin red).
+     * ciudad recordada). SIN noticias (v1.64.37): los titulares solo si
+     * se los piden. null si no hubo datos (sin red).
      */
     suspend fun saludoAutomatico(context: Context): String = withContext(Dispatchers.IO) {
         // La HORA siempre está (funciona sin internet): es el piso del saludo
@@ -180,9 +181,6 @@ object ClimaNoticias {
         val climaTexto = try {
             clima(context, null)
         } catch (_: Exception) { null }
-        val noticiasTexto = try {
-            noticias(null)
-        } catch (_: Exception) { null }
         buildString {
             append("HORA ACTUAL — son las ")
             append(if (hora < 10) "0$hora" else hora.toString()).append(":")
@@ -190,10 +188,43 @@ object ClimaNoticias {
             append(", $dia. Franja: ").append(franja).append(". ")
             append("Si el usuario saludó con otro saludo, corrígelo con naturalidad en tu estilo.")
             if (climaTexto != null) append("\nCLIMA — ").append(climaTexto)
-            if (noticiasTexto != null) append("\nNOTICIAS — ").append(noticiasTexto)
-            if (climaTexto == null && noticiasTexto == null) {
+            if (climaTexto == null) {
                 append("\nSin datos en vivo ahora: puedes intentar get_weather una vez; ")
                 append("si falla, saluda sin dato (no insistas).")
+            }
+        }
+    }
+
+    /**
+     * Frase HABLADA del clima para el saludo determinista (v1.64.37):
+     * «En Puno, está nublado con12° (sensación de11°); llega a15° y
+     * baja a6°.» — en vez del formato boletín de [clima]. Si el parseo
+     * falla, devuelve el texto crudo (nunca rompe el saludo).
+     */
+    suspend fun climaNatural(context: Context): String? {
+        val crudo = try {
+            clima(context, null)
+        } catch (_: Exception) { return null }
+        val lugar = Regex("Clima en (.+?):").find(crudo)?.groupValues?.get(1)
+            ?: return crudo
+        val desc = Regex(": ([^,]+),").find(crudo)?.groupValues?.get(1) ?: return crudo
+        val temps = Regex("(\\d+)°C \\(sensación (\\d+)°\\)").find(crudo)
+        val t = temps?.groupValues?.get(1)
+        val s = temps?.groupValues?.get(2)
+        val maxmin = Regex("máximo (\\d+)° / mínimo (\\d+)°").find(crudo)
+        val fraseDesc = when {
+            desc.startsWith("niebla") -> "hay $desc"
+            desc.startsWith("llovizna") || desc.startsWith("lluvia") -> "cae $desc"
+            else -> "está $desc"
+        }
+        return buildString {
+            append("En $lugar, $fraseDesc")
+            if (t != null) {
+                append(" con $t°")
+                if (s != null && s != t) append(" (sensación de $s°)")
+            }
+            if (maxmin != null) {
+                append("; llega a ${maxmin.groupValues[1]}° y baja a ${maxmin.groupValues[2]}°")
             }
         }
     }
@@ -226,33 +257,19 @@ object ClimaNoticias {
         if (!conPermiso) return null
         val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
             ?: return null
-        var mejor: Location? = null
-        for (proveedor in listOf(
-            LocationManager.GPS_PROVIDER,
-            LocationManager.NETWORK_PROVIDER,
-            LocationManager.PASSIVE_PROVIDER
-        )) {
-            try {
-                val l = lm.getLastKnownLocation(proveedor)
-                if (l != null && (mejor == null || l.time > mejor.time)) mejor = l
-            } catch (_: Exception) { }
-        }
-        if (mejor == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        // FIX (v1.64.37): el fix ACTUAL va PRIMERO. Antes el lastKnown
+        // (a veces de hace horas u otro día) venía primero y tapaba el
+        // getCurrentLocation → «no usa la ubicación del dispositivo».
+        var mejor: Location? = posicionFresca(lm)
+        if (mejor == null) {
             for (proveedor in listOf(
+                LocationManager.GPS_PROVIDER,
                 LocationManager.NETWORK_PROVIDER,
-                LocationManager.GPS_PROVIDER
+                LocationManager.PASSIVE_PROVIDER
             )) {
                 try {
-                    val latch = CountDownLatch(1)
-                    var obtenida: Location? = null
-                    lm.getCurrentLocation(proveedor, null, Executor { it.run() }) { l ->
-                        obtenida = l
-                        latch.countDown()
-                    }
-                    if (latch.await(5, TimeUnit.SECONDS) && obtenida != null) {
-                        mejor = obtenida
-                        break
-                    }
+                    val l = lm.getLastKnownLocation(proveedor)
+                    if (l != null && (mejor == null || l.time > mejor.time)) mejor = l
                 } catch (_: Exception) { }
             }
         }
@@ -262,6 +279,40 @@ object ClimaNoticias {
             loc.longitude,
             lugarDeCoordenadas(context, loc.latitude, loc.longitude)
         )
+    }
+
+    /** Posición ACTUAL con tope de5 s por proveedor (red primero: rápido y cubierto). */
+    private fun posicionFresca(lm: LocationManager): Location? {
+        val proveedores = listOf(LocationManager.NETWORK_PROVIDER, LocationManager.GPS_PROVIDER)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            for (proveedor in proveedores) {
+                try {
+                    val latch = CountDownLatch(1)
+                    var obtenida: Location? = null
+                    lm.getCurrentLocation(proveedor, null, Executor { it.run() }) { l ->
+                        obtenida = l
+                        latch.countDown()
+                    }
+                    if (latch.await(5, TimeUnit.SECONDS) && obtenida != null) return obtenida
+                } catch (_: Exception) { }
+            }
+        } else {
+            for (proveedor in proveedores) {
+                try {
+                    val latch = CountDownLatch(1)
+                    var obtenida: Location? = null
+                    @Suppress("DEPRECATION")
+                    val destino = android.location.LocationListener { l ->
+                        obtenida = l
+                        latch.countDown()
+                    }
+                    @Suppress("DEPRECATION")
+                    lm.requestSingleUpdate(proveedor, destino, android.os.Looper.getMainLooper())
+                    if (latch.await(5, TimeUnit.SECONDS) && obtenida != null) return obtenida
+                } catch (_: Exception) { }
+            }
+        }
+        return null
     }
 
     private fun lugarDeCoordenadas(context: Context, lat: Double, lon: Double): String {

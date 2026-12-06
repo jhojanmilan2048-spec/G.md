@@ -117,3 +117,9 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 3. Prueba Doze de alarmas (pantalla apagada + sin cargar) — la de
    M9.1 pendiente.
 4. Shizuku **13.5.4** + desactivar auto-actualización de Play.
+
+
+## v1.64.37 — Saludo: ubicación real · sin noticias · clima natural
+- Ubicación del dispositivo **primero** (`posicionFresca`; el lastKnown viejo ya no tapa el fix).
+- El saludo **nunca da noticias** — titulares solo bajo petición (`get_news` intacto).
+- Clima en **frase con su personalidad** («En Puno, está nublado con12°…»), no boletín.

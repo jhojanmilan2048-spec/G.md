@@ -36,9 +36,11 @@ object ContextoPrompt {
             append(saludoDatos)
             append("\nRedáctalos con tu personalidad tsundere de siempre (hasta tres ")
             append("oraciones en este saludo): el dato vive dentro de tu voz, nunca como ")
-            append("boletín de noticiero. NUNCA respondas con un mero «buenos días» de ")
-            append("relleno: saluda con el saludo de la HORA indicada, comenta el dato y ")
-            append("suelta tu estilo. NO vuelvas a llamar get_weather/get_news.")
+            append("boletín de noticiero; cuenta el clima como lo dirías tú, en una frase ")
+            append("natural, sin enumerar cifras en fila. NUNCA respondas con un mero ")
+            append("«buenos días» de relleno: saluda con el saludo de la HORA indicada, ")
+            append("comenta el dato y suelta tu estilo. NO des noticias en el saludo — ")
+            append("los titulares solo si te los piden. NO vuelvas a llamar get_weather/get_news.")
         }
     }
 }

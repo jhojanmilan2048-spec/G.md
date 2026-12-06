@@ -68,13 +68,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.36** (versionCode **128**) |
+| Versión entregada | **v1.64.37** (versionCode **129**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.36.zip` (SHA en `SHA256-v1.64.36.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.37.zip` (SHA en `SHA256-v1.64.37.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
-| Pendiente de Jhojan | compilar v1.64.27 y probar el saludo determinista |
+| Pendiente de Jhojan | probar el saludo v1.64.37 (ubicación real, sin noticias, clima natural) |
 
 ---
 
@@ -134,6 +134,21 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-12-06 — SALUDO (v1.64.37): ubicación REAL · SIN noticias · clima natural
+- **Feedback**: (1) «no usa la ubicación del dispositivo»; (2) «en el saludo no debería dar las Noticias,
+  solo si te lo pides»; (3) «el clima debería decirlo más natural y de acuerdo a su personalidad».
+- **(a) Ubicación**: `ubicacionDeTelefono` hacía `getLastKnown` PRIMERO y el fix `getCurrentLocation` (R+)
+  **solo corría si no había lastKnown** → un lastKnown viejo (horas/día otro) **tapaba el fix actual**.
+  **FIX**: `posicionFresca()` PRIMERO (red→GPS,5 s c/u; pre-R `requestSingleUpdate`), lastKnown = fallback.
+- **(b) Sin noticias en el saludo** (3 fuentes): `saludoAutomatico` ya **no añade `\nNOTICIAS`**;
+  `interpretarSaludoConDatos` **sin `titular`/`seccionNoticias`**; prompts (bloqueSaludo, DATOS EN VIVO
+  local, AGENTE LOCAL Groq) → **«NUNCA des noticias en el saludo — los titulares solo si te los piden»**.
+  `get_news` **bajo petición se mantiene** (tool + AGENTE LOCAL).
+- **(c) Clima natural**: **`ClimaNoticias.climaNatural()`** → «En Puno, está nublado con12° (sensación de11°);
+  llega a15° y baja a6°.» (saludo determinista) + prompts «frase natural, sin enumerar cifras en fila».
+  Comentario tsundere (frío/calor/medio) **intacto**. `clima()` (datos p/ tools y modelo) sin cambios.
+- Batería `EXIT=0` + «Documento y ganchos: todo correcto» → commit → ZIP+SHA → release → push.
 
 ### 2026-11-28 — FIX build (v1.64.36):99→2→0
 - v1.64.35 dejó2: `android.graphics.ColorStateList` NO existe (es

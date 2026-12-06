@@ -1435,3 +1435,23 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   3. grep de propiedades usadas desde el archivo origen → moverlas o
      duplicarlas (launchers de permisos de arranque);
   4. imports = SUPERCONJUNTO del archivo origen.
+
+
+## Saludo — ubicación REAL · SIN noticias · clima natural (v1.64.37)
+**Feedback del usuario (2026-12-06)**: el saludo (1) no usaba la ubicación del dispositivo,
+(2) daba noticias —«solo si te lo pides»— y (3) el clima sonaba a boletín.
+- **Ubicación** (`ClimaNoticias.ubicacionDeTelefono`): el `getLastKnown` venía PRIMERO y la rama
+  `getCurrentLocation` (R+) solo corría `si (mejor == null)` → un lastKnown viejo **tapaba el fix
+  fresco**. Ahora **`posicionFresca()` primero** (NETWORK→GPS, `CountDownLatch`5 s c/u;
+  API<30: `requestSingleUpdate`), lastKnown = fallback. `Geocoder` sin cambios.
+- **Noticias fuera del saludo** (3 fuentes): `saludoAutomatico` sin `\nNOTICIAS` (hora+clima no más);
+  `interpretarSaludoConDatos` **elimina** `noticiasTexto`/`titular`/`seccionNoticias`; los tres prompts
+  que mandaban «trae un titular» ahora dicen **«NUNCA des noticias en el saludo — los titulares solo
+  si te los piden»** (`ContextoPrompt.bloqueSaludo`, DATOS EN VIVO de `construirSystemPromptLocal`,
+  AGENTE LOCAL de `GroqRepository`). **`get_news` bajo petición intacto.**
+- **Clima natural**: nueva **`ClimaNoticias.climaNatural()`** parsea `clima()` y arma frase hablada
+  («En Puno, está nublado con12° (sensación de11°); llega a15° y baja a6°.») — la usa el saludo
+  determinista; los prompts piden «frase natural, sin enumerar cifras en fila». El comentario
+  tsundere por temperatura (frío/calor/medio) **se conserva**. `clima()` (formato boletín) queda
+  intacto para tools/prompts del modelo.
+- Batería `EXIT=0` → ZIP `MarionettAssistant-v1.64.37.zip` + release v129 + push.
