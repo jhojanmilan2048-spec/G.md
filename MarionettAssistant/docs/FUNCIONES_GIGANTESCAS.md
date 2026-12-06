@@ -123,3 +123,9 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 - Ubicación del dispositivo **primero** (`posicionFresca`; el lastKnown viejo ya no tapa el fix).
 - El saludo **nunca da noticias** — titulares solo bajo petición (`get_news` intacto).
 - Clima en **frase con su personalidad** («En Puno, está nublado con12°…»), no boletín.
+
+
+## v1.64.38 — Habitación 3D rediseñada (diseño del usuario)
+- `AvatarWebView.html` actualizado desde su `Habitacion-3D.zip` (repo `Marionett-`): ganchos y
+  rutas intactos; vista «sala» con límites propios, cámaras por pieza, materiales/texturas nuevos.
+- Batería:4 aserciones M7 actualizadas a las medidas del diseño nuevo → EXIT=0.

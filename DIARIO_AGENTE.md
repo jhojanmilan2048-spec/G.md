@@ -68,13 +68,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.37** (versionCode **129**) |
+| Versión entregada | **v1.64.38** (versionCode **130**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.37.zip` (SHA en `SHA256-v1.64.37.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.38.zip` (SHA en `SHA256-v1.64.38.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
-| Pendiente de Jhojan | probar el saludo v1.64.37 (ubicación real, sin noticias, clima natural) |
+| Pendiente de Jhojan | probar la habitación 3D rediseñada (v1.64.38) en el celular |
 
 ---
 
@@ -134,6 +134,28 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-12-06 — HABITACIÓN 3D REDISEÑADA (v1.64.38) — «Si funciona» + diseño mejorado
+- Usuario confirma **«Si funciona»** (saludo v1.64.37 ✓) y entrega su rediseño:
+  **`Habitacion-3D.zip`** en `github.com/jhojanmilan2048-spec/Marionett-` (901.037 B, subido hoy).
+- **Análisis**: los **7 js son idénticos** a los de la app; TODO el rediseño vive en
+  **`AvatarWebView.html`** (278.273 → **355.984** B). `LEEME.txt`: «TODO el diseño vive en
+  `construirMundo()`» (pared, vigas, cama, librero, escritorio, cortinas…). `ABRIR-HABITACION.bat`
+  y `LEEME.txt` = previsualización de escritorio → **NO** van a assets.
+- **Verificación antes de sustituir**: **0 funciones perdidas** (ganchos del HTML viejo ⊆ nuevo),
+  puente `window.Android` ✓, **los6 ganchos que Kotlin llama** (`hablarVisemas`, `reaccionarAviso`,
+  `setAnimo`, `setCatalogoAnimaciones`, `setRepososAutomaticos`, `setTempoObjetivo`) ✓, rutas
+  (`./Marionett.vrm`, `./anim_01_idle_breath.glb`, `js/*`) idénticas ✓.
+- **Batería:4 fallos** (M7.3, M7.5×2, M7.6) — las aserciones codificaban el diseño VIEJO; el
+  comportamiento sigue íntegro. **4 aserciones actualizadas al diseño nuevo** (mismo significado):
+  1. M7.3 clamp de yaw: `CAM_LIM.yaw` → **`limCam().yaw`** (límites por vista: dormitorio/sala).
+  2. M7.5 radio acotada: `CAM_LIM.radioMin` ×3 → **`limCam().radioMin`** ×3 (mismo # de clamps).
+  3. M7.5 techo: `PlaneGeometry(6.6, 6.4)` → **`(6.6, 4.6)`** (profundidad del rediseño).
+  4. M7.6 armario: `caja(0.55, 2.0, 1.15)` → **`caja(0.5, 2.0, 0.9)`** (medidas nuevas).
+- **Novedades del diseño**: `CAM_LIM_SALA` + `limCam()` (vista «sala» con sus propios límites),
+  walk-in/out de sala, cámaras por pieza (`setSalaCamDefault`/`setBedCamDefault`), materiales
+  nuevos (cerámica/metal/satín/tela), texturas procedurales, sombra de contacto.
+- Batería **EXIT=0** + «Documento y ganchos: todo correcto» → ZIP+SHA → release v130 → push.
 
 ### 2026-12-06 — SALUDO (v1.64.37): ubicación REAL · SIN noticias · clima natural
 - **Feedback**: (1) «no usa la ubicación del dispositivo»; (2) «en el saludo no debería dar las Noticias,

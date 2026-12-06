@@ -54,6 +54,13 @@
 
 <div id="canvas-container"></div>
 <div id="hud-gim" role="status" aria-live="polite"></div>
+<style>
+#btn-sala{position:fixed;top:12px;left:12px;z-index:30;padding:10px 14px;border:none;border-radius:12px;
+background:#c9714f;color:#fff;font:600 13px/1 system-ui,sans-serif;letter-spacing:.3px;cursor:pointer;
+box-shadow:0 3px 10px rgba(0,0,0,.35)}
+#btn-sala:active{transform:scale(.96)}
+</style>
+<button id="btn-sala" onclick="window.__toggleSala && window.__toggleSala()">🛋 IR A LA SALA</button>
 
 <script type="module">
 
@@ -128,6 +135,8 @@
     // M3 visual: sombras suaves en el cuarto (un solo sol, mapa 1024).
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // M9: se mantiene la salida lineal del motor para no alterar la paleta
+    // día/noche ya calibrada; la calidad sube por materiales, relieve y sombras.
 
     // ── Escena + Cámara ───────────────────────────────────────────────
     const scene  = new THREE.Scene();
@@ -196,6 +205,7 @@
     // el vacío de abajo («la habitación se ve horrible por la parte de
     // donde comienza»). Ahora empieza en3/4 desde arriba, dentro del cuarto.
     const MUNDO_CAM = { yaw: 0.42, pitch: 0.30, radio: 4.6 };
+    let __fotoFija = false; // M9: solo preview, congela la órbita para fotos libres
     const MUNDO_CAM_DEF = { yaw: 0.42, pitch: 0.30, radio: 4.6 };
     // Límites de la órbita: nunca detrás de las paredes (caras simples),
     // nunca al ras del suelo ni tan lejos que entre el vacío al encuadre.
@@ -222,13 +232,14 @@
     const instinto = { equilibrio: 1, energia: 100, esquivas: 0,
         reacciones: 0, cansadaAviso: 0 };
     const MUNDO_CAJAS = [
-        [0.93, 2.77, -1.97, -0.93],   // cama
+        [0.85, 2.35, -1.97, -0.93],   // cama (M8: 1.5 m)
         [-0.09, 0.79, -2.19, -1.91],  // librero
-        [2.79, 3.21, -2.08, -1.72],   // mesita
+        [2.79, 3.21, -1.18, -0.82],   // mesita (M8: pared derecha)
         [-3.28, -2.72, -1.0, 0.1],    // escritorio
         [-2.45, -2.05, -0.65, -0.25], // silla
         [-3.16, -2.84, -1.96, -1.64], // planta en maceta
-        [1.7, 2.6, -0.66, -0.42]      // banco al pie de la cama (sin solape)
+        [1.0, 2.2, -0.72, -0.36],   // banco al pie de la cama (M12: centrado, 1.15 m)
+        [2.8, 3.3, 1.45, 2.35]        // guardarropa (M8: pared derecha)
     ];
     /** Saca (x,z) de la primera caja sólida que ocupe; true si hubo choque. */
     function salirDeCajas(pos, r) {
@@ -272,13 +283,39 @@
         agacharse: 0.14, sentarse: 0.28 };
     const ALCANCE_OBJETO = { alfombra: 0, gimnasio: 0, planta: 1, cama: 1, silla: 1,
         puerta: 2, ventana: 2, calle: 2, escritorio: 2, espejo: 2,
-        librero: 3, reloj: 4, lampara: 4 };
+        librero: 3, reloj: 4, lampara: 4,
+        sofa: 1, sillon: 1, mesa_centro: 1, alfombra_sala: 0, planta_sala: 1,
+        mueble_tv: 2, tv: 2, estanteria: 3, lampara_sala: 4,
+        lampara_mesa_sala: 4, cortina_sala: 2, cuadros: 3, mesa_aux_sala: 1 };
     const INTERVALO_CAIDA = { 2: 12, 3: 25 };
     let mundoLuzManual = null; // 'on' | 'off' | null (la decide ella/tú)
     // Caminata: quieta → gira → camina → quieta. Sin tocar huesos (regla
     // del rig 1.16): solo la raíz (scene.position/rotation) + su idle.
     const caminata = { estado: 'quieta', espera: 4, destX: 0, destZ: 0, yawObjetivo: 0, alLlegar: null };
     const MUNDO_LIMITE_X = 1.6, MUNDO_LIMITE_Z = 0.7, MUNDO_PASO = 0.32;
+    // M13: segunda habitación (sala) tras la puerta del fondo (z < -2.2).
+    let modoVista = 'dormitorio';
+    let puertaAbierta = false;
+    let mundoSalaLuz = null, mundoSalaArcLuz = null, mundoSalaMesaLuz = null;
+    const CAM_SALA = { x: 0.7, y: 0.95, z: -4.5 };
+    const CAM_LIM_SALA = { yaw: 2.7, pitchMin: 0.12, pitchMax: 0.92, radioMin: 2.0, radioMax: 4.8 };
+    function limCam() { return modoVista === 'sala' ? CAM_LIM_SALA : CAM_LIM; }
+    const CAJA_PUERTA_CERRADA = [2.26, 3.22, -2.34, -2.16];
+    function syncCajasPuerta() {
+        const i = MUNDO_CAJAS.indexOf(CAJA_PUERTA_CERRADA);
+        if (puertaAbierta && i >= 0) MUNDO_CAJAS.splice(i, 1);
+        if (!puertaAbierta && i < 0) MUNDO_CAJAS.push(CAJA_PUERTA_CERRADA);
+    }
+    function limitarMundo(x, z) {
+        let cx = Math.max(-MUNDO_LIMITE_X, Math.min(MUNDO_LIMITE_X, x));
+        let cz = Math.max(-MUNDO_LIMITE_Z, Math.min(MUNDO_LIMITE_Z, z));
+        const inCorr = x > 1.3 && x < 3.05 && z > -2.1 && z < 0.75;
+        const inDoor = puertaAbierta && x > 2.25 && x < 3.12 && z > -2.55 && z < -1.85;
+        const inSala = puertaAbierta && x > -1.4 && x < 3.0 && z > -6.3 && z < -2.45;
+        if (inCorr || inDoor || inSala) { cx = x; cz = z; }
+        return [cx, cz];
+    }
+    const SALA_PASEO_PUNTOS = [[1.4, -3.6], [0.2, -4.0], [1.6, -4.8], [-0.5, -3.9]];
 
     // M7.1: 6 momentos del día con la hora REAL del teléfono. `base/dir/fill`
     // son las luces de la escena SIN mundo — si no bajan de noche, el cuarto
@@ -334,56 +371,93 @@
         return t;
     }
 
+    // M9: ruido determinista para bumpMap (sin Math.random).
+    function texRuido(an, al, base, amp, repX, repY) {
+        const t = texProcedural(an, al, (g) => {
+            const img = g.createImageData(an, al);
+            for (let i = 0; i < an * al; i++) {
+                const x = i % an, y = (i / an) | 0;
+                const h = ((x * 374761393 + y * 668265263) ^ (x * 1274126177)) >>> 0;
+                const v = base + (((h % 1000) / 1000) - 0.5) * amp;
+                const c = Math.max(0, Math.min(255, v | 0));
+                img.data[i * 4] = c; img.data[i * 4 + 1] = c;
+                img.data[i * 4 + 2] = c; img.data[i * 4 + 3] = 255;
+            }
+            g.putImageData(img, 0, 0);
+        }, repX, repY);
+        if (THREE.LinearSRGBColorSpace) t.colorSpace = THREE.LinearSRGBColorSpace;
+        else if (THREE.LinearEncoding) t.encoding = THREE.LinearEncoding;
+        return t;
+    }
+    // M9: pliegues suaves de tela (duvet/cortinas) como mapa de relieve.
+    function texPliegues() {
+        return texProcedural(128, 128, (g) => {
+            g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
+            for (let x = 0; x < 128; x++) {
+                const v = 128 + Math.sin(x * 0.32) * 34 + Math.sin(x * 0.11 + 1.3) * 22;
+                g.fillStyle = 'rgb(' + (v | 0) + ',' + (v | 0) + ',' + (v | 0) + ')';
+                g.fillRect(x, 0, 1, 128);
+            }
+            for (let i = 0; i < 90; i++) {
+                const x = (i * 53 + 11) % 128, y = (i * 37 + 7) % 128;
+                g.fillStyle = i % 2 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)';
+                g.fillRect(x, y, 2, 2);
+            }
+        }, 2, 2);
+    }
     function texMadera() {
+        // M8: duela más angosta (≈0.18 m), tono nogal menos amarillo y vetas
+        // suaves. Las juntas finas leen como piso real, no como tablones anchos.
         return texProcedural(256, 256, (g) => {
-            g.fillStyle = '#b0875f'; g.fillRect(0, 0, 256, 256);
-            const cortes = [0, 64, 128, 192, 256];
-            for (let i = 0; i < 4; i++) {
-                const y = cortes[i];
-                g.fillStyle = i % 2 ? '#b98d63' : '#a87e57';
-                g.fillRect(0, y + 1, 256, 62);
-                for (let v = 0; v < 8; v++) {
-                    g.strokeStyle = 'rgba(90, 60, 35, 0.16)';
+            g.fillStyle = '#8f7350'; g.fillRect(0, 0, 256, 256);
+            const filas = 8, alto = 256 / filas;
+            for (let i = 0; i < filas; i++) {
+                const y = i * alto;
+                const tono = i % 3;
+                g.fillStyle = ['#97795a', '#85674a', '#8f7350'][tono];
+                g.fillRect(0, y + 0.5, 256, alto - 1);
+                for (let v = 0; v < 5; v++) {
+                    g.strokeStyle = 'rgba(80, 55, 32, 0.10)';
+                    g.lineWidth = 1;
                     g.beginPath();
-                    const vy = y + 6 + ((v * 13 + i * 7) % 50);
+                    const vy = y + 3 + ((v * 7 + i * 5) % (alto - 5));
                     g.moveTo(0, vy);
-                    g.bezierCurveTo(80, vy + 3, 170, vy - 3, 256, vy + 1);
+                    g.bezierCurveTo(85, vy + 1.5, 170, vy - 1.5, 256, vy + 0.5);
                     g.stroke();
                 }
-                g.strokeStyle = 'rgba(60, 40, 25, 0.5)';
+                g.strokeStyle = 'rgba(55, 38, 24, 0.45)';
+                g.lineWidth = 1;
                 g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
-                const corte = (i % 2) ? 90 : 180;
-                g.beginPath(); g.moveTo(corte, y); g.lineTo(corte, y + 64); g.stroke();
+                const corte = (i % 2) ? 70 : 185;
+                g.beginPath(); g.moveTo(corte, y); g.lineTo(corte, y + alto); g.stroke();
             }
-        }, 3.5, 2.5);
+        }, 5.5, 4.0);
     }
 
     function texAlfombra() {
-        // M7: alfombra VINTAGE (foto de referencia): crema, guarda terracota,
-        // motivos romboidales y medallón central.
+        // M12 (20 refs): yute trenzado en tonos naturales (anillos sutiles,
+        // sin diana roja/azul). Consenso: fibras naturales o patrones suaves.
         return texProcedural(192, 192, (g) => {
-            g.fillStyle = '#e6dcc6'; g.fillRect(0, 0, 192, 192);
-            g.strokeStyle = '#b56a4a'; g.lineWidth = 10;
-            g.strokeRect(8, 8, 176, 176);
-            g.strokeStyle = '#4a4a6a'; g.lineWidth = 3;
-            g.strokeRect(18, 18, 156, 156);
-            g.fillStyle = '#b56a4a';
-            for (let i = 0; i < 8; i++) {
-                const t = 26 + i * 20;
-                for (const [x, y] of [[t, 30], [t, 162], [30, t], [162, t]]) {
+            g.fillStyle = '#d8c7a4'; g.fillRect(0, 0, 192, 192);
+            for (let r = 10; r < 96; r += 7) {
+                g.strokeStyle = (r / 7) % 2 ? '#cbb590' : '#e3d4b2';
+                g.lineWidth = 6;
+                g.beginPath(); g.arc(96, 96, r, 0, Math.PI * 2); g.stroke();
+            }
+            g.strokeStyle = 'rgba(120,100,70,0.28)'; g.lineWidth = 1.5;
+            for (let i = 0; i < 48; i++) {
+                const a = i * Math.PI / 24;
+                for (let r = 12; r < 92; r += 14) {
                     g.beginPath();
-                    g.moveTo(x, y - 5); g.lineTo(x + 5, y);
-                    g.lineTo(x, y + 5); g.lineTo(x - 5, y);
-                    g.closePath(); g.fill();
+                    g.moveTo(96 + Math.cos(a) * r, 96 + Math.sin(a) * r);
+                    g.lineTo(96 + Math.cos(a + 0.05) * (r + 6), 96 + Math.sin(a + 0.05) * (r + 6));
+                    g.stroke();
                 }
             }
-            g.fillStyle = '#d9c9a8';
-            g.beginPath(); g.ellipse(96, 96, 52, 40, 0, 0, Math.PI * 2); g.fill();
-            g.strokeStyle = '#4a4a6a'; g.lineWidth = 4; g.stroke();
-            g.fillStyle = '#b56a4a';
-            g.beginPath(); g.ellipse(96, 96, 34, 24, 0, 0, Math.PI * 2); g.fill();
-            g.fillStyle = '#e6dcc6';
-            g.beginPath(); g.ellipse(96, 96, 16, 11, 0, 0, Math.PI * 2); g.fill();
+            g.strokeStyle = '#b9a37e'; g.lineWidth = 5;
+            g.beginPath(); g.arc(96, 96, 93, 0, Math.PI * 2); g.stroke();
+            g.fillStyle = '#cdb894';
+            g.beginPath(); g.arc(96, 96, 8, 0, Math.PI * 2); g.fill();
         });
     }
 
@@ -424,8 +498,25 @@
             g.beginPath(); g.ellipse(42, 92, 26, 6, 0, 0, Math.PI * 2); g.fill();
             g.beginPath(); g.ellipse(118, 100, 30, 7, 0, 0, Math.PI * 2); g.fill();
         }
+        // M9: paisaje por la ventana — nubes de día, colinas y árboles.
+        if (!esNoche) {
+            g.fillStyle = 'rgba(255,255,255,0.55)';
+            for (const [cx2, cy2, r] of [[30, 26, 9], [52, 22, 12], [118, 30, 10], [138, 26, 7]]) {
+                g.beginPath(); g.ellipse(cx2, cy2, r, r * 0.55, 0, 0, Math.PI * 2); g.fill();
+            }
+        }
+        g.fillStyle = esNoche ? 'rgba(24,32,48,0.9)' : 'rgba(70,92,70,0.75)';
+        g.beginPath(); g.moveTo(0, 112);
+        g.bezierCurveTo(30, 96, 60, 104, 90, 100);
+        g.bezierCurveTo(120, 96, 140, 106, 160, 102);
+        g.lineTo(160, 120); g.lineTo(0, 120); g.closePath(); g.fill();
+        g.fillStyle = esNoche ? 'rgba(16,22,34,0.95)' : 'rgba(46,66,46,0.9)';
+        for (const tx of [14, 40, 72, 104, 136]) {
+            g.beginPath(); g.moveTo(tx, 112); g.lineTo(tx + 5, 98); g.lineTo(tx + 10, 112); g.closePath(); g.fill();
+            g.fillRect(tx + 4, 112, 2, 5);
+        }
         g.fillStyle = 'rgba(40,50,40,0.55)';
-        g.fillRect(0, 110, 160, 10);
+        g.fillRect(0, 114, 160, 6);
         mundoCieloTex.needsUpdate = true;
         if (mundoLuzVentana) {
             mundoLuzVentana.material.map = mundoCieloTex;
@@ -436,15 +527,21 @@
 
     /** Paredes con textura de yeso (manchas fijas: sin azar). */
     function texPared(base) {
+        // M8: yeso fino — granoparecido y variación mínima, sin lunares grandes.
         return texProcedural(160, 160, (g) => {
             g.fillStyle = base; g.fillRect(0, 0, 160, 160);
-            for (let i = 0; i < 26; i++) {
+            for (let i = 0; i < 340; i++) {
                 const x = (i * 61 + 23) % 160;
                 const y = (i * 47 + 13) % 160;
-                const r = 8 + (i * 17) % 22;
-                g.fillStyle = i % 2 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.045)';
+                g.fillStyle = i % 2 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.03)';
+                g.fillRect(x, y, 1.4, 1.4);
+            }
+            for (let i = 0; i < 7; i++) {
+                const x = (i * 71 + 30) % 160;
+                const y = (i * 53 + 17) % 160;
+                g.fillStyle = i % 2 ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.018)';
                 g.beginPath();
-                g.ellipse(x, y, r, r * 0.6, (i * 0.7) % 3, 0, Math.PI * 2);
+                g.ellipse(x, y, 16, 10, (i * 0.7) % 3, 0, Math.PI * 2);
                 g.fill();
             }
         }, 3, 2);
@@ -690,29 +787,142 @@
         return true;
     };
 
+    // ── M8: texturas de detalle (arte variado, pantalla, hojas, sombra) ──
+    function texSombraContacto() {
+        return texProcedural(128, 128, (g) => {
+            const grad = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+            grad.addColorStop(0, 'rgba(20,14,8,0.34)');
+            grad.addColorStop(0.55, 'rgba(20,14,8,0.16)');
+            grad.addColorStop(1, 'rgba(20,14,8,0)');
+            g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+        });
+    }
+    function texHoja() {
+        return texProcedural(64, 64, (g) => {
+            g.clearRect(0, 0, 64, 64);
+            g.fillStyle = '#4f9e6a';
+            g.beginPath();
+            g.moveTo(32, 4);
+            g.bezierCurveTo(54, 16, 54, 44, 32, 60);
+            g.bezierCurveTo(10, 44, 10, 16, 32, 4);
+            g.fill();
+            g.strokeStyle = 'rgba(38,86,52,0.7)'; g.lineWidth = 2;
+            g.beginPath(); g.moveTo(32, 6); g.lineTo(32, 58); g.stroke();
+            for (let i = 0; i < 4; i++) {
+                const y = 16 + i * 10;
+                g.beginPath(); g.moveTo(32, y); g.lineTo(44, y + 6);
+                g.moveTo(32, y); g.lineTo(20, y + 6); g.stroke();
+            }
+        });
+    }
+    function texLaptop() {
+        return texProcedural(128, 96, (g) => {
+            g.fillStyle = '#1e2733'; g.fillRect(0, 0, 128, 96);
+            g.fillStyle = '#2b3a4a'; g.fillRect(0, 0, 128, 12);
+            for (const [cx, col] of [[8, '#ff6b5e'], [16, '#ffc24b'], [24, '#5fd07a']]) {
+                g.fillStyle = col; g.beginPath(); g.arc(cx, 6, 2.5, 0, 7); g.fill();
+            }
+            const cols = ['#7fd0ff', '#c9a0ff', '#9fe8b0', '#ffd98a'];
+            for (let i = 0; i < 9; i++) {
+                g.fillStyle = cols[i % 4];
+                g.fillRect(10, 20 + i * 8, 30 + ((i * 37) % 70), 3);
+            }
+        });
+    }
+    function texCiudades() {
+        return texProcedural(128, 80, (g) => {
+            const grad = g.createLinearGradient(0, 0, 0, 80);
+            grad.addColorStop(0, '#f2b26b'); grad.addColorStop(1, '#c96f8a');
+            g.fillStyle = grad; g.fillRect(0, 0, 128, 80);
+            g.fillStyle = '#2b3a67';
+            const alt = [30, 46, 24, 52, 36, 44, 28, 50];
+            for (let i = 0; i < 8; i++) g.fillRect(i * 16, 80 - alt[i], 14, alt[i]);
+            g.fillStyle = 'rgba(255,235,180,0.85)';
+            for (let i = 0; i < 8; i++)
+                for (let j = 0; j < 3; j++) g.fillRect(i * 16 + 3, 80 - alt[i] + 6 + j * 10, 3, 4);
+            g.fillStyle = '#fff'; g.font = 'bold 9px sans-serif'; g.fillText('CIUDADES', 30, 12);
+        });
+    }
+    function texArteBotanico() {
+        return texProcedural(96, 128, (g) => {
+            g.fillStyle = '#f3ece0'; g.fillRect(0, 0, 96, 128);
+            g.strokeStyle = '#5f7f5a'; g.lineWidth = 2;
+            g.beginPath(); g.moveTo(48, 118); g.bezierCurveTo(48, 80, 48, 50, 48, 18); g.stroke();
+            for (let i = 0; i < 5; i++) {
+                const y = 100 - i * 18, dir = i % 2 ? 1 : -1;
+                g.beginPath(); g.moveTo(48, y);
+                g.bezierCurveTo(48 + dir * 22, y - 4, 48 + dir * 26, y - 14, 48 + dir * 10, y - 16);
+                g.stroke();
+            }
+            g.strokeStyle = '#b56a4a'; g.lineWidth = 3; g.strokeRect(6, 6, 84, 116);
+        });
+    }
+    function texArteArco() {
+        return texProcedural(96, 128, (g) => {
+            g.fillStyle = '#efe6d4'; g.fillRect(0, 0, 96, 128);
+            g.fillStyle = '#c9714f'; g.beginPath(); g.arc(48, 70, 30, Math.PI, 0); g.fill();
+            g.fillRect(18, 70, 60, 40);
+            g.fillStyle = '#d9b26a'; g.beginPath(); g.arc(48, 78, 18, Math.PI, 0); g.fill();
+            g.fillRect(30, 78, 36, 32);
+            g.fillStyle = '#7d9b76'; g.beginPath(); g.arc(48, 86, 8, Math.PI, 0); g.fill();
+            g.fillRect(40, 86, 16, 24);
+            g.fillStyle = '#3a2f28'; g.fillRect(10, 112, 76, 4);
+        });
+    }
+
     function construirMundo() {
         const g = new THREE.Group();
         const mat = (color) => new THREE.MeshLambertMaterial({ color });
+        // M9: materiales con respuesta especular sutil (madera satinada, metal,
+        // cerámica, tela). Phong es barato y da vida a los bordes bajo la luz.
+        const matSatin = (color, shin) => new THREE.MeshPhongMaterial({ color, shininess: shin === undefined ? 22 : shin, specular: 0x2e2e2e });
+        const matMetal = (color) => new THREE.MeshPhongMaterial({ color, shininess: 95, specular: 0x9a9a9a });
+        const matCeramica = (color) => new THREE.MeshPhongMaterial({ color, shininess: 70, specular: 0x6a6a6a });
+        const matTela = (color, map) => new THREE.MeshPhongMaterial({ color, map, shininess: 5, specular: 0x141414 });
         const sombra = (m) => { m.castShadow = true; m.receiveShadow = true; return m; };
         const caja = (w, h, d, material) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+        // M9: cortina como tela plisada (onda real en la malla).
+        const cortinaPlisada = (an, al, color) => {
+            const geo = new THREE.PlaneGeometry(an, al, 20, 1);
+            const pos = geo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i);
+                pos.setZ(i, Math.sin((x / an) * Math.PI * 11) * 0.045);
+            }
+            geo.computeVertexNormals();
+            return new THREE.Mesh(geo, new THREE.MeshPhongMaterial({
+                color, side: THREE.DoubleSide, shininess: 8, specular: 0x1a1a1a,
+                bumpMap: texPliegues(), bumpScale: 0.012 }));
+        };
 
         // ── Piso de madera (textura procedural con vetas y juntas) ──
         const suelo = new THREE.Mesh(
-            new THREE.PlaneGeometry(6.6, 6.4),
-            new THREE.MeshLambertMaterial({ map: texMadera() })
+            new THREE.PlaneGeometry(6.6, 4.6),
+            new THREE.MeshPhongMaterial({ map: texMadera(), bumpMap: texRuido(128, 128, 128, 26, 6, 5),
+                bumpScale: 0.012, shininess: 16, specular: 0x242424 })
         );
         suelo.rotation.x = -Math.PI / 2;
+        suelo.position.set(0, 0, 0.1); // M8: alinea con las paredes (sin faldón)
         suelo.receiveShadow = true;
         g.add(suelo);
 
         // ── Paredes con zócalo y cornisa (M7.1: yeso real y PARED DE
         // ACENTO TERRACOTA detrás de la cama, como en las fotos) ──
-        const matPared = new THREE.MeshLambertMaterial({ map: texPared('#f5ead9') });
-        const trasera = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 2.9),
-            new THREE.MeshLambertMaterial({ map: texPared('#c9714f') }));
-        trasera.position.set(0, 1.45, -2.2);
-        trasera.receiveShadow = true;
-        g.add(trasera);
+        const matPared = new THREE.MeshPhongMaterial({ map: texPared('#f5ead9'),
+            bumpMap: texRuido(96, 96, 128, 14, 3, 2), bumpScale: 0.006, shininess: 4, specular: 0x101010 });
+        // M13: pared del fondo con HUECO de puerta (x 2.28..3.20) para
+        // caminar a la sala. Tramo izquierdo, derecho y dintel superior.
+        const matTerracota = new THREE.MeshPhongMaterial({ map: texPared('#c9714f'),
+            bumpMap: texRuido(96, 96, 128, 14, 3, 2), bumpScale: 0.006, shininess: 4, specular: 0x101010 });
+        const traseraIzq = caja(5.58, 2.9, 0.10, matTerracota);
+        traseraIzq.position.set(-0.51, 1.45, -2.25);
+        traseraIzq.receiveShadow = true; g.add(traseraIzq);
+        const traseraDer = caja(0.10, 2.9, 0.10, matTerracota);
+        traseraDer.position.set(3.25, 1.45, -2.25);
+        traseraDer.receiveShadow = true; g.add(traseraDer);
+        const traseraDintel = caja(0.92, 0.85, 0.10, matTerracota);
+        traseraDintel.position.set(2.74, 2.475, -2.25);
+        traseraDintel.receiveShadow = true; g.add(traseraDintel);
         for (const lado of [-1, 1]) {
             const lateral = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 2.9), matPared);
             lateral.position.set(lado * 3.3, 1.45, 0);
@@ -726,15 +936,18 @@
             cornisa.position.set(lado * 3.27, 2.86, 0);
             g.add(cornisa);
         }
-        const zocaloFondo = caja(6.6, 0.13, 0.06, mat(0xfaf6ef));
-        zocaloFondo.position.set(0, 0.065, -2.17);
-        g.add(zocaloFondo);
+        const zocaloFondoIzq = caja(5.58, 0.13, 0.06, mat(0xfaf6ef));
+        zocaloFondoIzq.position.set(-0.51, 0.065, -2.17);
+        g.add(zocaloFondoIzq);
+        const zocaloFondoDer = caja(0.10, 0.13, 0.06, mat(0xfaf6ef));
+        zocaloFondoDer.position.set(3.25, 0.065, -2.17);
+        g.add(zocaloFondoDer);
         const cornisaFondo = caja(6.6, 0.07, 0.06, mat(0xfaf6ef));
         cornisaFondo.position.set(0, 2.86, -2.17);
         g.add(cornisaFondo);
         // M7 (referencia real): vigas de madera en el techo.
         for (const vz of [-1.1, 0.3, 1.6]) {
-            const viga = caja(6.6, 0.14, 0.18, mat(0x9a7b5f));
+            const viga = caja(6.6, 0.14, 0.18, matSatin(0x9a7b5f, 18));
             viga.position.set(0, 2.82, vz);
             g.add(viga);
         }
@@ -778,12 +991,21 @@
         vidrio.position.set(ventanaX, ventanaY, -2.12);
         g.add(vidrio);
         vidrio.name = 'obj_ventana';
+        // M9: reflejo diagonal en el vidrio y pestillo de la hoja.
+        const reflejoVidrio = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.1),
+            new THREE.MeshBasicMaterial({ map: texEspejo(), transparent: true, opacity: 0.10, depthWrite: false }));
+        reflejoVidrio.position.set(ventanaX, ventanaY, -2.115);
+        g.add(reflejoVidrio);
+        const pestillo = caja(0.05, 0.03, 0.03, matMetal(0xd8d8dc));
+        pestillo.position.set(ventanaX + 0.06, ventanaY - 0.02, -2.1);
+        g.add(pestillo);
         const repisa = caja(1.8, 0.06, 0.16, matMarco);
         repisa.position.set(ventanaX, ventanaY - 0.68, -2.1);
         sombra(repisa); g.add(repisa);
         for (const lado of [-1, 1]) {
-            const cortina = caja(0.34, 1.45, 0.05, mat(0xd8cbb4));
-            cortina.position.set(ventanaX + lado * 1.0, ventanaY + 0.08, -2.1);
+            // M12 (20 refs): paneles que llegan al piso, más anchos y plisados.
+            const cortina = cortinaPlisada(0.55, 2.18, 0xd8cbb4);
+            cortina.position.set(ventanaX + lado * 1.0, 1.24, -2.1);
             cortina.rotation.y = lado * 0.18;
             sombra(cortina); g.add(cortina);
             cortina.name = 'obj_cortina';
@@ -796,10 +1018,10 @@
         g.add(barraCortina);
 
         // ── Puerta con marco, relieves y picaporte ──
-        const puertaX = 2.55;
+        const puertaX = 2.74; // M9.1: marco dentro de la esquina (x<=3.3)
         const partesPuerta = [];
-        const hoja = caja(0.92, 2.05, 0.07, mat(0xc9a06a));
-        hoja.position.set(puertaX, 1.03, -2.16);
+        const hoja = caja(0.92, 2.05, 0.16, mat(0xc9a06a));
+        hoja.position.set(puertaX, 1.03, -2.24);
         sombra(hoja); g.add(hoja);
         for (const dy of [0.45, -0.35]) {
             const relieve = caja(0.6, 0.5, 0.03, mat(0xb8905c));
@@ -836,7 +1058,7 @@
         partesPuerta.push(juntaPuerta);
         // M5: la puerta entera gira sobre SU BISAGRA (grupo; sin huesos).
         const grupoPuerta = new THREE.Group();
-        grupoPuerta.position.set(2.03, 0, -2.16);
+        grupoPuerta.position.set(puertaX - 0.46, 0, -2.16); // M8: bisagra en el borde
         grupoPuerta.name = 'obj_puerta';
         g.add(grupoPuerta);
         for (const parte of partesPuerta.concat([hoja])) grupoPuerta.attach(parte);
@@ -849,25 +1071,60 @@
             sombra(costado); g.add(costado);
             costado.name = 'obj_librero';
         }
-        const colores = [0xc96f8a, 0x6f9fc9, 0xc9b46f, 0x7fb08a, 0xa78bc9, 0xcf8f6f];
+        // M10 (ref real): zócalo bajo el librero, como mueble de carpintería.
+        const zocaloLib = caja(0.76, 0.14, 0.24, matSatin(0x8a6f4f, 12));
+        zocaloLib.position.set(libX, 0.07, -2.05);
+        sombra(zocaloLib); g.add(zocaloLib);
+        const colores = [0xb56a4a, 0x7d9b76, 0x6f8fa8, 0xd9b26a, 0x9a7b9f, 0xe0d3b8]; // M8 boho
         for (let estante = 0; estante < 4; estante++) {
             const tabla = caja(0.84, 0.03, 0.26, mat(0xa8886a));
             const yT = 0.15 + estante * 0.4;
             tabla.position.set(libX, yT, -2.05);
             g.add(tabla);
+            // M10 (ref real): canto grueso en el frente de cada estante.
+            const cantoT = caja(0.84, 0.04, 0.014, matSatin(0x8a6f4f, 12));
+            cantoT.position.set(libX, yT - 0.002, -1.913);
+            g.add(cantoT);
             let bx = libX - 0.38;
-            for (let b = 0; b < 10; b++) {
+            const nLib = 6 + (estante % 2); // M11: grupo de libros, no llenar todo el estante
+            for (let b = 0; b < nLib; b++) {
                 const alto = 0.2 + ((b * 7 + estante * 5) % 10) * 0.012;
                 const libro = caja(0.055, alto, 0.2,
                     mat(colores[(estante * 7 + b) % colores.length]));
                 libro.position.set(bx, yT + 0.02 + alto / 2, -2.05);
                 g.add(libro);
+                const lomo = caja(0.045, alto * 0.16, 0.012, mat(0xf3ece0));
+                lomo.position.set(0, alto * 0.18, 0.104);
+                libro.add(lomo);
+                const canto = caja(0.05, alto * 0.9, 0.006, mat(0xfdfaf2));
+                canto.position.set(0, 0, -0.101);
+                libro.add(canto);
                 if (estante === 0 && b === 0) libro.name = 'obj_libro';
+                if (b === nLib - 1) { libro.rotation.z = 0.16; libro.position.x += 0.025; }
                 bx += 0.075;
             }
+            // M11 (20 refs): pila horizontal + objeto decorativo en el hueco.
+            for (let k = 0; k < 3; k++) {
+                const pila = caja(0.16, 0.028, 0.2, mat(colores[(estante * 3 + k + 2) % colores.length]));
+                pila.position.set(libX + 0.27, yT + 0.035 + k * 0.03, -2.05);
+                pila.rotation.y = (k - 1) * 0.08;
+                g.add(pila);
+            }
+            if (estante % 2 === 0) {
+                const jarronL = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.11, 10), matCeramica(0xe0d3b8));
+                jarronL.position.set(libX + 0.10, yT + 0.075, -2.05);
+                g.add(jarronL);
+            } else {
+                const macL = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.03, 0.06, 8), mat(0xc96f5a));
+                macL.position.set(libX + 0.10, yT + 0.05, -2.05);
+                g.add(macL);
+                const plantaL = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), mat(0x7d9b76));
+                plantaL.position.set(libX + 0.10, yT + 0.11, -2.05);
+                g.add(plantaL);
+            }
         }
-        const coronal = caja(0.88, 0.04, 0.28, mat(0x8a6f4f));
-        coronal.position.set(libX, 1.74, -2.05);
+        const coronal = caja(0.94, 0.05, 0.30, matSatin(0x8a6f4f, 14));
+        coronal.position.set(libX, 1.745, -2.05);
         g.add(coronal);
         // M7 (referencia real): repisa iluminada + cuadros + maceta.
         const franjaLuz = new THREE.Mesh(
@@ -884,7 +1141,7 @@
         g.add(miniMarco);
         const miniCuadro = new THREE.Mesh(
             new THREE.PlaneGeometry(0.11, 0.14),
-            new THREE.MeshLambertMaterial({ map: texPoster() })
+            new THREE.MeshLambertMaterial({ map: texArteArco() })
         );
         miniCuadro.position.set(libX - 0.18, 1.85, -2.05);
         g.add(miniCuadro);
@@ -902,142 +1159,228 @@
         g.add(marcoAlto);
         const cuadroAlto = new THREE.Mesh(
             new THREE.PlaneGeometry(0.44, 0.3),
-            new THREE.MeshLambertMaterial({ map: texPoster() })
+            new THREE.MeshLambertMaterial({ map: texArteBotanico() })
         );
         cuadroAlto.position.set(libX, 2.35, -2.13);
         g.add(cuadroAlto);
 
-        // ── Cama: cabecera, colchón, cobija, almohadas y manta doblada ──
-        const camaX = 1.85, camaZ = -1.45;
-        const cabecera = caja(1.9, 0.6, 0.07,
-            new THREE.MeshLambertMaterial({ map: texRatan() }));
-        cabecera.position.set(camaX, 0.55, -2.05);
+        // ── Cama (M8: 1.5 m, almohadas redondeadas, capas boho) ──
+        const camaX = 1.6, camaZ = -1.45;
+        // M10 (ref real Hudson): panel tapizado crema dentro del marco de madera.
+        const cabecera = caja(1.38, 0.72, 0.06, matTela(0xe9dfc9));
+        cabecera.position.set(camaX, 0.62, -2.055);
         sombra(cabecera); g.add(cabecera);
-        const baseCama = caja(1.9, 0.18, 1.1, mat(0x8a6f4f));
+        // M11 (20 refs): capitoné sutil en el panel liso, como camas tapizadas reales.
+        for (const tx of [-0.45, 0, 0.45]) {
+            for (const ty of [0.5, 0.74]) {
+                const btCab = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 6), mat(0xd8cbb4));
+                btCab.position.set(camaX + tx, ty, -2.022);
+                g.add(btCab);
+            }
+        }
+        const baseCama = caja(1.5, 0.18, 1.1, mat(0x8a6f4f));
         baseCama.position.set(camaX, 0.18, camaZ);
         sombra(baseCama); g.add(baseCama);
-        const colchon = caja(1.84, 0.22, 1.04, mat(0xfdfaf2));
+        // M10 (ref real): piecera de madera con postes y dos tablas.
+        for (const dx of [-0.71, 0.71]) {
+            const posteP = caja(0.05, 0.42, 0.05, matSatin(0x7a5a3e, 16));
+            posteP.position.set(camaX + dx, 0.21, camaZ + 0.575);
+            sombra(posteP); g.add(posteP);
+        }
+        // M11 (20 refs): piecera de una pieza con cresta redondeada (no dos tablas).
+        const tablaP1 = caja(1.36, 0.26, 0.035, matSatin(0x8a6f4f, 14));
+        tablaP1.position.set(camaX, 0.27, camaZ + 0.575);
+        sombra(tablaP1); g.add(tablaP1);
+        const crestP = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.36, 12), matSatin(0x7a5a3e, 16));
+        crestP.rotation.z = Math.PI / 2;
+        crestP.position.set(camaX, 0.40, camaZ + 0.575);
+        sombra(crestP); g.add(crestP);
+        // M10: la cobija cae por los lados como en la foto real.
+        for (const dx of [-0.745, 0.745]) {
+            const caida = caja(0.035, 0.24, 0.7, new THREE.MeshPhongMaterial({
+                color: 0xe9dfc9, bumpMap: texPliegues(), bumpScale: 0.02, shininess: 6, specular: 0x161616 }));
+            caida.position.set(camaX + dx, 0.40, camaZ + 0.16);
+            sombra(caida); g.add(caida);
+        }
+        const colchon = caja(1.44, 0.22, 1.04, mat(0xfdfaf2));
         colchon.position.set(camaX, 0.38, camaZ);
         sombra(colchon); g.add(colchon);
         colchon.name = 'obj_cama';
-        const cobija = caja(1.86, 0.1, 0.72, mat(0xe9dfc9));
+        const cobija = caja(1.46, 0.1, 0.72, new THREE.MeshPhongMaterial({
+            color: 0xe9dfc9, bumpMap: texPliegues(), bumpScale: 0.02, shininess: 6, specular: 0x161616 }));
         cobija.position.set(camaX, 0.52, camaZ + 0.16);
         sombra(cobija); g.add(cobija);
-        const franjaCobija = caja(1.86, 0.105, 0.16, mat(0xb56a4a));
+        const franjaCobija = caja(1.46, 0.105, 0.16, mat(0xb56a4a));
         franjaCobija.position.set(camaX, 0.52, camaZ - 0.14);
         g.add(franjaCobija);
+        // M8: almohadas como elipsoides (antes cajas duras) con vivo de costura.
         for (const lado of [-1, 1]) {
-            const almohada = caja(0.5, 0.13, 0.3, mat(0xfff6fa));
-            almohada.position.set(camaX + lado * 0.42, 0.55, -1.85);
+            const almohada = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mat(0xfff6fa));
+            almohada.scale.set(0.24, 0.075, 0.16);
+            almohada.position.set(camaX + lado * 0.34, 0.60, -1.87);
             almohada.rotation.y = lado * 0.12;
-            g.add(almohada);
+            almohada.rotation.x = -0.55;
+            sombra(almohada); g.add(almohada);
         }
         const mantaDoblada = caja(0.9, 0.09, 0.3, mat(0x8fc3c9));
         mantaDoblada.position.set(camaX, 0.57, camaZ + 0.38);
         g.add(mantaDoblada);
-        // M7 (referencia real): cojín de acento terracota delante de los blancos.
-        const almohadaAcento = caja(0.46, 0.13, 0.24, mat(0xb56a4a));
-        almohadaAcento.position.set(camaX, 0.55, -1.7);
+        const almohadaAcento = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mat(0xb56a4a));
+        almohadaAcento.scale.set(0.22, 0.06, 0.11);
+        almohadaAcento.position.set(camaX, 0.56, -1.7);
         almohadaAcento.rotation.y = -0.07;
-        g.add(almohadaAcento);
-        // M7.1 (referencia real): capas — duvet terracota + manta de punto.
-        const duvet = caja(1.8, 0.05, 0.44, mat(0xb56a4a));
+        sombra(almohadaAcento); g.add(almohadaAcento);
+        const duvet = caja(1.4, 0.05, 0.44, new THREE.MeshPhongMaterial({
+            color: 0xb56a4a, bumpMap: texPliegues(), bumpScale: 0.025, shininess: 6, specular: 0x161616 }));
         duvet.position.set(camaX, 0.58, camaZ + 0.3);
         sombra(duvet); g.add(duvet);
-        const mantaPunto = caja(1.0, 0.045, 0.5,
-            new THREE.MeshLambertMaterial({ map: texPunto() }));
-        mantaPunto.position.set(camaX - 0.32, 0.605, camaZ + 0.44);
+        // M11 (20 refs): throw liso al pie, sin rejilla de punto densa.
+        const mantaPunto = caja(1.0, 0.045, 0.5, new THREE.MeshPhongMaterial({
+            color: 0xd8c7a8, bumpMap: texPliegues(), bumpScale: 0.015, shininess: 5, specular: 0x141414 }));
+        mantaPunto.position.set(camaX - 0.3, 0.605, camaZ + 0.44);
         mantaPunto.rotation.y = 0.06;
         sombra(mantaPunto); g.add(mantaPunto);
-        const lumbar = caja(0.52, 0.1, 0.18, mat(0xefe6d4));
-        lumbar.position.set(camaX + 0.03, 0.63, -1.64);
+        const lumbar = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 10), mat(0xefe6d4));
+        lumbar.scale.set(0.25, 0.045, 0.08);
+        lumbar.position.set(camaX + 0.02, 0.62, -1.64);
         lumbar.rotation.y = 0.05;
-        g.add(lumbar);
-        // M7.1 (referencia real): dos bombillas colgantes junto a la cama.
+        sombra(lumbar); g.add(lumbar);
+        // M8: colgantes a los lados de la cama (ya no sobre el guardarropa).
         mundoColgantes = [];
-        for (const bx of [1.0, 2.72]) {
+        for (const bx of [0.95, 2.25]) {
             const cable = new THREE.Mesh(
                 new THREE.CylinderGeometry(0.008, 0.008, 0.9, 6), mat(0x2a2a2a));
-            cable.position.set(bx, 2.4, -2.0);
+            cable.position.set(bx, 2.4, -1.9);
             g.add(cable);
             const bombilla = new THREE.Mesh(
                 new THREE.SphereGeometry(0.055, 10, 8),
                 new THREE.MeshLambertMaterial({ color: 0xfff2d0,
                     emissive: 0xffd9a0, emissiveIntensity: 0.3 }));
-            bombilla.position.set(bx, 1.93, -2.0);
+            bombilla.position.set(bx, 1.93, -1.9);
             g.add(bombilla);
             const luzB = new THREE.PointLight(0xffd9a0, 0, 2.6, 2);
-            luzB.position.set(bx, 1.9, -1.95);
+            luzB.position.set(bx, 1.9, -1.85);
             g.add(luzB);
             mundoColgantes.push({ light: luzB, bulb: bombilla });
         }
-        // M7.1 (referencia real): banco de ratán al pie + runner de yute.
-        const bancoTop = caja(0.9, 0.07, 0.24,
+        // M8: banco de ratán al pie + runner de yute, recentrados con la cama.
+        // M12 (20 refs): banco centrado al pie, más largo, patas en A y marco de madera.
+        const bancoTop = caja(1.15, 0.06, 0.32,
             new THREE.MeshLambertMaterial({ map: texRatan() }));
-        bancoTop.position.set(2.15, 0.42, -0.54);
+        bancoTop.position.set(1.6, 0.43, -0.54);
         sombra(bancoTop); g.add(bancoTop);
-        for (const dx of [-0.38, 0.38]) {
-            for (const dz of [-0.08, 0.08]) {
-                const pataB = caja(0.05, 0.38, 0.05, mat(0x8a6f4f));
-                pataB.position.set(2.15 + dx, 0.19, -0.54 + dz);
+        for (const dz of [-0.155, 0.155]) {
+            const largBanco = caja(1.17, 0.05, 0.03, matSatin(0x8a6f4f, 12));
+            largBanco.position.set(1.6, 0.43, -0.54 + dz);
+            g.add(largBanco);
+        }
+        for (const dx of [-0.575, 0.575]) {
+            const cabBanco = caja(0.03, 0.05, 0.32, matSatin(0x8a6f4f, 12));
+            cabBanco.position.set(1.6 + dx, 0.43, -0.54);
+            g.add(cabBanco);
+        }
+        for (const dx of [-0.48, 0.48]) {
+            for (const dz of [-0.12, 0.12]) {
+                const pataB = caja(0.05, 0.4, 0.05, mat(0x8a6f4f));
+                pataB.position.set(1.6 + dx, 0.2, -0.54 + dz);
+                pataB.rotation.z = dx > 0 ? -0.14 : 0.14;
+                pataB.rotation.x = dz > 0 ? 0.06 : -0.06;
                 g.add(pataB);
             }
         }
         const runner = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 0.62),
             new THREE.MeshLambertMaterial({ map: texRunner() }));
         runner.rotation.x = -Math.PI / 2;
-        runner.position.set(1.9, 0.012, -0.55);
+        runner.position.set(1.65, 0.012, -0.55);
         runner.receiveShadow = true;
         g.add(runner);
 
-        // ── Mesita de noche con lámpara encendida de noche ──
-        const mesita = caja(0.42, 0.4, 0.36, mat(0x9a7b5f));
-        mesita.position.set(3.0, 0.2, -1.9);
-        // M7.1 (referencia real): jarrón con pampas sobre la mesita.
-        const jarron = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.05, 0.07, 0.14, 10), mat(0xc96f5a));
-        jarron.position.set(3.0, 0.47, -1.9);
-        g.add(jarron);
-        for (const [px, pz, rot] of [[-0.03, 0, -0.18], [0.03, 0.01, 0.15], [0, -0.02, 0.02]]) {
-            const pampa = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.26, 6), mat(0xd9c9a0));
-            pampa.position.set(3.0 + px, 0.66, -1.9 + pz);
-            pampa.rotation.z = rot;
-            g.add(pampa);
-        }
+        // ── Mesita de noche (M8: a la pared derecha, junto a la cama) ──
+        const mesitaX = 3.0, mesitaZ = -1.0;
+        // M10 (ref real): cuerpo elevado en patas abiertas + tapa con vuelo + 2 cajones.
+        const mesita = caja(0.42, 0.27, 0.36, mat(0x9a7b5f));
+        mesita.position.set(mesitaX, 0.255, mesitaZ);
         sombra(mesita); g.add(mesita);
-        const tirador = caja(0.16, 0.03, 0.03, mat(0xd8b25a));
-        tirador.position.set(3.0, 0.24, -1.71);
-        g.add(tirador);
-        const pieLampara = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.18, 8), mat(0x6a5a4a));
-        pieLampara.position.set(3.0, 0.49, -1.9);
-        g.add(pieLampara);
+        const tapaMesita = caja(0.46, 0.025, 0.40, matSatin(0x8a6f4f, 18));
+        tapaMesita.position.set(mesitaX, 0.3875, mesitaZ);
+        sombra(tapaMesita); g.add(tapaMesita);
+        for (const dx of [-0.16, 0.16]) {
+            for (const dz of [-0.13, 0.13]) {
+                const pataM = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.026, 0.13, 8), mat(0x7a5f42));
+                pataM.position.set(mesitaX + dx, 0.07, mesitaZ + dz);
+                pataM.rotation.z = dx > 0 ? -0.16 : 0.16;
+                pataM.rotation.x = dz > 0 ? 0.16 : -0.16;
+                sombra(pataM); g.add(pataM);
+            }
+        }
+        for (const [yc, hc] of [[0.315, 0.115], [0.19, 0.115]]) {
+            const frenteM = caja(0.36, hc, 0.018, matSatin(0xa8886a, 14));
+            frenteM.position.set(mesitaX, yc, mesitaZ + 0.181);
+            g.add(frenteM);
+        }
+        const juntaM = caja(0.38, 0.008, 0.02, mat(0x5f4a35));
+        juntaM.position.set(mesitaX, 0.2525, mesitaZ + 0.181);
+        g.add(juntaM);
+        // Lámpara atrás-izquierda (su propio sitio, ya no encimada con el jarrón).
+        // M12 (20 refs): base cerámica bulbosa + cuello (no cono oscuro).
+        const pieLampara = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 10), matCeramica(0xe0d3b8));
+        pieLampara.scale.set(1, 1.15, 1);
+        pieLampara.position.set(mesitaX - 0.1, 0.475, mesitaZ - 0.06);
+        sombra(pieLampara); g.add(pieLampara);
+        const cuelloLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.09, 8), matMetal(0xd8b25a));
+        cuelloLamp.position.set(mesitaX - 0.1, 0.575, mesitaZ - 0.06);
+        g.add(cuelloLamp);
         mundoMesaBombilla = new THREE.Mesh(
             new THREE.SphereGeometry(0.05, 10, 8),
             new THREE.MeshLambertMaterial({ color: 0xfff1c2, emissive: 0xffe9a8, emissiveIntensity: 0 })
         );
-        mundoMesaBombilla.position.set(3.0, 0.6, -1.9);
+        mundoMesaBombilla.position.set(mesitaX - 0.1, 0.64, mesitaZ - 0.06);
         g.add(mundoMesaBombilla);
+        // M12 (20 refs): pantalla tambor de tela (no embudo).
         const pantallaMesa = new THREE.Mesh(
-            new THREE.ConeGeometry(0.11, 0.14, 12, 1, true), mat(0xf2e6c8));
-        pantallaMesa.position.set(3.0, 0.68, -1.9);
+            new THREE.CylinderGeometry(0.095, 0.105, 0.14, 14, 1, true),
+            new THREE.MeshLambertMaterial({ color: 0xf2e6c8, side: THREE.DoubleSide }));
+        pantallaMesa.position.set(mesitaX - 0.1, 0.68, mesitaZ - 0.06);
         g.add(pantallaMesa);
         pantallaMesa.name = 'obj_lampara';
         mundoMesaLuz = new THREE.PointLight(0xffd9a0, 0, 2.6, 2);
-        mundoMesaLuz.position.set(3.0, 0.62, -1.9);
+        mundoMesaLuz.position.set(mesitaX - 0.1, 0.62, mesitaZ - 0.06);
         g.add(mundoMesaLuz);
+        // Jarrón con pampas atrás-derecha.
+        const jarron = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.05, 0.07, 0.14, 10), mat(0xc96f5a));
+        jarron.position.set(mesitaX + 0.12, 0.47, mesitaZ - 0.06);
+        g.add(jarron);
+        for (const [px, pz, rot] of [[-0.03, 0, -0.18], [0.03, 0.01, 0.15], [0, -0.02, 0.02]]) {
+            const pampa = new THREE.Mesh(new THREE.ConeGeometry(0.02, 0.26, 6), mat(0xd9c9a0));
+            pampa.position.set(mesitaX + 0.12 + px, 0.66, mesitaZ - 0.06 + pz);
+            pampa.rotation.z = rot;
+            g.add(pampa);
+        }
+        const tirador = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), matMetal(0xd8b25a));
+        tirador.position.set(mesitaX, 0.315, mesitaZ + 0.196);
+        g.add(tirador);
 
         // ── Escritorio con laptop encendida, taza y silla ──
         const escX = -3.0, escZ = -0.45;
-        const tablero = caja(0.55, 0.05, 1.1, mat(0xa8886a));
-        tablero.position.set(escX, 0.74, escZ);
+        const tablero = caja(0.55, 0.035, 1.1, matSatin(0xa8886a, 16));
+        tablero.position.set(escX, 0.7475, escZ);
         sombra(tablero); g.add(tablero);
         tablero.name = 'obj_escritorio';
+        // M11 (20 refs, mayoría): patas cónicas abiertas mid-century, no torneadas.
         for (const dx of [-0.2, 0.2]) {
             for (const dz of [-0.48, 0.48]) {
-                const pata = caja(0.05, 0.72, 0.05, mat(0x8a6f4f));
+                const pata = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.014, 0.72, 10), matSatin(0x8a6f4f, 14));
                 pata.position.set(escX + dx, 0.36, escZ + dz);
-                g.add(pata);
+                pata.rotation.z = dx > 0 ? -0.10 : 0.10;
+                pata.rotation.x = dz > 0 ? 0.10 : -0.10;
+                sombra(pata); g.add(pata);
             }
+        }
+        for (const dx of [-0.24, 0.24]) {
+            const faldon = caja(0.02, 0.07, 1.0, mat(0x9a7b5f));
+            faldon.position.set(escX + dx, 0.695, escZ);
+            g.add(faldon);
         }
         const baseLaptop = caja(0.3, 0.02, 0.24, mat(0x5a6068));
         baseLaptop.position.set(escX + 0.05, 0.775, escZ);
@@ -1048,7 +1391,7 @@
         g.add(pantallaLaptop);
         const brilloPantalla = new THREE.Mesh(
             new THREE.PlaneGeometry(0.26, 0.16),
-            new THREE.MeshBasicMaterial({ color: 0x9fd0ff })
+            new THREE.MeshBasicMaterial({ map: texLaptop() })
         );
         brilloPantalla.position.set(escX - 0.085, 0.88, escZ);
         brilloPantalla.rotation.y = Math.PI / 2;
@@ -1058,41 +1401,48 @@
         const taza = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.09, 10), mat(0xe8e2d6));
         taza.position.set(escX + 0.1, 0.81, escZ + 0.35);
         g.add(taza);
-        const asiento = caja(0.4, 0.05, 0.4, mat(0x6f8fa8));
+        // M10 (ref real): silla de madera, asiento tapizado y respaldo con postes.
+        const asiento = caja(0.4, 0.045, 0.4, matSatin(0x8a6f4f, 14));
         asiento.position.set(escX + 0.75, 0.45, escZ);
         sombra(asiento); g.add(asiento);
         asiento.name = 'obj_silla';
-        const respaldo = caja(0.05, 0.45, 0.4, mat(0x6f8fa8));
-        respaldo.position.set(escX + 0.95, 0.68, escZ);
-        g.add(respaldo);
+        for (const dz of [-0.17, 0.17]) {
+            const posteRes = caja(0.04, 0.5, 0.04, matSatin(0x8a6f4f, 14));
+            posteRes.position.set(escX + 0.94, 0.70, escZ + dz);
+            posteRes.rotation.z = -0.06;
+            g.add(posteRes);
+        }
+        const crestRail = caja(0.045, 0.09, 0.4, matSatin(0x8a6f4f, 14));
+        crestRail.position.set(escX + 0.955, 0.93, escZ);
+        g.add(crestRail);
         for (const dx of [-0.15, 0.15]) {
             for (const dz of [-0.15, 0.15]) {
-                const pataSilla = caja(0.04, 0.43, 0.04, mat(0x444a52));
+                const pataSilla = caja(0.04, 0.43, 0.04, matSatin(0x7a5f42, 12));
                 pataSilla.position.set(escX + 0.75 + dx, 0.22, escZ + dz);
                 g.add(pataSilla);
             }
         }
 
         // ── M7.1 (referencia real): repisa flotante con libros y planta ──
-        const repisaLateral = caja(0.26, 0.035, 1.0, mat(0x8a6f4f));
-        repisaLateral.position.set(-3.15, 1.6, -0.45);
+        const repisaLateral = caja(0.26, 0.035, 0.7, mat(0x8a6f4f));
+        repisaLateral.position.set(-3.15, 1.9, 0.75); // M8: sobre el rincón de lectura
         g.add(repisaLateral);
-        let rz = -0.85;
+        let rz = 0.47;
         for (let i = 0; i < 5; i++) {
             const alto = 0.18 + (i % 3) * 0.03;
             const lib = caja(0.16, alto, 0.045,
-                mat([0xb56a4a, 0x6f8fa8, 0xd9c9a0, 0x4f9e6a, 0xc96f8a][i]));
-            lib.position.set(-3.15, 1.6175 + alto / 2, rz);
+                mat([0xb56a4a, 0x6f8fa8, 0xd9c9a0, 0x7d9b76, 0x9a7b9f][i]));
+            lib.position.set(-3.15, 1.9175 + alto / 2, rz);
             g.add(lib);
             rz += 0.06;
         }
         const macetaRepisa = new THREE.Mesh(
             new THREE.CylinderGeometry(0.05, 0.04, 0.09, 8), mat(0xc96f5a));
-        macetaRepisa.position.set(-3.15, 1.665, -0.05);
+        macetaRepisa.position.set(-3.15, 1.965, 1.0);
         g.add(macetaRepisa);
         const hojitas = new THREE.Mesh(
             new THREE.SphereGeometry(0.06, 8, 6), mat(0x4f9e6a));
-        hojitas.position.set(-3.15, 1.75, -0.05);
+        hojitas.position.set(-3.15, 2.05, 1.0);
         g.add(hojitas);
 
         // ── Planta en la esquina ──
@@ -1100,45 +1450,57 @@
         maceta.position.set(-3.0, 0.13, -1.8);
         sombra(maceta); g.add(maceta);
         maceta.name = 'obj_planta';
-        const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.5, 8), mat(0x7a5c3e));
-        tronco.position.set(-3.0, 0.5, -1.8);
+        const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.04, 0.75, 8), mat(0x7a5c3e));
+        tronco.position.set(-3.0, 0.62, -1.8);
         g.add(tronco);
-        const copas = [[0, 0.85, 0, 0.26], [0.14, 0.7, 0.06, 0.18],
-                       [-0.13, 0.72, -0.05, 0.17], [0.04, 1.02, -0.08, 0.15]];
-        for (const cp of copas) {
-            const copa = new THREE.Mesh(new THREE.SphereGeometry(cp[3], 10, 8), mat(0x4f9e6a));
-            copa.position.set(-3.0 + cp[0], cp[1], -1.8 + cp[2]);
-            sombra(copa); g.add(copa);
+        // M12 (20 refs): hojas individuales tipo ficus lyrata (no bolas verdes).
+        const bordeMaceta = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.16, 0.035, 12), mat(0xb95f4a));
+        bordeMaceta.position.set(-3.0, 0.27, -1.8);
+        g.add(bordeMaceta);
+        const tierraMaceta = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.012, 12), mat(0x4a3a2c));
+        tierraMaceta.position.set(-3.0, 0.272, -1.8);
+        g.add(tierraMaceta);
+        const verdesHoja = [0x4f9e6a, 0x3f8a5a, 0x5fae7a];
+        for (let i = 0; i < 16; i++) {
+            const a = i * 2.4;
+            const h = 0.62 + (i % 8) * 0.075;
+            const r = 0.05 + (i % 4) * 0.035;
+            const hojaP = new THREE.Mesh(new THREE.SphereGeometry(1, 8, 6), mat(verdesHoja[i % 3]));
+            hojaP.scale.set(0.11, 0.018, 0.14);
+            hojaP.position.set(-3.0 + Math.cos(a) * r, h, -1.8 + Math.sin(a) * r);
+            hojaP.rotation.y = -a;
+            hojaP.rotation.z = 0.55 + (i % 3) * 0.15;
+            sombra(hojaP); g.add(hojaP);
         }
 
         // ── Reloj de pared y póster ──
         const reloj = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.04, 20), mat(0xfdfaf2));
         reloj.rotation.x = Math.PI / 2;
-        reloj.position.set(1.4, 2.2, -2.16);
+        reloj.position.set(1.6, 2.2, -2.16);
         g.add(reloj);
         reloj.name = 'obj_reloj';
         // M7.1: las manecillas GIRAN con la hora real del teléfono.
         relojMin = new THREE.Group();
-        relojMin.position.set(1.4, 2.2, -2.13);
+        relojMin.position.set(1.6, 2.2, -2.13);
         const agujaMin = caja(0.016, 0.11, 0.01, mat(0x333333));
         agujaMin.position.set(0, 0.05, 0);
         relojMin.add(agujaMin);
         g.add(relojMin);
         relojHora = new THREE.Group();
-        relojHora.position.set(1.4, 2.2, -2.13);
+        relojHora.position.set(1.6, 2.2, -2.13);
         const agujaHor = caja(0.075, 0.016, 0.01, mat(0x333333));
         agujaHor.position.set(0.03, 0, 0);
         relojHora.add(agujaHor);
         g.add(relojHora);
         ponerReloj(new Date());
         const marcoPoster = caja(0.03, 1.0, 0.76, mat(0x3a2f28));
-        marcoPoster.position.set(-3.29, 1.7, -0.45);
+        marcoPoster.position.set(-3.29, 1.7, 1.7); // M8: sobre el sillón de lectura
         g.add(marcoPoster);
         const poster = new THREE.Mesh(
             new THREE.PlaneGeometry(0.7, 0.95),
             new THREE.MeshLambertMaterial({ map: texPoster() })
         );
-        poster.position.set(-3.27, 1.7, -0.45);
+        poster.position.set(-3.27, 1.7, 1.7);
         poster.rotation.y = Math.PI / 2;
         g.add(poster);
 
@@ -1195,9 +1557,15 @@
             travesanio.position.set(espX, 0.3 + r * 0.24, -2.12);
             g.add(travesanio);
         }
-        const toalla = caja(0.3, 0.5, 0.03, mat(0x9fd4c9));
-        toalla.position.set(espX + 0.1, 1.1, -2.07);
-        g.add(toalla);
+        const toallaMat = mat(0x9fd4c9);
+        const toallaA = caja(0.28, 0.34, 0.02, toallaMat);
+        toallaA.position.set(espX + 0.12, 0.92, -2.06);
+        toallaA.rotation.x = 0.12;
+        g.add(toallaA);
+        const toallaB = caja(0.28, 0.3, 0.02, toallaMat);
+        toallaB.position.set(espX + 0.12, 0.9, -2.16);
+        toallaB.rotation.x = -0.14;
+        g.add(toallaB);
         const rackX = GIM_X + 1.05, rackZ = GIM_Z + 0.1;
         for (const lado of [-1, 1]) {
             const pieRack = caja(0.08, 0.3, 0.3, mat(0x4a4f58));
@@ -1255,7 +1623,7 @@
         // Galería de 3 fotos en la pared derecha.
         const fotosColores = [0xe8c9a0, 0xcfdceb, 0xd9e8c4];
         for (let i = 0; i < 3; i++) {
-            const fz = -0.35 + i * 0.5;
+            const fz = -1.05 + i * 0.35; // M8: ya no pisa el espejo
             const marco = caja(0.02, 0.24, 0.3, mat(0x6f4e37));
             marco.position.set(3.27, 1.82, fz);
             g.add(marco);
@@ -1269,37 +1637,37 @@
         for (const px of [-1.95, -1.2]) {
             const olla = new THREE.Mesh(
                 new THREE.CylinderGeometry(0.055, 0.045, 0.09, 12), mat(0xc9714f));
-            olla.position.set(px, 1.035, -2.0);
+            olla.position.set(px, 0.945, -2.0);
             g.add(olla);
             const hojas = new THREE.Mesh(
                 new THREE.SphereGeometry(0.05, 8, 6), mat(0x5f8f4e));
-            hojas.position.set(px, 1.11, -2.0);
+            hojas.position.set(px, 1.02, -2.0);
             g.add(hojas);
         }
         // Reloj despertador en la mesita.
         const relojC = caja(0.1, 0.07, 0.05, mat(0x3a3f46));
-        relojC.position.set(2.84, 0.43, -1.76);
+        relojC.position.set(2.88, 0.43, -0.9);
         g.add(relojC);
         const cara = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.045),
             new THREE.MeshBasicMaterial({ color: 0xf5e9c9 }));
-        cara.position.set(2.84, 0.43, -1.733);
+        cara.position.set(2.88, 0.43, -0.873);
         g.add(cara);
         // Alfombrilla de noche + zapatillas junto a la cama.
         const noc = caja(0.7, 0.012, 0.5, mat(0xd8c7a8));
-        noc.position.set(1.5, 0.006, -0.85);
+        noc.position.set(1.25, 0.006, -0.85);
         g.add(noc);
         for (let i = 0; i < 2; i++) {
             const zap = caja(0.1, 0.03, 0.24, mat(0x8f6f8f));
-            zap.position.set(1.36 + i * 0.17, 0.026, -0.87 + i * 0.04);
+            zap.position.set(1.11 + i * 0.17, 0.026, -0.87 + i * 0.04);
             zap.rotation.y = (i - 0.5) * 0.5;
             g.add(zap);
         }
         // Mochila junto a la puerta (iba y venía de la escuela).
-        const mochila = caja(0.26, 0.3, 0.15, mat(0x4a5f8f));
-        mochila.position.set(2.3, 0.15, -1.8);
+        const mochila = caja(0.15, 0.3, 0.26, mat(0x4a5f8f));
+        mochila.position.set(3.05, 0.15, 1.1);
         g.add(mochila);
-        const tapa = caja(0.27, 0.1, 0.16, mat(0x3d4f7a));
-        tapa.position.set(2.3, 0.32, -1.8);
+        const tapa = caja(0.16, 0.1, 0.27, mat(0x3d4f7a));
+        tapa.position.set(3.05, 0.32, 1.1);
         g.add(tapa);
         // Pila de libros en el piso, junto al librero.
         const librosSuelo = [0xa94f4f, 0x4f7fa9, 0xc9a24f];
@@ -1311,70 +1679,109 @@
         }
         // Pizarra blanca sobre el escritorio (pared izquierda).
         const pizMarco = caja(0.03, 0.6, 0.9, mat(0x8a8f96));
-        pizMarco.position.set(-3.26, 1.62, -0.45);
+        pizMarco.position.set(-3.26, 1.72, -0.45);
         g.add(pizMarco);
         const piz = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.52),
             new THREE.MeshBasicMaterial({ color: 0xfcfcf8 }));
-        piz.position.set(-3.24, 1.62, -0.45);
+        piz.position.set(-3.24, 1.72, -0.45);
         piz.rotation.y = Math.PI / 2;
         g.add(piz);
         // Cesta de ropa en la esquina de la puerta.
         const cesta = new THREE.Mesh(
             new THREE.CylinderGeometry(0.15, 0.12, 0.32, 14), mat(0xb99b6b));
-        cesta.position.set(2.95, 0.16, -0.95);
+        cesta.position.set(2.95, 0.16, -0.3);
         g.add(cesta);
         const borde = new THREE.Mesh(
             new THREE.CylinderGeometry(0.16, 0.16, 0.04, 14), mat(0xa5875c));
-        borde.position.set(2.95, 0.33, -0.95);
+        borde.position.set(2.95, 0.33, -0.3);
         g.add(borde);
         // Cartel de ciudades sobre la ventana (como los recuerdos viajados).
         const cartel = caja(0.62, 0.4, 0.02, mat(0x6b8fa3));
-        cartel.position.set(-0.5, 2.35, -2.16);
+        cartel.position.set(-1.55, 2.55, -2.16);
         g.add(cartel);
         const cartelFoto = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.32),
-            new THREE.MeshLambertMaterial({ color: 0xdfe8ee }));
-        cartelFoto.position.set(-0.5, 2.35, -2.145);
+            new THREE.MeshLambertMaterial({ map: texCiudades() }));
+        cartelFoto.position.set(-1.55, 2.55, -2.145);
         g.add(cartelFoto);
 
         // ── M7.6: MÁS DETALLE (2ª pasada) — como su casa de verdad ───
         // Guardarropa contra la pared derecha (delante del espejo).
-        const armario = caja(0.55, 2.0, 1.15, mat(0xb08a63));
-        armario.position.set(3.0, 1.0, 1.45);
+        const armario = caja(0.5, 2.0, 0.9, mat(0xb08a63));
+        armario.position.set(3.05, 1.0, 1.9); // M8: pared derecha, frente
         sombra(armario); g.add(armario);
         const junta = caja(0.02, 1.9, 0.03, mat(0x7a5a3c));
-        junta.position.set(2.72, 1.0, 1.45);
+        junta.position.set(2.79, 1.0, 1.9);
         g.add(junta);
-        for (const hz of [1.18, 1.72]) {
+        for (const hz of [1.68, 2.12]) {
             const pomo = new THREE.Mesh(
                 new THREE.CylinderGeometry(0.02, 0.02, 0.07, 8), mat(0x3a3f46));
             pomo.rotation.z = Math.PI / 2;
-            pomo.position.set(2.71, 1.15, hz);
+            pomo.position.set(2.78, 1.15, hz);
             g.add(pomo);
         }
-        const cornisaArm = caja(0.6, 0.07, 1.2, mat(0x8f6f4f));
-        cornisaArm.position.set(3.0, 2.04, 1.45);
+        const cornisaArm = caja(0.5, 0.07, 0.95, mat(0x8f6f4f));
+        cornisaArm.position.set(3.05, 2.04, 1.9);
         g.add(cornisaArm);
 
         // Rincón de lectura: sillón + alfombra oval + lámpara de pie.
-        const sillSeat = caja(0.6, 0.18, 0.62, mat(0x7f9fbf));
-        sillSeat.position.set(-2.55, 0.3, 1.45);
+        // M10 (ref real): sillón tapizado — cojín, respaldo inclinado, brazos con rollo.
+        const sillSeat = caja(0.6, 0.16, 0.62, matTela(0x7f9fbf, texPunto()));
+        sillSeat.position.set(-2.55, 0.31, 1.45);
         sombra(sillSeat); g.add(sillSeat);
-        const sillBack = caja(0.14, 0.52, 0.62, mat(0x6f8fae));
-        sillBack.position.set(-2.84, 0.62, 1.45);
-        g.add(sillBack);
-        for (const sz of [-0.34, 0.34]) {
-            const brazo = caja(0.56, 0.24, 0.1, mat(0x6f8fae));
-            brazo.position.set(-2.58, 0.48, 1.45 + sz);
-            g.add(brazo);
+        // M11 (20 refs): cojín rectangular con bordes redondeados (no elipsoide con anillos).
+        const cojinSillon = caja(0.5, 0.12, 0.52, matTela(0x8fb0cf, texPunto()));
+        cojinSillon.position.set(-2.52, 0.44, 1.45);
+        sombra(cojinSillon); g.add(cojinSillon);
+        for (const dz of [-0.26, 0.26]) {
+            const bordeC = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 10), matTela(0x8fb0cf, texPunto()));
+            bordeC.rotation.z = Math.PI / 2;
+            bordeC.position.set(-2.52, 0.44, 1.45 + dz);
+            sombra(bordeC); g.add(bordeC);
         }
-        const cojin = caja(0.34, 0.1, 0.34, mat(0xd9b26a));
-        cojin.position.set(-2.6, 0.44, 1.45);
-        cojin.rotation.y = 0.4;
+        const sillBack = caja(0.13, 0.55, 0.62, matTela(0x6f8fae, texPunto()));
+        sillBack.position.set(-2.84, 0.64, 1.45);
+        sillBack.rotation.z = 0.10;
+        sombra(sillBack); g.add(sillBack);
+        const remateBack = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.62, 12), matTela(0x6f8fae, texPunto()));
+        remateBack.rotation.x = Math.PI / 2;
+        remateBack.position.set(-2.865, 0.915, 1.45);
+        sombra(remateBack); g.add(remateBack);
+        for (const sz of [-0.34, 0.34]) {
+            const brazo = caja(0.56, 0.22, 0.1, matTela(0x6f8fae, texPunto()));
+            brazo.position.set(-2.58, 0.47, 1.45 + sz);
+            sombra(brazo); g.add(brazo);
+            const rollo = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.56, 12), matTela(0x7f9fbf, texPunto()));
+            rollo.rotation.z = Math.PI / 2;
+            rollo.position.set(-2.58, 0.585, 1.45 + sz);
+            sombra(rollo); g.add(rollo);
+        }
+        // M11 (20 refs): cojín cuadrado de bordes redondeados, reclinado al respaldo.
+        const cojin = new THREE.Group();
+        const telaCojin = matTela(0xd9b26a, texPunto());
+        const centroC = caja(0.1, 0.24, 0.24, telaCojin);
+        sombra(centroC); cojin.add(centroC);
+        for (const dz of [-0.12, 0.12]) {
+            const bc = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.24, 10), telaCojin);
+            bc.position.set(0, 0, dz); cojin.add(bc);
+        }
+        for (const dy of [-0.12, 0.12]) {
+            const bc = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.24, 10), telaCojin);
+            bc.rotation.x = Math.PI / 2; bc.position.set(0, dy, 0); cojin.add(bc);
+        }
+        for (const dy of [-0.12, 0.12]) {
+            for (const dz of [-0.12, 0.12]) {
+                const esq = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), telaCojin);
+                esq.position.set(0, dy, dz); cojin.add(esq);
+            }
+        }
+        cojin.position.set(-2.71, 0.63, 1.45);
+        cojin.rotation.z = 0.25;
+        cojin.rotation.y = 0.12;
         g.add(cojin);
         const ovAlf = new THREE.Mesh(new THREE.CircleGeometry(0.72, 36),
             mat(0xc9b8a8));
         ovAlf.rotation.x = -Math.PI / 2;
-        ovAlf.scale.set(1.25, 1, 1);
+        ovAlf.scale.set(1.1, 1, 1);
         ovAlf.position.set(-2.5, 0.004, 1.45);
         g.add(ovAlf);
         const lampBase = new THREE.Mesh(
@@ -1385,11 +1792,18 @@
             new THREE.CylinderGeometry(0.02, 0.02, 1.5, 8), mat(0x3a3f46));
         lampPalo.position.set(-3.0, 0.78, 0.85);
         g.add(lampPalo);
+        // M12 (20 refs): pantalla tambor ancha de tela (no cono pequeño).
         const lampPantalla = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.07, 0.15, 0.18, 16),
-            new THREE.MeshLambertMaterial({ color: 0xf7e6c4 }));
-        lampPantalla.position.set(-3.0, 1.58, 0.85);
+            new THREE.CylinderGeometry(0.16, 0.16, 0.24, 18, 1, true),
+            new THREE.MeshLambertMaterial({ color: 0xf7e6c4, side: THREE.DoubleSide }));
+        lampPantalla.position.set(-3.0, 1.60, 0.85);
         g.add(lampPantalla);
+        for (const ay of [1.48, 1.72]) {
+            const aroLamp = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.004, 6, 20), mat(0xe8d5b0));
+            aroLamp.rotation.x = Math.PI / 2;
+            aroLamp.position.set(-3.0, ay, 0.85);
+            g.add(aroLamp);
+        }
         const lampBulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6),
             new THREE.MeshBasicMaterial({ color: 0xfff3c9 }));
         lampBulb.position.set(-3.0, 1.52, 0.85);
@@ -1401,7 +1815,7 @@
         // Luces de cadena sobre la cabecera (determinista, con caída).
         for (let i = 0; i < 14; i++) {
             const k = i / 13;
-            const bx = 0.9 + k * 1.8;
+            const bx = 0.9 + k * 1.4;
             const by = 2.5 - 0.12 * Math.sin(k * Math.PI);
             const bombilla = new THREE.Mesh(new THREE.SphereGeometry(0.028, 6, 5),
                 new THREE.MeshBasicMaterial({
@@ -1410,27 +1824,27 @@
             bombilla.position.set(bx, by, -2.1);
             g.add(bombilla);
         }
-        const hiloCadena = caja(1.82, 0.012, 0.012, mat(0x2f3238));
-        hiloCadena.position.set(1.8, 2.52, -2.11);
+        const hiloCadena = caja(1.42, 0.012, 0.012, mat(0x2f3238));
+        hiloCadena.position.set(1.6, 2.52, -2.11);
         g.add(hiloCadena);
         const luzCadena = new THREE.PointLight(0xffe9b8, 0.3, 2.6, 2);
-        luzCadena.position.set(1.8, 2.4, -1.95);
+        luzCadena.position.set(1.6, 2.4, -1.95);
         g.add(luzCadena);
 
         // Corcho con notas sobre el escritorio.
         const corchoMarco = caja(0.03, 0.56, 0.82, mat(0x8a6a4a));
-        corchoMarco.position.set(-3.27, 2.15, -0.45);
+        corchoMarco.position.set(-3.27, 2.32, -0.45);
         g.add(corchoMarco);
         const corcho = new THREE.Mesh(new THREE.PlaneGeometry(0.74, 0.48),
             mat(0xc9a066));
-        corcho.position.set(-3.245, 2.15, -0.45);
+        corcho.position.set(-3.245, 2.32, -0.45);
         corcho.rotation.y = Math.PI / 2;
         g.add(corcho);
         const notas = [0xf7e06e, 0xf2a0b8, 0x9fd4f2, 0xb8f29f];
         for (let i = 0; i < 4; i++) {
             const nota = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.13),
                 new THREE.MeshBasicMaterial({ color: notas[i] }));
-            nota.position.set(-3.235, 2.15 + ((i % 2) ? 0.09 : -0.07),
+            nota.position.set(-3.235, 2.32 + ((i % 2) ? 0.09 : -0.07),
                 -0.72 + i * 0.18);
             nota.rotation.y = Math.PI / 2;
             nota.rotation.z = (i - 1.5) * 0.08;
@@ -1438,21 +1852,21 @@
         }
 
         // Percha con ropa junto a la puerta.
-        const percha = caja(0.52, 0.06, 0.05, mat(0x9a7b5f));
-        percha.position.set(1.7, 1.56, -2.13);
+        const percha = caja(0.05, 0.06, 0.52, mat(0x9a7b5f));
+        percha.position.set(3.27, 1.56, 1.1); // M8: pared derecha, junto a la puerta
         g.add(percha);
         for (let i = 0; i < 3; i++) {
-            const gancho = caja(0.03, 0.07, 0.06, mat(0x3a3f46));
-            gancho.position.set(1.52 + i * 0.18, 1.5, -2.11);
+            const gancho = caja(0.06, 0.07, 0.03, mat(0x3a3f46));
+            gancho.position.set(3.25, 1.5, 0.92 + i * 0.18);
             g.add(gancho);
         }
-        const camisa = caja(0.26, 0.42, 0.07, mat(0xcf9fb2));
-        camisa.position.set(1.7, 1.26, -2.08);
+        const camisa = caja(0.07, 0.42, 0.26, mat(0xcf9fb2));
+        camisa.position.set(3.24, 1.26, 1.1);
         g.add(camisa);
         const cuello = new THREE.Mesh(
             new THREE.CylinderGeometry(0.015, 0.015, 0.12, 6), mat(0x8a8f96));
-        cuello.rotation.z = Math.PI / 2;
-        cuello.position.set(1.7, 1.49, -2.09);
+        cuello.rotation.x = Math.PI / 2;
+        cuello.position.set(3.25, 1.49, 1.1);
         g.add(cuello);
 
         // Interruptor junto a la puerta y regleta bajo la ventana.
@@ -1484,21 +1898,32 @@
         rama.position.set(-2.55, 2.52, -1.45);
         g.add(rama);
 
-        // Ventilador de techo (apagado, paletas fijas).
+        // Ventilador de techo (M8: giro lento y cadena de mando).
         const vRod = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.02, 0.02, 0.16, 8), mat(0x3a3f46));
-        vRod.position.set(-1.1, 2.85, 0.75);
+            new THREE.CylinderGeometry(0.02, 0.02, 0.22, 8), mat(0x3a3f46));
+        vRod.position.set(-1.1, 2.82, 0.75);
         g.add(vRod);
+        const grupoFan = new THREE.Group();
+        grupoFan.position.set(-1.1, 2.66, 0.75);
+        g.add(grupoFan);
         const vHub = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), mat(0x555b63));
-        vHub.position.set(-1.1, 2.76, 0.75);
-        g.add(vHub);
+        grupoFan.add(vHub);
         for (let i = 0; i < 3; i++) {
             const a = i * (Math.PI * 2 / 3);
             const paleta = caja(0.5, 0.015, 0.1, mat(0x8a8f96));
-            paleta.position.set(-1.1 + Math.sin(a) * 0.3, 2.75, 0.75 + Math.cos(a) * 0.3);
+            paleta.position.set(Math.sin(a) * 0.3, -0.01, Math.cos(a) * 0.3);
             paleta.rotation.y = a;
-            g.add(paleta);
+            grupoFan.add(paleta);
         }
+        const cadenaFan = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.18, 6), mat(0x8a8f96));
+        cadenaFan.position.set(-1.02, 2.5, 0.75);
+        g.add(cadenaFan);
+        const bolitaFan = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 6), mat(0xd8b25a));
+        bolitaFan.position.set(-1.02, 2.4, 0.75);
+        g.add(bolitaFan);
+        vHub.onBeforeRender = function () {
+            grupoFan.rotation.y = (performance.now() * 0.00045) % (Math.PI * 2);
+        };
 
         // Pelota de pilates y mancuernas junto al gimnasio.
         const pilates = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), mat(0xd97b6c));
@@ -1542,53 +1967,46 @@
 
         // CAMA: costura del colchón, patas y canalado de la cabecera.
         for (const sz of [-1.97, -0.93]) {
-            const costura = caja(1.84, 0.02, 0.015, mat(0xe8e2d6));
+            const costura = caja(1.44, 0.02, 0.015, mat(0xe8e2d6));
             costura.position.set(camaX, 0.485, sz);
             g.add(costura);
         }
-        for (const dx of [-0.88, 0.88]) {
+        for (const dx of [-0.68, 0.68]) {
             for (const dz of [-0.5, 0.5]) {
                 const pataC = caja(0.07, 0.09, 0.07, mat(0x7a5f42));
                 pataC.position.set(camaX + dx, 0.045, camaZ + dz);
                 g.add(pataC);
             }
         }
-        for (let i = 0; i < 6; i++) {
-            const canal = caja(0.035, 0.5, 0.012, mat(0x7a5f42));
-            canal.position.set(camaX - 0.7 + i * 0.28, 0.55, -2.008);
-            g.add(canal);
-        }
+        // M10: el canalado del ratán se sustituyó por el panel tapizado.
 
         // MESITA: segundo tirador, panel de cajón y libro bajo el jarrón.
-        const tirador2 = caja(0.16, 0.03, 0.03, mat(0xd8b25a));
-        tirador2.position.set(3.0, 0.12, -1.71);
+        const tirador2 = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), matMetal(0xd8b25a));
+        tirador2.position.set(3.0, 0.19, -0.804);
         g.add(tirador2);
-        const panelCajon = caja(0.36, 0.1, 0.012, mat(0x8a6f4f));
-        panelCajon.position.set(3.0, 0.24, -1.716);
-        g.add(panelCajon);
+        // M10: los frentes de cajón rehundidos sustituyen al panel plano.
         for (let i = 0; i < 2; i++) {
             const libNoche = caja(0.16, 0.03, 0.12,
                 mat(i ? 0xefe6d4 : 0x6f8fa8));
-            libNoche.position.set(2.85, 0.415 + i * 0.032, -1.77);
+            libNoche.position.set(3.1, 0.415 + i * 0.032, -0.9);
             libNoche.rotation.y = (i - 0.5) * 0.24;
             g.add(libNoche);
         }
 
         // ESCRITORIO: cajón con tirador, borde del tablero, teclado y cuaderno.
-        const cajon = caja(0.5, 0.13, 0.5, mat(0x9a7b5f));
-        cajon.position.set(escX + 0.02, 0.64, escZ);
+        const cajon = caja(0.42, 0.095, 0.44, mat(0x9a7b5f));
+        cajon.position.set(escX + 0.02, 0.6775, escZ);
         g.add(cajon);
-        const caraCajon = caja(0.02, 0.12, 0.48, mat(0x8a6f4f));
-        caraCajon.position.set(escX + 0.27, 0.64, escZ);
+        const caraCajon = caja(0.018, 0.085, 0.42, matSatin(0x8a6f4f, 14));
+        caraCajon.position.set(escX + 0.235, 0.6775, escZ);
         g.add(caraCajon);
-        const tiradorEsc = new THREE.Mesh(
-            new THREE.CylinderGeometry(0.015, 0.015, 0.1, 8), mat(0xd8b25a));
-        tiradorEsc.rotation.x = Math.PI / 2;
-        tiradorEsc.position.set(escX + 0.285, 0.64, escZ);
+        const tiradorEsc = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), matSatin(0x6f5138, 20));
+        tiradorEsc.position.set(escX + 0.25, 0.6775, escZ);
         g.add(tiradorEsc);
-        const bordeTab = caja(0.012, 0.05, 1.1, mat(0x8a6f4f));
-        bordeTab.position.set(escX + 0.274, 0.74, escZ);
+        const bordeTab = caja(0.012, 0.035, 1.1, mat(0x8a6f4f));
+        bordeTab.position.set(escX + 0.274, 0.7475, escZ);
         g.add(bordeTab);
+        // M11: tablero liso mid-century (sin vetas pintadas).
         const teclado = caja(0.15, 0.008, 0.17, mat(0x3a3f46));
         teclado.position.set(escX + 0.1, 0.787, escZ);
         g.add(teclado);
@@ -1603,15 +2021,13 @@
             const lapiz = new THREE.Mesh(
                 new THREE.CylinderGeometry(0.006, 0.006, 0.12, 6),
                 mat([0xd9a04f, 0xc96f6f, 0x6f9fc9][i]));
-            lapiz.position.set(escX + 0.08 + i * 0.02, 0.87, escZ + 0.35);
+            lapiz.position.set(escX + 0.20 + i * 0.02, 0.87, escZ + 0.45);
             lapiz.rotation.z = (i - 1) * 0.16;
             g.add(lapiz);
         }
 
         // SILLA: almohadilla, travesaños, botones y ranuras del respaldo.
-        const almSilla = caja(0.36, 0.03, 0.36, mat(0xd9c9a0));
-        almSilla.position.set(escX + 0.75, 0.48, escZ);
-        g.add(almSilla);
+        // M10: el cojín tapizado (M9.1) hace de asiento mullido sobre la madera.
         for (const dz of [-0.16, 0.16]) {
             const traves = caja(0.34, 0.025, 0.02, mat(0x444a52));
             traves.position.set(escX + 0.75, 0.17, escZ + dz);
@@ -1619,14 +2035,10 @@
         }
         for (const dz of [-0.1, 0.1]) {
             const boton = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 6), mat(0x55708a));
-            boton.position.set(escX + 0.98, 0.72, escZ + dz);
+            boton.position.set(escX + 0.90, 0.72, escZ + dz);
             g.add(boton);
         }
-        for (const dy of [0.6, 0.76]) {
-            const ranura = caja(0.02, 0.03, 0.3, mat(0x55708a));
-            ranura.position.set(escX + 0.98, dy, escZ);
-            g.add(ranura);
-        }
+        // M10: las ranuras del respaldo plástico se sustituyen por postes de madera.
 
         // CORTINAS: pliegues en relieve y apretadores.
         for (const lado of [-1, 1]) {
@@ -1634,12 +2046,7 @@
                 c.name === 'obj_cortina' &&
                 Math.abs(c.position.x - (ventanaX + lado * 1.0)) < 0.01);
             if (cortinaMadre) {
-                for (const off of [-0.09, 0, 0.09]) {
-                    const pliegue = caja(0.045, 1.38, 0.02, mat(0xc9bba2));
-                    pliegue.position.set(off, 0, 0.035);
-                    cortinaMadre.add(pliegue);
-                }
-                const apretador = caja(0.12, 0.06, 0.07, mat(0xb56a4a));
+                const apretador = caja(0.12, 0.06, 0.07, matSatin(0xb56a4a, 14));
                 apretador.position.set(0, -0.12, 0.05);
                 cortinaMadre.add(apretador);
             }
@@ -1649,22 +2056,40 @@
         g.add(manijaVent);
 
         // GUARDARROPA: paneles entrantes y zócalo (línea de sombra).
-        for (const pz of [1.18, 1.72]) {
-            const panelArm = caja(0.02, 1.7, 0.44, mat(0x9a7b5f));
-            panelArm.position.set(2.73, 1.05, pz);
+        // M12 (20 refs): puertas con panel enmarcado + cajón inferior (consenso real).
+        for (const pz of [1.68, 2.12]) {
+            const panelArm = caja(0.02, 1.24, 0.34, mat(0x9a7b5f));
+            panelArm.position.set(2.79, 1.32, pz);
             g.add(panelArm);
+            const travesArm = caja(0.025, 0.06, 0.38, mat(0x8a6a4e));
+            travesArm.position.set(2.79, 0.95, pz);
+            g.add(travesArm);
         }
-        const zocArm = caja(0.5, 0.09, 1.1, mat(0x7a5a3c));
-        zocArm.position.set(3.0, 0.045, 1.45);
+        const frenteCajonArm = caja(0.03, 0.3, 0.8, mat(0x9a7b5f));
+        frenteCajonArm.position.set(2.785, 0.33, 1.9);
+        g.add(frenteCajonArm);
+        const juntaCajonArm = caja(0.032, 0.012, 0.8, mat(0x6a4f38));
+        juntaCajonArm.position.set(2.785, 0.49, 1.9);
+        g.add(juntaCajonArm);
+        for (const cz of [1.72, 2.08]) {
+            const pomoCajonArm = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.05, 8), mat(0x3a3f46));
+            pomoCajonArm.rotation.z = Math.PI / 2;
+            pomoCajonArm.position.set(2.77, 0.33, cz);
+            g.add(pomoCajonArm);
+        }
+        const zocArm = caja(0.5, 0.09, 0.9, mat(0x7a5a3c));
+        zocArm.position.set(3.05, 0.045, 1.9);
         g.add(zocArm);
 
         // SILLÓN: patas de madera, capitoné y costura del cojín.
         for (const dx of [-0.24, 0.24]) {
             for (const dz of [-0.24, 0.24]) {
                 const pataSill = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.02, 0.015, 0.21, 8), mat(0x6a5a4a));
-                pataSill.position.set(-2.55 + dx, 0.105, 1.45 + dz);
-                g.add(pataSill);
+                    new THREE.CylinderGeometry(0.016, 0.024, 0.23, 8), matSatin(0x8a6f4f, 16));
+                pataSill.position.set(-2.55 + dx, 0.12, 1.45 + dz);
+                pataSill.rotation.z = dx > 0 ? -0.14 : 0.14;
+                pataSill.rotation.x = dz > 0 ? 0.14 : -0.14;
+                sombra(pataSill); g.add(pataSill);
             }
         }
         for (const dz of [-0.16, 0, 0.16]) {
@@ -1705,8 +2130,8 @@
 
         // BANCO RATÁN: travesaños entre las patas.
         for (const dz of [-0.08, 0.08]) {
-            const travBanco = caja(0.76, 0.03, 0.02, mat(0x7a5f42));
-            travBanco.position.set(2.15, 0.16, -0.54 + dz);
+            const travBanco = caja(0.95, 0.03, 0.02, mat(0x7a5f42));
+            travBanco.position.set(1.6, 0.16, -0.54 + dz);
             g.add(travBanco);
         }
 
@@ -1716,13 +2141,364 @@
         rosacea.position.set(0.2, 2.91, 0.1);
         g.add(rosacea);
 
+        // ── M8: DETALLE FINAL — sombras de contacto, vida y remates ──────
+        const texSomb = texSombraContacto();
+        const sombraContacto = (w, d, x, z, op) => {
+            const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d),
+                new THREE.MeshBasicMaterial({ map: texSomb, transparent: true,
+                    opacity: op, depthWrite: false }));
+            m.rotation.x = -Math.PI / 2;
+            m.position.set(x, 0.004, z);
+            m.renderOrder = 1;
+            g.add(m);
+        };
+        sombraContacto(1.9, 1.5, camaX, camaZ, 0.9);
+        sombraContacto(0.8, 1.3, escX, escZ, 0.8);
+        sombraContacto(0.6, 0.6, escX + 0.75, escZ, 0.7);
+        sombraContacto(0.7, 1.1, 3.05, 1.9, 0.85);
+        sombraContacto(0.9, 0.9, -2.55, 1.45, 0.8);
+        sombraContacto(0.6, 0.6, -3.0, -1.8, 0.8);
+        sombraContacto(1.2, 0.5, rackX, rackZ, 0.8);
+        sombraContacto(0.6, 0.5, 3.0, -1.0, 0.75);
+        sombraContacto(1.0, 0.4, libX, -2.0, 0.7);
+
+        // Reloj: marcas de hora, bisel de madera y eje central.
+        for (let i = 0; i < 12; i++) {
+            const a = i * (Math.PI * 2 / 12);
+            const marca = caja(i % 3 === 0 ? 0.02 : 0.012, i % 3 === 0 ? 0.035 : 0.022, 0.008, mat(0x5a5a5a));
+            marca.position.set(1.6 + Math.sin(a) * 0.125, 2.2 + Math.cos(a) * 0.125, -2.135);
+            marca.rotation.z = -a;
+            g.add(marca);
+        }
+        const biselReloj = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.012, 8, 28), mat(0x8a6f4f));
+        biselReloj.position.set(1.6, 2.2, -2.15);
+        g.add(biselReloj);
+        const ejeReloj = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 6), mat(0x333333));
+        ejeReloj.position.set(1.6, 2.2, -2.12);
+        g.add(ejeReloj);
+
+        // Cortinas: remates de la barra y visillo translúcido.
+        for (const lado of [-1, 1]) {
+            const remate = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(0x8a6f4f));
+            remate.position.set(ventanaX + lado * 1.16, ventanaY + 0.78, -2.08);
+            g.add(remate);
+        }
+        const visillo = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.12),
+            new THREE.MeshLambertMaterial({ color: 0xfdfaf4, transparent: true, opacity: 0.28, side: THREE.DoubleSide }));
+        visillo.position.set(ventanaX, ventanaY, -2.11);
+        g.add(visillo);
+
+        // Planta de la esquina: hojas planas alrededor del follaje.
+        const hojaMat = new THREE.MeshLambertMaterial({ map: texHoja(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+        for (let i = 0; i < 10; i++) {
+            const a = i * (Math.PI * 2 / 10);
+            const hoja = new THREE.Mesh(new THREE.PlaneGeometry(0.22, 0.3), hojaMat);
+            const r = 0.16 + (i % 3) * 0.04;
+            hoja.position.set(-3.0 + Math.sin(a) * r, 0.78 + (i % 4) * 0.12, -1.8 + Math.cos(a) * r);
+            hoja.rotation.y = a;
+            hoja.rotation.z = 0.5 - (i % 3) * 0.3;
+            g.add(hoja);
+        }
+
+        // Guardarropa: caja de almacenamiento y manta doblada arriba.
+        const cajaArm = caja(0.34, 0.2, 0.4, mat(0xd9c9a0));
+        cajaArm.position.set(3.05, 2.18, 1.75);
+        g.add(cajaArm);
+        const mantaArm = caja(0.3, 0.08, 0.34, mat(0x8fc3c9));
+        mantaArm.position.set(3.05, 2.12, 2.1);
+        g.add(mantaArm);
+
+        // Escritorio: ratón, auriculares y una suculenta.
+        const raton = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), mat(0x3a3f46));
+        raton.scale.set(1, 0.5, 1.4);
+        raton.position.set(escX + 0.18, 0.78, escZ + 0.18);
+        g.add(raton);
+        const auric = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.012, 8, 16, Math.PI), mat(0x2f3238));
+        auric.position.set(escX + 0.1, 0.8, escZ - 0.3);
+        auric.rotation.x = Math.PI / 2;
+        g.add(auric);
+        const sucu = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.05, 8), mat(0xc96f5a));
+        sucu.position.set(escX + 0.15, 0.79, escZ + 0.42);
+        g.add(sucu);
+        const sucuHoja = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6), mat(0x7d9b76));
+        sucuHoja.position.set(escX + 0.15, 0.84, escZ + 0.42);
+        g.add(sucuHoja);
+
+        // Entrada: felpudo y umbral bajo la puerta.
+        const felpudo = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.4),
+            new THREE.MeshLambertMaterial({ map: texRunner() }));
+        felpudo.rotation.x = -Math.PI / 2;
+        felpudo.position.set(2.8, 0.006, -1.75);
+        g.add(felpudo);
+        const umbral = caja(0.92, 0.02, 0.08, mat(0x8a6f4f));
+        umbral.position.set(2.8, 0.01, -2.12);
+        g.add(umbral);
+
+        // Mancha de sol en el suelo junto a la ventana (aparece de día).
+        const manchaSol = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0),
+            new THREE.MeshBasicMaterial({ color: 0xfff0c0, transparent: true, opacity: 0.16, depthWrite: false }));
+        manchaSol.rotation.x = -Math.PI / 2;
+        manchaSol.rotation.z = 0.3;
+        manchaSol.position.set(-1.3, 0.006, -1.2);
+        manchaSol.renderOrder = 2;
+        g.add(manchaSol);
+        manchaSol.onBeforeRender = function () {
+            const f = mundoFranjaActual;
+            manchaSol.material.opacity = (f === 'noche' || f === 'madrugada') ? 0
+                : (f === 'amanecer' || f === 'atardecer') ? 0.22 : 0.15;
+        };
+
+        // ── M9: DETALLE FINO — la habitación se lee de cerca ─────────────
+        const tubo = (puntos, radio, material) => {
+            const curva = new THREE.CatmullRomCurve3(puntos.map(p => new THREE.Vector3(p[0], p[1], p[2])));
+            return new THREE.Mesh(new THREE.TubeGeometry(curva, 16, radio, 6, false), material);
+        };
+
+        // CABECERA: marco de madera alrededor del ratán + flecos de la manta.
+        for (const [fx, fy, fw, fh] of [[camaX, 1.0, 1.54, 0.06], [camaX, 0.24, 1.54, 0.06],
+                                        [camaX - 0.74, 0.62, 0.06, 0.82], [camaX + 0.74, 0.62, 0.06, 0.82]]) {
+            const marcoCab = caja(fw, fh, 0.09, matSatin(0x8a6f4f, 20));
+            marcoCab.position.set(fx, fy, -2.04);
+            g.add(marcoCab);
+        }
+        // M11 (20 refs): esquinas superiores redondeadas del marco.
+        for (const dx of [-0.74, 0.74]) {
+            const esquinaCab = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.09, 12), matSatin(0x8a6f4f, 20));
+            esquinaCab.rotation.x = Math.PI / 2;
+            esquinaCab.position.set(camaX + dx, 1.0, -2.04);
+            g.add(esquinaCab);
+        }
+        for (let i = 0; i < 9; i++) {
+            const fleco = caja(0.02, 0.05, 0.012, mat(0x8fc3c9));
+            fleco.position.set(camaX - 0.4 + i * 0.1, 0.545, camaZ + 0.53);
+            g.add(fleco);
+        }
+        const botonCojin = new THREE.Mesh(new THREE.SphereGeometry(0.015, 8, 6), mat(0x8f4f36));
+        botonCojin.position.set(camaX, 0.6, -1.7);
+        g.add(botonCojin);
+
+        // ESCRITORIO: teclado real, bisagra, bezel, cable, alfombrilla, taza.
+        const tecladoBase = caja(0.26, 0.008, 0.16, matMetal(0x3a3f46));
+        tecladoBase.position.set(escX + 0.05, 0.788, escZ + 0.02);
+        g.add(tecladoBase);
+        for (let f = 0; f < 4; f++) {
+            for (let c = 0; c < 9; c++) {
+                const tecla = caja(0.022, 0.006, 0.022, mat(0x5a6068));
+                tecla.position.set(escX - 0.06 + c * 0.028, 0.794, escZ - 0.05 + f * 0.034);
+                g.add(tecla);
+            }
+        }
+        const bisagraLaptop = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.28, 8), matMetal(0x2f3238));
+        bisagraLaptop.rotation.x = Math.PI / 2;
+        bisagraLaptop.position.set(escX - 0.09, 0.79, escZ);
+        g.add(bisagraLaptop);
+        const bezel = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.18), mat(0x22262c));
+        bezel.position.set(escX - 0.088, 0.88, escZ);
+        bezel.rotation.y = Math.PI / 2;
+        bezel.rotation.z = 0.12;
+        g.add(bezel);
+        const regletaEsc = caja(0.16, 0.04, 0.06, mat(0xfcfcf8));
+        regletaEsc.position.set(escX + 0.18, 0.1, escZ + 0.45);
+        g.add(regletaEsc);
+        const cableLaptop = tubo([[escX - 0.08, 0.78, escZ + 0.1], [escX + 0.05, 0.5, escZ + 0.3],
+                                  [escX + 0.18, 0.14, escZ + 0.45]], 0.006, mat(0x2f3238));
+        g.add(cableLaptop);
+        const alfombrillaRaton = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.14), matTela(0x355f68));
+        alfombrillaRaton.rotation.x = -Math.PI / 2;
+        alfombrillaRaton.position.set(escX + 0.18, 0.768, escZ + 0.18);
+        g.add(alfombrillaRaton);
+        const asaTaza = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.007, 8, 14, Math.PI), matCeramica(0xe8e2d6));
+        asaTaza.position.set(escX + 0.14, 0.81, escZ + 0.35);
+        asaTaza.rotation.y = Math.PI / 2;
+        g.add(asaTaza);
+        const cafe = new THREE.Mesh(new THREE.CircleGeometry(0.034, 12), mat(0x4a2f1e));
+        cafe.rotation.x = -Math.PI / 2;
+        cafe.position.set(escX + 0.1, 0.852, escZ + 0.35);
+        g.add(cafe);
+        const paginasCuaderno = caja(0.14, 0.016, 0.2, mat(0xfdfaf2));
+        paginasCuaderno.position.set(escX + 0.12, 0.772, escZ - 0.36);
+        paginasCuaderno.rotation.y = 0.18;
+        g.add(paginasCuaderno);
+        const lapicero = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.022, 0.07, 10), matCeramica(0x6f8fa8));
+        lapicero.position.set(escX + 0.22, 0.8, escZ + 0.45);
+        g.add(lapicero);
+        // Silla: cojín mullido en asiento y respaldo.
+        const cojinSilla = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), matTela(0xd9c9a0));
+        cojinSilla.scale.set(0.18, 0.03, 0.18);
+        cojinSilla.position.set(escX + 0.75, 0.49, escZ);
+        g.add(cojinSilla);
+        // M11 (20 refs): respaldo = panel tapizado plano entre postes + listón inferior.
+        const cojinRespaldo = caja(0.045, 0.26, 0.32, matTela(0x6f8fa8, texPunto()));
+        cojinRespaldo.position.set(escX + 0.93, 0.78, escZ);
+        g.add(cojinRespaldo);
+        const listonSilla = caja(0.03, 0.05, 0.32, matSatin(0x8a6f4f, 12));
+        listonSilla.position.set(escX + 0.935, 0.58, escZ);
+        g.add(listonSilla);
+
+        // LIBRERO: panel de fondo, sujetalibros, vela y pothos que cae.
+        const fondoLib = caja(0.84, 1.72, 0.02, matSatin(0x8a6f4f, 14));
+        fondoLib.position.set(libX, 0.9, -2.17);
+        g.add(fondoLib);
+        for (const ex of [libX - 0.36, libX + 0.3]) {
+            const sujeta = caja(0.02, 0.14, 0.16, matMetal(0x8a8f96));
+            sujeta.position.set(ex, 1.44, -2.02);
+            g.add(sujeta);
+            const pieSujeta = caja(0.08, 0.02, 0.16, matMetal(0x8a8f96));
+            pieSujeta.position.set(ex + 0.03, 1.37, -2.02);
+            g.add(pieSujeta);
+        }
+        const vela = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.07, 10), matCeramica(0xe8dcc4));
+        vela.position.set(libX + 0.1, 1.795, -2.05);
+        g.add(vela);
+        const mecha = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 5),
+            new THREE.MeshBasicMaterial({ color: 0xffd98a }));
+        mecha.position.set(libX + 0.1, 1.845, -2.05);
+        g.add(mecha);
+        const hojaPothos = new THREE.MeshLambertMaterial({ map: texHoja(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+        for (let i = 0; i < 5; i++) {
+            const hp = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.09), hojaPothos);
+            hp.position.set(libX + 0.26 + (i % 2) * 0.05, 1.86 - i * 0.07, -1.98);
+            hp.rotation.y = 0.4 + i * 0.3;
+            hp.rotation.z = 0.6;
+            g.add(hp);
+        }
+
+        // PLANTA DE LA ESQUINA: ramas, más hojas, plato y tierra.
+        const platoMaceta = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.03, 12), matCeramica(0xb56a4a));
+        platoMaceta.position.set(-3.0, 0.015, -1.8);
+        g.add(platoMaceta);
+        const tierra = new THREE.Mesh(new THREE.CircleGeometry(0.14, 12), mat(0x3a2a1c));
+        tierra.rotation.x = -Math.PI / 2;
+        tierra.position.set(-3.0, 0.262, -1.8);
+        g.add(tierra);
+        for (const [rx, rz, ry] of [[0.12, 0.05, 0.7], [-0.1, -0.06, 0.85], [0.02, 0.1, 1.0]]) {
+            const ramaP = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 0.4, 6), mat(0x7a5c3e));
+            ramaP.position.set(-3.0 + rx, ry, -1.8 + rz);
+            ramaP.rotation.z = rx * 1.4;
+            g.add(ramaP);
+        }
+        const hojaGrande = new THREE.MeshLambertMaterial({ map: texHoja(), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide });
+        for (let i = 0; i < 12; i++) {
+            const a = i * (Math.PI * 2 / 12);
+            const hg = new THREE.Mesh(new THREE.PlaneGeometry(0.26, 0.34), hojaGrande);
+            const r = 0.18 + (i % 3) * 0.05;
+            hg.position.set(-3.0 + Math.sin(a) * r, 0.9 + (i % 4) * 0.13, -1.8 + Math.cos(a) * r);
+            hg.rotation.y = a;
+            hg.rotation.z = 0.4 - (i % 3) * 0.25;
+            g.add(hg);
+        }
+        // Maceta colgante: vines que caen.
+        for (let i = 0; i < 4; i++) {
+            const vine = tubo([[-2.55 + (i - 1.5) * 0.05, 2.42, -1.45],
+                               [-2.55 + (i - 1.5) * 0.09, 2.2, -1.42],
+                               [-2.55 + (i - 1.5) * 0.12, 2.0, -1.4]], 0.005, mat(0x4f7f4e));
+            g.add(vine);
+            const hv = new THREE.Mesh(new THREE.PlaneGeometry(0.07, 0.09), hojaGrande);
+            hv.position.set(-2.55 + (i - 1.5) * 0.12, 2.0, -1.4);
+            hv.rotation.y = i * 0.7;
+            g.add(hv);
+        }
+
+        // GYM: discos con ceja y buje, collarines, banda elástica, foam roller.
+        for (const lado of [-1, 1]) {
+            for (const fuera of [0.36, 0.43]) {
+                const ceja = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.012, 8, 20), mat(0x22262c));
+                ceja.rotation.y = Math.PI / 2;
+                ceja.position.set(rackX + lado * (fuera + 0.026), 0.36, rackZ);
+                g.add(ceja);
+            }
+            const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.04, 10), matMetal(0xd8b25a));
+            collar.rotation.z = Math.PI / 2;
+            collar.position.set(rackX + lado * 0.31, 0.36, rackZ);
+            g.add(collar);
+        }
+        const banda = new THREE.Mesh(new THREE.TorusGeometry(0.1, 0.014, 8, 20), matTela(0xb56a4a));
+        banda.scale.set(1, 1.7, 1);
+        banda.position.set(espX + 0.22, 1.15, -2.05);
+        g.add(banda);
+        const foamRoller = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.4, 14), matTela(0x6f8fa8));
+        foamRoller.rotation.z = Math.PI / 2;
+        foamRoller.position.set(GIM_X + 0.5, 0.07, GIM_Z + 0.75);
+        sombra(foamRoller); g.add(foamRoller);
+        const tapaBotella = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.03, 10), matMetal(0x355f68));
+        tapaBotella.position.set(1.3, 0.255, 1.15);
+        g.add(tapaBotella);
+
+        // RINCÓN DE LECTURA: mesa auxiliar con té y libro, manta doblada en el asiento.
+        // M12 (20 refs): tapa con borde tipo bandeja y patas cónicas.
+        const mesaAux = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 20), matSatin(0x8a6f4f, 20));
+        mesaAux.position.set(-1.95, 0.45, 1.75);
+        sombra(mesaAux); g.add(mesaAux);
+        const bordeAux = new THREE.Mesh(new THREE.TorusGeometry(0.195, 0.01, 8, 24), matSatin(0x7a5f42, 16));
+        bordeAux.rotation.x = Math.PI / 2;
+        bordeAux.position.set(-1.95, 0.468, 1.75);
+        g.add(bordeAux);
+        for (let i = 0; i < 3; i++) {
+            const a = i * (Math.PI * 2 / 3);
+            const pataAux = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.01, 0.44, 8), mat(0x6a5a4a));
+            pataAux.position.set(-1.95 + Math.sin(a) * 0.13, 0.22, 1.75 + Math.cos(a) * 0.13);
+            pataAux.rotation.z = Math.sin(a) * 0.16;
+            pataAux.rotation.x = -Math.cos(a) * 0.16;
+            g.add(pataAux);
+        }
+        const teAux = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.025, 0.06, 10), matCeramica(0xe8e2d6));
+        teAux.position.set(-1.9, 0.5, 1.72);
+        g.add(teAux);
+        const libroAux = caja(0.14, 0.025, 0.2, matSatin(0xb56a4a, 12));
+        libroAux.position.set(-2.02, 0.48, 1.78);
+        libroAux.rotation.y = 0.4;
+        g.add(libroAux);
+        // M11 (20 refs): manta doblada colgando sobre el brazo, no tabla en el asiento.
+        const mantaTop = caja(0.36, 0.03, 0.17, matTela(0xd9b26a, texPunto()));
+        mantaTop.position.set(-2.5, 0.655, 1.79);
+        mantaTop.rotation.x = 0.04;
+        sombra(mantaTop); g.add(mantaTop);
+        const mantaCae = caja(0.36, 0.34, 0.03, matTela(0xd9b26a, texPunto()));
+        mantaCae.position.set(-2.5, 0.49, 1.865);
+        mantaCae.rotation.x = -0.06;
+        sombra(mantaCae); g.add(mantaCae);
+        const mantaInt = caja(0.36, 0.2, 0.03, matTela(0xcfa85e, texPunto()));
+        mantaInt.position.set(-2.5, 0.56, 1.725);
+        mantaInt.rotation.x = 0.05;
+        g.add(mantaInt);
+        const pliegueManta = caja(0.3, 0.3, 0.02, matTela(0xcfa85e, texPunto()));
+        pliegueManta.position.set(-2.52, 0.5, 1.885);
+        pliegueManta.rotation.x = -0.1;
+        g.add(pliegueManta);
+
+        // ENTRADA: llaves en la percha y zapatos junto al felpudo.
+        const llavero = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.005, 6, 12), matMetal(0xd8b25a));
+        llavero.position.set(3.24, 1.42, 0.95);
+        g.add(llavero);
+        for (let i = 0; i < 2; i++) {
+            const llave = caja(0.008, 0.05, 0.015, matMetal(0xb9c0c8));
+            llave.position.set(3.24, 1.38, 0.94 + i * 0.02);
+            llave.rotation.z = 0.2 - i * 0.3;
+            g.add(llave);
+        }
+        for (let i = 0; i < 2; i++) {
+            const zapEnt = caja(0.09, 0.04, 0.22, matTela(i ? 0x8f6f8f : 0x6f8fa8));
+            zapEnt.position.set(2.55 + i * 0.14, 0.02, -1.6);
+            zapEnt.rotation.y = (i - 0.5) * 0.4;
+            g.add(zapEnt);
+        }
+
+        // VIGAS: ménsulas de apoyo contra las paredes.
+        for (const vz of [-1.1, 0.3, 1.6]) {
+            for (const lado of [-1, 1]) {
+                const mensula = caja(0.1, 0.1, 0.16, matSatin(0x7a5f42, 16));
+                mensula.position.set(lado * 3.2, 2.74, vz);
+                g.add(mensula);
+            }
+        }
+
         // ── Luces del cuarto (solo existen en modo mundo) ──
         mundoHemi = new THREE.HemisphereLight(0xdfeaff, 0x6a5340, 0.5);
         g.add(mundoHemi);
         mundoSol = new THREE.DirectionalLight(0xfff2d8, 1.0);
         mundoSol.position.set(-1.5, 3.3, -0.4);
         mundoSol.castShadow = true;
-        mundoSol.shadow.mapSize.set(1024, 1024);
+        mundoSol.shadow.mapSize.set(2048, 2048); // M9: sombras más finas
         mundoSol.shadow.camera.near = 0.5;
         mundoSol.shadow.camera.far = 12;
         mundoSol.shadow.camera.left = -4;
@@ -1730,9 +2506,297 @@
         mundoSol.shadow.camera.top = 4;
         mundoSol.shadow.camera.bottom = -4;
         mundoSol.shadow.bias = -0.0004;
+        mundoSol.shadow.normalBias = 0.02;
         mundoSol.target.position.set(0.4, 0, 0.4);
         g.add(mundoSol);
         g.add(mundoSol.target);
+
+
+        // ══════════════════════════════════════════════════════════════
+        // M13 · SALA DE ESTAR (segunda habitación) tras la puerta del
+        // fondo. Cada objeto se diseñó comparando ≥30 fotos reales de
+        // distintos ángulos (consenso en refs30/sheet3_*.png).
+        // ══════════════════════════════════════════════════════════════
+        {
+            const SL = -1.7, SR = 3.3, SB = -6.6, ST = -2.2;
+            const SCX = 0.8, SCZ = -4.4;
+            const nogal = 0x7a5230, roble = 0x9a7b5f, maderaOscura = 0x6a4a2e;
+            const pataConica = (rt, rb, hh, m) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, hh, 10), m);
+            const colSala = [0xb56a4a, 0x7d9b76, 0x6f8fa8, 0xd9b26a, 0x9a7b9f, 0xe0d3b8, 0xc9714f];
+
+            // ── Suelo, techo y paredes de la sala ──
+            const sueloSala = new THREE.Mesh(new THREE.PlaneGeometry(SR - SL, ST - SB),
+                new THREE.MeshPhongMaterial({ map: texMadera(), bumpMap: texRuido(128, 128, 128, 26, 6, 5),
+                    bumpScale: 0.012, shininess: 16, specular: 0x242424 }));
+            sueloSala.rotation.x = -Math.PI / 2; sueloSala.position.set(SCX, 0.001, SCZ);
+            sueloSala.receiveShadow = true; g.add(sueloSala);
+            const techoSala = new THREE.Mesh(new THREE.PlaneGeometry(SR - SL, ST - SB),
+                new THREE.MeshLambertMaterial({ color: 0xf7f2ea }));
+            techoSala.rotation.x = Math.PI / 2; techoSala.position.set(SCX, 2.93, SCZ); g.add(techoSala);
+            const paredIzqS = new THREE.Mesh(new THREE.PlaneGeometry(ST - SB, 2.9), matPared);
+            paredIzqS.rotation.y = Math.PI / 2; paredIzqS.position.set(SL, 1.45, SCZ);
+            paredIzqS.receiveShadow = true; g.add(paredIzqS);
+            const paredFondoS = new THREE.Mesh(new THREE.PlaneGeometry(SR - SL, 2.9), matPared);
+            paredFondoS.position.set(SCX, 1.45, SB); paredFondoS.receiveShadow = true; g.add(paredFondoS);
+            const paredDerS = new THREE.Mesh(new THREE.PlaneGeometry(ST - SB, 2.9), matPared);
+            paredDerS.rotation.y = -Math.PI / 2; paredDerS.position.set(SR, 1.45, SCZ);
+            paredDerS.receiveShadow = true; g.add(paredDerS);
+            // zócalos y cornisas
+            const zI = caja(0.06, 0.13, ST - SB, mat(0xfaf6ef)); zI.position.set(SL + 0.03, 0.065, SCZ); g.add(zI);
+            const zF = caja(SR - SL, 0.13, 0.06, mat(0xfaf6ef)); zF.position.set(SCX, 0.065, SB + 0.03); g.add(zF);
+            const zD = caja(0.06, 0.13, ST - SB, mat(0xfaf6ef)); zD.position.set(SR - 0.03, 0.065, SCZ); g.add(zD);
+            const cI = caja(0.06, 0.07, ST - SB, mat(0xfaf6ef)); cI.position.set(SL + 0.03, 2.86, SCZ); g.add(cI);
+            const cF = caja(SR - SL, 0.07, 0.06, mat(0xfaf6ef)); cF.position.set(SCX, 2.86, SB + 0.03); g.add(cF);
+            const cD = caja(0.06, 0.07, ST - SB, mat(0xfaf6ef)); cD.position.set(SR - 0.03, 2.86, SCZ); g.add(cD);
+            const zShared = caja(5.0, 0.13, 0.06, mat(0xfaf6ef)); zShared.position.set(SCX, 0.065, ST - 0.13); g.add(zShared);
+            const cShared = caja(5.0, 0.07, 0.06, mat(0xfaf6ef)); cShared.position.set(SCX, 2.86, ST - 0.13); g.add(cShared);
+            for (const vz of [-3.5, -5.3]) {
+                const vigaS = caja(SR - SL, 0.14, 0.18, matSatin(roble, 18));
+                vigaS.position.set(SCX, 2.82, vz); g.add(vigaS);
+            }
+            const umbralSala = caja(0.92, 0.02, 0.14, matSatin(0x8a6f4f, 12));
+            umbralSala.position.set(2.74, 0.011, -2.25); g.add(umbralSala);
+
+            // ── Ventana de la sala (pared izquierda) + cortinas de lino ──
+            const vzC = -4.9, vyC = 1.6;
+            const luzVentS = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.3),
+                new THREE.MeshBasicMaterial({ color: 0xfff3c0 }));
+            luzVentS.rotation.y = Math.PI / 2; luzVentS.position.set(SL + 0.01, vyC, vzC); g.add(luzVentS);
+            const marcoS = mat(0xfdfaf4);
+            for (const dy of [0.65, -0.65]) { const p = caja(0.07, 0.09, 1.7, marcoS); p.position.set(SL + 0.04, vyC + dy, vzC); g.add(p); }
+            for (const dz of [0.85, -0.85]) { const p = caja(0.07, 1.3, 0.09, marcoS); p.position.set(SL + 0.04, vyC, vzC + dz); g.add(p); }
+            const montVS = caja(0.05, 1.2, 0.05, marcoS); montVS.position.set(SL + 0.06, vyC, vzC); g.add(montVS);
+            const montHS = caja(0.05, 0.05, 1.6, marcoS); montHS.position.set(SL + 0.06, vyC, vzC); g.add(montHS);
+            const vidrioS = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 1.3),
+                new THREE.MeshLambertMaterial({ color: 0xcfe6ff, transparent: true, opacity: 0.22 }));
+            vidrioS.rotation.y = Math.PI / 2; vidrioS.position.set(SL + 0.07, vyC, vzC); g.add(vidrioS);
+            const repisaS = caja(0.16, 0.06, 1.8, marcoS); repisaS.position.set(SL + 0.08, vyC - 0.68, vzC); sombra(repisaS); g.add(repisaS);
+            for (const lado of [-1, 1]) {
+                const cort = cortinaPlisada(0.55, 2.18, 0xd8cbb4);
+                cort.rotation.y = Math.PI / 2; cort.position.set(SL + 0.10, 1.24, vzC + lado * 1.2);
+                sombra(cort); cort.name = 'obj_cortina_sala'; g.add(cort);
+            }
+            const visillo = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 2.1, 16, 1),
+                new THREE.MeshPhongMaterial({ color: 0xf6efe2, transparent: true, opacity: 0.45, side: THREE.DoubleSide, shininess: 6 }));
+            { const pp = visillo.geometry.attributes.position; for (let i = 0; i < pp.count; i++) pp.setZ(i, Math.sin((pp.getX(i) / 1.6) * Math.PI * 9) * 0.03); visillo.geometry.computeVertexNormals(); }
+            visillo.rotation.y = Math.PI / 2; visillo.position.set(SL + 0.12, 1.22, vzC); g.add(visillo);
+            const barraS = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 2.3, 8), mat(0x8a6f4f));
+            barraS.rotation.x = Math.PI / 2; barraS.position.set(SL + 0.10, vyC + 0.78, vzC); g.add(barraS);
+
+            // ── SOBÁ · sofá mid-century de tela, 3 plazas (30 refs) ──
+            const sofaG = new THREE.Group(); sofaG.position.set(0.5, 0, -5.95); sofaG.name = 'obj_sofa'; g.add(sofaG);
+            const telaSofa = 0xc9bda9, telaCoj = 0xd8cdba;
+            for (const sx of [-0.95, 0.95]) for (const sz of [-0.38, 0.38]) {
+                const p = pataConica(0.03, 0.02, 0.16, matSatin(0x8a6f4f, 16));
+                p.position.set(sx, 0.09, sz); p.rotation.z = sx > 0 ? -0.12 : 0.12; p.rotation.x = sz > 0 ? 0.12 : -0.12;
+                sombra(p); sofaG.add(p);
+            }
+            const baseSofa = caja(2.1, 0.16, 0.9, matTela(telaSofa)); baseSofa.position.set(0, 0.26, 0); sombra(baseSofa); sofaG.add(baseSofa);
+            for (const cx of [-0.7, 0, 0.7]) { const cj = caja(0.66, 0.14, 0.78, matTela(telaCoj)); cj.position.set(cx, 0.40, 0.03); sombra(cj); sofaG.add(cj); }
+            const respSofa = caja(2.1, 0.5, 0.16, matTela(telaSofa)); respSofa.position.set(0, 0.62, -0.37); sombra(respSofa); sofaG.add(respSofa);
+            for (const cx of [-0.7, 0, 0.7]) { const cj = caja(0.66, 0.42, 0.14, matTela(telaCoj)); cj.position.set(cx, 0.66, -0.28); cj.rotation.x = -0.12; sombra(cj); sofaG.add(cj); }
+            for (const sx of [-1.02, 1.02]) {
+                const br = caja(0.16, 0.34, 0.9, matTela(telaSofa)); br.position.set(sx, 0.50, 0); sombra(br); sofaG.add(br);
+                const tap = caja(0.18, 0.06, 0.9, matTela(telaCoj)); tap.position.set(sx, 0.68, 0); sofaG.add(tap);
+            }
+            const coj1 = caja(0.34, 0.34, 0.12, matTela(0xc9714f)); coj1.position.set(-0.78, 0.56, -0.16); coj1.rotation.z = 0.3; sombra(coj1); sofaG.add(coj1);
+            const coj2 = caja(0.34, 0.34, 0.12, matTela(0x7d9b76)); coj2.position.set(0.82, 0.56, -0.16); coj2.rotation.z = -0.25; sombra(coj2); sofaG.add(coj2);
+            const manta = caja(0.5, 0.05, 0.72, matTela(0xe0d3b8)); manta.position.set(0.98, 0.55, 0.08); manta.rotation.z = 0.12; sombra(manta); sofaG.add(manta);
+            MUNDO_CAJAS.push([-0.55, 1.55, -6.4, -5.5]);
+
+            // ── SILLÓN · marco de madera expuesto, respaldo 105° (30 refs) ──
+            const sillonG = new THREE.Group(); sillonG.position.set(-1.05, 0, -4.2); sillonG.rotation.y = 1.25; sillonG.name = 'obj_sillon'; g.add(sillonG);
+            const madSillon = matSatin(0x9a6f4a, 18), cuero = matSatin(0xa9744f, 30);
+            for (const sx of [-0.28, 0.28]) for (const sz of [-0.26, 0.26]) {
+                const p = pataConica(0.035, 0.025, 0.30, madSillon);
+                p.position.set(sx, 0.16, sz); p.rotation.z = sx > 0 ? -0.14 : 0.14; p.rotation.x = sz > 0 ? 0.14 : -0.14;
+                sombra(p); sillonG.add(p);
+            }
+            const marcoAsiento = caja(0.62, 0.10, 0.60, madSillon); marcoAsiento.position.set(0, 0.30, 0); sombra(marcoAsiento); sillonG.add(marcoAsiento);
+            const cojAsiento = caja(0.58, 0.14, 0.56, cuero); cojAsiento.position.set(0, 0.42, 0.02); sombra(cojAsiento); sillonG.add(cojAsiento);
+            const cojResp = caja(0.58, 0.5, 0.12, cuero); cojResp.position.set(0, 0.66, -0.26); cojResp.rotation.x = -0.18; sombra(cojResp); sillonG.add(cojResp);
+            for (const sx of [-0.32, 0.32]) {
+                const cap = caja(0.08, 0.05, 0.55, madSillon); cap.position.set(sx, 0.56, 0); sombra(cap); sillonG.add(cap);
+                for (const sz of [-0.22, 0.22]) { const sup = caja(0.06, 0.26, 0.06, madSillon); sup.position.set(sx, 0.42, sz); sillonG.add(sup); }
+            }
+            MUNDO_CAJAS.push([-1.4, -0.7, -4.55, -3.85]);
+
+            // ── MESA DE CENTRO · ovalada de nogal + estante inferior (30 refs) ──
+            const mesaG = new THREE.Group(); mesaG.position.set(0.5, 0, -4.55); mesaG.name = 'obj_mesa_centro'; g.add(mesaG);
+            const topMesa = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.05, 32), matSatin(nogal, 22));
+            topMesa.scale.x = 1.3; topMesa.position.set(0, 0.42, 0); sombra(topMesa); mesaG.add(topMesa);
+            const estMesa = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.03, 32), matSatin(nogal, 20));
+            estMesa.scale.x = 1.3; estMesa.position.set(0, 0.16, 0); sombra(estMesa); mesaG.add(estMesa);
+            for (const sx of [-0.45, 0.45]) for (const sz of [-0.3, 0.3]) {
+                const p = pataConica(0.025, 0.018, 0.40, matSatin(maderaOscura, 18));
+                p.position.set(sx, 0.20, sz); p.rotation.z = sx > 0 ? -0.1 : 0.1; p.rotation.x = sz > 0 ? 0.1 : -0.1;
+                sombra(p); mesaG.add(p);
+            }
+            const libroM1 = caja(0.24, 0.03, 0.17, matTela(0xb56a4a)); libroM1.position.set(-0.2, 0.46, 0.05); libroM1.rotation.y = 0.2; mesaG.add(libroM1);
+            const libroM2 = caja(0.22, 0.03, 0.16, matTela(0x6f8fa8)); libroM2.position.set(-0.18, 0.49, 0.04); libroM2.rotation.y = 0.1; mesaG.add(libroM2);
+            const jarronM = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.16, 14), matCeramica(0xe8e2d6));
+            jarronM.position.set(0.25, 0.52, -0.05); sombra(jarronM); mesaG.add(jarronM);
+            MUNDO_CAJAS.push([-0.15, 1.15, -5.05, -4.05]);
+
+            // ── MUEBLE TV + TELEVISOR · consola baja mid-century (30 refs) ──
+            const tvG = new THREE.Group(); tvG.position.set(0.45, 0, -2.5); tvG.rotation.y = Math.PI; tvG.name = 'obj_mueble_tv'; g.add(tvG);
+            const cuerpoTV = caja(1.7, 0.40, 0.40, matSatin(roble, 20)); cuerpoTV.position.set(0, 0.32, 0); sombra(cuerpoTV); tvG.add(cuerpoTV);
+            const tapaTV = caja(1.74, 0.04, 0.42, matSatin(nogal, 22)); tapaTV.position.set(0, 0.54, 0); sombra(tapaTV); tvG.add(tapaTV);
+            for (const sx of [-0.78, 0.78]) for (const sz of [-0.16, 0.16]) {
+                const p = pataConica(0.03, 0.02, 0.14, matSatin(maderaOscura, 18));
+                p.position.set(sx, 0.07, sz); p.rotation.z = sx > 0 ? -0.14 : 0.14; sombra(p); tvG.add(p);
+            }
+            for (const sx of [-0.55, 0.55]) {
+                const puertaTV = caja(0.55, 0.32, 0.02, matSatin(0x8a6f4f, 22)); puertaTV.position.set(sx, 0.32, 0.21); tvG.add(puertaTV);
+                const knob = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), matMetal(0xd8b25a)); knob.position.set(sx + (sx > 0 ? -0.2 : 0.2), 0.32, 0.23); tvG.add(knob);
+            }
+            const huecoTV = caja(0.5, 0.30, 0.36, mat(0x3a2f26)); huecoTV.position.set(0, 0.32, 0.02); tvG.add(huecoTV);
+            const decoTV = caja(0.16, 0.10, 0.12, matTela(0x7d9b76)); decoTV.position.set(0, 0.30, 0.1); tvG.add(decoTV);
+            const cuelloTV = caja(0.3, 0.06, 0.18, mat(0x1a1a1e)); cuelloTV.position.set(0, 0.59, 0); tvG.add(cuelloTV);
+            const marcoTV = caja(1.18, 0.68, 0.05, mat(0x141416)); marcoTV.position.set(0, 0.96, 0); sombra(marcoTV); tvG.add(marcoTV);
+            const pantallaTV = new THREE.Mesh(new THREE.PlaneGeometry(1.10, 0.60),
+                new THREE.MeshBasicMaterial({ color: 0x0a0e14 }));
+            pantallaTV.position.set(0, 0.96, 0.028); pantallaTV.name = 'obj_tv'; tvG.add(pantallaTV);
+            MUNDO_CAJAS.push([-0.4, 1.3, -2.75, -2.25]);
+
+            // ── ESTANTERÍA · librería abierta mid-century con patas (30 refs) ──
+            const estG = new THREE.Group(); estG.position.set(-1.52, 0, -3.0); estG.rotation.y = Math.PI / 2; estG.name = 'obj_estanteria'; g.add(estG);
+            const madEst = matSatin(roble, 18);
+            for (const sx of [-0.46, 0.46]) { const lat = caja(0.04, 1.85, 0.32, madEst); lat.position.set(sx, 0.925, 0); sombra(lat); estG.add(lat); }
+            const fondoEst = caja(0.92, 1.85, 0.02, matSatin(0x8a6f4f, 14)); fondoEst.position.set(0, 0.925, -0.15); estG.add(fondoEst);
+            const niveles = [0.20, 0.60, 1.00, 1.40, 1.80];
+            for (const ny of niveles) { const bal = caja(0.92, 0.04, 0.32, madEst); bal.position.set(0, ny, 0); sombra(bal); estG.add(bal); }
+            for (const sx of [-0.42, 0.42]) for (const sz of [-0.12, 0.12]) { const p = pataConica(0.03, 0.02, 0.16, madEst); p.position.set(sx, 0.08, sz); p.rotation.z = sx > 0 ? -0.12 : 0.12; estG.add(p); }
+            // libros agrupados + objetos decorativos por balda
+            let seedS = 7;
+            const rndS = () => { seedS = (seedS * 9301 + 49297) % 233280; return seedS / 233280; };
+            for (let ni = 0; ni < niveles.length; ni++) {
+                const ny = niveles[ni];
+                let lx = -0.40;
+                const grupos = 2 + (ni % 2);
+                for (let gr = 0; gr < grupos; gr++) {
+                    const n = 3 + Math.floor(rndS() * 4);
+                    for (let k = 0; k < n; k++) {
+                        const aw = 0.03 + rndS() * 0.02, ah = 0.20 + rndS() * 0.10;
+                        const lb = caja(aw, ah, 0.20, matTela(colSala[Math.floor(rndS() * colSala.length)]));
+                        lb.position.set(lx + aw / 2, ny + 0.02 + ah / 2, 0.02); lb.rotation.z = (rndS() - 0.5) * 0.06;
+                        estG.add(lb); lx += aw + 0.004;
+                    }
+                    lx += 0.06;
+                    if (lx > 0.30) break;
+                }
+                if (ni === 1) { const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.04, 0.08, 12), matCeramica(0xc9714f)); pl.position.set(0.30, ny + 0.06, 0.02); estG.add(pl); const lv = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), matTela(0x4f8a4a)); lv.position.set(0.30, ny + 0.14, 0.02); lv.scale.y = 0.7; estG.add(lv); }
+                if (ni === 3) { const jz = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.06, 0.14, 12), matCeramica(0xe8e2d6)); jz.position.set(0.32, ny + 0.09, 0.02); estG.add(jz); }
+            }
+            MUNDO_CAJAS.push([-1.70, -1.34, -3.50, -2.50]);
+
+            // ── LÁMPARA DE PIE DE ARCO · base pesada + brazo curvo + tambor (30 refs) ──
+            const arcG = new THREE.Group(); arcG.position.set(-0.75, 0, -6.05); arcG.name = 'obj_lampara_sala'; g.add(arcG);
+            const baseArc = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.22, 0.04, 24), matMetal(0x2a2a2e));
+            baseArc.position.set(0, 0.02, 0); sombra(baseArc); arcG.add(baseArc);
+            const stemArc = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.5, 10), matMetal(0x3a3a3e));
+            stemArc.position.set(0, 0.77, 0); sombra(stemArc); arcG.add(stemArc);
+            const arcoCurve = new THREE.QuadraticBezierCurve3(
+                new THREE.Vector3(0, 1.5, 0), new THREE.Vector3(0.55, 2.05, 0), new THREE.Vector3(1.25, 1.55, 0));
+            const arcoTubo = new THREE.Mesh(new THREE.TubeGeometry(arcoCurve, 28, 0.02, 8), matMetal(0x3a3a3e));
+            sombra(arcoTubo); arcG.add(arcoTubo);
+            const pantallaArc = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.23, 0.26, 20, 1, true),
+                new THREE.MeshPhongMaterial({ color: 0xf0e6d2, side: THREE.DoubleSide, shininess: 8, emissive: 0x2a2410 }));
+            pantallaArc.position.set(1.25, 1.42, 0); sombra(pantallaArc); arcG.add(pantallaArc);
+            const bombArc = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8),
+                new THREE.MeshBasicMaterial({ color: 0xffe9b0 })); bombArc.position.set(1.25, 1.40, 0); arcG.add(bombArc);
+            mundoSalaArcLuz = new THREE.PointLight(0xffd9a0, 0.0, 4.5, 2); mundoSalaArcLuz.position.set(1.25, 1.32, 0); arcG.add(mundoSalaArcLuz);
+            MUNDO_CAJAS.push([-0.97, -0.53, -6.27, -5.83]);
+
+            // ── ALFOMBRA RECTANGULAR · campo crema + geometría terracota (30 refs) ──
+            const texAlfS = (() => {
+                const cv = document.createElement('canvas'); cv.width = 512; cv.height = 360;
+                const x = cv.getContext('2d');
+                x.fillStyle = '#ece2d0'; x.fillRect(0, 0, 512, 360);
+                x.strokeStyle = '#c9714f'; x.lineWidth = 18; x.strokeRect(20, 20, 472, 320);
+                x.strokeStyle = '#a85a3c'; x.lineWidth = 4; x.strokeRect(42, 42, 428, 276);
+                for (let i = 0; i < 4; i++) { x.fillStyle = '#c9714f'; x.beginPath(); x.arc(110 + i * 98, 180, 44, Math.PI, 0); x.fill(); }
+                for (let i = 0; i < 4; i++) { x.fillStyle = '#7d9b76'; x.beginPath(); x.arc(159 + i * 98, 180, 44, 0, Math.PI); x.fill(); }
+                x.strokeStyle = 'rgba(120,90,60,0.10)'; x.lineWidth = 1;
+                for (let i = 0; i < 360; i += 4) { x.beginPath(); x.moveTo(0, i); x.lineTo(512, i); x.stroke(); }
+                const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t;
+            })();
+            const alfS = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.9),
+                new THREE.MeshPhongMaterial({ map: texAlfS, bumpMap: texRuido(96, 96, 128, 10, 4, 3), bumpScale: 0.01, shininess: 4 }));
+            alfS.rotation.x = -Math.PI / 2; alfS.position.set(0.5, 0.012, -4.75); alfS.receiveShadow = true; alfS.name = 'obj_alfombra_sala'; g.add(alfS);
+
+            // ── PLANTA · ficus lyrata grande en maceta cerámica (30 refs) ──
+            const plantaG = new THREE.Group(); plantaG.position.set(-1.35, 0, -6.15); plantaG.name = 'obj_planta_sala'; g.add(plantaG);
+            const macetaS = new THREE.Mesh(new THREE.CylinderGeometry(0.20, 0.16, 0.34, 20), matCeramica(0xe8e2d6));
+            macetaS.position.set(0, 0.17, 0); sombra(macetaS); plantaG.add(macetaS);
+            const platoS = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.20, 0.03, 20), matCeramica(0xd8d2c6)); platoS.position.set(0, 0.015, 0); plantaG.add(platoS);
+            const tierraS = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.02, 20), mat(0x3a2f22)); tierraS.position.set(0, 0.34, 0); plantaG.add(tierraS);
+            const troncoS = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.0, 8), matSatin(0x6a5a3a, 10));
+            troncoS.position.set(0, 0.84, 0); troncoS.rotation.z = 0.05; sombra(troncoS); plantaG.add(troncoS);
+            const hojaShape = new THREE.Shape();
+            hojaShape.moveTo(0, 0);
+            hojaShape.quadraticCurveTo(0.09, 0.05, 0.07, 0.16);
+            hojaShape.quadraticCurveTo(0.05, 0.25, 0, 0.27);
+            hojaShape.quadraticCurveTo(-0.05, 0.25, -0.07, 0.16);
+            hojaShape.quadraticCurveTo(-0.09, 0.05, 0, 0);
+            const hojaGeoS = new THREE.ShapeGeometry(hojaShape, 6);
+            const matHojaS = new THREE.MeshPhongMaterial({ color: 0x3f7a3a, side: THREE.DoubleSide, shininess: 12, specular: 0x1a2a1a });
+            for (let i = 0; i < 13; i++) {
+                const hf = new THREE.Mesh(hojaGeoS, matHojaS);
+                const ang = i * 2.399, hy = 0.95 + (i / 13) * 0.75;
+                hf.position.set(Math.cos(ang) * 0.10, hy, Math.sin(ang) * 0.10);
+                hf.rotation.y = -ang; hf.rotation.x = -0.5 - (i % 3) * 0.15; hf.rotation.z = (i % 2 ? 0.2 : -0.2);
+                const sc = 0.8 + (i % 4) * 0.12; hf.scale.set(sc, sc, sc);
+                sombra(hf); plantaG.add(hf);
+            }
+            MUNDO_CAJAS.push([-1.6, -1.1, -6.4, -5.9]);
+
+            // ── CUADROS · tríptico alineado sobre el sofá (30 refs) ──
+            const texArteS = (v) => {
+                const cv = document.createElement('canvas'); cv.width = 256; cv.height = 320;
+                const x = cv.getContext('2d');
+                x.fillStyle = '#f3ece0'; x.fillRect(0, 0, 256, 320);
+                if (v === 0) { x.fillStyle = '#c9714f'; x.beginPath(); x.arc(128, 150, 80, Math.PI, 0); x.fill(); x.fillStyle = '#7d9b76'; x.fillRect(60, 185, 136, 20); }
+                else if (v === 1) { x.fillStyle = '#3a3a3e'; x.beginPath(); x.arc(90, 120, 55, 0, 7); x.fill(); x.fillStyle = '#c9714f'; x.beginPath(); x.arc(160, 205, 60, 0, 7); x.fill(); }
+                else { x.fillStyle = '#7d9b76'; x.fillRect(50, 60, 60, 200); x.fillStyle = '#c9714f'; x.beginPath(); x.arc(170, 160, 70, 0, 7); x.fill(); x.fillStyle = '#d9b26a'; x.fillRect(120, 245, 90, 18); }
+                return new THREE.CanvasTexture(cv);
+            };
+            const cuadrosG = new THREE.Group(); cuadrosG.name = 'obj_cuadros'; g.add(cuadrosG);
+            for (let i = 0; i < 3; i++) {
+                const cx = 0.0 + i * 0.5;
+                const marcoC = caja(0.42, 0.58, 0.03, matSatin(roble, 18)); marcoC.position.set(cx, 1.8, SB + 0.03); sombra(marcoC); cuadrosG.add(marcoC);
+                const pasp = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.50), mat(0xfdfaf4)); pasp.position.set(cx, 1.8, SB + 0.048); cuadrosG.add(pasp);
+                const arte = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.44), new THREE.MeshBasicMaterial({ map: texArteS(i) })); arte.position.set(cx, 1.8, SB + 0.056); cuadrosG.add(arte);
+            }
+
+            // ── MESA AUXILIAR + LÁMPARA DE MESA cerámica (30 refs) ──
+            const auxG = new THREE.Group(); auxG.position.set(2.05, 0, -5.6); auxG.name = 'obj_mesa_aux_sala'; g.add(auxG);
+            const topAux = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.04, 20), matSatin(nogal, 22));
+            topAux.position.set(0, 0.50, 0); sombra(topAux); auxG.add(topAux);
+            for (let i = 0; i < 3; i++) { const ang = i * 2.094; const p = pataConica(0.02, 0.015, 0.48, matSatin(maderaOscura, 18)); p.position.set(Math.cos(ang) * 0.15, 0.24, Math.sin(ang) * 0.15); p.rotation.z = Math.cos(ang) * 0.12; p.rotation.x = -Math.sin(ang) * 0.12; sombra(p); auxG.add(p); }
+            const lampG = new THREE.Group(); lampG.position.set(0, 0.55, 0); lampG.name = 'obj_lampara_mesa_sala'; auxG.add(lampG);
+            const baseLamp = new THREE.Mesh(new THREE.SphereGeometry(0.10, 16, 12), matCeramica(0xf0ebe0));
+            baseLamp.scale.y = 1.3; baseLamp.position.set(0, 0.10, 0); sombra(baseLamp); lampG.add(baseLamp);
+            const cuelloLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.10, 8), matMetal(0xd8b25a)); cuelloLamp.position.set(0, 0.26, 0); lampG.add(cuelloLamp);
+            const pantLamp = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.20, 20, 1, true),
+                new THREE.MeshPhongMaterial({ color: 0xf3e9d6, side: THREE.DoubleSide, shininess: 8, emissive: 0x2a2410 }));
+            pantLamp.position.set(0, 0.38, 0); sombra(pantLamp); lampG.add(pantLamp);
+            const bombLamp = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), new THREE.MeshBasicMaterial({ color: 0xffe9b0 })); bombLamp.position.set(0, 0.36, 0); lampG.add(bombLamp);
+            mundoSalaMesaLuz = new THREE.PointLight(0xffd9a0, 0.0, 2.6, 2); mundoSalaMesaLuz.position.set(0, 0.34, 0); lampG.add(mundoSalaMesaLuz);
+            MUNDO_CAJAS.push([1.79, 2.31, -5.86, -5.34]);
+
+            // ── Luz de techo de la sala ──
+            const plafonS = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.05, 24), mat(0xfaf6ef));
+            plafonS.position.set(SCX, 2.88, SCZ); g.add(plafonS);
+            const emisS = new THREE.Mesh(new THREE.CircleGeometry(0.16, 24), new THREE.MeshBasicMaterial({ color: 0xfff0c8 }));
+            emisS.rotation.x = Math.PI / 2; emisS.position.set(SCX, 2.85, SCZ); g.add(emisS);
+            mundoSalaLuz = new THREE.PointLight(0xffd9a0, 0.55, 8, 2); mundoSalaLuz.position.set(SCX, 2.6, SCZ); g.add(mundoSalaLuz);
+
+            // ── Colisiones de la pared compartida (deja el hueco de puerta) ──
+            MUNDO_CAJAS.push([-3.30, 2.28, -2.32, -2.18]);
+            MUNDO_CAJAS.push([3.20, 3.30, -2.32, -2.18]);
+            syncCajasPuerta();
+        }
 
         g.visible = false;
         scene.add(g);
@@ -1769,28 +2833,49 @@
 
     /** Cámara del modo mundo: vista general o encuadre del gimnasio, suave. */
     function actualizarCamaraMundo(delta) {
+        if (__fotoFija) return; // M9: foto libre fija
         const enGim = juego.fase !== 'reposo';
         let tx, ty, tz;
+        let tgtX = 0, tgtY = CAM_MUNDO.lookY, tgtZ = 0;
         if (enGim) {
             tx = CAM_GIM.x; ty = CAM_GIM.y; tz = CAM_GIM.z;
         } else {
-            // M7: posición desde la órbita (yaw/pitch/radio) alrededor del
-            // centro de la habitación — el usuario la mueve con el dedo.
+            // M13: el objetivo de la órbita es el dormitorio o la sala.
+            if (modoVista === 'sala') { tgtX = CAM_SALA.x; tgtY = CAM_SALA.y; tgtZ = CAM_SALA.z; }
             const c = Math.cos(MUNDO_CAM.pitch);
-            tx = Math.sin(MUNDO_CAM.yaw) * c * MUNDO_CAM.radio;
-            ty = CAM_MUNDO.lookY + Math.sin(MUNDO_CAM.pitch) * MUNDO_CAM.radio;
-            tz = Math.cos(MUNDO_CAM.yaw) * c * MUNDO_CAM.radio;
+            tx = tgtX + Math.sin(MUNDO_CAM.yaw) * c * MUNDO_CAM.radio;
+            ty = tgtY + Math.sin(MUNDO_CAM.pitch) * MUNDO_CAM.radio;
+            tz = tgtZ + Math.cos(MUNDO_CAM.yaw) * c * MUNDO_CAM.radio;
+            if (modoVista === 'sala') {
+                tx = Math.max(-1.45, Math.min(3.05, tx));
+                ty = Math.max(0.5, Math.min(2.72, ty));
+                tz = Math.max(-6.35, Math.min(-2.45, tz));
+            }
         }
         const a = 1 - Math.exp(-2.6 * delta);
         camera.position.x += (tx - camera.position.x) * a;
         camera.position.y += (ty - camera.position.y) * a;
         camera.position.z += (tz - camera.position.z) * a;
         if (enGim) camera.lookAt(GIM_X, 0.85, GIM_Z);
-        else camera.lookAt(0, CAM_MUNDO.lookY, 0);
+        else camera.lookAt(tgtX, tgtY, tgtZ);
     }
 
     function actualizarMundo(delta) {
-        if (!mundoOn || !currentVrm) return;
+        if (!mundoOn) return;
+        // M8: el preview de diseño (sin el modelo VRM) también orbita y mueve
+        // el reloj. Antes se congelaba en la vista frontal plana sin el modelo.
+        if (!currentVrm) {
+            actualizarCamaraMundo(delta);
+            mundoChequeo -= delta;
+            if (mundoChequeo <= 0) {
+                mundoChequeo = 30;
+                const ahora = new Date();
+                const fr = franjaDeHora(ahora.getHours());
+                if (fr !== mundoFranjaActual) aplicarFranja(fr);
+                else ponerReloj(ahora);
+            }
+            return;
+        }
         // M7.4: racha de práctica continua (la pierde si lleva 15 s parada).
         if (mundoModo === 'evolucion') {
             if (practicoAhora) {
@@ -1816,8 +2901,8 @@
         // atravesar muebles (la física del mundo la respeta a ella también).
         if (currentVrm) {
             const rp0 = currentVrm.scene.position;
-            rp0.x = Math.max(-MUNDO_LIMITE_X, Math.min(MUNDO_LIMITE_X, rp0.x));
-            rp0.z = Math.max(-MUNDO_LIMITE_Z, Math.min(MUNDO_LIMITE_Z, rp0.z));
+            const lm = limitarMundo(rp0.x, rp0.z);
+            rp0.x = lm[0]; rp0.z = lm[1];
             salirDeCajas(rp0, 0.22);
         }
         // M7.2: instinto — se cansa al caminar, recupera quieta; el
@@ -1898,7 +2983,8 @@
                 cuerpo.paseoEspera += delta;
                 if (cuerpo.paseoEspera >= PASEO_ESPERAS[cuerpo.paseoI % PASEO_ESPERAS.length]) {
                     cuerpo.paseoEspera = 0;
-                    const p = PASEO_PUNTOS[cuerpo.paseoI % PASEO_PUNTOS.length];
+                    const listaP = (modoVista === 'sala' && puertaAbierta) ? SALA_PASEO_PUNTOS : PASEO_PUNTOS;
+                    const p = listaP[cuerpo.paseoI % listaP.length];
                     cuerpo.paseoI += 1;
                     caminataHacia(p[0], p[1]);
                 }
@@ -2024,8 +3110,8 @@
     function caminataHacia(x, z, alLlegar) {
         if (!currentVrm) return false;
         const raiz = currentVrm.scene;
-        caminata.destX = Math.max(-MUNDO_LIMITE_X, Math.min(MUNDO_LIMITE_X, x));
-        caminata.destZ = Math.max(-MUNDO_LIMITE_Z, Math.min(MUNDO_LIMITE_Z, z));
+        const lmD = limitarMundo(x, z);
+        caminata.destX = lmD[0]; caminata.destZ = lmD[1];
         const dx = caminata.destX - raiz.position.x;
         const dz = caminata.destZ - raiz.position.z;
         caminata.yawObjetivo = initialAvatarYaw + Math.atan2(dx, dz);
@@ -2346,7 +3432,12 @@
         cama: [1.5, -0.85], escritorio: [-0.15, -1.15], silla: [0.35, -0.8],
         librero: [0.35, -1.5], lampara: [1.1, -0.85], espejo: [2.6, 0.35],
         alfombra: [-0.5, 0.2], reloj: [1.4, -1.0], planta: [-2.5, -1.35],
-        gimnasio: [0.7, 1.15]
+        gimnasio: [0.7, 1.15],
+        sofa: [0.5, -5.0], sillon: [-0.6, -3.9], mesa_centro: [0.5, -3.9],
+        mueble_tv: [0.45, -3.2], tv: [0.45, -3.2], estanteria: [-1.0, -3.0],
+        lampara_sala: [-0.5, -5.5], lampara_mesa_sala: [1.5, -5.2],
+        alfombra_sala: [0.5, -4.2], planta_sala: [-0.9, -5.8],
+        cortina_sala: [-1.0, -4.9], cuadros: [0.5, -5.2], mesa_aux_sala: [1.5, -5.2]
     };
 
     /** Toco o pedí por voz un objeto → camina hasta él y REACCIONA. */
@@ -2389,7 +3480,9 @@
                 if (grp) {
                     cuerpo.react = { kind: 'puerta', t: 0, dur: 0.8,
                         desde: grp.rotation.y, hasta: abrir ? -0.75 : 0,
-                        fin: () => { grp.userData.abierto = abrir; } };
+                        fin: () => { grp.userData.abierto = abrir; puertaAbierta = abrir;
+                            syncCajasPuerta();
+                            if (abrir && currentVrm && modoVista !== 'sala') salaWalkIn(); } };
                 }
                 texto = abrir ? 'ABRÍ LA PUERTA' : 'CERRÉ LA PUERTA';
                 break;
@@ -2473,6 +3566,32 @@
             case 'gimnasio':
                 texto = 'RINCÓN DE GIMNASIO · DI «ENTRENA SALTOS»';
                 break;
+            case 'sofa':
+            case 'sillon':
+                texto = 'ME SIENTO UN MOMENTO EN ' + (obj === 'sofa' ? 'EL SOFÁ' : 'EL SILLÓN');
+                break;
+            case 'tv':
+            case 'mueble_tv': {
+                const scr = G.getObjectByName('obj_tv');
+                if (scr) { const on = scr.material.color.getHex() === 0x0a0e14;
+                    scr.material.color.setHex(on ? 0x2a4a6a : 0x0a0e14); }
+                texto = 'ENCENDÍ LA TELE';
+                break;
+            }
+            case 'lampara_sala':
+                if (mundoSalaArcLuz) mundoSalaArcLuz.intensity = mundoSalaArcLuz.intensity > 0.1 ? 0 : 1.1;
+                texto = 'LUZ DE LA SALA';
+                break;
+            case 'lampara_mesa_sala':
+                if (mundoSalaMesaLuz) mundoSalaMesaLuz.intensity = mundoSalaMesaLuz.intensity > 0.1 ? 0 : 0.8;
+                texto = 'LÁMPARA DE LA SALA';
+                break;
+            case 'estanteria':
+                texto = 'HOJEO LOS LIBROS DE LA SALA';
+                break;
+            case 'cuadros':
+                texto = 'MIRO EL TRÍPTICO SOBRE EL SOFÁ';
+                break;
             default:
                 texto = 'TOQUÉ ' + String(obj).toUpperCase();
         }
@@ -2497,7 +3616,7 @@
     const __dedos = new Map();
     let __pellizcoBase = 0;
     function camAbajo(ev) {
-        if (!mundoOn || !mundoGrupo || !currentVrm) return;
+        if (!mundoOn || !mundoGrupo) return;
         __dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
         if (__dedos.size === 2) {
             const pts = [...__dedos.values()];
@@ -2524,7 +3643,7 @@
             const pts = [...__dedos.values()];
             const d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
             if (__pellizcoBase > 0) {
-                MUNDO_CAM.radio = Math.max(CAM_LIM.radioMin, Math.min(CAM_LIM.radioMax,
+                MUNDO_CAM.radio = Math.max(limCam().radioMin, Math.min(limCam().radioMax,
                     MUNDO_CAM.radio * (__pellizcoBase / Math.max(1, d))));
                 __pellizcoBase = d;
             }
@@ -2535,9 +3654,9 @@
         const dy = ev.clientY - __cam.y0;
         if (!__cam.arrastrando && Math.hypot(dx, dy) < 8) return;
         __cam.arrastrando = true;
-        MUNDO_CAM.yaw = Math.max(-CAM_LIM.yaw, Math.min(CAM_LIM.yaw,
+        MUNDO_CAM.yaw = Math.max(-limCam().yaw, Math.min(limCam().yaw,
             MUNDO_CAM.yaw - dx * 0.006));
-        MUNDO_CAM.pitch = Math.max(CAM_LIM.pitchMin, Math.min(CAM_LIM.pitchMax,
+        MUNDO_CAM.pitch = Math.max(limCam().pitchMin, Math.min(limCam().pitchMax,
             MUNDO_CAM.pitch + dy * 0.004));
         __cam.x0 = ev.clientX;
         __cam.y0 = ev.clientY;
@@ -2579,13 +3698,118 @@
     function camRueda(ev) {
         if (!mundoOn) return;
         ev.preventDefault();
-        MUNDO_CAM.radio = Math.max(CAM_LIM.radioMin, Math.min(CAM_LIM.radioMax,
+        MUNDO_CAM.radio = Math.max(limCam().radioMin, Math.min(limCam().radioMax,
             MUNDO_CAM.radio + ev.deltaY * 0.004));
     }
     window.addEventListener('wheel', camRueda, { passive: false, capture: true });
     /** Diagnóstico M7.1: estado de la órbita (lo usan las pruebas). */
+    // M9.1: auditoría — inventario de mallas con caja mundial, escala y material.
+    window.__auditoria = function() {
+        const out = [];
+        if (!mundoGrupo) return out;
+        mundoGrupo.updateMatrixWorld(true);
+        mundoGrupo.traverse(o => {
+            if (!o.isMesh) return;
+            const bb = new THREE.Box3().setFromObject(o);
+            const sz = bb.getSize(new THREE.Vector3());
+            const c = bb.getCenter(new THREE.Vector3());
+            const ws = new THREE.Vector3(); o.getWorldScale(ws);
+            let path = '', p = o;
+            while (p && p !== mundoGrupo) { path = (p.name || p.type) + '/' + path; p = p.parent; }
+            out.push({
+                path, name: o.name || '',
+                min: [+bb.min.x.toFixed(3), +bb.min.y.toFixed(3), +bb.min.z.toFixed(3)],
+                max: [+bb.max.x.toFixed(3), +bb.max.y.toFixed(3), +bb.max.z.toFixed(3)],
+                c: [+c.x.toFixed(3), +c.y.toFixed(3), +c.z.toFixed(3)],
+                sz: [+sz.x.toFixed(3), +sz.y.toFixed(3), +sz.z.toFixed(3)],
+                ws: [+ws.x.toFixed(3), +ws.y.toFixed(3), +ws.z.toFixed(3)],
+                mat: o.material ? o.material.type : '?',
+                opacity: o.material && o.material.transparent ? o.material.opacity : 1,
+                verts: o.geometry && o.geometry.attributes.position ? o.geometry.attributes.position.count : 0
+            });
+        });
+        return out;
+    };
+    window.__fotoLibre = function(cx, cy, cz, tx, ty, tz) {
+        __fotoFija = true;
+        camera.position.set(cx, cy, cz);
+        camera.lookAt(tx, ty, tz);
+    };
+    window.__fotoFranja = function(f) { aplicarFranja(f); };
+    window.__fotoCam = function(yaw, pitch, radio) {
+        __fotoFija = false;
+        MUNDO_CAM.yaw = yaw; MUNDO_CAM.pitch = pitch; MUNDO_CAM.radio = radio;
+        const c = Math.cos(pitch);
+        camera.position.set(Math.sin(yaw)*c*radio, CAM_MUNDO.lookY + Math.sin(pitch)*radio, Math.cos(yaw)*c*radio);
+        camera.lookAt(0, CAM_MUNDO.lookY, 0);
+    };
     window.__camOrbit = function() {
         return { yaw: MUNDO_CAM.yaw, pitch: MUNDO_CAM.pitch, radio: MUNDO_CAM.radio };
+    };
+
+    // M13: acceso caminable a la sala y cámara de la segunda habitación.
+    function setSalaCamDefault() { MUNDO_CAM.yaw = 0.45; MUNDO_CAM.pitch = 0.36; MUNDO_CAM.radio = 3.8; }
+    function setBedCamDefault() { MUNDO_CAM.yaw = MUNDO_CAM_DEF.yaw; MUNDO_CAM.pitch = MUNDO_CAM_DEF.pitch; MUNDO_CAM.radio = MUNDO_CAM_DEF.radio; }
+    function updateSalaBtn() {
+        const b = document.getElementById('btn-sala');
+        if (b) b.textContent = modoVista === 'sala' ? '🛏 VOLVER AL CUARTO' : '🛋 IR A LA SALA';
+    }
+    function salaWalkIn() {
+        puertaAbierta = true; syncCajasPuerta();
+        caminataHacia(2.6, -1.5, () => caminataHacia(2.72, -2.75, () =>
+            caminataHacia(1.3, -3.7, () => { modoVista = 'sala'; setSalaCamDefault(); updateSalaBtn(); hudPinta('ESTOY EN LA SALA', true); })));
+    }
+    function salaWalkOut() {
+        caminataHacia(2.72, -2.75, () => caminataHacia(2.5, -1.0, () =>
+            caminataHacia(0, 0, () => {
+                modoVista = 'dormitorio'; setBedCamDefault(); updateSalaBtn();
+                puertaAbierta = false; syncCajasPuerta();
+                const grp = mundoGrupo && mundoGrupo.getObjectByName('obj_puerta');
+                if (grp) cuerpo.react = { kind: 'puerta', t: 0, dur: 0.8, desde: grp.rotation.y, hasta: 0, fin: () => { grp.userData.abierto = false; } };
+                hudPinta('VOLVÍ AL DORMITORIO', true);
+            })));
+    }
+    window.__toggleSala = function() {
+        if (!mundoOn) window.setMundo(true);
+        if (modoVista === 'sala') {
+            if (currentVrm) salaWalkOut();
+            else { modoVista = 'dormitorio'; setBedCamDefault(); }
+        } else {
+            if (currentVrm) {
+                const grp = mundoGrupo.getObjectByName('obj_puerta');
+                puertaAbierta = true; syncCajasPuerta();
+                if (grp && !grp.userData.abierto) {
+                    cuerpo.react = { kind: 'puerta', t: 0, dur: 0.8, desde: grp.rotation.y, hasta: -0.75,
+                        fin: () => { grp.userData.abierto = true; salaWalkIn(); } };
+                } else salaWalkIn();
+            } else { modoVista = 'sala'; setSalaCamDefault(); }
+        }
+        updateSalaBtn();
+        return modoVista;
+    };
+    window.__vistaSala = function(on) {
+        modoVista = on ? 'sala' : 'dormitorio';
+        if (on) setSalaCamDefault(); else setBedCamDefault();
+        updateSalaBtn(); return modoVista;
+    };
+    window.__fotoPuerta = function(abrir) {
+        const grp = mundoGrupo && mundoGrupo.getObjectByName('obj_puerta');
+        if (grp) { grp.rotation.y = abrir ? -0.75 : 0; grp.userData.abierto = abrir;
+            puertaAbierta = abrir; syncCajasPuerta(); }
+        return puertaAbierta;
+    };
+    window.__fotoCamSala = function(yaw, pitch, radio) {
+        modoVista = 'sala'; __fotoFija = false;
+        MUNDO_CAM.yaw = yaw; MUNDO_CAM.pitch = pitch; MUNDO_CAM.radio = radio;
+        const c = Math.cos(pitch);
+        let tx = CAM_SALA.x + Math.sin(yaw) * c * radio;
+        let ty = CAM_SALA.y + Math.sin(pitch) * radio;
+        let tz = CAM_SALA.z + Math.cos(yaw) * c * radio;
+        tx = Math.max(-1.45, Math.min(3.05, tx));
+        ty = Math.max(0.5, Math.min(2.72, ty));
+        tz = Math.max(-6.35, Math.min(-2.45, tz));
+        camera.position.set(tx, ty, tz);
+        camera.lookAt(CAM_SALA.x, CAM_SALA.y, CAM_SALA.z);
     };
     /** Diagnóstico M7.1: invoca los gestos de la cámara como el dedo. */
     window.__camSim = {
@@ -5084,7 +6308,7 @@
             // M7.3: en el mundo el arrastre horizontal ORBITA la cámara (el
             // toque llega solo por la capa nativa: el WebView no ve eventos).
             const paso = Math.max(-0.45, Math.min(0.45, radians));
-            MUNDO_CAM.yaw = Math.max(-CAM_LIM.yaw, Math.min(CAM_LIM.yaw,
+            MUNDO_CAM.yaw = Math.max(-limCam().yaw, Math.min(limCam().yaw,
                 MUNDO_CAM.yaw - paso));
             return;
         }
@@ -5101,8 +6325,8 @@
         vistaOciosa = 0;
         if (mundoOn) {
             const bounded = Math.max(0.90, Math.min(1.10, scale));
-            MUNDO_CAM.radio = Math.max(CAM_LIM.radioMin,
-                Math.min(CAM_LIM.radioMax, MUNDO_CAM.radio / bounded));
+            MUNDO_CAM.radio = Math.max(limCam().radioMin,
+                Math.min(limCam().radioMax, MUNDO_CAM.radio / bounded));
             return;
         }
         const boundedScale = Math.max(0.90, Math.min(1.10, scale));
@@ -5116,7 +6340,7 @@
     /** M7.3: arrastre vertical nativo → inclinación de la cámara del mundo. */
     window.inclinarCamara = function(deltaRad) {
         if (!mundoOn || !Number.isFinite(deltaRad)) return;
-        MUNDO_CAM.pitch = Math.max(CAM_LIM.pitchMin, Math.min(CAM_LIM.pitchMax,
+        MUNDO_CAM.pitch = Math.max(limCam().pitchMin, Math.min(limCam().pitchMax,
             MUNDO_CAM.pitch + Math.max(-0.3, Math.min(0.3, deltaRad))));
     };
 
@@ -6135,7 +7359,11 @@
         window.AndroidBridge.onEngineReady();
     }
 
-</script>
+
+    // ── PREVIEW DE DISEÑO (solo el ZIP del PC): entrar al cuarto al
+    // abrir. En la app NO está: allí entra el cuarto por orden (AndroidBridge).
+    if (typeof window.AndroidBridge === 'undefined') window.setMundo(true);
+    </script>
     <!-- Autodiagnóstico (F7): se ejecuta dentro de la app, sobre este avatar. -->
     <script src="./js/diagnostico.js"></script>
 </body>

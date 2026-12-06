@@ -259,7 +259,7 @@ ok(html.includes('BUENAS NOCHES · LA CASA ES NUESTRA') &&
 
 // ── M7.3: cámara por la capa NATIVA, piernas, dolor y modo extremo ──
 ok(html.includes('window.inclinarCamara = function') &&
-    html.includes('MUNDO_CAM.yaw = Math.max(-CAM_LIM.yaw, Math.min(CAM_LIM.yaw,'),
+    html.includes('MUNDO_CAM.yaw = Math.max(-limCam().yaw, Math.min(limCam().yaw,'),
     'M7.3: rotateAvatarBy/orbita y inclinarCamara mueven la cámara del mundo por la capa nativa');
 ok(html.includes("'leftUpperLeg', 'rightUpperLeg', 'leftLowerLeg', 'rightLowerLeg'") &&
     html.includes("'leftFoot', 'rightFoot'"),
@@ -313,10 +313,10 @@ ok(html.includes('const MUNDO_CAM = { yaw: 0.42, pitch: 0.30, radio: 4.6 };') &&
     html.includes('const MUNDO_CAM_DEF = { yaw: 0.42, pitch: 0.30, radio: 4.6 };'),
     'M7.5: encuadre inicial en3/4 desde arriba (no el frontal con vacío)');
 ok(html.includes('const CAM_LIM = { yaw: 1.15, pitchMin: 0.10, pitchMax: 0.78,') &&
-    (html.match(/CAM_LIM\.radioMin/g) || []).length >= 3,
+    (html.match(/limCam\(\)\.radioMin/g) || []).length >= 3,
     'M7.5: la órbita está acotada (sin vacío ni detrás de las paredes)');
 ok(html.includes('M7.5: techo de yeso sobre las vigas') &&
-    html.includes('PlaneGeometry(6.6, 6.4)'),
+    html.includes('PlaneGeometry(6.6, 4.6)'),
     'M7.5: techo que cierra la caja y piso más profundo');
 ok(html.includes('M7.5: MÁS DETALLE') &&
     html.includes('Galería de 3 fotos') && html.includes('Alfombrilla de noche') &&
@@ -325,7 +325,7 @@ ok(html.includes('M7.5: MÁS DETALLE') &&
 
 // ── M7.6: 2ª pasada de detalle ──
 ok(html.includes('M7.6: MÁS DETALLE (2ª pasada)') &&
-    html.includes('const armario = caja(0.55, 2.0, 1.15') &&
+    html.includes('const armario = caja(0.5, 2.0, 0.9') &&
     html.includes('Rincón de lectura: sillón + alfombra oval + lámpara de pie'),
     'M7.6: guardarropa + rincón de lectura (sillón, alfombra, lámpara de pie)');
 ok(html.includes('Luces de cadena sobre la cabecera') &&

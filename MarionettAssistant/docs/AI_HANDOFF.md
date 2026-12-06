@@ -1455,3 +1455,19 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   tsundere por temperatura (frío/calor/medio) **se conserva**. `clima()` (formato boletín) queda
   intacto para tools/prompts del modelo.
 - Batería `EXIT=0` → ZIP `MarionettAssistant-v1.64.37.zip` + release v129 + push.
+
+
+## Habitación 3D rediseñada (v1.64.38)
+**Fuente**: `Habitacion-3D.zip` del repo del usuario (`jhojanmilan2048-spec/Marionett-`, main) —
+«la habitación de Marionett mejorada en diseño». Solo **`AvatarWebView.html`** cambia en assets
+(278.273 →355.984 B); los7 `js/` son byte a byte idénticos. `ABRIR-HABITACION.bat`/`LEEME.txt`
+= previsualización de escritorio, **no** se copian a assets.
+- **Antes de sustituir**:0 funciones perdidas · puente `window.Android` ✓ ·6 ganchos Kotlin
+  (`hablarVisemas`, `reaccionarAviso`, `setAnimo`, `setCatalogoAnimaciones`, `setRepososAutomaticos`,
+  `setTempoObjetivo`) ✓ · rutas `./Marionett.vrm`, `./anim_01_idle_breath.glb`, `js/*` ✓.
+- **Rediseño**: `limCam()` con `CAM_LIM`/`CAM_LIM_SALA` (límites por vista), walk-in/out de sala,
+  cámaras por pieza, nuevos materiales/texturas, sombra de contacto, armario0.5×2.0×0.9,
+  techo6.6×4.6.
+- **Batería (4 aserciones al diseño nuevo, mismo significado)**: yaw clamp vía `limCam().yaw`;
+  radio vía `limCam().radioMin` ×3; techo `PlaneGeometry(6.6, 4.6)`; armario `caja(0.5, 2.0, 0.9)`.
+  EXIT=0 + «Documento y ganchos: todo correcto».
