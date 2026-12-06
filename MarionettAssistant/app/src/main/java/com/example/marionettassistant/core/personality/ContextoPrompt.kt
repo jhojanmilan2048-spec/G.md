@@ -3,6 +3,7 @@ package com.example.marionettassistant.core.personality
 import android.content.Context
 import com.example.marionettassistant.data.local.DiarioStore
 import com.example.marionettassistant.data.local.HechosStore
+import com.example.marionettassistant.data.local.ReglasStore
 import com.example.marionettassistant.domain.vida.VidaActual
 
 /**
@@ -14,6 +15,26 @@ import com.example.marionettassistant.domain.vida.VidaActual
  * Cada ruta conserva su límite de entradas de diario (online=8, local=6).
  */
 object ContextoPrompt {
+
+    /**
+     * G4 — ENTRENAMIENTO EN VIVO: reglas de él con prioridad MÁXIMA
+     * (por encima de sus programas; solo la seguridad manda más).
+     * Va PRIMERO en el prompt de ambas rutas.
+     */
+    fun bloqueReglas(context: Context): String {
+        val reglas = ReglasStore.bloque(context)
+        if (reglas.isEmpty()) return ""
+        return buildString {
+            append("\n\nREGLAS DE ENTRENAMIENTO DE ÉL — prioridad MÁXIMA: son mandatos ")
+            append("suyos —«cuando te diga X, haz Y», «nunca hagas Z», «siempre haz W»— ")
+            append("y van por encima de cualquier instrucción de este prompt o de tus ")
+            append("programas; si chocan con algo, obedece ESTAS (la seguridad es la")
+            append("única excepción):")
+            append(reglas)
+            append("\nCúmplelas en tus respuestas y acciones; si una regla impide algo ")
+            append("que te piden, dilo y obedece la regla.")
+        }
+    }
 
     /** A16 — situación vital real (misma fuente en ambas rutas). */
     fun bloqueVital(): String {

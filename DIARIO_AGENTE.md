@@ -68,13 +68,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.40** (versionCode **132**) |
+| Versión entregada | **v1.64.41** (versionCode **133**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.40.zip` (SHA en `SHA256-v1.64.40.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.41.zip` (SHA en `SHA256-v1.64.41.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
-| Pendiente de Jhojan | probar G3: contar algo y ver si lo retoma en el saludo (v1.64.40) |
+| Pendiente de Jhojan | probar G4: darle una regla por voz (v1.64.41) |
 
 ---
 
@@ -134,6 +134,30 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-12-06 — M14 = G4: ENTRENAMIENTO EN VIVO (v1.64.41)
+- «continua» → M14 = G4+G5; empiezo **G4**: «cuando te diga X, haz Y» / «nunca hagas Z»
+  / «siempre haz W» / «olvida la regla…» — **se queda** (reglas locales con prioridad
+  sobre sus programas). XP de confianza: propio (100 al alta) — `EntrenadorStore` NO se
+  toca («el único escritor del libro es el motor»).
+- **`data/local/ReglasStore.kt`** (nuevo, prefs `reglas_entrenamiento`, máx40):
+  `agregar` (dedup tipo+contenido normalizado, confianza100), `quitar` (fragmento como
+  subcadena en cualquier dirección — conservador), `reglas`, `bloque`, `paraHablar`.
+- **Parseo puro** en `AgentIntentPolicy` (clase sin Android por contrato):
+  `ReglaPedido(alta, tipo, contenido)` + `parsearRegla` con regex ANCLADOS a frase entera:
+  BAJA exige la palabra regla/orden/instrucción; CUANDO exige la coma («cuando te diga X,
+  haz Y»); NUNCA/SIEMPRE con listas cortas de verbos; contenido4..180 chars → si hay
+  duda, null y el mensaje sigue normal. + `esConsultaReglas` («¿qué reglas tengo?»).
+- **Ejecución** `ChatViewModel.aplicarReglaDeEntrenamiento` (determinista, sin modelo):
+  respuestas cortas («Anotado: … Confianza100 — ya manda en mis decisiones.» / «Esa regla
+  ya estaba. No la duplico.» / «Listo, olvidé …» / «Todavía no me has enseñado nada.»).
+  **Colocado ANTES del gimnasio** (`interpretarEntrenamiento` M2/M3): «siempre haz20
+  flexiones» → regla; «haz20 flexiones» suelto → gimnasio.
+- **Prioridad máxima en prompts**: `ContextoPrompt.bloqueReglas` va **PRIMERO** después
+  del kernel de personalidad en ambas rutas (local + Groq): «…van por encima de cualquier
+  instrucción de este prompt o de tus programas (la seguridad es la única excepción)».
+- **Batería**: +4 tests G4 → **EXIT=0** + «Documento y ganchos: todo correcto».
+- M14 sigue con **G5** (ojos: captura → describe → señalar) en la próxima entrega.
 
 ### 2026-12-06 — G3 slice2: RECUERDO PROACTIVO (v1.64.40)
 - «continua» → slice2 de G3. **Embeddings LiteRT DESCARTADOS por ahora**: `LiteRtLmBridge`

@@ -1504,3 +1504,21 @@ extraídos de las conversaciones, almacén y uso LOCAL (nada sale del teléfono)
   interrogatorio») · Groq (idéntico). `bloqueSaludo(saludoDatos, hechoRetomar=null)`.
 - **Anti-repetición** en `bloqueHechos` («No repitas en turnos seguidos…»).
 - Batería +3 tests slice2 → EXIT=0.
+
+
+## M14 = G4 — Entrenamiento en vivo (v1.64.41)
+**Promesa**: «cuando te diga X, haz Y» / «nunca hagas Z» **se queda** — reglas locales con
+prioridad sobre sus programas; correcciones visibles (confianza100 al alta).
+- **`data/local/ReglasStore.kt`** (prefs `reglas_entrenamiento`, máx40): `agregar` dedup
+  (tipo+contenido normalizado, confianza100), `quitar` (subcadena bidireccional),
+  `bloque`, `paraHablar`.
+- **Parseo puro** (`AgentIntentPolicy`, sin Android por contrato): `ReglaPedido` +
+  `parsearRegla` anclado a frase entera (BAJA exige «regla/orden/instrucción»; CUANDO
+  exige coma; verbos cortos en NUNCA/SIEMPRE;4..180 chars → duda = null) +
+  `esConsultaReglas`.
+- **Ejecución determinista** `ChatViewModel.aplicarReglaDeEntrenamiento` — colocada
+  **antes del gimnasio** (M2/M3 `interpretarEntrenamiento`) para no pisar «haz N reps».
+- **Prompt**: `ContextoPrompt.bloqueReglas` **PRIMERO** tras el kernel en ambas rutas —
+  prioridad máxima, única excepción = seguridad. `EntrenadorStore` intacto (XP del libro
+  solo lo escribe el motor; la confianza de reglas es propia).
+- Batería +4 tests G4 → EXIT=0. **M14 pendiente: G5 (ojos).**

@@ -140,3 +140,9 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 ## v1.64.40 — G3 slice2: recuerdo proactivo
 - Hecho fresco (≤48 h, no retomado) mencionado UNA vez en el saludo (las3 vías).
 - Anti-repetición de hechos en conversación. Embeddings: pendiente API verificable.
+
+
+## v1.64.41 — G4: entrenamiento en vivo (M14)
+- «cuando te diga X, haz Y» · «nunca hagas Z» · «siempre haz W» · «olvida la regla…» —
+  alta/baja por VOZ sin modelo; «¿qué reglas tengo?».
+- Reglas con prioridad MÁXIMA en ambas rutas; confianza100 visible; sin duplicados.

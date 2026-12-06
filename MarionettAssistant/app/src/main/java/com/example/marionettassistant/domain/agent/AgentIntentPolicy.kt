@@ -167,6 +167,86 @@ object AgentIntentPolicy {
         .normalize(texto.lowercase(Locale.ROOT), Normalizer.Form.NFD)
         .replace(combiningMarks, "")
 
+    // ── G4 — ENTRENAMIENTO EN VIVO (parseo puro; la ejecución vive en
+    // ChatViewModel/ReglasStore). Conservador: frases ENTERAS ancladas. ──
+
+    data class ReglaPedido(
+        val alta: Boolean,     // true = guardar; false = olvidar
+        val tipo: String,      // "cuando" | "nunca" | "siempre" | "" (baja)
+        val contenido: String
+    )
+
+    private fun contenidoLimpio(bruto: String): String? {
+        val c = bruto.trim()
+            .trim('¿', '¡', '.', '!', '?', ';', ':', ',', '"', '„')
+            .replace(Regex("\\s+"), " ")
+            .trim()
+        return if (c.length in 4..180) c else null
+    }
+
+    /**
+     * «cuando te diga X, haz Y» · «nunca hagas Z» · «siempre haz W» ·
+     * «olvida la regla …». null si no es UN pedido de regla claro
+     * (cualquier duda → null y el mensaje sigue su camino normal).
+     */
+    fun parsearRegla(solicitud: String): ReglaPedido? {
+        val n = normalizar(solicitud).trim()
+        if (n.isEmpty() || n.length > 240) return null
+
+        // BAJA — exige la palabra regla/orden/instrucción (conservadora).
+        val baja = Regex(
+            """^(?:olvida|borra|elimina|quita|desactiva|ya\s+no\s+quieras?)\s+""" +
+            """(?:la\s+)?(?:regla|orden|instruccion)\s+(?:sobre\s+|que\s+|para\s+|de\s+|a\s+)?(.+)$"""
+        ).find(n)
+        if (baja != null) {
+            val c = contenidoLimpio(baja.groupValues[1]) ?: return null
+            return ReglaPedido(alta = false, tipo = "", contenido = c)
+        }
+
+        // CUANDO — exige la coma («cuando te diga X, haz Y»).
+        val cuando = Regex(
+            """^(?:cuando|si)\s+(?:te\s+)?(?:diga|digo|se\s+diga|lo\s+diga)\s+(.+?)\s*,\s*""" +
+            """(?:haz|hazme|di|dime|responde|respondeme|contesta|haga)\s+(.+)$"""
+        ).find(n)
+        if (cuando != null) {
+            val gatillo = contenidoLimpio(cuando.groupValues[1]) ?: return null
+            val accion = contenidoLimpio(cuando.groupValues[2]) ?: return null
+            return ReglaPedido(
+                alta = true, tipo = "cuando",
+                contenido = "cuando te diga «$gatillo», $accion"
+            )
+        }
+
+        // NUNCA.
+        val nunca = Regex(
+            """^(?:nunca|ya\s+nunca|que\s+nunca)\s+(?:hagas|haga|hables|digas|ignores)\s+(.+)$"""
+        ).find(n)
+        if (nunca != null) {
+            val c = contenidoLimpio(nunca.groupValues[1]) ?: return null
+            return ReglaPedido(alta = true, tipo = "nunca", contenido = c)
+        }
+
+        // SIEMPRE — verbos de pedido cortos (el resto no es orden de regla).
+        val siempre = Regex(
+            """^siempre\s+(?:haz|hazme|di|dime|responde|respondeme|contesta|recuerda|avisa)\s+(.+)$"""
+        ).find(n)
+        if (siempre != null) {
+            val c = contenidoLimpio(siempre.groupValues[1]) ?: return null
+            return ReglaPedido(alta = true, tipo = "siempre", contenido = c)
+        }
+
+        return null
+    }
+
+    /** «¿qué reglas tengo?» / «¿cuáles órdenes me has guardado?» */
+    fun esConsultaReglas(solicitud: String): Boolean {
+        val n = normalizar(solicitud).trim()
+        return Regex(
+            """^(?:que|cuales)\s+(?:reglas|ordenes|instrucciones)\s+""" +
+            """(?:tengo|hay|me\s+has\s+guardado|me\s+has\s+enseñado)"""
+        ).containsMatchIn(n)
+    }
+
     fun terminosBusqueda(texto: String): List<String> = normalizar(texto)
         .split(separators)
         .filter { it.length >= 3 && it !in stopWords }

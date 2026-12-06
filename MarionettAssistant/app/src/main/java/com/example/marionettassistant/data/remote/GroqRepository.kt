@@ -8,6 +8,7 @@ import com.example.marionettassistant.BuildConfig
 import com.example.marionettassistant.MemoriaDao
 import com.example.marionettassistant.core.personality.ContextoPrompt
 import com.example.marionettassistant.data.local.HechosStore
+import com.example.marionettassistant.data.local.ReglasStore
 import com.example.marionettassistant.core.personality.TsunderePersonality
 import com.example.marionettassistant.data.local.entities.ConversationMetadata
 import com.example.marionettassistant.data.local.entities.MessageEntity
@@ -293,6 +294,8 @@ class GroqRepository(
     ): String {
         val systemContent = buildString {
             append(TsunderePersonality.buildOnlineSystemPrompt())
+            // G4 — reglas de entrenamiento: PRIMERO (prioridad máxima).
+            append(ContextoPrompt.bloqueReglas(context))
             // A16 + M7.10 — bloques compartidos con la ruta local (v1.64.31).
             append(ContextoPrompt.bloqueVital())
             append(ContextoPrompt.bloqueDiario(context, limite = 8))

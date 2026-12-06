@@ -455,5 +455,24 @@ ok(vm.includes('seccionHecho') && ctxSrc.includes('RECUERDO FRESCO') &&
 ok(ctxSrc.includes('No repitas en turnos seguidos'),
     'G3 slice2: anti-repetición de hechos en la conversación');
 
+// ── G4: entrenamiento en vivo (M14) ──
+const reglasSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/ReglasStore.kt'), 'utf8');
+const policySrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/agent/AgentIntentPolicy.kt'), 'utf8');
+ok(reglasSrc.includes('object ReglasStore') &&
+    reglasSrc.includes('fun agregar') && reglasSrc.includes('fun quitar') &&
+    reglasSrc.includes('fun bloque'),
+    'G4: ReglasStore — alta/baja local + bloque para el prompt');
+ok(policySrc.includes('fun parsearRegla') && policySrc.includes('fun esConsultaReglas') &&
+    vm.includes('aplicarReglaDeEntrenamiento') && vm.includes('ReglasStore.agregar'),
+    'G4: alta/baja por VOZ determinista (sin modelo) con parseo conservador');
+ok(ctxSrc.includes('REGLAS DE ENTRENAMIENTO DE ÉL') &&
+    vm.includes('bloqueReglas') && groqSrc.includes('bloqueReglas'),
+    'G4: reglas con prioridad MÁXIMA en ambas rutas (local y Groq)');
+ok(vm.includes('aplicarReglaDeEntrenamiento(original)') &&
+    policySrc.includes('cuando te diga'),
+    'G4: «cuando te diga X, haz Y» / «nunca hagas Z» / «olvida la regla…»');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

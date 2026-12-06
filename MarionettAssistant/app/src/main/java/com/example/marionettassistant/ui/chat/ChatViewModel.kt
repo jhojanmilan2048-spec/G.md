@@ -13,6 +13,7 @@ import com.example.marionettassistant.MemoriaIA
 import com.example.marionettassistant.core.personality.ContextoPrompt
 import com.example.marionettassistant.core.personality.TsunderePersonality
 import com.example.marionettassistant.data.local.HechosStore
+import com.example.marionettassistant.data.local.ReglasStore
 import com.example.marionettassistant.data.remote.ClimaNoticias
 import com.example.marionettassistant.data.remote.GroqRepository
 import com.example.marionettassistant.data.local.AndroidAgentStateMonitor
@@ -1288,6 +1289,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         mensajeUsuario: String = ""
     ): String = buildString {
         append(TsunderePersonality.OFFLINE_SYSTEM_PROMPT)
+        // G4 — reglas de entrenamiento: PRIMERO (prioridad máxima).
+        append(ContextoPrompt.bloqueReglas(getApplication()))
         // A16 + M7.10 — bloques compartidos con la ruta online (v1.64.31).
         append(ContextoPrompt.bloqueVital())
         append(ContextoPrompt.bloqueDiario(getApplication(), limite = 6))
@@ -1763,6 +1766,30 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     .containsMatchIn(consulta)
     }
 
+    /**
+     * G4 — alta/baja/consulta de reglas de entrenamiento, determinista
+     * (sin modelo). Parseo puro en `AgentIntentPolicy`; escritura en
+     * `ReglasStore`. Devuelve la respuesta hablada o null si no es pedido.
+     */
+    private fun aplicarReglaDeEntrenamiento(original: String): String? {
+        if (AgentIntentPolicy.esConsultaReglas(original)) {
+            return ReglasStore.paraHablar(getApplication())
+        }
+        val pedido = AgentIntentPolicy.parsearRegla(original) ?: return null
+        return if (pedido.alta) {
+            val nueva = ReglasStore.agregar(getApplication(), pedido.tipo, pedido.contenido)
+            if (nueva) {
+                "Anotado: ${pedido.contenido}. Confianza100 — ya manda en mis decisiones."
+            } else {
+                "Esa regla ya estaba guardada. No la duplico."
+            }
+        } else {
+            val quitada = ReglasStore.quitar(getApplication(), pedido.contenido)
+            if (quitada) "Listo, olvidé «${pedido.contenido}»."
+            else "No tengo ninguna regla así."
+        }
+    }
+
     private fun esComandoBorrado(texto: String): Boolean {
         val comando = texto
             .replace(Regex("[¿?¡!.,;:]"), " ")
@@ -2180,6 +2207,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // Ordenador de archivos (1.29): «ordena mis archivos», «deshacer el
         // orden», «vacía la papelera». También antes del modelo: son acciones.
         interpretarOrdenDeArchivos(original)?.let { return it }
+
+        // G4 — ENTRENAMIENTO EN VIVO: «cuando te diga X, haz Y», «nunca
+        // hagas Z», «olvida la regla…». ANTES del gimnasio para que
+        // «siempre haz20 flexiones» se guarde como regla (el gimnasio solo
+        // debe entrar en «haz20 flexiones» suelto, sin «siempre»).
+        aplicarReglaDeEntrenamiento(original)?.let { return it }
 
         // M2/M3 — gimnasio: diario y XP con cifras VERIFICADAS y sin modelo.
         interpretarEntrenamiento(original)?.let { return it }
