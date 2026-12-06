@@ -1573,3 +1573,17 @@ panel semanal. (Misiones sueltas ya existían.)
   número, pausa2.5 s, timeout10 s, cancelable; sin Daniela → aviso).
 - Batería: `ordenSrc` local chocaban (renombrado `ordenEntSrc`) +4 tests G8 → EXIT=0.
   **Sigue G9 (regalos) → G10 (cofre).**
+
+
+## FIX BUILD v1.64.45 — ContextoPrompt `append` sin receptor (4 errores)
+- **Síntoma** (Android Studio del usuario): `T.append(vararg value: CharSequence?) is
+  inapplicable because of a receiver type mismatch` en `ContextoPrompt.kt:83-86`.
+- **Causa**: el parche G3-slice2 insertó el `if (!hechoRetomar…)` ANTES del cierre de
+  `buildString` mal anclado → bloque fuera del builder y tras `return` (inalcanzable).
+  Llaves0/0 → invisible para la batería de strings.
+- **Fix**: `bloqueSaludo` con DATOS dentro de `if (!saludoDatos.isNullOrEmpty())` y
+  RECUERDO dentro del `buildString`.
+- **Defensa**: `dentroDeBuildString()` en la batería (cuenta de llaves por bloque) +
+  barrido `append(` sin buildString en todos los .kt → **0**.
+- Checklist ampliado: **al reubicar bloques con `append`, verificar el RECEPTOR
+  (buildString abierto), no solo el balance de llaves.**

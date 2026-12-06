@@ -520,5 +520,30 @@ ok(vm.includes('iniciarConteo') && vm.includes('VozDaniela.hablar') &&
     ordenEntSrc.includes('CANCELAR_CONTAR'),
     'G8: Daniela cuenta las repeticiones en voz alta y «para» la corta');
 
+// ── Regresión: TODO bloque de appends debe vivir DENTRO de buildString ──
+// (v1.64.40/45: el if de RECUERDO quedó fuera del buildString → append sin
+// receptor →4 errores de compilación que la batería de strings no veía).
+function dentroDeBuildString(src, inicioDeFun, marcador) {
+    const i0 = src.indexOf(inicioDeFun);
+    if (i0 < 0) return false;
+    const iB = src.indexOf('return buildString {', i0);
+    if (iB < 0) return false;
+    let depth = 0, iC = -1;
+    for (let i = iB + 'return buildString {'.length - 1; i < src.length; i++) {
+        const ch = src[i];
+        if (ch === '{') depth++;
+        else if (ch === '}') { depth--; if (depth === 0) { iC = i; break; } }
+    }
+    if (iC < 0) return false;
+    const rec = src.indexOf(marcador, i0);
+    return rec > iB && rec < iC;
+}
+ok(dentroDeBuildString(ctxSrc, 'fun bloqueSaludo', 'RECUERDO FRESCO') &&
+    dentroDeBuildString(ctxSrc, 'fun bloqueSaludo', 'DATOS EN VIVO AUTOMÁTICOS'),
+    'regresión: bloqueSaludo — datos y RECUERDO DENTRO de buildString');
+ok(dentroDeBuildString(ctxSrc, 'fun bloqueHechos', 'HECHOS REALES DE TU VIDA') &&
+    dentroDeBuildString(ctxSrc, 'fun bloqueReglas', 'REGLAS DE ENTRENAMIENTO DE ÉL'),
+    'regresión: bloqueHechos y bloqueReglas también dentro de buildString');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

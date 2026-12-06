@@ -68,13 +68,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.44** (versionCode **136**) |
+| Versión entregada | **v1.64.45** (versionCode **137**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.44.zip` (SHA en `SHA256-v1.64.44.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.45.zip` (SHA en `SHA256-v1.64.45.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
-| Pendiente de Jhojan | probar G8: «gimnasio lunes: sentadillas3 por10» + «cuenta10» (v1.64.44) |
+| Pendiente de Jhojan | compilar v1.64.45 (fix ContextoPrompt) y seguir pruebas G6/G8 |
 
 ---
 
@@ -134,6 +134,24 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-12-06 — FIX BUILD (v1.64.45):4 errores ContextoPrompt — «Errores.»
+- **Usuario con Android Studio**: `:app:compileDebugKotlin` → **4 errores** en
+  `ContextoPrompt.kt:83-86`: `T.append(vararg CharSequence?) receiver type mismatch`.
+- **Causa** (bug de v1.64.40/G3-slice2): al insertar el `if (!hechoRetomar…)` el anclaje
+  cerró el `buildString` ANTES → el bloque quedó **fuera del buildString y tras el
+  `return`** (inalcanzable + sin receptor `Appendable`). Balance de llaves0/0 → la
+  batería estática NO lo veía (lección nueva: **llaves balanceadas ≠ contexto de
+  receptor**).
+- **Fix**: `bloqueSaludo` reestructurado — sección DATOS envuelta en
+  `if (!saludoDatos.isNullOrEmpty())` (evita `append(null)` → «null» cuando solo hay
+  hecho) y sección RECUERDO **dentro** del `buildString`.
+- **Regresión en batería**: helper `dentroDeBuildString(src, fun, marcador)` (cuenta de
+  llaves desde `return buildString {`) →2 tests: bloqueSaludo (datos+RECUERDO) y
+  bloqueHechos/bloqueReglas.
+- **Barrido de clase**: escáner de `append(` sin `buildString` abierto en TODOS los
+  `.kt` del app → **0 restantes**.
+- Batería **EXIT=0** + «Documento y ganchos: todo correcto» → fix-only v137.
 
 ### 2026-12-06 — M15 = G8: GIMNASIO CON PROGRAMA (v1.64.44)
 - «continua» → G8: **plan semanal con metas + Daniela cuenta repeticiones en voz +

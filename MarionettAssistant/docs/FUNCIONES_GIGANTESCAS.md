@@ -162,3 +162,8 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 ## v1.64.44 — G8: gimnasio con programa (M15)
 - «gimnasio lunes: sentadillas3 por10» → plan semanal; «¿qué toca hoy?» → ✅/⏳ + racha.
 - «cuenta10 sentadillas» → Daniela cuenta en voz (uno, dos…); «para» la corta.
+
+
+## v1.64.45 — Fix de build (ContextoPrompt)
+- `bloqueSaludo`: el bloque RECUERDO quedó fuera de `buildString` (4 errores). Corregido
+  + pruebas de regresión estructurales + barrido app-wide =0.
