@@ -1302,6 +1302,14 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         avatarController.animar(clip.ruta, bucle = false, motivo = "saludo")
     }
 
+    /** G5 — «señala con el dedo»: clip de explicación al responder pantalla. */
+    private fun animarSenalarPantalla(@Suppress("UNUSED_PARAMETER") respuesta: String) {
+        val clip = VrmaLibrary.elegirDeCategoria(this, VrmaLibrary.CATEGORIA_EXPLICACION)
+            ?: return
+        avatarController.interrumpirReposo()
+        avatarController.animar(clip.ruta, bucle = false, motivo = "pantalla")
+    }
+
     /** Gestos de explicación cuando la respuesta enumera pasos. */
     private fun animarExplicacion(respuesta: String) {
         if (!AnimationTriggers.esExplicacion(respuesta)) return
@@ -1427,6 +1435,12 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             }
         }
         // M4: código de verdad de ella → validarlo en el motor y guardarlo.
+        viewModel.onSicitarPantalla = { pregunta ->
+            if (!liveShareRunning && !liveShareStarting) {
+                pendingScreenQuestion = pregunta
+                toggleCompartirPantalla()
+            }
+        }
         viewModel.onCodigoHabilidad = { js ->
             validarYGuardarCodigo(js)
         }
@@ -3105,6 +3119,11 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         actualizarIconoMicrofono()
     }
 
+    /** G5 — pregunta que abrió la captura por voz y aún no se lanzó. */
+    private var pendingScreenQuestion: String? = null
+    /** Última respuesta de pantalla ya animada (evita repetir el gesto). */
+    private var lastAnimatedScreenAnswer: String = ""
+
     private fun toggleCompartirPantalla() {
         if (LiveShareSessionState.state.value.isRunning) {
             startService(Intent(this, ScreenShareSessionService::class.java).apply {
@@ -3190,6 +3209,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun cancelarPreparacionPantallaLocal() {
+        pendingScreenQuestion = null
         liveShareStarting = false
         LiveShareSessionState.set(LiveShareUiState())
         actualizarEstadoCompartirUI(LiveShareSessionState.state.value)
@@ -4826,7 +4846,30 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
 
                 launch {
-                    LiveShareSessionState.state.collect(::actualizarEstadoCompartirUI)
+                    LiveShareSessionState.state.collect { estado ->
+                        actualizarEstadoCompartirUI(estado)
+                        // G5 — pregunta pendiente del «mira mi pantalla» por
+                        // voz: en cuanto hay sesión ACTIVA con fotograma, se
+                        // lanza sola (mismo camino del botón + micrófono).
+                        val pendiente = pendingScreenQuestion
+                        if (pendiente != null && estado.isRunning && estado.localMode &&
+                            estado.phase == LiveSharePhase.ACTIVE && !estado.isAnalyzing &&
+                            LocalScreenFrameStore.snapshot() != null
+                        ) {
+                            // preguntarSobrePantallaLocal toma el fotograma y
+                            // lanza el análisis él mismo (sin duplicar).
+                            if (preguntarSobrePantallaLocal(pendiente)) {
+                                pendingScreenQuestion = null
+                            }
+                        }
+                        // G5 — gesto de «señalar» cuando Gemma responde.
+                        if (estado.lastAnswer.isNotBlank() &&
+                            estado.lastAnswer != lastAnimatedScreenAnswer
+                        ) {
+                            lastAnimatedScreenAnswer = estado.lastAnswer
+                            animarSenalarPantalla(estado.lastAnswer)
+                        }
+                    }
                 }
 
                 launch {

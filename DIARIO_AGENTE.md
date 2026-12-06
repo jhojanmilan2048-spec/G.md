@@ -68,13 +68,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.41** (versionCode **133**) |
+| Versión entregada | **v1.64.42** (versionCode **134**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.41.zip` (SHA en `SHA256-v1.64.41.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.42.zip` (SHA en `SHA256-v1.64.42.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
-| Pendiente de Jhojan | probar G4: darle una regla por voz (v1.64.41) |
+| Pendiente de Jhojan | probar G4 (reglas) + G5 («mira mi pantalla») — v1.64.42 cierra M14 |
 
 ---
 
@@ -134,6 +134,33 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-12-06 — M14 = G5: OJOS LOCALES (v1.64.42) — M14 COMPLETO
+- «continua» → **G5**: «mira mi pantalla» formalizado. El pipeline YA existía
+  (`analizarPantallaLocal` + `ScreenAnalysisPlan` + OCR/perceptor + `LocalScreenFrameStore`);
+  faltaba el gatillo por voz, la cadena de consentimiento automático y el «señalar».
+- **Parseo puro** (`AgentIntentPolicy`): `esSolicitudMirarPantalla` (exige la palabra
+  «pantalla» + frase anclada: «mira/describe/revisa/observa (mi|la) pantalla…» o
+  «¿qué ves/hay en mi pantalla?») + `preguntaDePantalla` (la pregunta concreta tras el
+  marcador, conservando acentos del original; null → «Describe brevemente qué hay…»).
+- **`ChatViewModel.mirarPantallaLocal`** (hook en `procesarComandosRapidos`, tras G4):
+  - sesión ACTIVA → `LocalScreenFrameStore.snapshot()` → `analizarPantallaLocal` (ack
+    «Déjame ver…»; respuesta en el panel de pantalla de siempre);
+  - sin sesión → callback **`onSicitarPantalla`** + «Estoy vendada. Activa
+    «Compartir pantalla» y te miro al momento.»;
+  - ocupada → «Ya la estoy mirando; no me apures.»; sin fotograma → aviso.
+- **Activity**: `onSicitarPantalla` → `pendingScreenQuestion` + `toggleCompartirPantalla()`
+  (validación → consentimiento → sistema Android); el collect de
+  `LiveShareSessionState` lanza la pregunta SOLA en cuanto hay ACTIVE + fotograma
+  (vía `preguntarSobrePantallaLocal`, sin duplicar análisis); se limpia al cancelar.
+- **Señalar con el dedo**:
+  1. prompt `LOCAL_SCREEN_SYSTEM_INSTRUCTION`: «Si te preguntan DÓNDE está algo…
+     ubícalo como si señalás con el dedo: zona, esquina, texto/ícono al lado»;
+  2. gesto `animarSenalarPantalla` (clip CATEGORIA_EXPLICACION si está importado;
+     sin clip = no-op) al cambiar `lastAnswer` (edge-detect con
+     `lastAnimatedScreenAnswer`).
+- **Batería**: +3 tests G5 → **EXIT=0** + «Documento y ganchos: todo correcto».
+  **M14 (G4+G5) CERRADO** → siguiente M15 = G6/G8/G9/G10.
 
 ### 2026-12-06 — M14 = G4: ENTRENAMIENTO EN VIVO (v1.64.41)
 - «continua» → M14 = G4+G5; empiezo **G4**: «cuando te diga X, haz Y» / «nunca hagas Z»

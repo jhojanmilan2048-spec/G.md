@@ -474,5 +474,18 @@ ok(vm.includes('aplicarReglaDeEntrenamiento(original)') &&
     policySrc.includes('cuando te diga'),
     'G4: «cuando te diga X, haz Y» / «nunca hagas Z» / «olvida la regla…»');
 
+// ── G5: ojos locales (M14) ──
+ok(policySrc.includes('fun esSolicitudMirarPantalla') &&
+    policySrc.includes('fun preguntaDePantalla') &&
+    vm.includes('mirarPantallaLocal(original)'),
+    'G5: «mira mi pantalla…» por voz → captura + Gemma (parseo conservador)');
+ok(vm.includes('onSicitarPantalla') && chat.includes('onSicitarPantalla') &&
+    chat.includes('pendingScreenQuestion'),
+    'G5: sin sesión → se abre el consentimiento con la pregunta pendiente');
+ok(chat.includes('LocalScreenFrameStore.snapshot') &&
+    chat.includes('animarSenalarPantalla') &&
+    vm.includes('como si señalás con el dedo'),
+    'G5: fotograma al activarse + gesto de señalar + ubicación concreta en el prompt');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

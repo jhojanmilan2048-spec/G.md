@@ -238,6 +238,42 @@ object AgentIntentPolicy {
         return null
     }
 
+    // ── G5 — OJOS LOCALES: «mira mi pantalla…» (parseo puro). ──
+
+    /**
+     * «mira/describe/revisa mi pantalla…» o «¿qué ves en mi pantalla?».
+     * Conservador: exige la palabra «pantalla» y frase anclada — cualquier
+     * duda → false y el mensaje sigue su camino normal.
+     */
+    fun esSolicitudMirarPantalla(solicitud: String): Boolean {
+        val n = normalizar(solicitud).trim()
+        if (n.isEmpty() || n.length > 240) return false
+        val marcador = Regex(
+            """^(?:mira|describe|revisa|observa)\s+(?:mi|la)\s+pantalla"""
+        )
+        val consulta = Regex(
+            """^(?:que ves|que hay)\s+en\s+(?:mi|la)\s+pantalla$"""
+        )
+        return marcador.containsMatchIn(n) || consulta.containsMatchIn(n)
+    }
+
+    /**
+     * La pregunta CONCRETA tras el marcador (conserva acentos y mayúsculas
+     * del original): «mira mi pantalla, ¿dónde está el botón?» → «¿dónde
+     * está el botón?». null = pregunta genérica (la usa el llamador).
+     */
+    fun preguntaDePantalla(solicitud: String): String? {
+        val m = Regex(
+            """(?i)^\s*[¿¡]?\s*(?:mira|describe|revisa|observa)\s+(?:mi\s+|la\s+)?""" +
+            """pantalla\b[^,;:]*[,;:]*\s*(.*)$"""
+        ).find(solicitud) ?: return null
+        val resto = m.groupValues[1]
+            .trim()
+            .trim('¿', '?', '¡', '!', '.', ',', ';', ':')
+            .trim()
+        return if (resto.length in 4..400) resto else null
+    }
+
     /** «¿qué reglas tengo?» / «¿cuáles órdenes me has guardado?» */
     fun esConsultaReglas(solicitud: String): Boolean {
         val n = normalizar(solicitud).trim()

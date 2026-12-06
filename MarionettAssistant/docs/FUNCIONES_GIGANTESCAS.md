@@ -146,3 +146,9 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 - «cuando te diga X, haz Y» · «nunca hagas Z» · «siempre haz W» · «olvida la regla…» —
   alta/baja por VOZ sin modelo; «¿qué reglas tengo?».
 - Reglas con prioridad MÁXIMA en ambas rutas; confianza100 visible; sin duplicados.
+
+
+## v1.64.42 — G5: ojos locales (M14 completo)
+- «mira mi pantalla, ¿dónde está…?» por voz → captura + Gemma en el teléfono.
+- Sin sesión → abre el consentimiento y lanza la pregunta sola al activarse.
+- Ella «señala»: ubicación concreta en la respuesta + gesto de explicación.

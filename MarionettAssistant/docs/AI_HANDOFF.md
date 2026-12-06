@@ -1522,3 +1522,23 @@ prioridad sobre sus programas; correcciones visibles (confianza100 al alta).
   prioridad máxima, única excepción = seguridad. `EntrenadorStore` intacto (XP del libro
   solo lo escribe el motor; la confianza de reglas es propia).
 - Batería +4 tests G4 → EXIT=0. **M14 pendiente: G5 (ojos).**
+
+
+## M14 = G5 — Ojos locales «mira mi pantalla» (v1.64.42) — M14 COMPLETO
+**Ya existía**: `analizarPantallaLocal` + `ScreenAnalysisPlan` (CACHED/OCR+visión/OCR/
+fallback) + `LocalScreenFrameStore` (último fotograma) + `LiveShareSessionState` +
+consentimiento del botón. **G5 formaliza el flujo completo por voz:**
+- **`AgentIntentPolicy`** (puro): `esSolicitudMirarPantalla` («pantalla» obligatoria,
+  frase anclada) + `preguntaDePantalla` (pregunta tras el marcador, acentos del original;
+  null → genérica).
+- **`ChatViewModel.mirarPantallaLocal`** en `procesarComandosRapidos`: activa → snapshot →
+  análisis (ack en chat); inactiva → `onSicitarPantalla(pregunta)`; ocupada/sin frame →
+  avisos cortos.
+- **Activity**: `onSicitarPantalla` → `pendingScreenQuestion` + `toggleCompartirPantalla()`
+  (valida → consentimiento → sistema); el collect de `LiveShareSessionState` auto-lanza
+  la pregunta al haber ACTIVE + fotograma (`preguntarSobrePantallaLocal` posee el frame);
+  `cancelarPreparacionPantallaLocal` limpia el pendiente.
+- **Señalar**: prompt con «ubícalo como si señalás con el dedo (zona, esquina, ícono
+  vecino)» + gesto `animarSenalarPantalla` (CATEGORIA_EXPLICACION, edge-detect en
+  `lastAnswer`, no-op sin clip).
+- Batería +3 tests G5 → EXIT=0. **Orden: M13 ✓ · M14 ✓ → M15 = G6/G8/G9/G10.**
