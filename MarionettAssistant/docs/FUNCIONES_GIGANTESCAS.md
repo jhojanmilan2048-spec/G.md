@@ -167,3 +167,8 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 ## v1.64.45 — Fix de build (ContextoPrompt)
 - `bloqueSaludo`: el bloque RECUERDO quedó fuera de `buildString` (4 errores). Corregido
   + pruebas de regresión estructurales + barrido app-wide =0.
+
+
+## v1.64.46 — Fix UX: botón de la sala
+- «IR A LA SALA» ya no aparece bajo el header: queda a116px + safe-area (debajo del
+  header nativo).

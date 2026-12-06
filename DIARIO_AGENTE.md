@@ -68,13 +68,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.45** (versionCode **137**) |
+| Versión entregada | **v1.64.46** (versionCode **138**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.45.zip` (SHA en `SHA256-v1.64.45.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.46.zip` (SHA en `SHA256-v1.64.46.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
-| Pendiente de Jhojan | compilar v1.64.45 (fix ContextoPrompt) y seguir pruebas G6/G8 |
+| Pendiente de Jhojan | compilar v1.64.46 (fix build + botón sala) y seguir pruebas |
 
 ---
 
@@ -134,6 +134,18 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-12-06 — FIX UX (v1.64.46): botón «IR A LA SALA» bajo el header
+- **Usuario**: «Bug arriba a la izquierda aparece un IR A LA SALA.»
+- **Causa**: `#btn-sala` (traído por su rediseño Habitacion-3D) estaba en
+  `top:12px` — el `headerCard` nativo ocupa ~106dp + `safeInsets.top` (status bar/
+  punch-hole Xiaomi) y es VÍDREO translúcido → el botón se veía a través/pegado en
+  la esquina superior izquierda.
+- **Fix**: `top:calc(env(safe-area-inset-top, 0px) + 116px)` → queda ~10dp por debajo
+  del header en ambos modos (con o sin inset; desktop-preview sin notch =116px fijo).
+- HUD `#hud-gim` = bottom-center ✓ sin colisión (verificado).
+- **Batería**: +1 test UX (regresión: no volver a `top:12px`) → **EXIT=0** +
+  «Documento y ganchos: todo correcto».
 
 ### 2026-12-06 — FIX BUILD (v1.64.45):4 errores ContextoPrompt — «Errores.»
 - **Usuario con Android Studio**: `:app:compileDebugKotlin` → **4 errores** en

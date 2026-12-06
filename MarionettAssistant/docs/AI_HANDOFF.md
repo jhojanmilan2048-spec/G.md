@@ -1587,3 +1587,10 @@ panel semanal. (Misiones sueltas ya existían.)
   barrido `append(` sin buildString en todos los .kt → **0**.
 - Checklist ampliado: **al reubicar bloques con `append`, verificar el RECEPTOR
   (buildString abierto), no solo el balance de llaves.**
+
+
+## FIX UX v1.64.46 — #btn-sala bajo el header
+- Reporte: «arriba a la izquierda aparece un IR A LA SALA».
+- `#btn-sala` (Habitacion-3D) en `top:12px` chocaba con `headerCard` (~106dp +
+  safeInsets.top, vidrio translúcido). Fix: `top:calc(env(safe-area-inset-top,0px) + 116px)`.
+- Test de regresión en batería + barrido de overlays: `#hud-gim` = bottom-center ✓.

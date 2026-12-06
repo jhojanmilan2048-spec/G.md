@@ -545,5 +545,9 @@ ok(dentroDeBuildString(ctxSrc, 'fun bloqueHechos', 'HECHOS REALES DE TU VIDA') &
     dentroDeBuildString(ctxSrc, 'fun bloqueReglas', 'REGLAS DE ENTRENAMIENTO DE ÉL'),
     'regresión: bloqueHechos y bloqueReglas también dentro de buildString');
 
+// UX (bug reportado): el botón de la sala no debe vivir bajo el header.
+ok(html.includes('top:calc(env(safe-area-inset-top, 0px) + 116px)'),
+    'UX: #btn-sala bajo el header (safe-area +116px), no en top:12px');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);
