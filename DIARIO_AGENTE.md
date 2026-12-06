@@ -68,10 +68,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.35** (versionCode **127**) |
+| Versión entregada | **v1.64.36** (versionCode **128**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.35.zip` (SHA en `SHA256-v1.64.35.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.36.zip` (SHA en `SHA256-v1.64.36.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
 | Pendiente de Jhojan | compilar v1.64.27 y probar el saludo determinista |
@@ -134,6 +134,14 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-11-28 — FIX build (v1.64.36):99→2→0
+- v1.64.35 dejó2: `android.graphics.ColorStateList` NO existe (es
+  `android.content.res` — lección v1.64.19 REPETIDA al copiar imports)
+  y `applicationContext` desnudo dentro de `lifecycleScope.launch {}`
+  (this = CoroutineScope) → `activity.applicationContext`.
+- Checklist ampliado: en extracciones, verificar paquetes de imports NUEVOS
+  contra el archivo origen (los FQN ya usados en el código son la pista).
 
 ### 2026-11-28 — FIX build (v1.64.35):99 errores de v1.64.34
 - Jhojan compiló por primera vez desde v1.64.27 → saltaron los errores
@@ -212,8 +220,9 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
   v1.64.32 (barge-in) · ~~5) KWS~~ HECHO en v1.64.33 (primera pasada;
   afinar tokens en dispositivo) · ~~6) cerrar voz~~ HECHO en v1.64.34
   (despedida hablada + FIX KWS) · ~~7) build de Jhojan:99 errores~~
-  FIX en v1.64.35 (imports+launchers+visibilidad+import inexistente) ·
-  8) pruebas en dispositivo (barge-in, KWS, despedida).
+  FIX en v1.64.35 (99→2) · ~~últimos2~~ v1.64.36 (ColorStateList mal
+  paquete — lección v1.64.19 repetida — + applicationContext dentro de
+  launch) · 8) pruebas en dispositivo (barge-in, KWS, despedida).
 
 ### 2026-11-28 — Corrección de prioridad de repos
 - Propuse sherpa-onnx primero **sin verificar dependencias** → Jhojan:

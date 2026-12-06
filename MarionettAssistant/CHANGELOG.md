@@ -1,5 +1,15 @@
 # Registro de cambios
 
+## 1.64.36 — Fix: los2 últimos errores (99 →0)
+
+- `ProgramacionWhatsAppUi`: import `android.graphics.ColorStateList`
+  **no existe** → `android.content.res.ColorStateList` (la misma lección
+  de v1.64.19, repetida al copiar imports a ciegas).
+- `ProgramacionWhatsAppUi:422`: `applicationContext` desnudo dentro de
+  `lifecycleScope.launch {}` (ahí `this` es el CoroutineScope, no el
+  Activity) → `activity.applicationContext`.
+- Barrido de contextos desnudos restantes: ninguno.
+
 ## 1.64.35 — Fix de compilación: los99 errores de v1.64.34
 
 ### Arreglos (build de Android Studio,99 errores →0)

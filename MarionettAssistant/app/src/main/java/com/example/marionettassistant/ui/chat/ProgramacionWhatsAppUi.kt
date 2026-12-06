@@ -6,7 +6,7 @@ import android.app.TimePickerDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.ColorStateList
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.os.Build
 import android.provider.ContactsContract
@@ -419,7 +419,7 @@ class ProgramacionWhatsAppUi(private val activity: ChatActivity) {
                 dialog.dismiss()
                 activity.lifecycleScope.launch {
                     val scheduled = withContext(Dispatchers.IO) {
-                        WhatsAppScheduledMessageScheduler.schedule(applicationContext, record)
+                        WhatsAppScheduledMessageScheduler.schedule(activity.applicationContext, record)
                     }
                     if (scheduled) {
                         com.example.marionettassistant.data.local.DiarioStore.agregar(
