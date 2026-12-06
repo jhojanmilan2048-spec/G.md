@@ -1,5 +1,34 @@
 # Registro de cambios
 
+## 1.64.34 — Cerrar voz (M12): despedida hablada + fix de la palabra clave
+
+### Qué hace
+- **«Adiós / chau / hasta luego…» → ella despide y vuelve a reposo.**
+  Determinista (regla M): la despedida NO pasa por Groq, se dice una
+  frase corta con la voz de Daniela y al terminar la frase la sesión
+  vuelve a `WAKE_WORD` (overlay fuera, KWS/reconocedor de vuelta).
+- **Interrumpes la despedida (barge-in) → no se cierra**: si hablas
+  mientras se despide, el cierre se cancela y sigue la charla.
+- Si el TTS está caído y la despedida no puede hablar, el cierre NO se
+  dispara mágicamente después (flag limpiado en cada reanudación).
+
+### Fix importante (regresión de la v1.64.33)
+- `returnToWakeWordMode()` volvía a `WAKE_WORD` con el KWS detenido y
+  el reconocedor **bloqueado por el guard** → la palabra clave quedaba
+  MUERTA tras cualquier «duerme/descansa» o cierre por el overlay.
+  Ahora se reabre `kwMonitor` al volver a reposo (y si no puede, se
+  devuelve el mando al reconocedor de siempre).
+- `KwSherpa.crearSpotter` sincronizado (dos workers al vuelo rápido).
+
+### Orden hasta hoy
+| Paso | Estado |
+|---|---|
+|1-4 Catálogo, llamadas, programación, prompts | ✅ v1.64.28-31 |
+|5 G7 barge-in (VAD) | ✅ v1.64.32 |
+|6 G7 KWS «Marionett» | ✅ v1.64.33 |
+|7 Cerrar voz (M12, esta) | ✅ |
+|8 Pruebas en dispositivo + afinar | ⏳ tuyo |
+
 ## 1.64.33 — G7 rebanada2: KWS «Marionett» con sherpa (absorbe openWakeWord)
 
 ### Qué hace

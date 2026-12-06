@@ -39,6 +39,7 @@ import android.content.pm.PackageManager
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.example.marionettassistant.AppDatabase
+import com.example.marionettassistant.domain.avatar.AnimationTriggers
 import com.example.marionettassistant.domain.voz.VozDaniela
 import com.example.marionettassistant.R
 import com.example.marionettassistant.data.remote.GroqRepository
@@ -128,6 +129,8 @@ class ShimejiAssistantService : Service() {
     // reconocedor NO arranca (nunca dos micrófonos). Si el KWS no puede
     // prepararse, alFallar devuelve el mando al reconocedor de siempre.
     @Volatile private var kwsIntentado = false
+    // Cerrar voz (M12): despedida hablada → tras el TTS, vuelta a reposo.
+    @Volatile private var cierrePendiente = false
     private val kwMonitor = KwMonitor(
         this,
         mainHandler,
@@ -316,6 +319,10 @@ class ShimejiAssistantService : Service() {
     }
 
     private fun scheduleRecognitionRestart(delayMs: Long = 350L) {
+        // Si la despedida no pudo hablar (TTS caído), el cierre no se
+        // dispara mágicamente después: cualquier reanudación limpie el flag.
+        // Los caminos de cierre REAL (finishSpeaking/Daniela) no llegan aquí.
+        cierrePendiente = false
         mainHandler.removeCallbacks(recognitionRestart)
         mainHandler.postDelayed(recognitionRestart, delayMs)
     }
@@ -400,10 +407,22 @@ class ShimejiAssistantService : Service() {
                 activateShimeji(initialQuestion)
             }
             ListeningMode.CONVERSATION -> {
-                if (ShimejiWakePhraseParser.isSleepCommand(transcript)) {
-                    returnToWakeWordMode()
-                } else {
-                    sendTranscriptToGroq(transcript)
+                when {
+                    ShimejiWakePhraseParser.isSleepCommand(transcript) ->
+                        returnToWakeWordMode()
+                    // Cerrar voz (M12): «adiós/chau/…» → despedida hablada
+                    // y vuelta a reposo. Determinista (regla M): no pasa
+                    // por Groq, no charla de más, cierra siempre igual.
+                    AnimationTriggers.esDespedida(transcript) -> {
+                        // Si Groq estaba respondiendo, que no se solape
+                        // con la despedida: mandamos callar esa tanda.
+                        responseJob?.cancel()
+                        responseJob = null
+                        waitingForGroq = false
+                        cierrePendiente = true
+                        speakResponse("Hasta pronto. Aquí estaré.")
+                    }
+                    else -> sendTranscriptToGroq(transcript)
                 }
             }
             ListeningMode.STOPPED -> Unit
@@ -542,6 +561,7 @@ class ShimejiAssistantService : Service() {
     private fun alDetectarVozEnReproduccion() {
         if (!speaking) return
         Log.i(TAG, "Barge-in: voz durante la reproducción → interrumpo y escucho")
+        cierrePendiente = false   // interrumpió la despedida → no se cierra
         VozDaniela.detener()
         runCatching { tts?.stop() }
         currentUtteranceId = null
@@ -573,7 +593,12 @@ class ShimejiAssistantService : Service() {
                         speaking = false
                         currentSpeechText = ""
                         stopLipSync()
-                        scheduleRecognitionRestart()
+                        if (cierrePendiente) {
+                            cierrePendiente = false
+                            returnToWakeWordMode()
+                        } else {
+                            scheduleRecognitionRestart()
+                        }
                     }
                 },
                 alFallar = {
@@ -751,7 +776,10 @@ class ShimejiAssistantService : Service() {
         stopLipSync()
         if (listeningMode == ListeningMode.CONVERSATION) {
             cancelarReaccionOverlay()
-            if (!waitingForGroq) {
+            if (cierrePendiente) {
+                cierrePendiente = false
+                returnToWakeWordMode()
+            } else if (!waitingForGroq) {
                 setOverlayBubble("Te escucho…")
                 scheduleRecognitionRestart(350L)
             }
@@ -1021,6 +1049,12 @@ class ShimejiAssistantService : Service() {
         sessionHistory.clear()
         removeOverlay()
         listeningMode = ListeningMode.WAKE_WORD
+        cierrePendiente = false
+        // G7: el KWS se detuvo al activar; si manda (kwsIntentado), hay
+        // que reabrirlo — si no puede, devuelve el mando al reconocedor
+        // (si no, la palabra clave quedaría MUERTA: reconocedor bloqueado
+        // por el guard y KWS apagado).
+        if (kwsIntentado && !kwMonitor.iniciar()) kwsIntentado = false
         notificationStatus = "Reconocimiento on-device activo. Di: «Marionett, actívate»."
         updateNotification()
         scheduleRecognitionRestart(350L)

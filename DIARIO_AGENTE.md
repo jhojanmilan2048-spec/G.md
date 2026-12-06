@@ -60,10 +60,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.33** (versionCode **125**) |
+| Versión entregada | **v1.64.34** (versionCode **126**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.33.zip` (SHA en `SHA256-v1.64.33.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.34.zip` (SHA en `SHA256-v1.64.34.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
 | Pendiente de Jhojan | compilar v1.64.27 y probar el saludo determinista |
@@ -127,6 +127,14 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
 
+### 2026-11-28 — Cerrar voz (v1.64.34): despedida hablada + fix KWS
+- Despedida determinista (esDespedida → frase de Daniela →
+  returnToWakeWordMode); barge-in cancela el cierre; TTS caído no cierra.
+- **BUG propio detectado al revisar**: v1.64.33 dejaba la palabra clave
+  MUERTA tras «duerme» (guard del reconocedor + KWS detenido) → fix en
+  returnToWakeWordMode (reabrir kwMonitor). Lección: tras cambiar el
+  ownership del mic, auditar TODOS los caminos de vuelta a WAKE_WORD.
+
 ### 2026-11-28 — G7 rebanada2 (v1.64.33): KWS «Marionett»
 - **Descubrimiento crítico**: sherpa `InitKeywords` = `SHERPA_ONNX_EXIT(-1)`
   → tokens OOV = **mata la app**. Mitigación: validar candidatos contra el
@@ -182,7 +190,9 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
    ~~2b) programación~~ HECHO en v1.64.30 · ~~3) prompts duplicados~~
   HECHO en v1.64.31 (`ContextoPrompt`) · ~~4) sherpa VAD~~ HECHO en
   v1.64.32 (barge-in) · ~~5) KWS~~ HECHO en v1.64.33 (primera pasada;
-  afinar tokens en dispositivo) · 6) cerrar voz + pruebas G7.
+  afinar tokens en dispositivo) · ~~6) cerrar voz~~ HECHO en v1.64.34
+  (despedida hablada + FIX: «duerme» mataba la palabra clave tras el
+  guard de KWS) · 7) pruebas en dispositivo (barge-in, KWS, despedida).
 
 ### 2026-11-28 — Corrección de prioridad de repos
 - Propuse sherpa-onnx primero **sin verificar dependencias** → Jhojan:

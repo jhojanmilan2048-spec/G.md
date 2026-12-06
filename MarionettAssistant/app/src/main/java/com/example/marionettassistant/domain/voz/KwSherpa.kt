@@ -63,6 +63,7 @@ object KwSherpa {
      * Prepara el spotter KWS o devuelve null (el servicio usa el
      * reconocedor de siempre como fallback). Nunca lanza.
      */
+    @Synchronized
     fun crearSpotter(context: Context): KeywordSpotter? {
         return try {
             val base = File(context.filesDir, CARPETA)

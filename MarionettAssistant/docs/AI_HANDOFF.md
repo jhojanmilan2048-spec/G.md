@@ -1404,3 +1404,20 @@ aprobada) **ya existía** de M8.x. M10 aporta:
   reconocedor (fallback). `activateShimeji` idempotente.
 - Si no dispara en el dispositivo: obtener la segmentación exacta con
   text2token + el bpe.model ya descargado y ampliar `CANDIDATOS`.
+
+## Cerrar voz — despedida hablada + fix KWS al reposo (v1.64.34)
+
+- `handleTranscript` CONVERSATION: `AnimationTriggers.esDespedida` →
+  cancela `responseJob`, `cierrePendiente=true`, `speakResponse("Hasta
+  pronto. Aquí estaré.")`. Al terminar el TTS (Daniela alTerminar o
+  `finishSpeaking`) → `returnToWakeWordMode()`.
+- `cierrePendiente` se limpia en: barge-in (interrumpió → no cierra),
+  `scheduleRecognitionRestart` (TTS caído → no cierra por arte magia) y
+  el propio `returnToWakeWordMode`.
+- **FIX v1.64.33**: `returnToWakeWordMode` ahora hace
+  `if (kwsIntentado && !kwMonitor.iniciar()) kwsIntentado = false`
+  ANTES de `scheduleRecognitionRestart` — sin esto, «duerme» dejaba la
+  palabra clave muerta (guard bloqueaba el reconocedor y el KWS estaba
+  detenido).
+- `KwSherpa.crearSpotter` = `@Synchronized` (evita doble descarga si
+  se reinicia rápido).
