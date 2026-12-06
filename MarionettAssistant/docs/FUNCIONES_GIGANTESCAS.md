@@ -152,3 +152,8 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 - «mira mi pantalla, ¿dónde está…?» por voz → captura + Gemma en el teléfono.
 - Sin sesión → abre el consentimiento y lanza la pregunta sola al activarse.
 - Ella «señala»: ubicación concreta en la respuesta + gesto de explicación.
+
+
+## v1.64.43 — G6 slice1: manos gigantes (M15)
+- «apaga el wifi y el bluetooth» → plan numerado → «sí» ejecuta → «deshacer» revierte
+  (inversas LIFO). Conservador: solo cadenas con ≥2 órdenes de manos reales.

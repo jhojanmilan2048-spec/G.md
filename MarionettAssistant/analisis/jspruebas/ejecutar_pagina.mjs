@@ -487,5 +487,18 @@ ok(chat.includes('LocalScreenFrameStore.snapshot') &&
     vm.includes('como si señalás con el dedo'),
     'G5: fotograma al activarse + gesto de señalar + ubicación concreta en el prompt');
 
+// ── G6: manos gigantes (M15) ──
+ok(vm.includes('manosGigantes(original)') && vm.includes('planManosPendiente') &&
+    vm.includes('¿Ejecuto? (sí / no)'),
+    'G6: cadena multi-paso con plan visible y confirmación sí/no');
+ok(vm.includes('manosInversas') && vm.includes('comandoInversoDe') &&
+    vm.includes('deshacer'),
+    'G6: deshacer por inversas (LIFO) de la última cadena');
+ok(vm.includes('segmentarCadena') && vm.includes('reconocidos.size < 2'),
+    'G6: segmentación conservadora (≥2 pasos de manos reales, nada de prosa)');
+ok(vm.indexOf('manosGigantes(original)') <
+    vm.indexOf('interpretarOrdenDeMusica(original)'),
+    'G6: el plan/confirmación va PRIMERO («sí» no cae en música ni archivos)');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

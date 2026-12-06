@@ -1542,3 +1542,18 @@ consentimiento del botón. **G5 formaliza el flujo completo por voz:**
   vecino)» + gesto `animarSenalarPantalla` (CATEGORIA_EXPLICACION, edge-detect en
   `lastAnswer`, no-op sin clip).
 - Batería +3 tests G5 → EXIT=0. **Orden: M13 ✓ · M14 ✓ → M15 = G6/G8/G9/G10.**
+
+
+## M15 = G6 — Manos gigantes slice1 (v1.64.43)
+**Promesa**: «apaga el WiFi, pon alarma…» → cadena con plan visible y confirmación.
+Slice1 = **cadenas solo-manos** (mixtas pendientes).
+- **`manosGigantes` PRIMERO en `procesarComandosRapidos`**: (0) deshacer →
+  `manosInversas` LIFO; (1) plan pendiente → sí=ejecuta / no=cancela / otra cosa=cae el
+  plan; (2) `segmentarCadena` (comas, «y», «luego», «después»; ≤8) + ≥2 reconocidos por
+  `ManosPolicy.interpretar` → «Cadena de manos —1. … ¿Ejecuto? (sí / no)».
+- **Ejecución**: `ManosShizuku.atender` por paso (lista blanca + verificación de efecto);
+  resultados `1/2. …`.
+- **Deshacer**: `comandoInversoDe` (16 pares); ofrecido solo con ≥1 inversa;
+  brillo/toque/pantallazo/matar-app sin inversa.
+- Imports nuevos en ChatViewModel: `ManosPolicy` (domain.manos) + `ManosShizuku`.
+- Batería +4 tests G6 → EXIT=0. **M15 sigue: G8 (gimnasio con programa).**

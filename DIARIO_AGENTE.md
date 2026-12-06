@@ -68,13 +68,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.42** (versionCode **134**) |
+| Versión entregada | **v1.64.43** (versionCode **135**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.42.zip` (SHA en `SHA256-v1.64.42.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.43.zip` (SHA en `SHA256-v1.64.43.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
-| Pendiente de Jhojan | probar G4 (reglas) + G5 («mira mi pantalla») — v1.64.42 cierra M14 |
+| Pendiente de Jhojan | probar G6: cadena «apaga el wifi y el bluetooth» → sí → deshacer (v1.64.43) |
 
 ---
 
@@ -134,6 +134,28 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-12-06 — M15 = G6: MANOS GIGANTES slice1 (v1.64.43)
+- «continua» → M15 = G6/G8/G9/G10; empiezo **G6**: «apaga el wifi y el bluetooth» →
+  **cadena de acciones reales con plan visible + confirmación + deshacer**.
+  (Cadenas MIXTAS manos+alarma = slice2.)
+- **`ChatViewModel.manosGigantes`** — VA PRIMERO en `procesarComandosRapidos`
+  («sí»/«no»/«deshacer» no deben caer en música/archivos/u otro intérprete):
+  1. **deshacer** (set corto de frases) → reaplica `manosInversas` (orden LIFO);
+  2. **plan pendiente**: «sí/dale/confirmo/ejecuta/ok» → `ejecutarCadenaManos`;
+     «no/cancela/para» → «Plan cancelado. No toco nada.»; otra cosa → el plan se cae
+     y el mensaje sigue su curso;
+  3. **detección**: `segmentarCadena` (comas/«y»/«luego»/«después», ≤8 segmentos,
+     ≥4 chars) → **≥2 segmentos que `ManosPolicy.interpretar` reconozca** → plan:
+     «Cadena de manos —1. …2. …¿Ejecuto? (sí / no)».
+- **Ejecución**: cada paso por `ManosShizuku.atender` (mismo pipeline de siempre con
+  lista blanca + verificación de efecto); resultados numerados `1/2. …`.
+- **Deshacer**: `comandoInversoDe` (16 pares: wifi, bt, dnd, datos, rotación, modo
+  avión, pantalla on/off, volumen sube/baja) → solo si hay ≥1 inversa se ofrece
+  «Si quieres, di «deshacer».»; brillo/toque/pantallazo/matar app = sin inversa.
+- **Batería**: +4 tests G6 (plan+confirmación · deshacer LIFO · segmentación
+  conservadora · PRIMERO ante música) → **EXIT=0** + «Documento y ganchos: todo correcto».
+- Pendiente G6 slice2: cadenas mixtas (manos + alarma + tareas) con planificador.
 
 ### 2026-12-06 — M14 = G5: OJOS LOCALES (v1.64.42) — M14 COMPLETO
 - «continua» → **G5**: «mira mi pantalla» formalizado. El pipeline YA existía

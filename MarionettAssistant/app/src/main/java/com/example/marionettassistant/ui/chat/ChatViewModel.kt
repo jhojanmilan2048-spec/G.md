@@ -14,6 +14,8 @@ import com.example.marionettassistant.core.personality.ContextoPrompt
 import com.example.marionettassistant.core.personality.TsunderePersonality
 import com.example.marionettassistant.data.local.HechosStore
 import com.example.marionettassistant.data.local.ReglasStore
+import com.example.marionettassistant.domain.manos.ManosPolicy
+import com.example.marionettassistant.manos.ManosShizuku
 import com.example.marionettassistant.data.remote.ClimaNoticias
 import com.example.marionettassistant.data.remote.GroqRepository
 import com.example.marionettassistant.data.local.AndroidAgentStateMonitor
@@ -1768,6 +1770,124 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /**
+     * G6 — MANOS GIGANTES (M15): una frase → CADENA de acciones reales con
+     * plan visible y confirmación, más «deshacer» por inversas (LIFO).
+     *
+     * Va PRIMERO en `procesarComandosRapidos`: mientras un plan espera,
+     * «sí»/«no»/«deshacer» no deben ser atrapados por ningún otro
+     * intérprete. Conservador: solo cadenas donde ≥2 segmentos son órdenes
+     * de manos reconocidas por `ManosPolicy` (el resto sigue su camino).
+     */
+    private suspend fun manosGigantes(original: String): String? {
+        val texto = original.trim()
+        val n = AgentIntentPolicy.normalizar(texto)
+        if (n.isEmpty()) return null
+
+        // (0) DESHACER — comandos inversos de la última cadena, en su orden.
+        if (n in setOf(
+                "deshacer", "deshaz", "deshacer lo ultimo", "revertir",
+                "revierte", "deshacer la cadena", "anula", "anula lo anterior"
+            )
+        ) {
+            val inversas = manosInversas
+            if (inversas.isNullOrEmpty()) return null
+            manosInversas = null
+            val resultados = mutableListOf<String>()
+            inversas.forEachIndexed { i, comando ->
+                val r = try {
+                    ManosShizuku.atender(getApplication(), comando)
+                } catch (t: Throwable) {
+                    "falló (${t.message})"
+                }
+                resultados += "${i + 1}/${inversas.size}. $comando → ${r ?: "sin respuesta"}"
+            }
+            return "Deshecho:\n" + resultados.joinToString("\n")
+        }
+
+        // (1) PLAN PENDIENTE — «sí» ejecuta, «no» cancela, otra cosa limpia.
+        val pendiente = planManosPendiente
+        if (pendiente != null) {
+            val esSi = n in setOf(
+                "si", "dale", "confirmo", "ejecuta", "ejecutar", "hazlo", "ok", "va"
+            )
+            val esNo = n in setOf(
+                "no", "cancela", "cancelar", "para", "mejor no", "olvidalo", "nope"
+            )
+            planManosPendiente = null
+            if (esSi) return ejecutarCadenaManos(pendiente)
+            if (esNo) return "Plan cancelado. No toco nada."
+            // cualquier otra cosa → el plan se cae y el mensaje sigue su curso
+        }
+
+        // (2) ¿NUEVA CADENA? ≥2 segmentos que cada uno sea orden de manos.
+        val segmentos = segmentarCadena(texto)
+        if (segmentos.size < 2) return null
+        val reconocidos = segmentos.filter { ManosPolicy.interpretar(it) != null }
+        if (reconocidos.size < 2) return null
+        planManosPendiente = reconocidos
+        return buildString {
+            append("Cadena de manos —")
+            reconocidos.forEachIndexed { i, paso ->
+                append("\n").append(i + 1).append(". ").append(paso)
+            }
+            append("\n¿Ejecuto? (sí / no)")
+        }
+    }
+
+    /** Conservador: separa en comas, «y», «luego», «después»; nada de prosa. */
+    private fun segmentarCadena(texto: String): List<String> =
+        texto.split(Regex("""(?i)\s*(?:,|;|\s+y\s+|\s+luego\s+|\s+despu[eé]s\s+)\s*"""))
+            .map { it.trim().trim('.', ' ', '¿', '?', '¡', '!') }
+            .filter { it.length >= 4 }
+            .take(8)
+
+    /** Ejuta cada paso con el pipeline de siempre (con verificación de efecto). */
+    private suspend fun ejecutarCadenaManos(pasos: List<String>): String {
+        val inversas = mutableListOf<String>()
+        val resultados = mutableListOf<String>()
+        pasos.forEachIndexed { i, paso ->
+            ManosPolicy.interpretar(paso)?.let { orden ->
+                comandoInversoDe(orden)?.let { inversas += it }
+            }
+            val r = try {
+                ManosShizuku.atender(getApplication(), paso)
+            } catch (t: Throwable) {
+                "falló (${t.message})"
+            }
+            resultados += "${i + 1}/${pasos.size}. ${r ?: "no reconocí el paso"}"
+        }
+        manosInversas = if (inversas.isNotEmpty()) inversas.reversed() else null
+        return buildString {
+            append("Hecho:")
+            resultados.forEach { append("\n").append(it) }
+            if (manosInversas != null) append("\nSi quieres, di «deshacer».")
+        }
+    }
+
+    /** Inversa en frases de una orden reversible (null = no tiene). */
+    private fun comandoInversoDe(
+        orden: com.example.marionettassistant.domain.manos.ManosPolicy.Orden
+    ): String? = when (orden.accion) {
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.WIFI_ON -> "apaga el wifi"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.WIFI_OFF -> "enciende el wifi"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.BLUETOOTH_ON -> "apaga el bluetooth"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.BLUETOOTH_OFF -> "enciende el bluetooth"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.DND_ON -> "apaga no molestar"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.DND_OFF -> "enciende no molestar"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.DATOS_ON -> "apaga los datos"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.DATOS_OFF -> "enciende los datos"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.ROTACION_ON -> "desactiva la rotación"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.ROTACION_OFF -> "activa la rotación"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.AVION_ON -> "apaga el modo avión"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.AVION_OFF -> "enciende el modo avión"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.PANTALLA_OFF -> "enciende la pantalla"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.PANTALLA_ON -> "apaga la pantalla"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.VOLUMEN_SUBE -> "baja el volumen"
+        com.example.marionettassistant.domain.manos.ManosPolicy.Accion.VOLUMEN_BAJA -> "sube el volumen"
+        else -> null
+    }
+
+    /**
      * G5 — OJOS LOCALES: «mira mi pantalla, ¿dónde está…?» → toma el último
      * fotograma de la sesión activa y lanza el análisis con Gemma (el
      * resultado aparece en el panel de pantalla como siempre). Si no hay
@@ -1793,6 +1913,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         analizarPantallaLocal(pregunta, frame)
         return "Déjame ver…"
     }
+
+    /** G6 — pasos de la cadena de manos esperando «sí»/«no» (plan visible). */
+    @Volatile
+    private var planManosPendiente: List<String>? = null
+    /** G6 — comandos inversos de la última cadena, en orden LIFO para deshacer. */
+    @Volatile
+    private var manosInversas: List<String>? = null
 
     /** G5 — la Activity abre el flujo de captura con esta pregunta pendiente. */
     @Volatile
@@ -2227,6 +2354,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         buscar: String,
         original: String
     ): String? {
+        // G6 — MANOS GIGANTES: PRIMERO, mientras haya un plan esperando
+        // («sí»/«no»/«deshacer» no deben caer en música, archivos, etc.).
+        manosGigantes(original)?.let { return it }
+
         // v1.31 — La voz de Daniela: «instala tu voz», «usa tu voz nueva»,
         // «usa la voz del sistema», «prueba tu voz», «¿qué voz usas?».
         interpretarOrdenVozDaniela(original)?.let { return it }
