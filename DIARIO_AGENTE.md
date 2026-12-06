@@ -68,13 +68,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.46** (versionCode **138**) |
+| Versión entregada | **v1.64.47** (versionCode **139**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.46.zip` (SHA en `SHA256-v1.64.46.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.47.zip` (SHA en `SHA256-v1.64.47.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
-| Pendiente de Jhojan | compilar v1.64.46 (fix build + botón sala) y seguir pruebas |
+| Pendiente de Jhojan | compilar v1.64.47 (botón sala por empuje nativo) y seguir pruebas |
 
 ---
 
@@ -134,6 +134,22 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-12-06 — FIX UX2 (v1.64.47): el botón de la sala lo posiciona el nativo
+- **Usuario**: «Sigue bug.» (v1.64.46 no bastó)
+- **Causa real**: `env(safe-area-inset-top)` =0 en el WebView (sin
+  `viewport-fit=cover`) → `top:116px` seguía DENTRO del chrome nativo
+  (status bar + header ~106dp + chips + pista); y en modo avatar el WebView
+  tiene Z=8dp > header 6dp → se dibujaba ENCIMA de la cabecera.
+- **Fix (empuje nativo)**: `ChatActivity.pocicionarBotonSala()` mide
+  `avatarGestureHint.bottom` (fondo de TODO el chrome superior) y llama
+  `avatarView.ajustarBotonSala(bottom, modoAvatarGrande)` → JS
+  `window.__aplicarBtnSala(topFisico, visible)` (convierte a CSS px vía
+  `devicePixelRatio` +8). Re-push en `onPageFinished`.
+- En la app el botón arranca `display:none` (puerta `window.AndroidBridge`);
+  la preview standalone sigue en `top:12px`. **Solo visible en modo
+  avatar-grande** (en chat lo tapan header/recycler → fantasmas).
+- **Batería**: tests UX reescritos (4) → **EXIT=0** + «Documento y ganchos: todo correcto».
 
 ### 2026-12-06 — FIX UX (v1.64.46): botón «IR A LA SALA» bajo el header
 - **Usuario**: «Bug arriba a la izquierda aparece un IR A LA SALA.»

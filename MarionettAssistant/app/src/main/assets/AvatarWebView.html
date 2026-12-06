@@ -55,12 +55,30 @@
 <div id="canvas-container"></div>
 <div id="hud-gim" role="status" aria-live="polite"></div>
 <style>
-#btn-sala{position:fixed;top:calc(env(safe-area-inset-top, 0px) + 116px);left:12px;z-index:30;padding:10px 14px;border:none;border-radius:12px;
+#btn-sala{position:fixed;top:12px;left:12px;z-index:30;padding:10px 14px;border:none;border-radius:12px;
 background:#c9714f;color:#fff;font:600 13px/1 system-ui,sans-serif;letter-spacing:.3px;cursor:pointer;
 box-shadow:0 3px 10px rgba(0,0,0,.35)}
 #btn-sala:active{transform:scale(.96)}
 </style>
 <button id="btn-sala" onclick="window.__toggleSala && window.__toggleSala()">🛋 IR A LA SALA</button>
+<script>
+    // v1.64.47: dentro de la app la posición/visibilidad las decide ChatActivity
+    // (mide el chrome nativo y manda el top en píxeles físicos). En la preview
+    // standalone (sin puente) se queda en top:12px, como siempre.
+    (function () {
+        var b = document.getElementById('btn-sala');
+        if (!b) return;
+        if (window.AndroidBridge) b.style.display = 'none';
+        window.__aplicarBtnSala = function (topFisico, visible) {
+            try {
+                if (isFinite(topFisico) && topFisico > 0) {
+                    b.style.top = (topFisico / (window.devicePixelRatio || 1) + 8) + 'px';
+                }
+                b.style.display = visible ? '' : 'none';
+            } catch (e) { /* el botón sigue donde estaba */ }
+        };
+    })();
+</script>
 
 <script type="module">
 

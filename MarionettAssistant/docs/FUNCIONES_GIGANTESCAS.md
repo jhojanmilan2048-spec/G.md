@@ -172,3 +172,8 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 ## v1.64.46 — Fix UX: botón de la sala
 - «IR A LA SALA» ya no aparece bajo el header: queda a116px + safe-area (debajo del
   header nativo).
+
+## v1.64.47 — Fix UX2: botón de la sala por empuje nativo
+- «Sigue bug» → ChatActivity mide `avatarGestureHint.bottom` y empuja
+  `__aplicarBtnSala(top, visible)` al HTML (oculto en la app hasta el primer
+  empuje; visible solo en modo avatar-grande). Preview standalone: `top:12px`.

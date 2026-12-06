@@ -607,6 +607,11 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             actualizarPanelInicio()
             windowInsets
         }
+        // v1.64.47: la pista mide el fin del chrome superior (cabecera +
+        // accesos); su bottom es donde debe arrancar el botón «IR A LA SALA».
+        avatarGestureHint.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            pocicionarBotonSala()
+        }
         ViewCompat.requestApplyInsets(root)
     }
 
@@ -757,6 +762,20 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             avatarView.translationZ = 0f
         }
         actualizarPanelInicio()
+        pocicionarBotonSala()
+    }
+
+    /**
+     * v1.64.47: el botón «IR A LA SALA» vive en el WebView y el chrome nativo
+     * lo tapaba arriba a la izquierda (bug reportado). Se mide el fondo de la
+     * pista de gestos —debajo de TODO el chrome superior— y se le pasa al HTML;
+     * visible solo en modo avatar-grande (en chat lo tapan header/recycler).
+     */
+    private fun pocicionarBotonSala() {
+        if (!::avatarView.isInitialized || !::avatarGestureHint.isInitialized) return
+        val pista = avatarGestureHint
+        if (pista.height <= 0) return // aún sin layout: lo hará el listener
+        avatarView.ajustarBotonSala(pista.bottom.toFloat(), modoAvatarGrande)
     }
 
     /** Una herramienta del menú: su texto y qué hace al tocarla. */

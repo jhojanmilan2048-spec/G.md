@@ -1594,3 +1594,18 @@ panel semanal. (Misiones sueltas ya existían.)
 - `#btn-sala` (Habitacion-3D) en `top:12px` chocaba con `headerCard` (~106dp +
   safeInsets.top, vidrio translúcido). Fix: `top:calc(env(safe-area-inset-top,0px) + 116px)`.
 - Test de regresión en batería + barrido de overlays: `#hud-gim` = bottom-center ✓.
+
+## FIX UX2 v1.64.47 — #btn-sala: la posición/visibilidad la decide ChatActivity
+- «Sigue bug» (v1.64.46): `env()`=0 sin `viewport-fit=cover` → `top:116px`
+  seguía dentro del chrome (status bar + header + chips + pista); en modo
+  avatar el WebView (Z 8dp) se dibujaba sobre el header (6dp).
+- `ChatActivity.pocicionarBotonSala()` mide `avatarGestureHint.bottom` (guard
+  `height<=0` → return) → `avatarView.ajustarBotonSala(bottom, modoAvatarGrande)`.
+- `AvatarView` guarda `btnSala: Pair<Float,Boolean>?` y empuja
+  `window.__aplicarBtnSala(topFisico, visible)` (CSS px = top/devicePixelRatio +8);
+  re-push en `onPageFinished`.
+- HTML: CSS de vuelta a `top:12px` (preview standalone); en la app arranca
+  `display:none` (puerta `window.AndroidBridge`). Disparadores: `aplicarModoVista()`
+  + `avatarGestureHint.addOnLayoutChangeListener` (insets/teclado/progreso).
+- **Solo visible en modo avatar-grande** (en chat lo tapan header/recycler → fantasmas).
+- Batería: tests UX reescritos → **EXIT=0**.

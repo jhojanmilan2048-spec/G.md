@@ -545,9 +545,23 @@ ok(dentroDeBuildString(ctxSrc, 'fun bloqueHechos', 'HECHOS REALES DE TU VIDA') &
     dentroDeBuildString(ctxSrc, 'fun bloqueReglas', 'REGLAS DE ENTRENAMIENTO DE ÉL'),
     'regresión: bloqueHechos y bloqueReglas también dentro de buildString');
 
-// UX (bug reportado): el botón de la sala no debe vivir bajo el header.
-ok(html.includes('top:calc(env(safe-area-inset-top, 0px) + 116px)'),
-    'UX: #btn-sala bajo el header (safe-area +116px), no en top:12px');
+// UX (bug reportado): en la app la posición/visibilidad del botón de la sala
+// las decide ChatActivity (empuje nativo); la preview standalone conserva
+// top:12px.
+const avSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarView.kt'),
+    'utf8');
+ok(html.includes('#btn-sala{position:fixed;top:12px') &&
+    html.includes('window.__aplicarBtnSala'),
+    'UX: #btn-sala top:12px (preview) + gancho __aplicarBtnSala (app)');
+ok(html.includes("if (window.AndroidBridge) b.style.display = 'none'"),
+    'UX: #btn-sala oculto en la app hasta que el nativo mande posición');
+ok(chatSrc.includes('pocicionarBotonSala') &&
+    chatSrc.includes('avatarGestureHint.addOnLayoutChangeListener'),
+    'UX: ChatActivity mide avatarGestureHint.bottom y decide posición+visibilidad');
+ok(avSrc.includes('ajustarBotonSala') && avSrc.includes('__aplicarBtnSala') &&
+    avSrc.includes('empujarBotonSala'),
+    'UX: AvatarView reenvía __aplicarBtnSala (también al cargar la página)');
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);
