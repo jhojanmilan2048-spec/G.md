@@ -82,7 +82,8 @@ object HechosStore {
                 )
             }
             while (arr.length() > MAX_HECHOS) arr.remove(0)
-            prefs(context).edit().putString(CLAVE, arr.toString()).apply()
+            prefs(context).edit()
+                .putString(CLAVE, CofreStore.cifrar(arr.toString())).apply()
             !existe
         } catch (t: Throwable) {
             Log.w(TAG, "No pude guardar el hecho: ${t.message}")
@@ -169,7 +170,8 @@ object HechosStore {
                 if (normalizar(o.optString("texto")) == norm) {
                     o.put("retomado", true)
                     arr.put(i, o)
-                    prefs(context).edit().putString(CLAVE, arr.toString()).apply()
+                    prefs(context).edit()
+                        .putString(CLAVE, CofreStore.cifrar(arr.toString())).apply()
                     return true
                 }
             }
@@ -182,6 +184,8 @@ object HechosStore {
 
     /** Bloque para el prompt ("" si no hay memoria todavía). */
     fun bloque(context: Context, consulta: String, limite: Int = 6): String {
+        // G10 — cofre cerrado: la memoria no sale al prompt.
+        if (!CofreStore.abierto) return CofreStore.MENSAJE_CERRADO
         val h = relevantes(context, consulta, limite)
         if (h.isEmpty()) return ""
         return h.joinToString("") { hecho ->

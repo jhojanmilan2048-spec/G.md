@@ -47,6 +47,9 @@ object DiarioStore {
 
     /** Las últimas N entradas, de más antigua a más reciente. */
     fun entradas(context: Context, limite: Int = 8): List<Entrada> {
+        // G10 — cofre cerrado: el diario no se muestra (la escritura sigue
+        // viva: los nuevos hechos se cifran igual a disco).
+        if (!CofreStore.abierto) return emptyList()
         val out = mutableListOf<Entrada>()
         try {
             val arr = JsonListStore.leer(context, PREFS, CLAVE)
@@ -67,6 +70,8 @@ object DiarioStore {
 
     /** Bloque para el prompt: datos con fecha (más reciente al final). */
     fun bloque(context: Context, limite: Int = 8): String {
+        // G10 — cofre cerrado: el diario no sale al prompt.
+        if (!CofreStore.abierto) return CofreStore.MENSAJE_CERRADO
         if (limite <= 0) return ""
         val fmt = SimpleDateFormat("dd/MM HH:mm", Locale.US)
         return entradas(context, limite).joinToString("\n") { e ->

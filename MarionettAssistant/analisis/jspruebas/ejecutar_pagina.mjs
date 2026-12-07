@@ -558,6 +558,54 @@ ok(vm.includes('iniciarConteo') && vm.includes('VozDaniela.hablar') &&
         'G9: clip especial del pack (Cheers) o fallback de baile procedural');
 })();
 
+// ── G10: cofre del diario — cifrado local + apertura con huella (M15) ──
+(() => {
+    const cofreSrc = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/data/local/CofreStore.kt'), 'utf8');
+    const jsonSrc = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/data/local/JsonListStore.kt'), 'utf8');
+    const hechosSrc = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/data/local/HechosStore.kt'), 'utf8');
+    const diarioSrc = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/data/local/DiarioStore.kt'), 'utf8');
+    const ritualesSrc = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/data/local/RitualesStore.kt'), 'utf8');
+    const manifestSrc = readFileSync(join(raiz, 'app/src/main/AndroidManifest.xml'), 'utf8');
+    const gradleSrc = readFileSync(join(raiz, 'app/build.gradle.kts'), 'utf8');
+
+    ok(cofreSrc.includes('object CofreStore') &&
+        cofreSrc.includes('AndroidKeyStore') && cofreSrc.includes('AES/GCM') &&
+        cofreSrc.includes('setKeySize(256)'),
+        'G10: clave AES-256 en AndroidKeyStore (hardware-backed, no exportable)');
+    ok(cofreSrc.includes('COFRE1:') && cofreSrc.includes('fun cifrar') &&
+        cofreSrc.includes('fun descifrar') && cofreSrc.includes('GCMParameterSpec'),
+        'G10: envelope COFRE1:iv:ct con passthrough para la migración');
+    ok(cofreSrc.includes('MENSAJE_CERRADO') && cofreSrc.includes('var abierto') &&
+        cofreSrc.includes('fun abrirSesion') && cofreSrc.includes('fun cerrarSesion') &&
+        cofreSrc.includes('migrado'),
+        'G10: sesión en memoria (al morir la app, cerrado) + migración única');
+    ok(jsonSrc.includes('CofreStore.estaProtegido') && jsonSrc.includes('CofreStore.cifrar') &&
+        jsonSrc.includes('CofreStore.descifrar') && jsonSrc.includes('CofreStore.preparar'),
+        'G10: JsonListStore cifra/descifra los prefs protegidos (diario, hechos, fechas)');
+    ok(hechosSrc.includes('CofreStore.cifrar') && ritualesSrc.includes('CofreStore.cifrar') &&
+        hechosSrc.includes('CofreStore.MENSAJE_CERRADO') &&
+        ritualesSrc.includes('CofreStore.MENSAJE_CERRADO') &&
+        diarioSrc.includes('CofreStore.MENSAJE_CERRADO'),
+        'G10: escrituras directas cifradas + los3 bloque* cierran con MENSAJE_CERRADO');
+    ok(diarioSrc.includes('if (!CofreStore.abierto) return emptyList()'),
+        'G10: ver el diario exige cofre abierto (entradas gated)');
+    ok(vm.includes('esComandoCofre') && vm.includes('onPedirCofre') &&
+        vm.includes('CofreStore.cerrarSesion') &&
+        vm.includes('El cofre está cerrado'),
+        'G10: «abre/cierra el cofre» por voz sin modelo + consulta de fechas gated');
+    ok(chat.includes('onPedirCofre') && chat.includes('BiometricPrompt') &&
+        chat.includes('setAllowedAuthenticators') && chat.includes('abrirCofreConHuella') &&
+        manifestSrc.includes('USE_BIOMETRIC'),
+        'G10: apertura con huella (BiometricPrompt + PIN/patrón de respaldo)');
+    ok(gradleSrc.includes('androidx.biometric:biometric'),
+        'G10: dependencia androidx.biometric añadida (API verificada en el repo androidx)');
+})();
+
 // ── Regresión: TODO bloque de appends debe vivir DENTRO de buildString ──
 // (v1.64.40/45: el if de RECUERDO quedó fuera del buildString → append sin
 // receptor →4 errores de compilación que la batería de strings no veía).

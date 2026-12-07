@@ -113,7 +113,8 @@ object RitualesStore {
                         .put("u", f.ultimoAnioCelebrado)
                 )
             }
-            prefs(context).edit().putString(CLAVE, arr.toString()).apply()
+            prefs(context).edit()
+                .putString(CLAVE, CofreStore.cifrar(arr.toString())).apply()
             Log.i(TAG, "Fecha apuntada: ${etiqueta(nueva)}")
             return true
         } catch (t: Throwable) {
@@ -138,7 +139,8 @@ object RitualesStore {
                         .put("u", f.ultimoAnioCelebrado)
                 )
             }
-            prefs(context).edit().putString(CLAVE, arr.toString()).apply()
+            prefs(context).edit()
+                .putString(CLAVE, CofreStore.cifrar(arr.toString())).apply()
             return true
         } catch (t: Throwable) {
             Log.w(TAG, "No pude quitar la fecha: ${t.message}")
@@ -177,7 +179,8 @@ object RitualesStore {
                         .put("u", guardada.ultimoAnioCelebrado)
                 )
             }
-            prefs(context).edit().putString(CLAVE, arr.toString()).apply()
+            prefs(context).edit()
+                .putString(CLAVE, CofreStore.cifrar(arr.toString())).apply()
             Log.i(TAG, "¡Celebración! ${etiqueta(marcada)} (año $anio)")
             return marcada
         } catch (t: Throwable) {
@@ -188,6 +191,8 @@ object RitualesStore {
 
     /** Bloque para el prompt (ambas rutas): qué fechas recuerda y cuál es hoy. */
     fun bloque(context: Context): String {
+        // G10 — cofre cerrado: las fechas no salen al prompt.
+        if (!CofreStore.abierto) return CofreStore.MENSAJE_CERRADO
         val fechas = listar(context)
         if (fechas.isEmpty()) return ""
         val hoy = Calendar.getInstance()
@@ -211,6 +216,7 @@ object RitualesStore {
 
     /** Respuesta hablable de «¿qué fechas tienes?». */
     fun paraHablar(context: Context): String {
+        if (!CofreStore.abierto) return CofreStore.MENSAJE_CERRADO
         val fechas = listar(context)
         if (fechas.isEmpty()) return ""
         return fechas.sortedWith(compareBy({ it.mes }, { it.dia }))

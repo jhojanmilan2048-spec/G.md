@@ -68,13 +68,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.49** (versionCode **141**) |
+| Versión entregada | **v1.64.50** (versionCode **142**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.49.zip` (SHA en `SHA256-v1.64.49.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.50.zip` (SHA en `SHA256-v1.64.50.txt`) |
 | Paquete real | `com.example.marionettassistant` |
-| Métricas |161 archivos .kt · ~36.972 líneas ·12 layouts |
-| Pendiente de Jhojan | ~~M15 G9~~ ✓ ENTREGADO v1.64.49; siguiente: M15 G10 (cofre cifrado) |
+| Métricas |162 archivos .kt · ~37.300 líneas ·12 layouts |
+| Pendiente de Jhojan | ~~M15 G10~~ ✓ ENTREGADO v1.64.50 — M15 COMPLETA (G6s1/G8/G9/G10); probar compilar |
 
 ---
 
@@ -134,6 +134,40 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-11-28 — M15 = G10: COFRE DEL DIARIO (v1.64.50) — M15 COMPLETA
+- **Promesa G10**: «el diario y la memoria cifrados con tu clave; apertura
+  con huella». Dos capas: (1) **cifrado a nivel disco SIEMPRE** — valores
+  de `diario_vida`/`hechos_vida`/`rituales_prefs` en envelope `COFRE1:iv:ct`
+  con clave **AES-256 del AndroidKeyStore** (hardware-backed); migración
+  única de lo que estaba en claro; (2) **apertura con huella** — el
+  contenido solo sale con la sesión **abierta** (`CofreStore.abierto`,
+  en memoria: al matar la app, cerrado).
+- **Nuevo `data/local/CofreStore.kt`**: `cifrar/descifrar` (passthrough si
+  no hay marca = migración perezosa), `preparar` (una vez), sesión
+  `abrirSesion/cerrarSesion`, `MENSAJE_CERRADO` para que ELLA sepa que
+  está cerrado sin filtrar contenido.
+- **Choke-point `JsonListStore`**: leer/agregar protegidos →
+  preparar+descifrar/cifrar. Escrituras directas de `HechosStore` (2) y
+  `RitualesStore` (3) también cifradas — **la escritura NUNCA se bloquea**.
+- **Gates de lectura**: `DiarioStore.entradas` → `emptyList` si cerrado;
+  `DiarioStore.bloque` / `HechosStore.bloque` / `RitualesStore.bloque` →
+  `MENSAJE_CERRADO`; consulta de fechas por voz pide abrir. **Ungated a
+  propósito**: escrituras, celebración G9 y recuerdo proactivo G3-slice2
+  (son deterministas, en el dispositivo, dirigidos a él).
+- **Por voz** (primero en el `when`, sin modelo): «abre el cofre» →
+  `onPedirCofre` → `BiometricPrompt` (huella; PIN/patrón de respaldo con
+  `setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)`) →
+  sesión abierta + Toast + HUD; «cierra el cofre» → cierra ya.
+- **UI**: `mostrarDiarioDeVida` con cofre cerrado dice «di abre el
+  cofre»; Home esconde la tarjeta de pensamiento (entradas vacías).
+- **Dep nueva**: `androidx.biometric:biometric:1.1.0` (API verificada en
+  el repo androidx — `BiometricPrompt.java`: `authenticate(PromptInfo)`,
+  `setAllowedAuthenticators`, `Authenticators.BIOMETRIC_STRONG/DEVICE_CREDENTIAL`)
+  + permiso `USE_BIOMETRIC` en el manifest.
+- **Batería**: +9 tests G10 → **153 ok,0 fallos, EXIT=0**.
+- **Docs**: DIARIO/AI_HANDOFF/FUNCIONES · gradle142/1.64.50.
+- **M15 COMPLETA** (G6s1 ✓ G8 ✓ G9 ✓ G10 ✓); queda slice2 de G6 (opcional).
 
 ### 2026-11-28 — M15 = G9: REGALOS Y RITUALES (v1.64.49)
 - **Promesa G9**: fechas que importan por voz → el día: **carta leída en voz alta**

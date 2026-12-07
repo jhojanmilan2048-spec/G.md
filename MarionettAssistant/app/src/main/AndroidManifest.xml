@@ -26,6 +26,8 @@
     <!-- Voz y ventana flotante tipo Shimeji -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <!-- M9.1: alarmas exactas para recordatorios/rutinas/mensajes puntuales -->
+    <!-- G10: cofre del diario — apertura con huella. -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- Android13+: alarmas exactas sin depender del interruptor de Ajustes -->
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />

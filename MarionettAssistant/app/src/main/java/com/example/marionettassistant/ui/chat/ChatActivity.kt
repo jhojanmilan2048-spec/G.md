@@ -1461,6 +1461,10 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 avatarController.bailar("fiesta", 120)
             }
         }
+        // G10 — cofre: «abre el cofre» → huella (o PIN del dispositivo).
+        viewModel.onPedirCofre = {
+            runOnUiThread { abrirCofreConHuella() }
+        }
         // M4: eventos de la arena (su código corriendo en el Worker).
         avatarController.onHabilidadEvento = { json ->
             runOnUiThread { procesarEventoHabilidad(json) }
@@ -4288,10 +4292,70 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     /**
+     * G10 — COFRE: apertura con huella (BiometricPrompt). Si no hay
+     * huella inscrita, cae al PIN/patrón del dispositivo — «tu clave».
+     * La sesión es en memoria: cerrar la app cierra el cofre.
+     */
+    private fun abrirCofreConHuella() {
+        try {
+            val callback = object : androidx.biometric.BiometricPrompt.AuthenticationCallback() {
+                override fun onAuthenticationSucceeded(
+                    result: androidx.biometric.BiometricPrompt.AuthenticationResult
+                ) {
+                    runOnUiThread {
+                        com.example.marionettassistant.data.local.CofreStore.abrirSesion()
+                        Toast.makeText(this@ChatActivity, "Cofre abierto 🔓", Toast.LENGTH_SHORT).show()
+                        avatarController.hudMundo("Cofre abierto", true)
+                    }
+                }
+
+                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    runOnUiThread {
+                        Toast.makeText(
+                            this@ChatActivity, "Cofre sigue cerrado: $errString",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            val prompt = androidx.biometric.BiometricPrompt(
+                this, ContextCompat.getMainExecutor(this), callback
+            )
+            val info = androidx.biometric.BiometricPrompt.PromptInfo.Builder()
+                .setTitle("Cofre de Marionett")
+                .setSubtitle("Diario, memoria y fechas — con tu huella")
+                .setAllowedAuthenticators(
+                    androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                        androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                )
+                .build()
+            prompt.authenticate(info)
+        } catch (t: Throwable) {
+            Toast.makeText(
+                this,
+                "No hay huella ni PIN configurado: pon uno en Ajustes del teléfono.",
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    /**
      * v1.64.19 — Conciencia: el diario de vida (los mismos hechos que van al
      * prompt de ella) se puede LEER aquí, con fecha y tipo.
      */
     private fun mostrarDiarioDeVida() {
+        // G10 — cofre cerrado: no se muestra nada (ni siquiera «vacío»).
+        if (!com.example.marionettassistant.data.local.CofreStore.abierto) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.memory_diary_view)
+                .setMessage(
+                    "El cofre está cerrado: tu diario está cifrado bajo llave.\n\n" +
+                    "Di «abre el cofre» en el chat y pon tu huella para verlo."
+                )
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
+            return
+        }
         lifecycleScope.launch {
             val entradas = withContext(kotlinx.coroutines.Dispatchers.IO) {
                 com.example.marionettassistant.data.local.DiarioStore.entradas(this@ChatActivity, 40)

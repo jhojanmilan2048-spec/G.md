@@ -14,8 +14,12 @@ import org.json.JSONObject
 object JsonListStore {
 
     fun leer(context: Context, prefsName: String, clave: String): JSONArray {
+        // G10 — cofre: los prefs protegidos se migran a cifrado una sola
+        // vez y sus valores se descifran al leer (passthrough si es claro).
+        val protegido = CofreStore.estaProtegido(prefsName)
+        if (protegido) CofreStore.preparar(context)
         val bruto = prefs(context, prefsName).getString(clave, "[]") ?: "[]"
-        return JSONArray(bruto)
+        return JSONArray(if (protegido) CofreStore.descifrar(bruto) else bruto)
     }
 
     fun agregar(
@@ -25,11 +29,17 @@ object JsonListStore {
         max: Int,
         obj: JSONObject
     ) {
+        val protegido = CofreStore.estaProtegido(prefsName)
+        if (protegido) CofreStore.preparar(context)
         val prefs = prefs(context, prefsName)
-        val arr = JSONArray(prefs.getString(clave, "[]") ?: "[]")
+        val bruto = prefs.getString(clave, "[]") ?: "[]"
+        val arr = JSONArray(if (protegido) CofreStore.descifrar(bruto) else bruto)
         arr.put(obj)
         while (arr.length() > max) arr.remove(arr.length() - 1)
-        prefs.edit().putString(clave, arr.toString()).apply()
+        val guardar = arr.toString()
+        prefs.edit()
+            .putString(clave, if (protegido) CofreStore.cifrar(guardar) else guardar)
+            .apply()
     }
 
     private fun prefs(context: Context, prefsName: String) =

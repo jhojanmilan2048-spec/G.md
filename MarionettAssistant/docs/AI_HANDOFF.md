@@ -1646,3 +1646,44 @@ el valor estaba en el diseño.
   (pack importado del usuario — NO viene en assets) → `avatarController.animar(ruta,
   bucle=false)`; si no está → fallback procedural `bailar("fiesta",120)`.
 - **Batería**: +10 tests G9 → **144 ok, EXIT=0**. **M15 sigue: G10 (cofre cifrado).**
+
+## M15 = G10 — Cofre del diario (v1.64.50) — M15 COMPLETA
+**Promesa G10**: «el diario y la memoria cifrados con tu clave; apertura con huella.»
+Dos capas con trabajos distintos:
+- **Capa1 — cifrado a nivel disco (siempre)**: `data/local/CofreStore.kt` (nuevo).
+  Clave **AES-256 en AndroidKeyStore** (`KeyGenParameterSpec`, GCM, no exportable);
+  envelope `COFRE1:<b64 iv>:<b64 ct>`; `descifrar` con **passthrough** si no hay
+  marca (migración perezosa); `preparar(context)` cifra en sitio, UNA vez, los prefs
+  protegidos: `diario_vida`, `hechos_vida`, `rituales_prefs`.
+- **Choke-point**: `JsonListStore.leer/agregar` → si `estaProtegido(prefsName)`:
+  `preparar` + `descifrar`/`cifrar`. Las escrituras DIRECTAS de `HechosStore` (2:
+  `agregar`, `marcarRetomado`) y `RitualesStore` (3: `agregar`, `quitar`,
+  `comprobarCelebracion`) también pasan por `CofreStore.cifrar` — barrido de la
+  batería: **0 `putString(CLAVE, arr.toString())` sin cifrar** en los3 stores.
+- **Capa2 — apertura con huella (sesión)**: `CofreStore.abierto` (@Volatile, en
+  memoria; al morir el proceso → cerrado). `abrirSesion`/`cerrarSesion`.
+  - **Gates de LECTURA** (cerrado): `DiarioStore.entradas` → `emptyList()`;
+    `DiarioStore.bloque`, `HechosStore.bloque`, `RitualesStore.bloque` →
+    `CofreStore.MENSAJE_CERRADO` (ella sabe que está cerrado y pide «abre el
+    cofre», sin filtrar contenido); consulta de fechas por voz → aviso.
+  - **Ungated a propósito**: TODAS las escrituras (el dato va cifrado igual),
+    la celebración G9 (`comprobarCelebracion`) y el recuerdo proactivo G3-slice2
+    (`frescoParaRetomar`) — deterministas, en el dispositivo, dirigidos a él.
+  - `pensamientoAutonomo` recibe el MENSAJE_CERRADO como contexto (coherente:
+    su pensamiento refleja que el cofre está cerrado).
+- **Por voz** (`procesarComandosRapidos`, PRIMERA rama del `when`, sin modelo):
+  «abre el cofre»/«cierra el cofre» → `esComandoCofre` + `interpretarCofre`.
+  Apertura: `onPedirCofre` → `ChatActivity.abrirCofreConHuella()` →
+  `androidx.biometric.BiometricPrompt` con
+  `setAllowedAuthenticators(BIOMETRIC_STRONG or DEVICE_CREDENTIAL)` (huella, o
+  PIN/patrón del dispositivo como «clave» de respaldo — sin negative button, que
+  la guía de androidx prohíbe mezclar con credential). Éxito → `abrirSesion` +
+  Toast + `hudMundo`.
+- **UI**: `mostrarDiarioDeVida` con cofre cerrado → diálogo «di abre el cofre»;
+  `HomeLauncher.pintarPensamiento` se esconde solo (entradas vacías).
+- **Dep nueva + permiso**: `androidx.biometric:biometric:1.1.0` (API verificada
+  contra el repo androidx: `BiometricPrompt.authenticate(PromptInfo)`,
+  `AuthenticationCallback`, `PromptInfo.Builder.setAllowedAuthenticators`,
+  `BiometricManager.Authenticators`) + `USE_BIOMETRIC` en el manifest.
+- **Batería**: +9 tests G10 → **153 ok, EXIT=0**.
+- **M15 COMPLETA**: G6 slice1 ✓ · G8 ✓ · G9 ✓ · G10 ✓ (slice2 de G6 opcional).

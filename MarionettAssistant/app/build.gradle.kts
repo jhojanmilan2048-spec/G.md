@@ -20,8 +20,8 @@ android {
         applicationId = "com.example.marionettassistant"
         minSdk = 26
         targetSdk = 36
-        versionCode = 141
-        versionName = "1.64.49"
+        versionCode = 142
+        versionName = "1.64.50"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Clave de desarrollo desde local.properties; no es un secreto en el APK.
@@ -93,6 +93,10 @@ dependencies {
     implementation("androidx.core:core-ktx:1.12.0")
     implementation("androidx.webkit:webkit:1.10.0")
     implementation("androidx.appcompat:appcompat:1.6.1")
+    // G10 — cofre del diario: apertura con huella (BiometricPrompt con
+    // PIN/patrón del dispositivo como respaldo). Fuente verificada en el
+    // repo androidx (biometric/BiometricPrompt.java).
+    implementation("androidx.biometric:biometric:1.1.0")
     implementation("com.google.android.material:material:1.11.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
 

@@ -186,3 +186,11 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 - «el cumpleaños de mamá es el 12 de marzo» → guardado con memoria anual (una vez por año).
 - El día: carta leída en voz alta (saludo determinista) + clip especial (pack Cheers o
   baile de fiesta) + entrada en el diario. «¿qué fechas tienes?» lo lista.
+
+## v1.64.50 — G10: cofre del diario (M15 completo)
+- Diario, memoria y fechas **cifrados a nivel disco** (AES-256 en AndroidKeyStore,
+  envelope COFRE1, migración automática de lo que existía en claro).
+- **«abre el cofre»** → huella (BiometricPrompt; PIN/patrón de respaldo) → sesión
+  abierta en memoria; «cierra el cofre» → la cierra. Matar la app deja el cofre cerrado.
+- Cerrado: ella no lee diario/memoria/fechas (aviso «COFRE CERRADO» en el prompt, el
+  visor de diario pide huella) — las escrituras siguen vivas (van cifradas igual).

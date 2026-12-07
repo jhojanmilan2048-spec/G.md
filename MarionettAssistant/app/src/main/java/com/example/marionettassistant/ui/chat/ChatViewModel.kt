@@ -12,6 +12,7 @@ import com.example.marionettassistant.AppDatabase
 import com.example.marionettassistant.MemoriaIA
 import com.example.marionettassistant.core.personality.ContextoPrompt
 import com.example.marionettassistant.core.personality.TsunderePersonality
+import com.example.marionettassistant.data.local.CofreStore
 import com.example.marionettassistant.data.local.HechosStore
 import com.example.marionettassistant.data.local.ReglasStore
 import com.example.marionettassistant.data.local.RitualesStore
@@ -1933,6 +1934,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     @Volatile
     var onCelebrar: ((tipo: String) -> Unit)? = null
 
+    /** G10 — «abre el cofre»: la Activity lanza BiometricPrompt (huella). */
+    @Volatile
+    var onPedirCofre: (() -> Unit)? = null
+
     /**
      * G4 — alta/baja/consulta de reglas de entrenamiento, determinista
      * (sin modelo). Parseo puro en `AgentIntentPolicy`; escritura en
@@ -1965,6 +1970,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private fun aplicarFechaImportante(original: String): String? {
         val app = getApplication<android.app.Application>()
         if (AgentIntentPolicy.esConsultaFechas(original)) {
+            // G10 — cofre cerrado: no enumera fechas.
+            if (!CofreStore.abierto) {
+                return "El cofre está cerrado: tus fechas están bajo llave. Di «abre el cofre» y pon tu huella."
+            }
             val cuento = RitualesStore.paraHablar(app)
             return if (cuento.isEmpty()) {
                 "Todavía no me has dado ninguna fecha. Dime algo como «el cumpleaños de mamá es el 12 de marzo» y la apunto."
@@ -2014,6 +2023,33 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             "Anotado: $etiqueta. El día que llegue lo celebro con mi carta — y el año que viene lo recuerdo sola, ni lo pienses."
         } else {
             "Anotado: $etiqueta. Ese día sale su ritual… aunque no me hables de regalos caros, ¿eh?"
+        }
+    }
+
+    // ── G10 — COFRE: «abre el cofre» (huella) / «cierra el cofre». ──
+
+    private fun esComandoCofre(texto: String): Boolean {
+        val t = texto.trim().trim('¿', '¡', ' ', '.', '!', '?', ',', ':')
+        return t in setOf(
+            "abre el cofre", "abre mi cofre", "abre cofre",
+            "cierra el cofre", "cierra mi cofre", "cierra cofre",
+            "cerrar el cofre", "cerrar mi cofre"
+        )
+    }
+
+    private fun interpretarCofre(original: String): String {
+        val t = original.lowercase(Locale.ROOT)
+            .trim().trim('¿', '¡', ' ', '.', '!', '?', ',', ':')
+        return if (t.startsWith("abr")) {
+            if (CofreStore.abierto) {
+                "El cofre ya está abierto."
+            } else {
+                onPedirCofre?.invoke()
+                "Toca tu huella: abro el cofre."
+            }
+        } else {
+            CofreStore.cerrarSesion()
+            "Cofre cerrado. Tu diario, tu memoria y tus fechas quedaron bajo llave — ábrelo con «abre el cofre»."
         }
     }
 
@@ -2569,6 +2605,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         interpretarSaludoConDatos(original)?.let { return it }
 
         return when {
+            // G10 — cofre: antes que todo (es una orden de la casa).
+            esComandoCofre(buscar) -> interpretarCofre(original)
+
             esComandoBorrado(buscar) -> COMANDO_BORRADO
 
             AgentIntentPolicy.esOrdenAlarmaSimple(original) -> {
