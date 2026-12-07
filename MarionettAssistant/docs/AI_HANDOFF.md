@@ -1620,3 +1620,29 @@ panel semanal. (Misiones sueltas ya existían.)
 - `__toggleSala`/`updateSalaBtn` siguen intactos en el HTML (preview y futuro
   medio de entrada a la sala en la app — pendiente de decidir con Jhojan).
 - Batería: tests UX reescritos → EXIT=0.
+
+## M15 = G9 — Regalos y rituales (v1.64.49)
+**Promesa G9**: fechas que importan (cumpleaños, aniversarios) → carta leída en voz alta,
+clip especial y **lo guarda**: el año que viene lo recuerda. M — la maquinaria existía;
+el valor estaba en el diseño.
+- **`data/local/RitualesStore.kt`** (nuevo, prefs `rituales_prefs` vía `JsonListStore`,
+  máx30): `FechaImportante(dia, mes, tipo, nombre, anioDesde, ultimoAnioCelebrado)` con
+  clave única; `agregar/quitar/listar`; **`comprobarCelebracion(context, hoy)`** — si hoy
+  coincide y `ultimoAnioCelebrado < año` → MARCA y devuelve (una vez por año, patrón
+  `marcarRetomado`: se marca ANTES de responder); `bloque()` (prompt) + `paraHablar()`.
+- **Parseo puro** (`AgentIntentPolicy`): `FechaPedido` + `parsearFechaImportante`
+  (BAJA «olvida el cumpleaños…» con fecha opcional; ALTA anclada «[guarda] el cumpleaños
+  [de X] [es] el D de MES [de AAAA]» o `D/MES`; meses ES; año1900..2100) +
+  `esConsultaFechas`. El nombre se extrae del texto ORIGINAL (acentos intactos).
+- **Ejecución** `ChatViewModel.aplicarFechaImportante` — tras `aplicarReglaDeEntrenamiento`
+  (G4) en el pipeline: consulta → `paraHablar`; alta → `agregar` (sin duplicados, tope30);
+  baja → `quitar` (sin fecha explícita: resuelve por tipo+nombre, pide el día si hay ≥2).
+- **Ritual en el saludo** (`interpretarSaludoConDatos`): `comprobarCelebracion` →
+  `onCelebrar(tipo)` (clip) + `DiarioStore.agregar("celebracion", …)` + **carta tsundere**
+  en la respuesta (la lee el TTS de siempre). `seccionRitual` va tras `seccionHecho`.
+- **Prompt**: `ContextoPrompt.bloqueFechas` («FECHAS QUE IMPORTAN» + cuál es HOY) tras
+  `bloqueReglas` en **ambas rutas** (`construirSystemPromptLocal` y `GroqRepository.llamarAPI`).
+- **Clip** (`ChatActivity.onCelebrar`): `VrmaLibrary.listar` busca `cheers`/`jumpforjoy`
+  (pack importado del usuario — NO viene en assets) → `avatarController.animar(ruta,
+  bucle=false)`; si no está → fallback procedural `bailar("fiesta",120)`.
+- **Batería**: +10 tests G9 → **144 ok, EXIT=0**. **M15 sigue: G10 (cofre cifrado).**

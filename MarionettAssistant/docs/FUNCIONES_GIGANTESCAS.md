@@ -181,3 +181,8 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 ## v1.64.48 — Fix UX3: botón de la sala oculto en la app
 - El usuario pidió que no aparezca: CSS `display:none` + solo visible en la
   preview standalone (hostname ≠ appassets). Empuje nativo retirado (v47).
+
+## v1.64.49 — G9: regalos y rituales (M15)
+- «el cumpleaños de mamá es el 12 de marzo» → guardado con memoria anual (una vez por año).
+- El día: carta leída en voz alta (saludo determinista) + clip especial (pack Cheers o
+  baile de fiesta) + entrada en el diario. «¿qué fechas tienes?» lo lista.

@@ -1444,6 +1444,23 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         viewModel.onCodigoHabilidad = { js ->
             validarYGuardarCodigo(js)
         }
+        // G9 — clip especial el día de la fecha: el pack importado si trae
+        // Cheers/JumpForJoy; si no, baile procedural de fiesta (fallback).
+        viewModel.onCelebrar = { tipo ->
+            val claves = if (tipo == "cumpleanos") listOf("cheers", "jumpforjoy")
+                         else listOf("cheers")
+            val clip = VrmaLibrary.listar(this).firstOrNull { c ->
+                claves.any { k ->
+                    c.archivo.contains(k, true) || c.nombre.contains(k, true)
+                }
+            }
+            if (clip != null) {
+                avatarController.interrumpirReposo()
+                avatarController.animar(clip.ruta, bucle = false, motivo = "cumpleanos")
+            } else {
+                avatarController.bailar("fiesta", 120)
+            }
+        }
         // M4: eventos de la arena (su código corriendo en el Worker).
         avatarController.onHabilidadEvento = { json ->
             runOnUiThread { procesarEventoHabilidad(json) }

@@ -296,6 +296,8 @@ class GroqRepository(
             append(TsunderePersonality.buildOnlineSystemPrompt())
             // G4 — reglas de entrenamiento: PRIMERO (prioridad máxima).
             append(ContextoPrompt.bloqueReglas(context))
+            // G9 — fechas que importan (cumpleaños/aniversarios).
+            append(ContextoPrompt.bloqueFechas(context))
             // A16 + M7.10 — bloques compartidos con la ruta local (v1.64.31).
             append(ContextoPrompt.bloqueVital())
             append(ContextoPrompt.bloqueDiario(context, limite = 8))

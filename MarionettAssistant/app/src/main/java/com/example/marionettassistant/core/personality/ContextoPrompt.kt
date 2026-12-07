@@ -4,6 +4,7 @@ import android.content.Context
 import com.example.marionettassistant.data.local.DiarioStore
 import com.example.marionettassistant.data.local.HechosStore
 import com.example.marionettassistant.data.local.ReglasStore
+import com.example.marionettassistant.data.local.RitualesStore
 import com.example.marionettassistant.domain.vida.VidaActual
 
 /**
@@ -33,6 +34,19 @@ object ContextoPrompt {
             append(reglas)
             append("\nCúmplelas en tus respuestas y acciones; si una regla impide algo ")
             append("que te piden, dilo y obedece la regla.")
+        }
+    }
+
+    /** G9 — fechas que importan (misma redacción en ambas rutas). */
+    fun bloqueFechas(context: Context): String {
+        val fechas = try { RitualesStore.bloque(context) } catch (_: Exception) { "" }
+        if (fechas.isEmpty()) return ""
+        return buildString {
+            append("\n\n")
+            append(fechas)
+            append("\nSi una de estas fechas es HOY y aún no has celebrado en este ")
+            append("conversatorio, celebra aquí con tu carta de siempre; el ritual ")
+            append("del saludo ya se encarga solo — no lo repitas en el mismo día.")
         }
     }
 

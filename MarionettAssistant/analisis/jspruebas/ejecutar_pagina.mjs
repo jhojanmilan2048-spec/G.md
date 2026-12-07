@@ -520,6 +520,44 @@ ok(vm.includes('iniciarConteo') && vm.includes('VozDaniela.hablar') &&
     ordenEntSrc.includes('CANCELAR_CONTAR'),
     'G8: Daniela cuenta las repeticiones en voz alta y «para» la corta');
 
+// ── G9: regalos y rituales — fechas que importan (M15) ──
+(() => {
+    const ritualSrc = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/data/local/RitualesStore.kt'), 'utf8');
+
+    ok(ritualSrc.includes('object RitualesStore') &&
+        ritualSrc.includes('MAX_FECHAS') && ritualSrc.includes('JsonListStore'),
+        'G9: RitualesStore — memoria de fechas con tope y patrón JsonListStore');
+    ok(ritualSrc.includes('fun comprobarCelebracion') &&
+        ritualSrc.includes('ultimoAnioCelebrado >= anio') &&
+        ritualSrc.includes('copy(ultimoAnioCelebrado = anio)'),
+        'G9: celebración UNA vez por año (marca ANTES de responder, patrón marcarRetomado)');
+    ok(ritualSrc.includes('cumpleanos') && ritualSrc.includes('aniversario') &&
+        ritualSrc.includes('fun bloque') && ritualSrc.includes('fun paraHablar'),
+        'G9: cumpleaños y aniversarios, bloque para el prompt y respuesta hablada');
+    ok(policySrc.includes('fun parsearFechaImportante') &&
+        policySrc.includes('MESES_ES') && policySrc.includes('"mayo" to 5') &&
+        policySrc.includes('cumpleanos') && policySrc.includes('aniversario'),
+        'G9: parseo puro de fechas en AgentIntentPolicy (meses ES, sin modelo)');
+    ok(policySrc.includes('fun esConsultaFechas') &&
+        policySrc.includes('nombreEnOriginal'),
+        'G9: consulta «¿qué fechas tienes?» y nombre con acentos del original');
+    ok(vm.includes('aplicarFechaImportante') && vm.includes('onCelebrar') &&
+        vm.includes('RitualesStore.agregar'),
+        'G9: alta/baja/consulta en el pipeline + callback de clip');
+    ok(vm.includes('comprobarCelebracion') && vm.includes('seccionRitual') &&
+        vm.includes('Feliz cumpleaños') && vm.includes('nuestro aniversario'),
+        'G9: saludo determinista con carta de cumpleaños/aniversario');
+    ok(vm.includes('DiarioStore.agregar') && vm.includes('"celebracion"'),
+        'G9: la celebración queda en el diario de vida (memoria real)');
+    ok(ctxSrc.includes('fun bloqueFechas') && ritualSrc.includes('FECHAS QUE IMPORTAN') &&
+        groqSrc.includes('bloqueFechas') && vm.includes('bloqueFechas'),
+        'G9: bloque de fechas en las DOS rutas de prompt (online y offline)');
+    ok(chat.includes('onCelebrar') && chat.includes('VrmaLibrary.listar') &&
+        chat.includes('animar(clip.ruta') && chat.includes('bailar("fiesta"'),
+        'G9: clip especial del pack (Cheers) o fallback de baile procedural');
+})();
+
 // ── Regresión: TODO bloque de appends debe vivir DENTRO de buildString ──
 // (v1.64.40/45: el if de RECUERDO quedó fuera del buildString → append sin
 // receptor →4 errores de compilación que la batería de strings no veía).

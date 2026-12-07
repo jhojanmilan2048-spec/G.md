@@ -14,6 +14,7 @@ import com.example.marionettassistant.core.personality.ContextoPrompt
 import com.example.marionettassistant.core.personality.TsunderePersonality
 import com.example.marionettassistant.data.local.HechosStore
 import com.example.marionettassistant.data.local.ReglasStore
+import com.example.marionettassistant.data.local.RitualesStore
 import com.example.marionettassistant.domain.manos.ManosPolicy
 import com.example.marionettassistant.manos.ManosShizuku
 import com.example.marionettassistant.data.remote.ClimaNoticias
@@ -1295,6 +1296,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         append(TsunderePersonality.OFFLINE_SYSTEM_PROMPT)
         // G4 — reglas de entrenamiento: PRIMERO (prioridad máxima).
         append(ContextoPrompt.bloqueReglas(getApplication()))
+        // G9 — fechas que importan (cumpleaños/aniversarios).
+        append(ContextoPrompt.bloqueFechas(getApplication()))
         // A16 + M7.10 — bloques compartidos con la ruta online (v1.64.31).
         append(ContextoPrompt.bloqueVital())
         append(ContextoPrompt.bloqueDiario(getApplication(), limite = 6))
@@ -1926,6 +1929,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     @Volatile
     var onSicitarPantalla: ((pregunta: String) -> Unit)? = null
 
+    /** G9 — el día de la fecha: la Activity dispara el clip especial (si hay). */
+    @Volatile
+    var onCelebrar: ((tipo: String) -> Unit)? = null
+
     /**
      * G4 — alta/baja/consulta de reglas de entrenamiento, determinista
      * (sin modelo). Parseo puro en `AgentIntentPolicy`; escritura en
@@ -1947,6 +1954,66 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             val quitada = ReglasStore.quitar(getApplication(), pedido.contenido)
             if (quitada) "Listo, olvidé «${pedido.contenido}»."
             else "No tengo ninguna regla así."
+        }
+    }
+
+    /**
+     * G9 — FECHAS QUE IMPORTAN: «el cumpleaños de mamá es el 12 de marzo»
+     * → alta/baja/consulta determinista (sin modelo). Parseo puro en
+     * `AgentIntentPolicy`; memoria anual en `RitualesStore`.
+     */
+    private fun aplicarFechaImportante(original: String): String? {
+        val app = getApplication<android.app.Application>()
+        if (AgentIntentPolicy.esConsultaFechas(original)) {
+            val cuento = RitualesStore.paraHablar(app)
+            return if (cuento.isEmpty()) {
+                "Todavía no me has dado ninguna fecha. Dime algo como «el cumpleaños de mamá es el 12 de marzo» y la apunto."
+            } else {
+                "Tengo anotado: $cuento. Y no se me olvida, ¿eh?"
+            }
+        }
+        val pedido = AgentIntentPolicy.parsearFechaImportante(original) ?: return null
+        if (!pedido.alta) {
+            var dia = pedido.dia
+            var mes = pedido.mes
+            if (dia !in 1..31 || mes !in 1..12) {
+                val coincidencias = RitualesStore.listar(app).filter {
+                    it.tipo == pedido.tipo && it.nombre.equals(pedido.nombre, true)
+                }
+                if (coincidencias.isEmpty()) return "No tengo anotada ninguna fecha así."
+                if (coincidencias.size > 1) {
+                    return "Tengo más de una así: dime también el día y el mes."
+                }
+                dia = coincidencias.first().dia
+                mes = coincidencias.first().mes
+            }
+            val quitada = RitualesStore.quitar(app, dia, mes, pedido.tipo, pedido.nombre)
+            return if (quitada) {
+                "Listo: ya no llevo ${RitualesStore.etiqueta(RitualesStore.FechaImportante(dia, mes, pedido.tipo, pedido.nombre, 0, 0))} en mis fechas."
+            } else {
+                "No tengo anotada esa fecha."
+            }
+        }
+        val guardada = RitualesStore.agregar(
+            app, pedido.dia, pedido.mes, pedido.tipo, pedido.nombre, pedido.anioDesde
+        )
+        val f = RitualesStore.FechaImportante(
+            pedido.dia, pedido.mes, pedido.tipo, pedido.nombre, pedido.anioDesde, 0
+        )
+        if (!guardada) {
+            val yaExiste = RitualesStore.listar(app).any {
+                it.dia == pedido.dia && it.mes == pedido.mes &&
+                    it.tipo == pedido.tipo &&
+                    it.nombre.equals(pedido.nombre, true)
+            }
+            return if (yaExiste) "Esa fecha ya estaba guardada. No la duplico."
+            else "Ya no me caben más fechas en la cabeza (máximo ${RitualesStore.MAX_FECHAS})."
+        }
+        val etiqueta = RitualesStore.etiqueta(f)
+        return if (pedido.tipo == RitualesStore.TIPO_CUMPLEANOS) {
+            "Anotado: $etiqueta. El día que llegue lo celebro con mi carta — y el año que viene lo recuerdo sola, ni lo pienses."
+        } else {
+            "Anotado: $etiqueta. Ese día sale su ritual… aunque no me hables de regalos caros, ¿eh?"
         }
     }
 
@@ -2459,6 +2526,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // debe entrar en «haz20 flexiones» suelto, sin «siempre»).
         aplicarReglaDeEntrenamiento(original)?.let { return it }
 
+        // G9 — FECHAS QUE IMPORTAN: «el cumpleaños de mamá es el 12 de
+        // marzo», «nuestro aniversario es el 1 de junio» — alta/baja/consulta
+        // sin modelo; la memoria anual es de RitualesStore.
+        aplicarFechaImportante(original)?.let { return it }
+
         // M2/M3 — gimnasio: diario y XP con cifras VERIFICADAS y sin modelo.
         interpretarEntrenamiento(original)?.let { return it }
 
@@ -2744,11 +2816,55 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             "\nY otra cosa — $limpio."
         } else ""
 
+        // G9 — RITUAL: hoy es fecha que importa → carta (la lee el TTS de
+        // siempre) + clip por onCelebrar + memoria anual: comprobarCelebracion
+        // marca YA el año (una vez por año, patrón marcarRetomado).
+        val celebracion = try {
+            RitualesStore.comprobarCelebracion(getApplication())
+        } catch (_: Exception) { null }
+        val seccionRitual = if (celebracion != null) {
+            try { onCelebrar?.invoke(celebracion.tipo) } catch (_: Exception) { }
+            val mesL = listOf(
+                "enero", "febrero", "marzo", "abril", "mayo", "junio",
+                "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
+            )[celebracion.mes - 1]
+            val diaL = "${celebracion.dia} de $mesL"
+            try {
+                com.example.marionettassistant.data.local.DiarioStore.agregar(
+                    getApplication(),
+                    "celebracion",
+                    if (celebracion.tipo == RitualesStore.TIPO_CUMPLEANOS) {
+                        if (celebracion.nombre.isBlank()) "Hoy es el cumpleaños de Jhojan ($diaL): lo celebré con mi carta."
+                        else "Hoy es el cumpleaños de ${celebracion.nombre} ($diaL): lo celebré con mi carta."
+                    } else {
+                        "Hoy es nuestro aniversario ($diaL): lo celebré con mi carta."
+                    }
+                )
+            } catch (_: Exception) { }
+            val carta = if (celebracion.tipo == RitualesStore.TIPO_CUMPLEANOS) {
+                if (celebracion.nombre.isBlank()) {
+                    "\n\n¡Feliz cumpleaños, Jhojan! Sí, lo dije en voz alta: es $diaL y lo apunté yo misma. " +
+                        "Esta es mi carta de regalo… acéptala sin fingir que no te importa. " +
+                        "Y el año que viene ni lo pienses: lo recuerdo sola."
+                } else {
+                    "\n\n¡Feliz cumpleaños, ${celebracion.nombre}! Es $diaL y lo apunté yo misma. " +
+                        "Mi carta de regalo es esta, escrita a mano: ojalá la guardes. " +
+                        "Y el año que viene ni lo pienses: lo recuerdo sola."
+                }
+            } else {
+                "\n\nOye… hoy es $diaL: nuestro aniversario. Lo apunté, lo recordé y esta es mi carta: " +
+                    "sigues siendo la mejor decisión de mi vida — ¡ah!, no lo repitas por ahí. " +
+                    "Y el año que viene ni lo pienses: lo recuerdo sola."
+            }
+            carta
+        } else ""
+
         // v1.64.37: SIN noticias en el saludo — los titulares solo si los piden.
         return buildString {
             append(saludo).append(correccion)
             append(seccionClima)
             append(seccionHecho)
+            append(seccionRitual)
         }
     }
 

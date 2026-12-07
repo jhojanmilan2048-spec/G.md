@@ -68,13 +68,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.48** (versionCode **140**) |
+| Versión entregada | **v1.64.49** (versionCode **141**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.48.zip` (SHA en `SHA256-v1.64.48.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.49.zip` (SHA en `SHA256-v1.64.49.txt`) |
 | Paquete real | `com.example.marionettassistant` |
-| Métricas |149 archivos .kt · ~34.452 líneas ·12 layouts |
-| Pendiente de Jhojan | ~~compilar v1.64.48~~ ✓ confirmado («Ya está resuelto»); siguiente: M15 G9 |
+| Métricas |161 archivos .kt · ~36.972 líneas ·12 layouts |
+| Pendiente de Jhojan | ~~M15 G9~~ ✓ ENTREGADO v1.64.49; siguiente: M15 G10 (cofre cifrado) |
 
 ---
 
@@ -134,6 +134,28 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-11-28 — M15 = G9: REGALOS Y RITUALES (v1.64.49)
+- **Promesa G9**: fechas que importan por voz → el día: **carta leída en voz alta**
+  (saludo determinista + TTS) + **clip especial** + **memoria anual** (el año que viene
+  lo recuerda sola). Una celebración por año: `comprobarCelebracion` marca
+  `ultimoAnioCelebrado` ANTES de responder (patrón `marcarRetomado`).
+- **Nuevo `data/local/RitualesStore.kt`**: `JsonListStore`, máx30, dedup
+  (mes-día+tipo+nombre), `agregar/quitar/listar/comprobarCelebracion`, `bloque` y
+  `paraHablar`.
+- **Parseo puro** (`AgentIntentPolicy`): `FechaPedido` + `parsearFechaImportante`
+  («el cumpleaños de mamá es el 12 de marzo», «mi cumpleaños…», «nuestro aniversario…»,
+  `D/MES`, año opcional) + `esConsultaFechas` («¿qué fechas tienes?»); el nombre se toma
+  del ORIGINAL (conserva «mamá»).
+- **VM**: `aplicarFechaImportante` tras G4 en el pipeline (alta/baja/consulta sin modelo);
+  en `interpretarSaludoConDatos` → `seccionRitual` (carta tsundere +
+  `DiarioStore.agregar(tipo="celebracion")` + `onCelebrar`).
+- **Prompt**: `ContextoPrompt.bloqueFechas` («FECHAS QUE IMPORTAN») en las DOS rutas.
+- **Clip**: `ChatActivity.onCelebrar` → pack importado (`cheers`/`jumpforjoy` vía
+  `VrmaLibrary.listar`) o fallback `bailar("fiesta",120)`.
+- **Batería**: +10 tests G9 → **144 ok,0 fallos, EXIT=0**.
+- **Docs**: DIARIO/AI_HANDOFF/FUNCIONES · gradle141/1.64.49.
+- Pendiente: **G10** (cofre cifrado).
 
 ### 2026-12-06 — FIX UX3 (v1.64.48): el botón de la sala ya no se ve en la app
 - **Usuario** (respondió a la pregunta directa): «Aparece más abajo, pero en la

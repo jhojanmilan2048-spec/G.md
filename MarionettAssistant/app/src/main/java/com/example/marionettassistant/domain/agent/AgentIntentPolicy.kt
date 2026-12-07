@@ -283,6 +283,116 @@ object AgentIntentPolicy {
         ).containsMatchIn(n)
     }
 
+    // ── G9 — FECHAS QUE IMPORTAN (parseo puro; la ejecución vive en
+    // ChatViewModel/RitualesStore). Conservador: fechas ENTERAS ancladas. ──
+
+    data class FechaPedido(
+        val alta: Boolean,     // true = guardar; false = olvidar
+        val tipo: String,      // "cumpleanos" | "aniversario"
+        val nombre: String,    // "" = suyo («mi cumpleaños»)
+        val dia: Int,
+        val mes: Int,          // 1..12
+        val anioDesde: Int     // 0 si no se dijo
+    )
+
+    private val MESES_ES = mapOf(
+        "enero" to 1, "febrero" to 2, "marzo" to 3, "abril" to 4,
+        "mayo" to 5, "junio" to 6, "julio" to 7, "agosto" to 8,
+        "septiembre" to 9, "setiembre" to 9, "octubre" to 10,
+        "noviembre" to 11, "diciembre" to 12
+    )
+
+    /**
+     * «el cumpleaños de mamá es el 12 de marzo» · «mi cumpleaños es el 5 de mayo» ·
+     * «nuestro aniversario es el 1 de junio» · «cumpleaños de papá 5/05» ·
+     * «olvida el cumpleaños de mamá». null si no es UN pedido de fecha claro
+     * (cualquier duda → null y el mensaje sigue su camino normal).
+     *
+     * El nombre se extrae del original (conserva acentos: «mamá» no
+     * viaja como «mama»); la estructura se parsea normalizada.
+     */
+    fun parsearFechaImportante(solicitud: String): FechaPedido? {
+        val n = normalizar(solicitud)
+            .trim('¿', '¡', '«', '»', '"', '\'', ' ', '.', '!', '?', ',', ':')
+        if (n.isEmpty() || n.length > 200) return null
+
+        // BAJA — exige la palabra cumpleaños/aniversario (conservadora).
+        // La fecha es opcional: sin ella, la VM resuelve por tipo+nombre.
+        val baja = Regex(
+            """^(?:olvida|borra|elimina|quita)\s+(?:el\s+)?""" +
+            """(?:cumpleanos|cumple|aniversario)(?:\s+de\s+([^,.;:]+))?$"""
+        ).find(n)
+        if (baja != null) {
+            val nombre = nombreEnOriginal(solicitud)
+                ?: baja.groupValues[1]?.trim()?.takeIf { it.length in 2..40 }
+                ?: ""
+            val tipo = if (baja.value.contains("aniversario")) TIPO_ANIVERSARIO
+                       else TIPO_CUMPLEANOS
+            val f = Regex(
+                """(\d{1,2})\s*(?:de\s+|/)\s*([a-z]+|\d{1,2})"""
+            ).find(n)
+            val dia = f?.groupValues?.get(1)?.toIntOrNull()?.takeIf { it in 1..31 } ?: 0
+            val mes = f?.groupValues?.get(2)?.let { mesDe(it) } ?: 0
+            return FechaPedido(alta = false, tipo = tipo, nombre = nombre,
+                dia = dia, mes = mes, anioDesde = 0)
+        }
+
+        // ALTA — «…cumpleaños [de X] [es] el D de MES [de AAAA]» o «D/MES».
+        val alta = Regex(
+            """^(?:guarda|recuerda|apunta|anota|anade|fija)?\s*(?:que\s+)?""" +
+            """(?:el\s+)?(?:(mi|nuestro|nuestra)\s+)?""" +
+            """(cumpleanos|cumple|aniversario)""" +
+            """(?:\s+de\s+([^,.;:]+?))?""" +
+            """\s+(?:es\s+)?(?:el\s+)?(\d{1,2})\s*(?:de\s+|/)\s*""" +
+            """([a-z]+|\d{1,2})(?:\s+(?:de\s+)?(\d{4}))?\s*[.!?]?$"""
+        ).find(n) ?: return null
+
+        val tipo = if (alta.groupValues[2].startsWith("aniversario")) TIPO_ANIVERSARIO
+                   else TIPO_CUMPLEANOS
+        val dia = alta.groupValues[4].toIntOrNull() ?: return null
+        val mes = mesDe(alta.groupValues[5]) ?: return null
+        if (dia !in 1..31) return null
+        val anio = alta.groupValues[6].toIntOrNull() ?: 0
+        if (anio != 0 && anio !in 1900..2100) return null
+
+        // Nombre: «de X» en el original si lo hay; si no, el posesivo manda "".
+        val nombre = nombreEnOriginal(solicitud)
+            ?: alta.groupValues[3]?.trim()?.takeIf { it.length in 2..40 }
+            ?: ""
+        return FechaPedido(alta = true, tipo = tipo, nombre = nombre,
+            dia = dia, mes = mes, anioDesde = anio)
+    }
+
+    private fun mesDe(token: String): Int? =
+        token.toIntOrNull()?.takeIf { it in 1..12 }
+            ?: MESES_ES[token.lowercase(Locale.ROOT)]
+
+    /** «cumpleaños de mamá» → «mamá» (del texto ORIGINAL, con acentos). */
+    private fun nombreEnOriginal(solicitud: String): String? {
+        val m = Regex(
+            """(?i)(?:cumpleaños|cumple|aniversario)\s+de\s+""" +
+            """([^,.;:]+?)(?=\s+es\s+|\s+(?:el\s+)?\d|\s*$)"""
+        ).find(solicitud) ?: return null
+        val limpio = m.groupValues[1].trim()
+            .trim('¿', '¡', '?', '!', '.', ',', ';', ':')
+            .replace(Regex("""\s+"""), " ")
+        return limpio.takeIf { it.length in 2..40 }
+    }
+
+    /** «¿qué fechas tienes?» / «¿recuerdas mis cumpleaños?» (conservador). */
+    fun esConsultaFechas(solicitud: String): Boolean {
+        val n = normalizar(solicitud)
+            .trim('¿', '¡', '«', '»', '"', '\'', ' ', '.', '!', '?', ',', ':')
+        if (n.isEmpty() || n.length > 80) return false
+        return Regex(
+            """^(?:que|cuales|dime|cuenta)\s+(?:fechas|cumpleanos|aniversarios)""" +
+            """(?:\s+(?:tienes|guardadas|recuerdas|llevas))?"""
+        ).containsMatchIn(n) ||
+        Regex(
+            """^recuerdas\s+(?:mis\s+)?(?:fechas|cumpleanos|aniversarios)"""
+        ).containsMatchIn(n)
+    }
+
     fun terminosBusqueda(texto: String): List<String> = normalizar(texto)
         .split(separators)
         .filter { it.length >= 3 && it !in stopWords }
