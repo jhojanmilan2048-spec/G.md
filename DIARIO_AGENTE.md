@@ -36,9 +36,10 @@
 11. **Antes de staging**: `git fetch origin -q && git reset -q --mixed
     origin/arena/3e6c26aa-g-md` (preserva worktree; NUNCA `--hard` ni
     `--soft`).
-12. **Anomalía conocida**: el puntero de rama fue reiniciado al commit base
-    una vez (2026-11-28) → recuperación = fetch + `reset --mixed` desde
-    origin. Ver «Bitácora».
+12. **Anomalía conocida**: el worktree/vacío del rama pasó **3 veces**
+    (la3ª tras entregar v1.64.50,2026-11-28) → recuperación =
+    `git fetch origin -q && git reset --hard origin/arena/3e6c26aa-g-md`
+    (NUNCA borrar `.git` ni renombrar la rama). Ver «Bitácora».
 13. **Few-shot estático de saludo SOBREESCRIBE la hora** — demostrar la
     CORRECCIÓN, nunca un saludo fijo (caso v1.64.25→26).
 14. **Para UX crítica (saludos) → respaldo DETERMINISTA** (sin modelo) igual
@@ -134,6 +135,18 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-11-28 — ANOMALÍA:3er wipe del workspace (recuperado,0 pérdidas)
+- Worktree vacío otra vez (solo `.git` + `Get.md`), HEAD reiniciado al
+  commit base `2eab455`. Es el tercer wipe externo (regla12 actualizada).
+- Recuperación exacta: `git fetch origin -q && git reset --hard
+  origin/arena/3e6c26aa-g-md` → HEAD vuelve a **`17d37d7` (v1.64.50)**
+  con todo el árbol (DIARIO, proyecto, ZIPs36-50 + SHA).
+- Verificación post-wipe: batería **EXIT=0** («Documento y ganchos: todo
+  correcto»), `git status` limpio.
+- **0 pérdidas**: G10 estaba entregado y pusheado ANTES del wipe; no
+  había trabajo sin commitear. Lección reforzada: entregar y pushear en
+  el mismo turno en que se cierra cada versión.
 
 ### 2026-11-28 — M15 = G10: COFRE DEL DIARIO (v1.64.50) — M15 COMPLETA
 - **Promesa G10**: «el diario y la memoria cifrados con tu clave; apertura
