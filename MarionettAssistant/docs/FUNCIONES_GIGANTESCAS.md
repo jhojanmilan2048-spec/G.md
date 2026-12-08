@@ -222,3 +222,12 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 - «¿qué rituales tienes?» los enumera con día y hora.
 - Al sonar: notificación en su voz + entrada en el diario de vida.
 - Batería177 ok.
+
+## v1.64.54 — G11: vida física — 21 ociosas procedurales (M16)
+- Cuando no pasa nada, ella vive su cuerpo:21 animaciones ociosas nuevas
+  (mirar alrededor, bostezo, idea, esperar, brindis, actitud, cortesía…),
+  todas procedurales — sin pack, sin clips, sin bytes extra.
+- Rotación determinista por hora: de noche solo las de sueño; la mañana, las
+  suyas; el día, ruedan las21. El pulso de vida (M7.8) las dispara solo.
+- API `playOciosa(nombre)` para pedidos del chat o la conciencia.
+- Batería185 ok. **M16 completa** (G12 · alma tsundere · G13 · G11).

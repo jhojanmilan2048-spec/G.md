@@ -4289,6 +4289,56 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
         suspirar:{ duration: 2.2, parts: ['chest','head'] }
     };
 
+    // ── G11 — VIDA FÍSICA: sus 21 animaciones ociosas (procedurales, sin pack) ──
+    // Cada una es una receta de huesos con envelope (mismo motor que los
+    // gestos: un solo registro, cero bytes de assets, cero licencias).
+    const OCIOSAS = {
+        mirarAlrededor:{ duration: 3.2, parts: ['head','chest'] },
+        bostezo:       { duration: 3.6, parts: ['head','chest','rightUpperArm','rightLowerArm'] },
+        idea:          { duration: 3.0, parts: ['rightUpperArm','rightLowerArm','head','chest'] },
+        esperar:       { duration: 4.0, parts: ['hips','head','chest','leftUpperArm'] },
+        llamar:        { duration: 3.4, parts: ['leftUpperArm','rightUpperArm','head'] },
+        timida:        { duration: 2.8, parts: ['head','chest','leftUpperArm','rightUpperArm'] },
+        rechazar:      { duration: 2.2, parts: ['rightUpperArm','rightLowerArm','head'] },
+        poseModelo:    { duration: 3.6, parts: ['hips','chest','head','leftUpperArm','rightUpperArm'] },
+        brindis:       { duration: 2.8, parts: ['rightUpperArm','rightLowerArm','head','chest'] },
+        gritar:        { duration: 2.4, parts: ['leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','head','chest'] },
+        tierna:        { duration: 2.6, parts: ['rightUpperArm','rightLowerArm','head','chest'] },
+        cumplido:      { duration: 2.8, parts: ['leftUpperArm','rightUpperArm','leftLowerArm','rightLowerArm','head','chest'] },
+        retar:         { duration: 3.2, parts: ['rightUpperArm','rightLowerArm','head','hips'] },
+        actitud:       { duration: 3.8, parts: ['leftUpperArm','leftLowerArm','hips','chest','head'] },
+        inclinarse:    { duration: 3.0, parts: ['spine','chest','head','leftUpperArm','rightUpperArm'] },
+        cortesia:      { duration: 3.2, parts: ['hips','spine','head','leftUpperArm','rightUpperArm'] },
+        pulgarArriba:  { duration: 2.4, parts: ['rightUpperArm','rightLowerArm','head'] },
+        saltar:        { duration: 2.0, parts: ['hips','chest','head','leftUpperArm','rightUpperArm'] },
+        abatirse:      { duration: 3.6, parts: ['head','chest','spine','leftUpperArm','rightUpperArm'] },
+        sorpresa:      { duration: 2.2, parts: ['head','chest','leftUpperArm','rightUpperArm'] },
+        senalar:       { duration: 3.0, parts: ['rightUpperArm','rightLowerArm','head','chest'] }
+    };
+    Object.assign(GESTURES, OCIOSAS);
+
+    // Rotación DETERMINISTA por hora (nada de azar): de noche solo las de
+    // sueño, la mañana despierta con las suyas, y el día ruedan las 21.
+    function ociosaParaHora() {
+        const lista = Object.keys(OCIOSAS);
+        const paso = VIDA.ciclos;
+        const hora = new Date().getHours();
+        if (hora >= 22 || hora < 6) {
+            const noche = ['bostezo', 'abatirse', 'esperar', 'timida'];
+            return noche[paso % noche.length];
+        }
+        if (hora >= 6 && hora < 9) {
+            const manana = ['inclinarse', 'bostezo', 'idea', 'mirarAlrededor'];
+            return manana[paso % manana.length];
+        }
+        return lista[paso % lista.length];
+    }
+
+    // API: el chat o la conciencia podrán pedir una ociosa por nombre.
+    window.playOciosa = function(nombre) {
+        return OCIOSAS[nombre] ? window.playGesture(nombre, true) : false;
+    };
+
     const DANCES = {
         groove:  { swing: 0.13, arm: 0.55, step: 0.10, spin: 0.00 },
         rebote:  { swing: 0.07, arm: 0.30, step: 0.05, spin: 0.00 },
@@ -4797,6 +4847,179 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
                 return {
                     chest: { x: -0.09 * Math.sin(Math.min(1, t) * Math.PI) * e + 0.05 * e },
                     head:  { x: -0.06 * Math.sin(Math.min(1, t) * Math.PI) * e + 0.14 * e * t }
+                };
+            // ── G11 — las 21 ociosas: recetas procedurales (envelope + sin) ──
+            case 'mirarAlrededor':
+                return {
+                    head:  { y: Math.sin(t * Math.PI * 2) * 0.45 * e },
+                    chest: { y: Math.sin(t * Math.PI * 2) * 0.06 * e }
+                };
+            case 'bostezo':
+                // Boca arriba, brazo medio levantado, sollozo al cerrar.
+                return {
+                    head:  { x: -0.24 * e + Math.sin(t * Math.PI) * 0.04 * e },
+                    chest: { x: -0.07 * e },
+                    rightUpperArm: { x: -0.80 * e, z: -0.22 * e },
+                    rightLowerArm: { x: -1.05 * e }
+                };
+            case 'idea':
+                // Mano al mentón… y brazo arriba cuando cuaja la idea.
+                return {
+                    rightUpperArm: { x: -0.70 * e, z: -0.18 * e },
+                    rightLowerArm: { x: -1.15 * e + e * Math.max(0, (t - 0.55) * 2.2) * 0.8 },
+                    head:  { x: -0.05 * e, z: 0.06 * e },
+                    chest: { x: -0.04 * e }
+                };
+            case 'esperar':
+                // Peso de un lado a otro + vistazo al reloj imaginario.
+                return {
+                    hips:  { z: Math.sin(t * Math.PI * 2) * 0.05 * e },
+                    head:  { z: -0.08 * e + Math.sin(t * Math.PI * 4) * 0.03 * e },
+                    chest: { z: -0.03 * e },
+                    leftUpperArm: { x: -0.35 * e, z: 0.15 * e }
+                };
+            case 'llamar':
+                // Brazos arriba agitando: «¡por aquí!».
+                return {
+                    leftUpperArm:  { x: -1.65 * e + Math.sin(t * Math.PI * 6) * 0.35 * e, z: 0.35 * e },
+                    rightUpperArm: { x: -1.65 * e - Math.sin(t * Math.PI * 6) * 0.35 * e, z: -0.35 * e },
+                    head: { x: -0.06 * e }
+                };
+            case 'timida':
+                // Se esconde: brazos al cuerpo, mirada baja.
+                return {
+                    head:  { x: 0.18 * e, z: 0.12 * e },
+                    chest: { x: 0.10 * e, z: 0.05 * e },
+                    leftUpperArm:  { z: 0.50 * e, x: -0.50 * e },
+                    rightUpperArm: { z: -0.50 * e, x: -0.50 * e }
+                };
+            case 'rechazar':
+                // Mano cruzada negando suave: «no, no».
+                return {
+                    rightUpperArm: { x: -0.95 * e, z: -0.35 * e },
+                    rightLowerArm: { x: -1.30 * e + Math.sin(t * Math.PI * 4) * 0.25 * e },
+                    head: { y: Math.sin(t * Math.PI * 3) * 0.18 * e, x: 0.04 * e }
+                };
+            case 'poseModelo':
+                // Tres poses de modelito seguidas (cadera, brazo, mejilla).
+                return {
+                    hips:  { z: Math.sin(t * Math.PI * 3) * 0.10 * e },
+                    chest: { z: Math.sin(t * Math.PI * 3 + 0.8) * 0.06 * e },
+                    head:  { z: 0.06 * e + Math.sin(t * Math.PI * 3 + 1.6) * 0.05 * e },
+                    leftUpperArm:  { z: 0.45 * e, x: -0.55 * e },
+                    rightUpperArm: { z: -0.45 * e, x: -0.65 * e }
+                };
+            case 'brindis':
+                // Brazo arriba brindando, con temblor de euforia.
+                return {
+                    rightUpperArm: { x: -1.45 * e, z: -0.30 * e },
+                    rightLowerArm: { x: -1.25 * e + Math.sin(t * Math.PI * 4) * 0.15 * e },
+                    head:  { x: -0.07 * e, z: 0.05 * e },
+                    chest: { x: -0.05 * e }
+                };
+            case 'gritar':
+                // Manos al lado de la boca, cuerpo hacia adelante.
+                return {
+                    leftUpperArm:  { x: -0.65 * e, z: 0.30 * e },
+                    rightUpperArm: { x: -0.65 * e, z: -0.30 * e },
+                    leftLowerArm:  { x: -2.05 * e },
+                    rightLowerArm: { x: -2.05 * e },
+                    head:  { x: -0.06 * e },
+                    chest: { x: -0.05 * e }
+                };
+            case 'tierna':
+                // Brazo levantado con pose tierna y cabececita.
+                return {
+                    rightUpperArm: { x: -1.35 * e, z: -0.55 * e + Math.sin(t * Math.PI * 4) * 0.10 * e },
+                    rightLowerArm: { x: -1.10 * e },
+                    head:  { z: 0.14 * e, x: -0.03 * e },
+                    chest: { z: 0.04 * e }
+                };
+            case 'cumplido':
+                // Manos en las mejillas, cuerpo girado: cumplido recibido.
+                return {
+                    leftUpperArm:  { x: -0.55 * e, z: 0.25 * e },
+                    rightUpperArm: { x: -0.55 * e, z: -0.25 * e },
+                    leftLowerArm:  { x: -1.95 * e, z: 0.35 * e },
+                    rightLowerArm: { x: -1.95 * e, z: -0.35 * e },
+                    head:  { z: 0.12 * e + Math.sin(t * Math.PI * 3) * 0.04 * e, x: 0.06 * e },
+                    chest: { x: 0.06 * e }
+                };
+            case 'retar':
+                // Señala y balancea con burla juguetona: «¿vas o no vas?».
+                return {
+                    rightUpperArm: { x: -1.15 * e + Math.sin(t * Math.PI * 4) * 0.20 * e, z: -0.30 * e },
+                    rightLowerArm: { x: -0.35 * e },
+                    head:  { z: -0.10 * e, x: -0.04 * e },
+                    hips:  { z: Math.sin(t * Math.PI * 2) * 0.06 * e }
+                };
+            case 'actitud':
+                // Mano en cintura, actitud: espera con carácter.
+                return {
+                    leftUpperArm:  { z: 0.75 * e, x: -0.35 * e },
+                    leftLowerArm:  { x: -1.65 * e, z: 0.55 * e },
+                    hips:  { z: 0.07 * e },
+                    chest: { z: -0.04 * e },
+                    head:  { z: 0.08 * e, x: -0.03 * e }
+                };
+            case 'inclinarse':
+                // Inclinación formal con brazo: «encantada».
+                return {
+                    spine: { x: 0.30 * e },
+                    chest: { x: 0.18 * e },
+                    head:  { x: 0.14 * e },
+                    leftUpperArm:  { x: -0.35 * e, z: 0.25 * e },
+                    rightUpperArm: { x: -0.35 * e, z: -0.25 * e }
+                };
+            case 'cortesia':
+                // Cortesía de rodillas (reverencia) con falda imaginaria.
+                return {
+                    hips:  { x: -0.22 * e },
+                    spine: { x: 0.16 * e },
+                    head:  { x: 0.18 * e, z: 0.05 * e },
+                    leftUpperArm:  { z: 0.85 * e, x: -0.55 * e },
+                    rightUpperArm: { z: -0.85 * e, x: -0.55 * e }
+                };
+            case 'pulgarArriba':
+                // Pulgar arriba y asentir: «entendido / bien».
+                return {
+                    rightUpperArm: { x: -0.85 * e, z: -0.25 * e },
+                    rightLowerArm: { x: -1.75 * e + Math.sin(t * Math.PI * 4) * 0.12 * e },
+                    head: { x: -0.05 * e + Math.sin(t * Math.PI * 4) * 0.04 * e, z: 0.07 * e }
+                };
+            case 'saltar':
+                // Salto con brazos en V: «¡Éxito!».
+                return {
+                    hips:  { x: -0.12 * e + Math.abs(Math.sin(t * Math.PI * 4)) * 0.10 * e },
+                    chest: { x: -0.10 * e },
+                    head:  { x: -0.12 * e },
+                    leftUpperArm:  { x: -2.30 * e, z: 0.55 * e },
+                    rightUpperArm: { x: -2.30 * e, z: -0.55 * e }
+                };
+            case 'abatirse':
+                // Se encoge, hombros caídos, brazos colgados.
+                return {
+                    head:  { x: 0.24 * e, z: 0.06 * e },
+                    chest: { x: 0.15 * e },
+                    spine: { x: 0.10 * e },
+                    leftUpperArm:  { x: 0.18 * e, z: 0.12 * e },
+                    rightUpperArm: { x: 0.18 * e, z: -0.12 * e }
+                };
+            case 'sorpresa':
+                // Brazos suben de golpe, cabeza atrás (con temblorcito).
+                return {
+                    head:  { x: -0.16 * e },
+                    chest: { x: -0.10 * e },
+                    leftUpperArm:  { x: -1.55 * e, z: 0.45 * e + Math.sin(t * Math.PI * 8) * 0.08 * e },
+                    rightUpperArm: { x: -1.55 * e, z: -0.45 * e - Math.sin(t * Math.PI * 8) * 0.08 * e }
+                };
+            case 'senalar':
+                // Brazo extendido señalando al lado: «mira eso».
+                return {
+                    rightUpperArm: { x: -1.45 * e, z: -0.25 * e },
+                    rightLowerArm: { x: -0.15 * e },
+                    head:  { x: -0.03 * e, z: -0.07 * e },
+                    chest: { y: -0.06 * e }
                 };
             default:
                 return {};
@@ -6039,9 +6262,8 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
             window.playGesture(llorar ? 'llorar' : 'suspirar', true);
             VIDA.proxima = 44 + Math.sin(VIDA.reloj * 0.05) * 10;
         } else {
-            // Micro-vida: pensar, estirar, aburrirse, confundirse…
-            const micro = ['pensar', 'estirar', 'aburrirse', 'confundida'];
-            window.playGesture(micro[VIDA.ciclos % micro.length], true);
+            // G11 — VIDA FÍSICA: sus 21 ociosas, con matiz por hora (sin azar).
+            window.playGesture(ociosaParaHora(), true);
             VIDA.proxima = 28 + Math.sin(VIDA.reloj * 0.09) * 7;
         }
     }

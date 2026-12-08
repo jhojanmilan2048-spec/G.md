@@ -746,5 +746,31 @@ ok(notifG13.includes('No es que lo haya esperado ni nada'),
 ok(workerG13.includes('DiarioStore.agregar(') && workerG13.includes('"ritual"'),
     'G13: el ritual cumplido entra al diario de vida');
 
+// ─── M16 — G11: vida física — 21 ociosas procedurales (v1.64.54) ──────────────
+const ociosasBlock = html.slice(html.indexOf('const OCIOSAS = {'),
+    html.indexOf('Object.assign(GESTURES, OCIOSAS)'));
+ok(html.includes('const OCIOSAS = {') &&
+    html.includes('Object.assign(GESTURES, OCIOSAS)'),
+    'G11: las 21 ociosas se SUMAN al mismo motor de gestos (un registro)');
+const nombresOciosas = [...ociosasBlock.matchAll(/(\w+):\s*\{\s*duration:/g)]
+    .map(m => m[1]);
+ok(nombresOciosas.length === 21,
+    `G11: exactamente 21 ociosas (hay ${nombresOciosas.length})`);
+ok(nombresOciosas.every(n => html.includes(`case '${n}':`)),
+    'G11: cada ociosa tiene su receta de huesos en gesturePoseFor');
+ok(html.includes('function ociosaParaHora()') &&
+    html.includes('if (hora >= 22 || hora < 6)'),
+    'G11: rotación por hora — de noche solo las de sueño');
+const bloqueOciosas = html.slice(html.indexOf('const OCIOSAS = {'),
+    html.indexOf('const DANCES = {'));
+ok(bloqueOciosas.length > 1500 && !bloqueOciosas.includes('Math.random'),
+    'G11: determinismo — la rotación no usa azar (paso = VIDA.ciclos)');
+ok(html.includes('window.playGesture(ociosaParaHora(), true)'),
+    'G11: vidaElegir elige entre las 21 (pulso M7.8 extendido)');
+ok(html.includes('window.playOciosa = function(nombre)'),
+    'G11: API playOciosa para que el chat/conciencia la pidan');
+ok(html.includes('const manana = [') && html.includes('const noche = ['),
+    'G11: matutina y nocturna con listas propias (contexto real)');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

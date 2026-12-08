@@ -69,13 +69,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.53** (versionCode **145**) |
+| Versión entregada | **v1.64.54** (versionCode **146**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.53.zip` (SHA en `SHA256-v1.64.53.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.54.zip` (SHA en `SHA256-v1.64.54.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
-| Pendiente de Jhojan | M16 abierto: G12 ✓ v1.64.51; alma tsundere ✓ v1.64.52; G13 ✓ v1.64.53; siguiente: G11 (vida física) |
+| Pendiente de Jhojan | **M16 COMPLETA**: G12 ✓ v1.64.51 · alma tsundere ✓ v1.64.52 · G13 ✓ v1.64.53 · G11 ✓ v1.64.54 — esperando confirmación |
 
 ---
 
@@ -136,6 +136,33 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-11-28 — M16 = G11: VIDA FÍSICA — 21 ociosas procedurales (v1.64.54)
+- **Promesa**: que ella VIVA su cuerpo cuando no pasa nada — las 21 animaciones
+  ociosas del análisis del pack, pero **todo procedural en `AvatarWebView.html`
+  (sin pack, sin .vrma, cero bytes de assets y cero licencias)**.
+- **Reuso total (Ponytail)**: el pulso `vidaPulso`/`vidaElegir` (M7.8) ya
+  elegía gestos espontáneos por banda de ánimo con su gate de «libre de
+  verdad» — G11 extiende SU repertorio en vez de crear un motor aparte.
+- **`const OCIOSAS` (21)**: mirarAlrededor, bostezo, idea, esperar, llamar,
+  timida, rechazar, poseModelo, brindis, gritar, tierna, cumplido, retar,
+  actitud, inclinarse, cortesia, pulgarArriba, saltar, abatirse, sorpresa,
+  senalar. **`Object.assign(GESTURES, OCIOSAS)`** — un solo registro; cada
+  una con su receta de huesos en `gesturePoseFor` (envelope + sin, como los
+  gestos existentes).
+- **`ociosaParaHora()`** (determinista, paso = `VIDA.ciclos`, SIN azar):
+ 22–6 h → lista de sueño (bostezo/abatirse/esperar/timida); 6–9 h → matutina
+  (inclinarse/bostezo/idea/mirarAlrededor); el día → rotación de las 21.
+- **API `window.playOciosa(nombre)`**: el chat o la conciencia podrán pedir
+  una ociosa concreta en el futuro.
+- **5to wipe del workspace** (HEAD en `2eab455`): recuperado con
+  `fetch + reset --hard origin/arena/3e6c26aa-g-md` → `2924778`,0 pérdidas.
+- **Verificación**: batería +8 → **185 ok, EXIT=0** (incluye el conteo
+  EXACTO de21 y que cada una tenga su `case`); módulo del HTML pasa
+  `node --check`. Sin cambios .kt (G11 es HTML puro). gradle imposible en
+  este contenedor (hosts bloqueados) — no aplica: nada de Kotlin.
+- **M16 COMPLETA**: G12 ✓ · alma tsundere ✓ · G13 ✓ · G11 ✓ — esperando
+  confirmación de Jhojan.
 
 ### 2026-11-28 — M16 = G13: RITUALES PROGRAMADOS por voz (v1.64.53)
 - **Promesa**: «cada viernes brindis», «cada lunes repasa mi programa» — que

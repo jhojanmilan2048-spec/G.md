@@ -1770,3 +1770,24 @@ diario y auditar la Marionett actual).
   …)` — el ritual cumplido queda en su diario de vida.
 - **Verificación**:177 ok EXIT=0 (+8); kotlinc de la policy pura ✓; gradle
   imposible en este contenedor (hosts bloqueados) — build del usuario.
+
+## M16 = G11 — VIDA FÍSICA: 21 ociosas procedurales (v1.64.54)
+**Promesa**: que viva su cuerpo cuando no pasa nada. Las 21 animaciones ociosas
+del análisis del pack, **enteramente procedurales** en `AvatarWebView.html`
+(sin pack, sin `.vrma`, sin assets nuevos).
+- **Reuso**: el pulso M7.8 (`vidaPulso`/`vidaElegir`, gate «libre de verdad»,
+  determinista) ya elegía gestos espontáneos por banda de ánimo — G11 amplía
+  SU repertorio; no hay motor nuevo.
+- **`const OCIOSAS` (21 entradas)** + `Object.assign(GESTURES, OCIOSAS)`: un
+  solo registro de gestos. Cada ociosa tiene receta en `gesturePoseFor`
+  (envelope0→1→0 + seno, como los existentes): mirarAlrededor, bostezo, idea,
+  esperar, llamar, timida, rechazar, poseModelo, brindis, gritar, tierna,
+  cumplido, retar, actitud, inclinarse, cortesia, pulgarArriba, saltar,
+  abatirse, sorpresa, senalar.
+- **`ociosaParaHora()`**: determinista (`VIDA.ciclos`, sin `Math.random`);
+  madrugada22–6 → sueño;6–9 → matutina; resto → rotación de las21.
+- **`vidaElegir`**: la banda neutra ahora llama `playGesture(ociosaParaHora(),
+  true)` (los gestos de ánimo alto/bajo — reir/llorar/suspirar — intactos).
+- **API `window.playOciosa(nombre)`** para pedidos futuros del chat/conciencia.
+- **Verificación**:185 ok EXIT=0 (+8; cuenta EXACTA21 + case por ociosa);
+  `node --check` del módulo ✓. Sin .kt nuevos — G11 es HTML puro.
