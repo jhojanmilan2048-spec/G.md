@@ -231,3 +231,13 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
   suyas; el día, ruedan las21. El pulso de vida (M7.8) las dispara solo.
 - API `playOciosa(nombre)` para pedidos del chat o la conciencia.
 - Batería185 ok. **M16 completa** (G12 · alma tsundere · G13 · G11).
+
+## v1.64.55 — G11-bis + G2: el día con ella (M11)
+- Su emoción del chat se SIENTE en el cuerpo:13 emociones → su ociosa
+  (sorpresa, rechazo, salto…), con prioridad durante la ventana explícita.
+- La conciencia habla con el vocabulario nuevo (logro→saltar,
+  silencio→esperar…) y ahora tiene coreografía de día: al cambiar de franja
+  hay un evento — mañana con ESTIRÓN, tarde con actitud, noche con bostezo —
+  en su voz y con su emoción.
+- Fallback determinista por ciclos si abres a mitad del día.
+- Batería201 ok. **M11–M16 completos** (roadmap actualizado).

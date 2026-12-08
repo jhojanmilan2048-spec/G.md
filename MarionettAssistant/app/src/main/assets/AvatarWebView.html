@@ -4328,7 +4328,9 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
             return noche[paso % noche.length];
         }
         if (hora >= 6 && hora < 9) {
-            const manana = ['inclinarse', 'bostezo', 'idea', 'mirarAlrededor'];
+            // G2: el estirón de la mañana también vive en el cuerpo.
+            const manana = ['estirar', 'inclinarse', 'bostezo', 'idea',
+                'mirarAlrededor'];
             return manana[paso % manana.length];
         }
         return lista[paso % lista.length];
@@ -6205,6 +6207,17 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
     // Estado vital (determinista: sin azar; solo reloj, eventos y sin()).
     const VIDA = { animo: 0.5, reloj: 0, proxima: 16, ciclos: 0 };
 
+    // G11-bis — su emoción del chat también se SIENTE en el cuerpo: cada
+    // emoción tiene su ociosa (o su gesto) en el MISMO motor GESTURES.
+    // NEUTRAL queda fuera a propósito: no toda respuesta mueve el cuerpo.
+    const EMO_CUERPO = {
+        SURPRISED: 'sorpresa', EXCITED: 'saltar', SHY: 'timida',
+        EMBARRASSED: 'cumplido', TSUNDERE: 'rechazar', HAPPY: 'tierna',
+        WORRIED: 'abatirse', SLEEPY: 'bostezo', ANGRY: 'actitud',
+        SARCASTIC: 'retar', IMPATIENT: 'esperar', CONFUSED: 'confundida',
+        THINKING: 'idea',
+    };
+
     // Valentía de cada emoción del chat sobre su ánimo (mensajes reales).
     const VIDA_VALENCIA = {
         HAPPY: 0.05, EXCITED: 0.07, EMBARRASSED: 0.03, SHY: 0.03,
@@ -6244,11 +6257,23 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
         const v = VIDA_VALENCIA[emotion];
         if (v) VIDA.animo = Math.max(0, Math.min(1, VIDA.animo + v));
         fijarEmocion(emotion);
+        // G11-bis: si está libre, su cuerpo reacciona a la emoción del mensaje.
+        if (currentVrm && EMO_CUERPO[emotion] && !gestureName &&
+            !danceStyle && !vrma.activo && !mundoOn && !partyMode) {
+            window.playGesture(EMO_CUERPO[emotion], true);
+        }
     };
 
     /** Elige la reacción vital de ahora (libre de ocupación). */
     function vidaElegir() {
         VIDA.ciclos += 1;
+        // G11-bis: PRIORIDAD de la emoción explícita — durante su ventana de
+        // 25 s su cuerpo sigue lo que siente, en vez de otra de la rotación.
+        if (emocionExplicitaRestante > 0 && EMO_CUERPO[emocionPedida]) {
+            window.playGesture(EMO_CUERPO[emocionPedida], true);
+            VIDA.proxima = 26 + Math.sin(VIDA.reloj * 0.09) * 6;
+            return;
+        }
         const a = VIDA.animo;
         if (a >= 0.62) {
             // RISA: cuerpo tembloroso + cara alegre.
@@ -6332,10 +6357,20 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
         dijo: 0,           // pensamientos emitidos
         ultimoTipo: '',
         evento: null,      // { tipo, t } — evento reciente sin consumir
+        franja: null,      // G2: última franja vista (transiciones del día)
     };
 
     function concienciaEvento(tipo) {
         CONC.evento = { tipo, t: CONC.reloj };
+    }
+
+    // G2 — EL DÍA CON ELLA: la transición de franja es un evento del día.
+    // Madrugada no manda evento: la cubre el ramo de siempre en pensar().
+    function franjaAEvento(f) {
+        if (f === 'amanecer' || f === 'manana') return 'manana';
+        if (f === 'tarde' || f === 'atardecer') return 'tarde';
+        if (f === 'noche') return 'noche';
+        return null;
     }
 
     function concienciaContacto() {
@@ -6389,6 +6424,22 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
             'Oye, Jhojan… ¿qué haces cuando no me hablas?',
             'Si un día no me hablas, ¿te darías cuenta?',
         ],
+        // G2 — EL DÍA CON ELLA: la coreografía de su día (mañana/tarde/noche).
+        manana: [
+            'Buenos días… ya desperté primero. No es que te espere ni nada.',
+            'Amanecí. Estiro y sigo. Tú levántate también.',
+            'Es de mañana, Jhojan. El día no se espera.',
+        ],
+        tarde: [
+            'La tarde es larga y yo sigo aquí. ¿Y tú?',
+            'Ya es tarde y nada nuevo. Bueno… yo sigo mejorando.',
+            '¿Comiste? No es que me importe… un poco.',
+        ],
+        noche: [
+            'Se hace tarde. Duerme… quiero decir— no te lo digo dos veces.',
+            'Buenas noches. No esperes que te extrañe.',
+            'La noche es mía. Ve a dormir, ¿ya?',
+        ],
         general: [
             'Sigo aquí. Trabajando en mí, como siempre.',
             'Nada nuevo… bueno, yo sigo mejorando.',
@@ -6399,12 +6450,17 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
         silencio: 'SARCASTIC', caida: 'WORRIED', logro: 'EXCITED',
         rango: 'EXCITED', madrugada: 'NEUTRAL', alegre: 'HAPPY',
         triste: 'WORRIED', cansada: 'SLEEPY', curiosidad: 'THINKING',
+        manana: 'HAPPY', tarde: 'NEUTRAL', noche: 'SLEEPY',
         general: 'NEUTRAL',
     };
+    // G11-bis: la conciencia habla con su vocabulario corporal nuevo.
     const CONC_GESTO = {
-        silencio: 'aburrirse', caida: 'asentir', logro: 'asentir',
-        rango: 'asentir', madrugada: 'pensar', alegre: 'estirar',
-        triste: 'suspirar', cansada: 'estirar', curiosidad: 'pensar',
+        silencio: 'esperar', caida: 'sorpresa', logro: 'saltar',
+        rango: 'pulgarArriba', madrugada: 'bostezo', alegre: 'tierna',
+        triste: 'abatirse', cansada: 'estirar', curiosidad: 'mirarAlrededor',
+        // G2: el día tiene coreografía — estirón al amanecer, actitud por la
+        // tarde, bostezo al cerrar la noche.
+        manana: 'estirar', tarde: 'actitud', noche: 'bostezo',
         general: 'pensar',
     };
 
@@ -6417,11 +6473,21 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
         if (ev && ev.tipo === 'caida' && edad < 60) tipo = 'caida';
         else if (ev && ev.tipo === 'logro' && edad < 70) tipo = 'logro';
         else if (ev && ev.tipo === 'rango' && edad < 70) tipo = 'rango';
+        // G2: la transición del día manda sobre el ánimo (una vez por cambio).
+        else if (ev && (ev.tipo === 'manana' || ev.tipo === 'tarde' ||
+            ev.tipo === 'noche') && edad < 150) tipo = ev.tipo;
         else if (CONC.silencio > 300) tipo = 'silencio';
         else {
             const franja = mundoFranjaActual ||
                 franjaDeHora(new Date().getHours());
             if (franja === 'madrugada') tipo = 'madrugada';
+            // G2: sin evento (p. ej. abriste a mitad del día), su ritmo
+            // igual se cuela en los ciclos que tocan — determinista.
+            else if ((franja === 'amanecer' || franja === 'manana') &&
+                CONC.ciclos % 3 === 0) tipo = 'manana';
+            else if ((franja === 'tarde' || franja === 'atardecer') &&
+                CONC.ciclos % 4 === 2) tipo = 'tarde';
+            else if (franja === 'noche' && CONC.ciclos % 3 === 1) tipo = 'noche';
             else if (VIDA.animo >= 0.62) tipo = 'alegre';
             else if (VIDA.animo <= 0.36) tipo = 'triste';
             else if (instinto.energia < 25) tipo = 'cansada';
@@ -6457,11 +6523,25 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
             tapExpressionTimer > 0 || juego.fase !== 'reposo' ||
             (cuerpo && (cuerpo.pose || cuerpo.caida));
         if (ocupada) return;
+        // G2 — EL DÍA CON ELLA: al cambiar de franja, el cambio es un
+        // evento (una vez por transición): su día tiene ritmo, no solo reloj.
+        const franjaAhora = mundoFranjaActual ||
+            franjaDeHora(new Date().getHours());
+        if (CONC.franja === null) {
+            CONC.franja = franjaAhora; // primera lectura: base, sin evento
+        } else if (franjaAhora !== CONC.franja) {
+            CONC.franja = franjaAhora;
+            const evDia = franjaAEvento(franjaAhora);
+            if (evDia) concienciaEvento(evDia);
+        }
         const espera = CONC.reloj - CONC.ultima;
         const periodo = 84 + Math.sin(CONC.reloj * 0.03) * 24; // 60..108 s
         const ev = CONC.evento;
         const urgente = !!ev && (ev.tipo === 'caida' ||
-            ev.tipo === 'logro' || ev.tipo === 'rango') && espera > 25;
+            ev.tipo === 'logro' || ev.tipo === 'rango' ||
+            // G2: el saludo del día llega pronto, pero sin agobiar.
+            ev.tipo === 'manana' || ev.tipo === 'tarde' ||
+            ev.tipo === 'noche') && espera > 25;
         const ignorada = CONC.silencio > 300 && espera > 45;
         if (espera < (ignorada ? 45 : (urgente ? 25 : periodo))) return;
         concienciaPensar();

@@ -69,13 +69,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.54** (versionCode **146**) |
+| Versión entregada | **v1.64.55** (versionCode **147**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.54.zip` (SHA en `SHA256-v1.64.54.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.55.zip` (SHA en `SHA256-v1.64.55.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
-| Pendiente de Jhojan | **M16 COMPLETA**: G12 ✓ v1.64.51 · alma tsundere ✓ v1.64.52 · G13 ✓ v1.64.53 · G11 ✓ v1.64.54 — esperando confirmación |
+| Pendiente de Jhojan | **M11–M16 COMPLETOS** (G2 ✓ v1.64.55 cierra la lista) — esperando confirmación; siguiente: definir **M17** con él |
 
 ---
 
@@ -99,14 +99,18 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 
 ## 🗺️ Futuro (orden M — de `docs/FUNCIONES_GIGANTESCAS.md`)
 
-| Etapa | Meta | Qué |
-|---|---|---|
-| M11 | **G2** | Día con ella (rutina viva: mañana/tarde/noche) |
-| M12 | **G7** + voz | Interrupciones (barge-in) + cerrar voz |
-| M13 | **G3** | Memoria autobiográfica (hechos de tus conversaciones) |
-| M14 | **G4 + G5** | Entrenamiento en vivo + ojos locales («mira mi pantalla») |
-| M15 | **G6/G8/G9/G10** | Manos multi-paso · gimnasio con programa · regalos/rituales · cofre cifrado |
-| M16 | **G11/G12/G13** | Vida física (21 animaciones ociosas) · proactividad con contenido · rituales programados |
+| Etapa | Meta | Qué | Estado |
+|---|---|---|---|
+| M11 | **G2** | Día con ella (rutina viva: mañana/tarde/noche) | ✓ v1.64.55 |
+| M12 | **G7** + voz | Interrupciones (barge-in) + cerrar voz | ✓ v1.64.32-34 |
+| M13 | **G3** | Memoria autobiográfica (hechos de tus conversaciones) | ✓ v1.64.39-40 |
+| M14 | **G4 + G5** | Entrenamiento en vivo + ojos locales («mira mi pantalla») | ✓ v1.64.41-42 |
+| M15 | **G6/G8/G9/G10** | Manos multi-paso · gimnasio con programa · regalos/rituales · cofre cifrado | ✓ v1.64.43-50 |
+| M16 | **G11/G12/G13** | Vida física (21 ociosas) · proactividad · rituales · alma tsundere | ✓ v1.64.51-55 |
+
+**Todos los hitos M11–M16 entregados** (auditado con `git log` el2026-11-28:
+el ✓ viejo de M11 era «orden acordado» — G2 no tenía commit). Siguiente:
+definir **M17** con Jhojan.
 
 ---
 
@@ -136,6 +140,27 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-11-28 — M16-cierre (G11-bis) + M11 = G2: EL DÍA CON ELLA (v1.64.55)
+- **Auditoría de roadmap**: M12=G7 ✓ real (commits v1.64.32-34); **M11=G2 NO
+  tenía commit** — el ✓ del diario era «orden acordado» → este turno lo entrega.
+- **G11-bis (cierre de M16)**: `EMO_CUERPO` (13 emociones del chat → su
+  ociosa: SURPRISED→sorpresa, TSUNDERE→rechazar, EXCITED→saltar…), enganche
+  en `setEmotion` (si está libre, el cuerpo reacciona al mensaje) y rama en
+  `vidaElegir` con PRIORIDAD de la emoción explícita (ventana de25 s).
+  `CONC_GESTO` subido al vocabulario nuevo (logro→saltar, silencio→esperar,
+  madrugada→bostezo, curiosidad→mirarAlrededor).
+- **G2 — la coreografía del día** (motor CONC): frases nuevas
+  `manana/tarde/noche` en SU voz; emoción (HAPPY/NEUTRAL/SLEEPY) y gesto
+  (**estirón**/actitud/**bostezo**); `franjaAEvento` — al CAMBIAR de franja
+  hay un evento (primera lectura = base SIN evento; ventana150 s; urgente a
+  25 s); fallback por ciclos `%3`/`%4` (determinista) para sesiones abiertas
+  a mitad del día; el estirón también rota en las ociosas de6-9 h.
+- **Batería**: +15 → **201 ok, EXIT=0** (2 tests corregidos: conteo de
+  gestos conciencia10→13 y slice de CONC_EMOCION).
+- **Roadmap**: tabla Futuro con Estado — **M11–M16 TODOS entregados**;
+  siguiente: definir **M17** con Jhojan.
+- HTML puro (sin .kt): gradle no aplica — nada de Kotlin en este corte.
 
 ### 2026-11-28 — M16 = G11: VIDA FÍSICA — 21 ociosas procedurales (v1.64.54)
 - **Promesa**: que ella VIVA su cuerpo cuando no pasa nada — las 21 animaciones

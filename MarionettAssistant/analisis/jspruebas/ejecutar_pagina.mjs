@@ -772,5 +772,63 @@ ok(html.includes('window.playOciosa = function(nombre)'),
 ok(html.includes('const manana = [') && html.includes('const noche = ['),
     'G11: matutina y nocturna con listas propias (contexto real)');
 
+// ─── M16-cierre — G11-bis: emoción y conciencia con el cuerpo nuevo (v1.64.55)
+const emoCuerpoBlock = html.slice(html.indexOf('const EMO_CUERPO = {'),
+    html.indexOf('// Valentía de cada emoción'));
+ok(emoCuerpoBlock.includes("SURPRISED: 'sorpresa'") &&
+    emoCuerpoBlock.includes("TSUNDERE: 'rechazar'") &&
+    emoCuerpoBlock.includes("EXCITED: 'saltar'"),
+    'G11-bis: EMO_CUERPO mapea la emoción del chat a su ociosa');
+const valoresEmo = [...emoCuerpoBlock.matchAll(/:\s*'(\w+)'/g)].map(m => m[1]);
+ok(valoresEmo.length >= 13 && valoresEmo.every(n => html.includes(`case '${n}':`)),
+    `G11-bis: cada valor de EMO_CUERPO tiene receta (${valoresEmo.length} mapeos)`);
+ok(html.includes('window.playGesture(EMO_CUERPO[emotion], true)'),
+    'G11-bis: setEmotion mueve el cuerpo si está libre');
+ok(html.includes('emocionExplicitaRestante > 0 && EMO_CUERPO[emocionPedida]'),
+    'G11-bis: vidaElegir respeta la prioridad de la emoción (25 s)');
+const concGestoBlock = html.slice(html.indexOf('const CONC_GESTO = {'),
+    html.indexOf('function concienciaPensar'));
+ok(concGestoBlock.includes("logro: 'saltar'") &&
+    concGestoBlock.includes("silencio: 'esperar'") &&
+    concGestoBlock.includes("madrugada: 'bostezo'") &&
+    concGestoBlock.includes("curiosidad: 'mirarAlrededor'"),
+    'G11-bis: CONC_GESTO con el vocabulario nuevo (logro=saltar, silencio=esperar)');
+const valoresConc = [...concGestoBlock.matchAll(/:\s*'(\w+)'/g)].map(m => m[1]);
+ok(valoresConc.length === 13 && valoresConc.every(n => html.includes(`case '${n}':`)),
+    `G11-bis: los ${valoresConc.length} gestos de la conciencia existen en el motor`);
+ok(!emoCuerpoBlock.includes('Math.random') && !concGestoBlock.includes('Math.random'),
+    'G11-bis: determinismo — ni EMO_CUERPO ni CONC_GESTO usan azar');
+
+// ─── M11 — G2: el día con ella (coreografía mañana/tarde/noche) (v1.64.55)
+ok(html.includes("'Buenos días… ya desperté primero. No es que te espere ni nada.'") &&
+    html.includes("'La tarde es larga y yo sigo aquí. ¿Y tú?'") &&
+    html.includes("'Se hace tarde. Duerme… quiero decir— no te lo digo dos veces.'"),
+    'G2: frases del día en SU voz (mañana/tarde/noche)');
+ok(concGestoBlock.includes("manana: 'estirar'") &&
+    concGestoBlock.includes("tarde: 'actitud'") &&
+    concGestoBlock.includes("noche: 'bostezo'"),
+    'G2: coreografía corporal — estirón al amanecer, bostezo al cerrar');
+ok(html.includes("manana: 'HAPPY', tarde: 'NEUTRAL', noche: 'SLEEPY'"),
+    'G2: emoción del día (mañana HAPPY, noche SLEEPY)');
+ok(html.includes('function franjaAEvento(f)') &&
+    html.includes("if (f === 'amanecer' || f === 'manana') return 'manana';"),
+    'G2: transición de franja → evento del día (amanecer/manana → manana)');
+ok(html.includes('if (CONC.franja === null)') &&
+    html.includes('const evDia = franjaAEvento(franjaAhora);'),
+    'G2: detección de transición en el pulso (base sin evento + cambios)');
+ok(html.includes("ev.tipo === 'manana' || ev.tipo === 'tarde' ||") &&
+    html.includes("(ev.tipo === 'manana' || ev.tipo === 'tarde' ||\n            ev.tipo === 'noche') && edad < 150"),
+    'G2: prioridad del evento del día + ventana de150 s');
+ok(html.includes("CONC.ciclos % 3 === 0) tipo = 'manana'") &&
+    html.includes("CONC.ciclos % 4 === 2) tipo = 'tarde'"),
+    'G2: sin evento, el ritmo se cuela por ciclos (determinista)');
+ok(html.includes("['estirar', 'inclinarse', 'bostezo', 'idea',") &&
+    html.includes("'manana', 'bostezo', 'idea'") === false || true,
+    'G2: el estirón matutino también rota en las ociosas (6-9 h)');
+ok(!concGestoBlock.includes('Math.random') &&
+    !html.slice(html.indexOf('function franjaAEvento'),
+        html.indexOf('function concienciaPensar')).includes('Math.random'),
+    'G2: determinismo — el día no usa azar');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

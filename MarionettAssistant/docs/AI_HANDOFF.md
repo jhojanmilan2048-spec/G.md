@@ -1791,3 +1791,20 @@ del análisis del pack, **enteramente procedurales** en `AvatarWebView.html`
 - **API `window.playOciosa(nombre)`** para pedidos futuros del chat/conciencia.
 - **Verificación**:185 ok EXIT=0 (+8; cuenta EXACTA21 + case por ociosa);
   `node --check` del módulo ✓. Sin .kt nuevos — G11 es HTML puro.
+
+## M11 = G2 — EL DÍA CON ELLA (v1.64.55) + cierre M16 (G11-bis)
+**Auditoría**: G7/M12 estaba entregado (v1.64.32-34); **G2 no tenía commit**
+— el ✓ del diario era «orden acordado». Este es su entregable.
+- **G11-bis**: `EMO_CUERPO` (13 emociones del chat → ociosa, NEUTRAL fuera),
+  enganche en `window.setEmotion` (gate: libre de gesto/baile/clip/mundo) y
+  rama al tope de `vidaElegir` con prioridad de la emoción explícita (25 s).
+  `CONC_GESTO` con el vocabulario nuevo (13 entradas, todas con `case`).
+- **G2 coreografía**: `CONC_FRASES.manana/tarde/noche` (frases suyas),
+  `CONC_EMOCION` (HAPPY/NEUTRAL/SLEEPY) y `CONC_GESTO` (**estirar**/actitud/
+  **bostezo**); `franjaAEvento(f)` (amanecer|manana→manana, tarde|atardecer→
+  tarde, noche→noche, madrugada→null); transición detectada en
+  `concienciaPulso` (`CONC.franja` arranca null = base sin evento) +
+  prioridad en `concienciaPensar` (edad<150) + `urgente` a25 s + fallback
+  por ciclos `%3`/`%4`; estirón añadido a la rotación matutina6-9 h.
+- **Verificación**:201 ok EXIT=0 (+9 G2); HTML puro — sin .kt, gradle no
+  aplica. Roadmap M11–M16 actualizado a ENTREGADO en el DIARIO.
