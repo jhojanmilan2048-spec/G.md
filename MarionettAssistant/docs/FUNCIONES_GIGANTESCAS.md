@@ -194,3 +194,11 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
   abierta en memoria; «cierra el cofre» → la cierra. Matar la app deja el cofre cerrado.
 - Cerrado: ella no lee diario/memoria/fechas (aviso «COFRE CERRADO» en el prompt, el
   visor de diario pide huella) — las escrituras siguen vivas (van cifradas igual).
+
+## v1.64.51 — G12: contenido proactivo (M16)
+- Cuando ella te busca sola, el mensaje lleva algo REAL: tu hecho más reciente
+  aún no retomado, una fecha guardada que está a ≤7 días, o los días que llevas
+  sin hablarle (≥3).
+- Política pura `ContenidoProactivo` (sin modelo): prioridad hecho > fecha >
+  ausencia, silencio0-6 y23+, antispam por tipo y por clave (3 días).
+- Mención única: si la notificación cuenta el hecho, el saludo ya no lo repite.

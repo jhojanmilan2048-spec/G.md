@@ -18,6 +18,7 @@ import com.example.marionettassistant.AppDatabase
 import com.example.marionettassistant.R
 import kotlinx.coroutines.CancellationException
 import com.example.marionettassistant.domain.model.PatienceLevel
+import com.example.marionettassistant.domain.vida.ContenidoProactivo
 import com.example.marionettassistant.ui.chat.ChatActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -66,6 +67,14 @@ class ProactiveMessageWorker(
         private const val CLAVE_AVISO_BAJA = "aviso_bateria_baja_ms"
         private const val CLAVE_AVISO_MANOS = "aviso_manos_ms"
         private const val CLAVE_MANOS_LISTAS = "manos_listas_alguna_vez"
+
+        // M16 G12 — memoria antispam del CONTENIDO proactivo.
+        private const val PREFS_CONTENIDO = "contenido_proactivo_prefs"
+        private const val CLAVE_C_HECHO = "contenido_hecho_ms"
+        private const val CLAVE_C_FECHA = "contenido_fecha_ms"
+        private const val CLAVE_C_AUSENCIA = "contenido_ausencia_ms"
+        private const val CLAVE_C_CLAVE = "contenido_ultima_clave"
+        private const val CLAVE_C_CLAVE_MS = "contenido_ultima_clave_ms"
 
         // ── Claves de InputData ───────────────────────────────────────
         private const val KEY_PATIENCE_LEVEL = "patience_level"
@@ -124,12 +133,13 @@ class ProactiveMessageWorker(
 
                 // A17 — Iniciativa vital: ANTES del juego de paciencia,
                 // porque corre aunque jamás haya habido conversación.
-                try {
+                val vitalAviso = try {
                     atenderIniciativaVital()
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
                     // La vida no debe tumbar al worker de paciencia.
+                    false
                 }
 
                 val database        = AppDatabase.getDatabase(context)
@@ -163,8 +173,13 @@ class ProactiveMessageWorker(
                 )
 
                 if (debeNotificar) {
-                    // 6. Obtener y enviar mensaje según el nivel
-                    val mensaje = PatienceLevel.getMensajeAleatorio(nivelTiempo)
+                    // 6. M16 G12 — CONTENIDO primero (si la iniciativa vital no
+                    // avisó en este ciclo): algo real de su vida; sin contenido,
+                    // el de siempre (PatienceLevel).
+                    val contenido = if (vitalAviso) null
+                        else try { decidirContenido(transcurrido) } catch (_: Exception) { null }
+                    val mensaje = contenido?.mensaje
+                        ?: PatienceLevel.getMensajeAleatorio(nivelTiempo)
                     enviarNotificacion(mensaje, nivelTiempo)
                 }
 
@@ -189,7 +204,7 @@ class ProactiveMessageWorker(
      * pura (IniciativaVital) y, si ella decide hablar, notifica y persiste
      * la memoria antispam. Todo determinista; cero modelos.
      */
-    private fun atenderIniciativaVital() {
+    private fun atenderIniciativaVital(): Boolean {
         val prefs = context.getSharedPreferences(PREFS_VIDA, Context.MODE_PRIVATE)
         val estado = com.example.marionettassistant.data.local
             .AndroidAgentStateMonitor(context).snapshot(localModelInstalled = false)
@@ -220,7 +235,7 @@ class ProactiveMessageWorker(
                 manosAntesListas = prefs.getBoolean(CLAVE_MANOS_LISTAS, false)
             ),
             memoria, ahora, hora
-        ) ?: return
+        ) ?: return false
 
         enviarNotificacion(aviso.mensaje, PatienceLevel.PATIENT)
         val nueva = com.example.marionettassistant.domain.vida.IniciativaVital
@@ -230,6 +245,64 @@ class ProactiveMessageWorker(
             .putLong(CLAVE_AVISO_BAJA, nueva.bajaMs)
             .putLong(CLAVE_AVISO_MANOS, nueva.manosMs)
             .apply()
+        return true
+    }
+
+    /**
+     * M16 G12 — CONTENIDO PROACTIVO: hechos medidos (hora, días sin
+     * hablar, hecho fresco G3, fechas G9) → política pura
+     * `ContenidoProactivo` decide UNO o ninguno; la memoria antispam se
+     * persiste en prefs. Si el contenido es un HECHO, se marca como
+     * retomado (mención única junto al saludo G3-slice2).
+     */
+    private fun decidirContenido(transcurrido: Long): ContenidoProactivo.Aviso? {
+        val ahora = System.currentTimeMillis()
+        val hora = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val prefs = context.getSharedPreferences(PREFS_CONTENIDO, Context.MODE_PRIVATE)
+        val memoria = ContenidoProactivo.MemoriaContenido(
+            hechoMs = prefs.getLong(CLAVE_C_HECHO, 0L),
+            fechaMs = prefs.getLong(CLAVE_C_FECHA, 0L),
+            ausenciaMs = prefs.getLong(CLAVE_C_AUSENCIA, 0L),
+            ultimaClave = prefs.getString(CLAVE_C_CLAVE, "") ?: "",
+            ultimaClaveMs = prefs.getLong(CLAVE_C_CLAVE_MS, 0L)
+        )
+        val hechoFresco = try {
+            com.example.marionettassistant.data.local.HechosStore
+                .frescoParaRetomar(context)?.texto
+        } catch (_: Exception) { null }
+        val fechas = try {
+            com.example.marionettassistant.data.local.RitualesStore.listar(context)
+                .map { ContenidoProactivo.Fecha(it.mes, it.dia, it.tipo, it.nombre) }
+        } catch (_: Exception) { emptyList() }
+        val aviso = ContenidoProactivo.decidir(
+            ContenidoProactivo.Hechos(
+                hora = hora,
+                diasSinHablar = (transcurrido / 86_400_000L).toInt(),
+                hechoFresco = hechoFresco,
+                fechas = fechas
+            ),
+            memoria,
+            ahora
+        ) ?: return null
+
+        // Mención única: el primero que lo cuenta (saludo o notificación)
+        // lo marca como retomado.
+        if (aviso.tipo == ContenidoProactivo.Tipo.HECHO) {
+            try {
+                com.example.marionettassistant.data.local.HechosStore
+                    .marcarRetomado(context, aviso.clave)
+            } catch (_: Exception) { }
+        }
+
+        val nueva = ContenidoProactivo.registrar(memoria, aviso, ahora)
+        prefs.edit()
+            .putLong(CLAVE_C_HECHO, nueva.hechoMs)
+            .putLong(CLAVE_C_FECHA, nueva.fechaMs)
+            .putLong(CLAVE_C_AUSENCIA, nueva.ausenciaMs)
+            .putString(CLAVE_C_CLAVE, nueva.ultimaClave)
+            .putLong(CLAVE_C_CLAVE_MS, nueva.ultimaClaveMs)
+            .apply()
+        return aviso
     }
 
     /**

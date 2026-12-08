@@ -69,13 +69,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.50** (versionCode **142**) |
+| Versión entregada | **v1.64.51** (versionCode **143**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.50.zip` (SHA en `SHA256-v1.64.50.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.51.zip` (SHA en `SHA256-v1.64.51.txt`) |
 | Paquete real | `com.example.marionettassistant` |
-| Métricas |162 archivos .kt · ~37.300 líneas ·12 layouts |
-| Pendiente de Jhojan | ~~M15 G10~~ ✓ ENTREGADO v1.64.50 — M15 COMPLETA (G6s1/G8/G9/G10); probar compilar |
+| Métricas |163 archivos .kt · ~37.600 líneas ·12 layouts |
+| Pendiente de Jhojan | M16 abierto: G12 ✓ v1.64.51; siguiente: G13 (rituales programados) → G11 (vida física) |
 
 ---
 
@@ -106,6 +106,7 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 | M13 | **G3** | Memoria autobiográfica (hechos de tus conversaciones) |
 | M14 | **G4 + G5** | Entrenamiento en vivo + ojos locales («mira mi pantalla») |
 | M15 | **G6/G8/G9/G10** | Manos multi-paso · gimnasio con programa · regalos/rituales · cofre cifrado |
+| M16 | **G11/G12/G13** | Vida física (21 animaciones ociosas) · proactividad con contenido · rituales programados |
 
 ---
 
@@ -135,6 +136,30 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-11-28 — M16 = G12: CONTENIDO PROACTIVO (v1.64.51)
+- **Decisión del usuario**: M16 = «Ella se siente más viva» → G11 (vida
+  física) + G12 (proactividad con contenido) + G13 (rituales programados).
+  G6 slice2 descartado. Orden: **G12 → G13 → G11**.
+- **Promesa G12**: cuando ella te busca ELLA SOLA, que no sea un «hola»
+  de relleno — que lleve algo real de tu vida.
+- **Nuevo `domain/vida/ContenidoProactivo.kt`** (política PURA estilo
+  `IniciativaVital`): decidir(hechos, memoria, ahora) → UNO o ninguno.
+  Prioridad **hecho fresco (G3) > fecha hoy/próxima ≤7 días (G9) >
+  ausencia ≥3 días**; silencio0-6 y23+; antispam por TIPO (6h/12h/48h) y
+  por CLAVE (mismo hecho/fecha:3 días). `proximaFecha` con `java.time`
+  (ocurrencia este año o el que viene).
+- **Worker**: `atenderIniciativaVital()` ahora devuelve si avisó → si
+  avisó, el contenido NO lo pisa (mismo notification id). Si no:
+  `decidirContenido(transcurrido)` → mensaje con contenido, si no, el de
+  siempre (`PatienceLevel.getMensajeAleatorio`). Memoria antispam en
+  `contenido_proactivo_prefs`.
+- **Mención única compartida con el saludo G3-slice2**: si el contenido
+  es un HECHO, el worker llama `HechosStore.marcarRetomado` — el primero
+  que lo cuenta (notificación o saludo) lo marca; jamás dos veces.
+- **Batería**: +6 tests G12 → **159 ok,0 fallos, EXIT=0**.
+- **Docs**: DIARIO/AI_HANDOFF/FUNCIONES · gradle143/1.64.51.
+- Pendiente: **G13** (rituales programados) → G11 (vida física).
 
 ### 2026-11-28 — ANOMALÍA:3er wipe del workspace (recuperado,0 pérdidas)
 - Worktree vacío otra vez (solo `.git` + `Get.md`), HEAD reiniciado al

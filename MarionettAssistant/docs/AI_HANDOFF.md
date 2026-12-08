@@ -1687,3 +1687,39 @@ Dos capas con trabajos distintos:
   `BiometricManager.Authenticators`) + `USE_BIOMETRIC` en el manifest.
 - **Batería**: +9 tests G10 → **153 ok, EXIT=0**.
 - **M15 COMPLETA**: G6 slice1 ✓ · G8 ✓ · G9 ✓ · G10 ✓ (slice2 de G6 opcional).
+
+## M16 — «Ella se siente más viva» (abierto v1.64.51)
+**Decisión de producto (Jhojan)**: M16 = G11 (vida física) + G12 (proactividad
+con contenido) + G13 (rituales programados). G6 slice2 descartado. Orden de
+entrega: **G12 ✓ → G13 → G11**.
+
+## M16 = G12 — Contenido proactivo (v1.64.51)
+**Promesa**: cuando Marionett te busca ELLA SOLA, el mensaje lleva algo REAL de
+tu vida en vez de un «hola» de relleno.
+- **`domain/vida/ContenidoProactivo.kt`** (nuevo, política PURA estilo
+  `IniciativaVital`): `decidir(Hechos, MemoriaContenido, ahora) → Aviso?`
+  con `tipo ∈ {HECHO, FECHA, AUSENCIA}` y `clave` (antispam + mención única).
+  - **Prioridad**: hecho fresco (texto G3) > fecha hoy/próxima ≤7 días (G9) >
+    ausencia ≥3 días (`DIAS_AUSENCIA_MIN`).
+  - **Silencio**: `hora <7 || hora ≥23 → null` (contrato de la casa).
+  - **Antispam**: cooldown por TIPO (hecho6h, fecha12h, ausencia48h) + por
+    CLAVE (mismo hecho/fecha: `COOLDOWN_CLAVE_MS` =3 días).
+  - **`proximaFecha(fechas, hoy)`** con `java.time.LocalDate`: ocurrencia de
+    este año o la del que viene; `dias in0..7`. Días=0 → «di hola y
+    celebramos» (el ritual G9 del saludo sigue mandando; este aviso NO marca).
+  - Mensajes tsundere escritos a mano, deterministas (sin azar ni modelo).
+- **`ProactiveMessageWorker`**:
+  - `atenderIniciativaVital(): Boolean` — devuelve si avisó; si avisó, el
+    contenido NO se envía (mismo `NOTIFICATION_ID` lo pisaría).
+  - `decidirContenido(transcurrido)`: arma Hechos (hora Calendar,
+    `diasSinHablar = transcurrido/86400000`, `HechosStore.frescoParaRetomar`,
+    `RitualesStore.listar` → `Fecha` puros), llama `decidir`, y si es HECHO →
+    `HechosStore.marcarRetomado(context, aviso.clave)` (**mención única**
+    compartida con el saludo G3-slice2: gana quien lo cuente primero).
+  - Memoria antispam en `contenido_proactivo_prefs` (5 claves) vía
+    `ContenidoProactivo.registrar`.
+  - Fallback intacto: sin contenido → `PatienceLevel.getMensajeAleatorio`.
+- **Ungated a propósito**: lee `RitualesStore.listar` y `HechosStore` (son
+  motores internos; el cofre G10 solo gatea lo que sale al prompt/UI).
+- **Batería**: +6 tests G12 → **159 ok, EXIT=0**. **Sigue G13 (rituales
+  programados) → G11 (vida física).**

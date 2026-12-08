@@ -606,6 +606,38 @@ ok(vm.includes('iniciarConteo') && vm.includes('VozDaniela.hablar') &&
         'G10: dependencia androidx.biometric añadida (API verificada en el repo androidx)');
 })();
 
+// ── G12: contenido proactivo — mensajes con vida real (M16) ──
+(() => {
+    const contSrc = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/domain/vida/ContenidoProactivo.kt'), 'utf8');
+    const workerSrc = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/worker/ProactiveMessageWorker.kt'), 'utf8');
+
+    ok(contSrc.includes('object ContenidoProactivo') &&
+        contSrc.includes('fun decidir') && contSrc.includes('fun registrar') &&
+        !contSrc.includes('import android'),
+        'G12: ContenidoProactivo — política PURA (estilo IniciativaVital, sin Android)');
+    ok(contSrc.includes('enum class Tipo { HECHO, FECHA, AUSENCIA }') &&
+        contSrc.includes('hechoFresco') && contSrc.includes('fechas') &&
+        contSrc.includes('diasSinHablar'),
+        'G12:3 fuentes de contenido: hecho fresco (G3), fechas (G9) y ausencia');
+    ok(contSrc.indexOf('Tipo.HECHO') < contSrc.indexOf('Tipo.FECHA') &&
+        contSrc.indexOf('Tipo.FECHA') < contSrc.indexOf('Tipo.AUSENCIA') &&
+        contSrc.includes('COOLDOWN_CLAVE_MS'),
+        'G12: prioridad hecho > fecha > ausencia + antispam por clave (3 días)');
+    ok(contSrc.includes('HORA_SILENCIO_HASTA') && contSrc.includes('HORA_SILENCIO_DESDE') &&
+        contSrc.includes('proximaFecha') && contSrc.includes('LocalDate'),
+        'G12: silencio0-6 y23+ · próxima fecha ≤7 días con java.time');
+    ok(workerSrc.includes('decidirContenido') &&
+        workerSrc.includes('ContenidoProactivo.decidir') &&
+        workerSrc.includes('getMensajeAleatorio') &&
+        workerSrc.includes('PREFS_CONTENIDO'),
+        'G12: worker — contenido primero; sin contenido, el mensaje de siempre');
+    ok(workerSrc.includes('marcarRetomado(context, aviso.clave)') &&
+        workerSrc.includes('vitalAviso'),
+        'G12: mención única del hecho (marca retomado) + no pisa a IniciativaVital');
+})();
+
 // ── Regresión: TODO bloque de appends debe vivir DENTRO de buildString ──
 // (v1.64.40/45: el if de RECUERDO quedó fuera del buildString → append sin
 // receptor →4 errores de compilación que la batería de strings no veía).
