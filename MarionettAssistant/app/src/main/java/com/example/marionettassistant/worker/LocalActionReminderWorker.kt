@@ -56,6 +56,10 @@ class LocalActionReminderWorker(
                 }
                 if (routine.nextAtMillis > now) return Result.retry()
                 LocalActionNotification.showRoutine(applicationContext, routine)
+                // G13 — el ritual cumplido es un hecho de su vida: al diario.
+                com.example.marionettassistant.data.local.DiarioStore.agregar(
+                    applicationContext, "ritual", "Ritual semanal: ${routine.title}"
+                )
                 val nextAt = LocalActionTime.nextRoutineOccurrence(
                     nowMillis = now,
                     hourOfDay = routine.hourOfDay,

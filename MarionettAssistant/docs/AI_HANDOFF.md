@@ -1747,3 +1747,26 @@ diario y auditar la Marionett actual).
 - **Verificación**: 169 ok EXIT=0 (+10); kotlinc puros ✓ (jdk4py PyPI +
   kotlin-compiler npm); **gradle NO corre en este contenedor** (hosts de
   Gradle/Maven/Google bloqueados) — falta el build del usuario.
+
+## M16 = G13 — Rituales programados por voz (v1.64.53)
+**Promesa**: «cada viernes brindis» → ella sola lo recuerda y lo cumple, en SU voz.
+- **Reuso total**: la máquina de rutinas ya existía (`LocalActionRoutine`,
+  `scheduleRoutine`, WorkManager + `AlarmaExacta` exacta, boot receiver y
+  re-arma automático de `nextAtMillis` en `LocalActionReminderWorker`). G13 solo
+  añade la **puerta de voz** sobre ella.
+- **`AgentIntentPolicy.parsearRitualSemanal(solicitud) → RitualSemanal?`** (puro):
+  prefijo «cada/todos los/todas las» + día ES con variantes → `daysMask` bit =
+  `DAY_OF_WEEK − 1` (viernes→32, lunes→2, domingo→1); hora opcional
+  `a las H[:MM]` + meridiem (mañana/tarde/noche, tarde/noche +12 en1..11);
+  sin hora → `RITUAL_HORA_DEFECTO` =19:00; título2..160 limpio. +
+  `esConsultaRituales` («¿qué rituales tienes?») + `diaRitual(mask)` (bit único).
+- **VM `aplicarRitualSemanal`** cableado tras `aplicarFechaImportante` en el
+  pipeline determinista (sin modelo): capacidad (`hasRoutineCapacity`, máx20),
+  anti-duplicado (mismo `daysMask` + título), `nextRoutineOccurrence` y
+  `LocalActionScheduler.scheduleRoutine`. Confirmación tsundere + consulta que
+  enumera «cada $día a las HH:MM «título»».
+- **Al disparar** (worker): notificación en SU voz (««título» — ya es hora. No
+  es que lo haya esperado ni nada») + `DiarioStore.agregar(context, "ritual",
+  …)` — el ritual cumplido queda en su diario de vida.
+- **Verificación**:177 ok EXIT=0 (+8); kotlinc de la policy pura ✓; gradle
+  imposible en este contenedor (hosts bloqueados) — build del usuario.

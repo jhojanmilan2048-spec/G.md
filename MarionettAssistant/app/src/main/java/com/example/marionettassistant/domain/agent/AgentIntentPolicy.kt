@@ -407,6 +407,86 @@ object AgentIntentPolicy {
             (palabras.any { it in localFileMarkers } && palabras.any { it in localFileContextMarkers })
     }
 
+    // ── G13 — RITUALES SEMANALES: «cada viernes brindis» ─────────────────────
+
+    /** Pedido de ritual semanal: máscara de días (bit = DAY_OF_WEEK − 1), hora y título. */
+    data class RitualSemanal(
+        val daysMask: Int,
+        val hora: Int,
+        val minuto: Int,
+        val titulo: String
+    )
+
+    /** Hora por defecto cuando no la dicen: 19:00 — la noche de él. */
+    const val RITUAL_HORA_DEFECTO = 19
+
+    /** Día ES → bit de la máscara (domingo = 0 … sábado = 6; el bit es DAY_OF_WEEK − 1). */
+    private val DIAS_RITUAL = mapOf(
+        "domingo" to 0, "doming" to 0,
+        "lunes" to 1, "lune" to 1,
+        "martes" to 2, "marte" to 2,
+        "miercoles" to 3, "miercole" to 3,
+        "jueves" to 4, "jueve" to 4,
+        "viernes" to 5, "vierne" to 5,
+        "sabado" to 6, "sab" to 6
+    )
+
+    private val NOMBRES_DIA = listOf(
+        "domingo", "lunes", "martes", "miercoles", "jueves", "viernes", "sabado"
+    )
+
+    /**
+     * «cada viernes brindis» / «todos los martes a las 8 gym» → [RitualSemanal].
+     * Conservador: exige «cada/todos los/todas las» + día ES + título (2..160).
+     * Hora opcional (`a las H[:MM]` + mañana/tarde/noche); sin hora →19:00.
+     */
+    fun parsearRitualSemanal(solicitud: String): RitualSemanal? {
+        val n = normalizar(solicitud)
+            .trim('¿', '¡', '«', '»', '"', '\'', ' ', '.', '!', '?', ',', ':')
+        if (n.isEmpty() || n.length > 200) return null
+        val m = Regex(
+            """^(?:cada|todos los|todas las)\s+([a-z]+)""" +
+                """(?:\s+a\s+las\s*(\d{1,2})(?:[:\s](\d{2}))?""" +
+                """(?:\s+(?:de\s+la\s+)?(manana|tarde|noche))?)?""" +
+                """\s+(.+)$"""
+        ).find(n) ?: return null
+        val bit = DIAS_RITUAL[m.groupValues[1]] ?: return null
+        var hora = m.groupValues[2].toIntOrNull() ?: RITUAL_HORA_DEFECTO
+        val minuto = m.groupValues[3].toIntOrNull() ?: 0
+        if (minuto !in 0..59) return null
+        when (m.groupValues[4]) {
+            "tarde", "noche" -> if (hora in 1..11) hora += 12
+            // «de la mañana»: la hora se queda como está
+        }
+        if (hora !in 0..23) return null
+        val titulo = m.groupValues[5].trim()
+            .trim('¿', '¡', '?', '!', '.', ',', ';', ':')
+            .replace(Regex("""\s+"""), " ")
+        if (titulo.length !in 2..160) return null
+        return RitualSemanal(
+            daysMask = 1 shl bit,
+            hora = hora,
+            minuto = minuto,
+            titulo = titulo
+        )
+    }
+
+    /** Nombre del día de una máscara de UN solo bit (null si no lo es). */
+    fun diaRitual(daysMask: Int): String? {
+        if (daysMask !in 1..127 || (daysMask and (daysMask - 1)) != 0) return null
+        return NOMBRES_DIA[Integer.numberOfTrailingZeros(daysMask)]
+    }
+
+    /** «¿qué rituales tienes?» / «lista mis rituales» (conservador). */
+    fun esConsultaRituales(solicitud: String): Boolean {
+        val n = normalizar(solicitud)
+            .trim('¿', '¡', '«', '»', '"', '\'', ' ', '.', '!', '?', ',', ':')
+        if (n.isEmpty() || n.length > 80) return false
+        return Regex(
+            """^(?:que|cuales|dime|lista|cuenta)\s+(?:mis\s+|tus\s+)?rituales"""
+        ).containsMatchIn(n)
+    }
+
     /** Solo habilita la búsqueda web ante petición de búsqueda o una pregunta claramente actual. */
     fun esSolicitudBusquedaWeb(solicitud: String): Boolean {
         val normalizada = webNegationNormalizer.replace(normalizar(solicitud), "not")

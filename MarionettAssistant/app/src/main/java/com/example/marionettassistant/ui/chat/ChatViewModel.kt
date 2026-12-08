@@ -47,6 +47,10 @@ import com.example.marionettassistant.domain.voz.VozDaniela
 import com.example.marionettassistant.domain.voz.VozDanielaComandos
 import com.example.marionettassistant.domain.voz.VozDanielaModelo
 import com.example.marionettassistant.domain.music.MusicCommandPolicy
+import com.example.marionettassistant.service.LocalActionPrefs
+import com.example.marionettassistant.service.LocalActionRoutine
+import com.example.marionettassistant.service.LocalActionScheduler
+import com.example.marionettassistant.service.LocalActionTime
 import com.example.marionettassistant.service.MusicControl
 import com.example.marionettassistant.service.NowPlayingWatcher
 import com.example.marionettassistant.domain.agent.AgentSelfState
@@ -2048,6 +2052,59 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * G13 — RITUALES SEMANALES: «cada viernes brindis» → rutina semanal
+     * (LocalActionRoutine) con confirmación determinista — sin modelo. El
+     * motor de alarmas (WorkManager + alarma exacta + boot) ya re-arma solo
+     * la próxima ocurrencia; esto solo la crea, la lista y la protege de
+     * duplicados.
+     */
+    private fun aplicarRitualSemanal(original: String): String? {
+        val app = getApplication<android.app.Application>()
+        if (AgentIntentPolicy.esConsultaRituales(original)) {
+            val activas = LocalActionPrefs.routines(app).filter { it.enabled }
+            if (activas.isEmpty()) {
+                return "Todavía no tengo ningún ritual semanal. Dime algo como «cada viernes brindis»."
+            }
+            val cuento = activas.joinToString("; ") { r ->
+                val dia = AgentIntentPolicy.diaRitual(r.daysMask) ?: "su día"
+                val hora = String.format(Locale.getDefault(), "%02d:%02d", r.hourOfDay, r.minute)
+                "$dia a las $hora «${r.title}»"
+            }
+            return "Mis rituales: $cuento. Se cumplen solos, ni lo pienses."
+        }
+        val pedido = AgentIntentPolicy.parsearRitualSemanal(original) ?: return null
+        if (!LocalActionPrefs.hasRoutineCapacity(app)) {
+            return "Ya no me caben más rituales en la cabeza. Borra alguno desde el centro de rutinas."
+        }
+        val yaExiste = LocalActionPrefs.routines(app).any {
+            it.enabled && it.daysMask == pedido.daysMask &&
+                it.title.equals(pedido.titulo, true)
+        }
+        if (yaExiste) return "Ese ritual ya estaba programado. No lo duplico."
+        val ahora = System.currentTimeMillis()
+        val nextAt = LocalActionTime.nextRoutineOccurrence(
+            ahora, pedido.hora, pedido.minuto, pedido.daysMask
+        ) ?: return "No pude calcular el próximo día de ese ritual."
+        val routine = LocalActionRoutine(
+            id = java.util.UUID.randomUUID().toString(),
+            title = pedido.titulo,
+            hourOfDay = pedido.hora,
+            minute = pedido.minuto,
+            daysMask = pedido.daysMask,
+            nextAtMillis = nextAt,
+            createdAtMillis = ahora
+        )
+        val ok = runCatching {
+            LocalActionScheduler.scheduleRoutine(app, routine)
+        }.getOrDefault(false)
+        if (!ok) return "No pude programarlo. Inténtalo otra vez."
+        val dia = AgentIntentPolicy.diaRitual(pedido.daysMask) ?: "su día"
+        val hora = String.format(Locale.getDefault(), "%02d:%02d", pedido.hora, pedido.minuto)
+        return "Anotado: cada $dia a las $hora, «${routine.title}». " +
+            "No es que espere ese día ni nada."
+    }
+
     // ── G10 — COFRE: «abre el cofre» (huella) / «cierra el cofre». ──
 
     private fun esComandoCofre(texto: String): Boolean {
@@ -2588,6 +2645,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // marzo», «nuestro aniversario es el 1 de junio» — alta/baja/consulta
         // sin modelo; la memoria anual es de RitualesStore.
         aplicarFechaImportante(original)?.let { return it }
+
+        // G13 — RITUALES SEMANALES: «cada viernes brindis» — alta/consulta
+        // sin modelo; la alarma semanal vive en LocalActionRoutine.
+        aplicarRitualSemanal(original)?.let { return it }
 
         // M2/M3 — gimnasio: diario y XP con cifras VERIFICADAS y sin modelo.
         interpretarEntrenamiento(original)?.let { return it }

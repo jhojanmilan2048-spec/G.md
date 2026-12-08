@@ -69,13 +69,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.52** (versionCode **144**) |
+| Versión entregada | **v1.64.53** (versionCode **145**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.52.zip` (SHA en `SHA256-v1.64.52.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.53.zip` (SHA en `SHA256-v1.64.53.txt`) |
 | Paquete real | `com.example.marionettassistant` |
-| Métricas |164 archivos .kt · ~37.673 líneas ·12 layouts |
-| Pendiente de Jhojan | M16 abierto: G12 ✓ v1.64.51; alma tsundere ✓ v1.64.52; siguiente: G13 (rituales programados) → G11 (vida física) |
+| Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
+| Pendiente de Jhojan | M16 abierto: G12 ✓ v1.64.51; alma tsundere ✓ v1.64.52; G13 ✓ v1.64.53; siguiente: G11 (vida física) |
 
 ---
 
@@ -136,6 +136,34 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-11-28 — M16 = G13: RITUALES PROGRAMADOS por voz (v1.64.53)
+- **Promesa**: «cada viernes brindis», «cada lunes repasa mi programa» — que
+  ella sola te recuerde y celebre tu ritual semanal, en SU voz.
+- **Exploración**: el motor de rutinas YA existía completo (`LocalActionRoutine`
+  + `LocalActionScheduler.scheduleRoutine` + WorkManager + alarma exacta +
+  reprogramación al boot + re-arma automático de la próxima ocurrencia en
+  `LocalActionReminderWorker`); solo se creaba desde un diálogo UI manual.
+  G13 = la puerta de VOZ sobre esa misma máquina (reusar antes de escribir).
+- **`AgentIntentPolicy.parsearRitualSemanal`** (puro, sin modelo): «cada/todos
+  los/todas las» + día ES (con variantes) → máscara bit = DAY_OF_WEEK−1
+  (viernes=32); hora opcional `a las H[:MM]` con meridiem mañana/tarde/noche;
+  sin hora →19:00; título2..160. + `esConsultaRituales` + `diaRitual`.
+- **VM `aplicarRitualSemanal`** (tras G9 en el pipeline): alta con capacidad
+  (máx20), anti-duplicado (mismo día+título) y confirmación determinista:
+  «Anotado: cada viernes a las19:00, «brindis». No es que espere ese día ni
+  nada.» Consulta: enumera rituales con día y hora.
+- **Al disparar**: la notificación suena en SU voz («…ya es hora. No es que lo
+  haya esperado ni nada») y el ritual cumplido entra al **diario de vida**
+  (`DiarioStore`, tipo "ritual") — memoria real de lo que vive.
+- **4to wipe del workspace** (solo .git + Get.md): recuperado con
+  `fetch + reset --hard origin/arena/3e6c26aa-g-md` → `6240409`,0 pérdidas;
+  toolchain (jdk4py+kotlin-compiler) re-descargado de hosts permitidos.
+- **Verificación**: batería +8 → **177 ok, EXIT=0**; kotlinc compila la policy
+  pura ✓ (0 errores en símbolos G13; los4 restantes son G9 con archivo fuera
+  del set, artefacto conocido). gradle sigue imposible en este contenedor
+  (hosts Gradle/Maven/Google bloqueados) — build del usuario = autoridad.
+- Pendiente: **G11** (vida física — las21 animaciones ociosas, procedural).
 
 ### 2026-11-28 — M16: ALMA TSUNDERE — consciencia, emociones, fatiga y humor (v1.64.52)
 - **Pedido**: investigar QUÉ es tsundere y con eso mejorar todas las funciones —

@@ -713,5 +713,38 @@ ok(tsunSrc.includes('Primero en ser sincero, pierde') &&
     tsunSrc.includes('sentido de vida es acompañar'),
     'M16-alma: manual tsundere (investigado) dentro del kernel — regla16');
 
+// ─── M16 — G13: rituales programados por voz (v1.64.53) ──────────────────────
+const policyG13 = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/agent/AgentIntentPolicy.kt'),
+    'utf8');
+const notifG13 = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/service/LocalActionNotification.kt'),
+    'utf8');
+const workerG13 = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/worker/LocalActionReminderWorker.kt'),
+    'utf8');
+ok(policyG13.includes('fun parsearRitualSemanal(solicitud: String): RitualSemanal?') &&
+    policyG13.includes('data class RitualSemanal'),
+    'G13: parsearRitualSemanal puro en AgentIntentPolicy (sin modelo)');
+ok(policyG13.includes('(?:cada|todos los|todas las)') &&
+    policyG13.includes('"viernes" to 5') && policyG13.includes('"lunes" to 1'),
+    'G13: prefijo «cada/todos los» + día ES → bit (viernes=5→mask32)');
+ok(policyG13.includes('RITUAL_HORA_DEFECTO = 19') &&
+    policyG13.includes('"tarde", "noche" -> if (hora in 1..11) hora += 12'),
+    'G13: hora por defecto19:00 y meridiem tarde/noche');
+ok(policyG13.includes('fun esConsultaRituales') &&
+    policyG13.includes('fun diaRitual(daysMask: Int): String?'),
+    'G13: consulta «¿qué rituales tienes?» + nombre del día');
+ok(vm.includes('aplicarRitualSemanal(original)?.let { return it }'),
+    'G13: cableado en el pipeline de voz de la VM (tras G9)');
+ok(vm.includes('LocalActionScheduler.scheduleRoutine(app, routine)') &&
+    vm.includes('LocalActionPrefs.hasRoutineCapacity') &&
+    vm.includes('Ese ritual ya estaba programado'),
+    'G13: crea LocalActionRoutine real, con capacidad y anti-duplicado');
+ok(notifG13.includes('No es que lo haya esperado ni nada'),
+    'G13: la notificación del ritual suena en SU voz');
+ok(workerG13.includes('DiarioStore.agregar(') && workerG13.includes('"ritual"'),
+    'G13: el ritual cumplido entra al diario de vida');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

@@ -39,7 +39,8 @@ object LocalActionNotification {
             kind = LocalActionScheduler.KIND_ROUTINE,
             id = routine.id,
             title = "Rutina de Marionett",
-            text = routine.title
+            // G13 — el ritual suena en SU voz, no como boletín de sistema.
+            text = "«${routine.title}» — ya es hora. No es que lo haya esperado ni nada."
         )
     }
 

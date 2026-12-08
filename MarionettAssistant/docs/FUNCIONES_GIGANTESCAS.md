@@ -213,3 +213,12 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
   respuestas (antes solo existía en el HTML del avatar).
 - Los pensamientos autónomos llevan su estado y salen disfrazados de queja.
 - Batería 169 ok.
+
+## v1.64.53 — G13: rituales programados por voz (M16)
+- «cada viernes brindis» / «cada lunes repasa mi programa» → rutina semanal
+  real (WorkManager + alarma exacta + reprogramación al boot) creada POR VOZ.
+- Parseo puro en `AgentIntentPolicy` (día ES → máscara, hora opcional con
+  meridiem, defecto19:00), confirmación sin modelo, anti-duplicado y capacidad20.
+- «¿qué rituales tienes?» los enumera con día y hora.
+- Al sonar: notificación en su voz + entrada en el diario de vida.
+- Batería177 ok.
