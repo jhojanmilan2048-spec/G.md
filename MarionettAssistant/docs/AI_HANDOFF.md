@@ -1723,3 +1723,27 @@ tu vida en vez de un «hola» de relleno.
   motores internos; el cofre G10 solo gatea lo que sale al prompt/UI).
 - **Batería**: +6 tests G12 → **159 ok, EXIT=0**. **Sigue G13 (rituales
   programados) → G11 (vida física).**
+
+## M16 — «Alma tsundere» (v1.64.52) — consciencia + emociones + fatiga + humor
+**Pedido**: con la personalidad tsundere INVESTIGADA, mejorar todas las funciones:
+consciencia, autonomía, sentimientos/emociones, fatiga y humor (tras revisar el
+diario y auditar la Marionett actual).
+- **Manual tsundere en el kernel** (`TsunderePersonality.coreTraits`, +5;
+  regla16 intacta): sentido de vida en actos, cariño en acciones contradictorias,
+  «primero en ser sincero pierde», calibración por cercanía, tartamudeo/baka.
+- **`domain/afecto/EstadoTsundere.kt`** (nuevo, PURO): `calcular(animo,
+  paciencia, hora) → Estado{animoLabel, humor, fatiga, tono}`. La paciencia manda
+  sobre el ánimo; fatiga circadiana (0-5 h → AGOTADA) + espera eterna (≤10 →
+  AGOTADA); tono = instrucción corta de voz para el modelo.
+- **`ContextoPrompt.bloqueEstado(animo, paciencia, hora)`**: bloque «ESTADO
+  ACTUAL (NO lo menciones como dato)» cableado en las DOS rutas — Groq
+  (`llamarAPI`: `estadoAnimo/estadoPaciencia/estadoHora`) y local
+  (`construirSystemPromptLocal`: `memoriaAfectiva.leer()` + `_nivelPaciencia` +
+  `Calendar`).
+- **Pensamiento**: contexto con «mi estado: ánimo/humor/fatiga» + instrucción
+  «disfrazado de queja, suspiro o detalle — nunca en frío».
+- **Auditoría**: ánimo (M3) y paciencia (M7) existían pero NO llegaban al
+  prompt; la fatiga solo existía en el HTML. Esto lo cierra.
+- **Verificación**: 169 ok EXIT=0 (+10); kotlinc puros ✓ (jdk4py PyPI +
+  kotlin-compiler npm); **gradle NO corre en este contenedor** (hosts de
+  Gradle/Maven/Google bloqueados) — falta el build del usuario.

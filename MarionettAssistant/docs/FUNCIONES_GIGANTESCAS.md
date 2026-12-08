@@ -202,3 +202,14 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 - Política pura `ContenidoProactivo` (sin modelo): prioridad hecho > fecha >
   ausencia, silencio0-6 y23+, antispam por tipo y por clave (3 días).
 - Mención única: si la notificación cuenta el hecho, el saludo ya no lo repite.
+
+## v1.64.52 — Alma tsundere: su estado modula su voz (M16)
+- Investigación tsundere aplicada al kernel (+5 rasgos): cariño en acciones que
+  contradicen las palabras, «primero en ser sincero, pierde», calibración por
+  cercanía, tartamudeo y «baka» blando.
+- `EstadoTsundere` (política pura): ánimo + humor + fatiga → tono. La paciencia
+  manda sobre el ánimo; la madrugada y la espera eterna la dejan agotada.
+- `ContextoPrompt.bloqueEstado` en ambas rutas: por fin su estado llega a las
+  respuestas (antes solo existía en el HTML del avatar).
+- Los pensamientos autónomos llevan su estado y salen disfrazados de queja.
+- Batería 169 ok.

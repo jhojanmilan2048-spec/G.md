@@ -8,10 +8,12 @@ import com.example.marionettassistant.BuildConfig
 import com.example.marionettassistant.MemoriaDao
 import com.example.marionettassistant.core.personality.ContextoPrompt
 import com.example.marionettassistant.data.local.HechosStore
+import com.example.marionettassistant.data.local.MemoriaAfectiva
 import com.example.marionettassistant.data.local.ReglasStore
 import com.example.marionettassistant.core.personality.TsunderePersonality
 import com.example.marionettassistant.data.local.entities.ConversationMetadata
 import com.example.marionettassistant.data.local.entities.MessageEntity
+import com.example.marionettassistant.domain.afecto.Animo
 import com.example.marionettassistant.domain.agent.AgentIntentPolicy
 import com.example.marionettassistant.domain.agent.LocalAgentToolCatalog
 import com.example.marionettassistant.domain.model.ChatMessage
@@ -209,7 +211,9 @@ class GroqRepository(
                 val salida = llamarAPI(
                     mensajeUsuario = "PIENSO EN VOZ ALTA, sin que me hablen. " +
                         "Contexto real: $contexto. " +
-                        "Responde SOLO con tu frase (máximo 2 oraciones), en tu voz.",
+                        "Responde SOLO con tu frase (máximo 2 oraciones), en tu voz tsundere: " +
+                        "si algo te toca o te cansa, dilo disfrazado de queja, suspiro o detalle " +
+                        "— nunca en frío ni en declaraciones.",
                     contextoRAG = "",
                     historialReciente = emptyList(),
                     ejecutarHerramienta = null,
@@ -285,6 +289,24 @@ class GroqRepository(
 
     // ─── Lógica interna ───────────────────────────────────────────────────────
 
+    /** M16 — «Alma tsundere»: ánimo persistido (M3) para modular el tono. */
+    private val memoriaAfectiva by lazy { MemoriaAfectiva(context) }
+
+    private fun estadoAnimo(): Float = try {
+        memoriaAfectiva.leer()
+    } catch (_: Exception) {
+        Animo.NEUTRO
+    }
+
+    private suspend fun estadoPaciencia(): Int = try {
+        conversationDao.getMetadataSync()?.patienceLevel ?: 100
+    } catch (_: Exception) {
+        100
+    }
+
+    private fun estadoHora(): Int =
+        java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+
     private suspend fun llamarAPI(
         mensajeUsuario: String,
         contextoRAG: String,
@@ -298,6 +320,8 @@ class GroqRepository(
             append(ContextoPrompt.bloqueReglas(context))
             // G9 — fechas que importan (cumpleaños/aniversarios).
             append(ContextoPrompt.bloqueFechas(context))
+            // M16 — «Alma tsundere»: su estado actual modula la voz (ambos cerebros).
+            append(ContextoPrompt.bloqueEstado(estadoAnimo(), estadoPaciencia(), estadoHora()))
             // A16 + M7.10 — bloques compartidos con la ruta local (v1.64.31).
             append(ContextoPrompt.bloqueVital())
             append(ContextoPrompt.bloqueDiario(context, limite = 8))

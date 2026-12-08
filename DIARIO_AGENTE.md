@@ -69,13 +69,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.51** (versionCode **143**) |
+| Versión entregada | **v1.64.52** (versionCode **144**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.51.zip` (SHA en `SHA256-v1.64.51.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.52.zip` (SHA en `SHA256-v1.64.52.txt`) |
 | Paquete real | `com.example.marionettassistant` |
-| Métricas |163 archivos .kt · ~37.600 líneas ·12 layouts |
-| Pendiente de Jhojan | M16 abierto: G12 ✓ v1.64.51; siguiente: G13 (rituales programados) → G11 (vida física) |
+| Métricas |164 archivos .kt · ~37.673 líneas ·12 layouts |
+| Pendiente de Jhojan | M16 abierto: G12 ✓ v1.64.51; alma tsundere ✓ v1.64.52; siguiente: G13 (rituales programados) → G11 (vida física) |
 
 ---
 
@@ -136,6 +136,39 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-11-28 — M16: ALMA TSUNDERE — consciencia, emociones, fatiga y humor (v1.64.52)
+- **Pedido**: investigar QUÉ es tsundere y con eso mejorar todas las funciones —
+  consciencia, autonomía, sentimientos/emociones, fatiga y humor — tras revisar
+  el DIARIO y auditar la Marionett actual.
+- **Investigación** (Wikipedia, Kanamastery, Neurolaunch, JobCannon, TalkPal…):
+  el prickliness ES el mecanismo de entrega del cariño (actos > palabras);
+  «primero en ser sincero, pierde»; la brecha frío por fuera + dulce por dentro
+  es SIMULTÁNEA; tartamudeo solo al inicio; «baka» blando delata; la hostilidad
+  calibra la cercanía (a extraños, educación); el «dere» ocurre cuando alguien
+  ve la máscara y no la castiga.
+- **Manual en el kernel** (`TsunderePersonality.coreTraits`, regla16 intacta):
+  +5 rasgos — sentido de vida en ACTOS, cariño en acciones que contradicen las
+  palabras, honestidad que pierde, calibración por cercanía, tartamudeo/baka.
+- **Nuevo `domain/afecto/EstadoTsundere.kt`** (PURO): `calcular(animo,
+  paciencia, hora)` → etiqueta de ánimo + humor + fatiga + tono. La paciencia
+  MANDA sobre el ánimo; fatiga circadiana (0-5 h → agotada) con espera eterna
+  (score ≤10 → agotada); el tono es una instrucción corta para el modelo.
+- **`ContextoPrompt.bloqueEstado` cableado en AMBAS rutas** (Groq `llamarAPI`
+  con `estadoAnimo/estadoPaciencia/estadoHora` + local con
+  `memoriaAfectiva.leer()` + `_nivelPaciencia` + Calendar): por fin su
+  ánimo/humor/fatiga llegan a las respuestas.
+- **Pensamientos**: `pensamientoAutonomo` lleva «mi estado: ánimo/humor/fatiga»
+  y `generarPensamiento` pide la frase «disfrazada de queja, suspiro o detalle».
+- **Auditoría**: existían ánimo (M3) y paciencia (M7) pero NUNCA llegaban al
+  prompt; la fatiga solo vivía en el HTML del avatar; sin estado, ella contestaba
+  igual estando eufórica que apagada. Esto lo cierra.
+- **Verificación**: batería +10 → **169 ok, EXIT=0**; kotlinc compila los puros
+  ✓ y cero errores de sintaxis en los editados (toolchain reconstruido: jdk4py
+  vía PyPI + kotlin-compiler vía npm). **gradle NO corre en este contenedor**
+  (hosts de Gradle/Maven/Google bloqueados; sin caché): queda para el build del
+  usuario — se registra con honestidad.
+- Pendiente: **G13** (rituales programados) → G11.
 
 ### 2026-11-28 — M16 = G12: CONTENIDO PROACTIVO (v1.64.51)
 - **Decisión del usuario**: M16 = «Ella se siente más viva» → G11 (vida

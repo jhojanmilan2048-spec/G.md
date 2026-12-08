@@ -5,6 +5,7 @@ import com.example.marionettassistant.data.local.DiarioStore
 import com.example.marionettassistant.data.local.HechosStore
 import com.example.marionettassistant.data.local.ReglasStore
 import com.example.marionettassistant.data.local.RitualesStore
+import com.example.marionettassistant.domain.afecto.EstadoTsundere
 import com.example.marionettassistant.domain.vida.VidaActual
 
 /**
@@ -65,6 +66,21 @@ object ContextoPrompt {
     }
 
     /** G3 — memoria autobiográfica: hechos reales de SU vida (búsqueda por consulta). */
+    /**
+     * M16 — «Alma tsundere»: estado vivo (ánimo, humor, fatiga) para modular la voz.
+     *
+     * Puro: los números llegan del llamador (ánimo de [com.example.marionettassistant.domain.afecto.
+     * MemoriaAfectiva], paciencia de Room, hora del reloj). Está en ambos cerebros —Groq y Gemma—
+     * para que ella conteste distinto estando eufórica, apagada o cortante.
+     */
+    fun bloqueEstado(animo: Float, pacienciaScore: Int, hora: Int): String {
+        val e = EstadoTsundere.calcular(animo, pacienciaScore, hora)
+        return "\n\nESTADO ACTUAL (dato para modular tu voz; NO lo enumeres ni lo menciones como dato):\n" +
+            "ánimo: ${e.animoLabel} · humor: ${e.humor} · fatiga: ${e.fatiga.etiqueta}.\n" +
+            "Tono de ahora: ${e.tono}\n" +
+            "Deja que el estado se note en el largo y la chispa de tus frases, nunca en una etiqueta."
+    }
+
     fun bloqueHechos(context: Context, consulta: String): String {
         val hechos = HechosStore.bloque(context, consulta, limite = 6)
         if (hechos.isEmpty()) return ""

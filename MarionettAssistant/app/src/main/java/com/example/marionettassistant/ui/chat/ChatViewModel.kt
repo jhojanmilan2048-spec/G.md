@@ -14,6 +14,7 @@ import com.example.marionettassistant.core.personality.ContextoPrompt
 import com.example.marionettassistant.core.personality.TsunderePersonality
 import com.example.marionettassistant.data.local.CofreStore
 import com.example.marionettassistant.data.local.HechosStore
+import com.example.marionettassistant.data.local.MemoriaAfectiva
 import com.example.marionettassistant.data.local.ReglasStore
 import com.example.marionettassistant.data.local.RitualesStore
 import com.example.marionettassistant.domain.manos.ManosPolicy
@@ -98,6 +99,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private val groqRepository: GroqRepository by lazy {
         GroqRepository(application, db.memoriaDao())
     }
+
+    /** M16 — «Alma tsundere»: ánimo persistido (M3) para modular el tono. */
+    private val memoriaAfectiva by lazy { MemoriaAfectiva(application) }
     private val offlineModelInstaller = OfflineModelInstaller(application)
     private val localModelRepository = LocalModelRepository(application, offlineModelInstaller)
     private val agentStateMonitor = AndroidAgentStateMonitor(application)
@@ -275,6 +279,16 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     append("; hora=").append(o.optString("franja", "?"))
                     append("; mi diario reciente: ")
                     append(if (diario.isBlank()) "nada aún" else diario)
+                    // M16 — «Alma tsundere»: el pensamiento también sale de su estado.
+                    val e = com.example.marionettassistant.domain.afecto.EstadoTsundere.calcular(
+                        memoriaAfectiva.leer(),
+                        _nivelPaciencia.value,
+                        java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                    )
+                    append("; mi estado: ánimo ").append(e.animoLabel)
+                    append(", humor ").append(e.humor)
+                    append(", fatiga ").append(e.fatiga.etiqueta)
+                    append(" — ").append(e.tono)
                 }
             } catch (t: Throwable) {
                 return@launch // JSON roto: nada que pensar en voz alta
@@ -1299,6 +1313,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         append(ContextoPrompt.bloqueReglas(getApplication()))
         // G9 — fechas que importan (cumpleaños/aniversarios).
         append(ContextoPrompt.bloqueFechas(getApplication()))
+        // M16 — «Alma tsundere»: su estado actual modula la voz (ambos cerebros).
+        append(
+            ContextoPrompt.bloqueEstado(
+                animo = memoriaAfectiva.leer(),
+                pacienciaScore = _nivelPaciencia.value,
+                hora = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+            )
+        )
         // A16 + M7.10 — bloques compartidos con la ruta online (v1.64.31).
         append(ContextoPrompt.bloqueVital())
         append(ContextoPrompt.bloqueDiario(getApplication(), limite = 6))

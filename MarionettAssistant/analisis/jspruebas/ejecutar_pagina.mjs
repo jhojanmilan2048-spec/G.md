@@ -678,5 +678,40 @@ ok(!html.includes('__aplicarBtnSala') && !avSrc.includes('__aplicarBtnSala') &&
 ok(!chatSrc.includes('pocicionarBotonSala'),
     'UX: ChatActivity ya no posiciona ni muestra el botón de la sala');
 
+// ─── M16 — «Alma tsundere» (v1.64.52): estado vivo que modula su voz ───────────
+const estadoSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/afecto/EstadoTsundere.kt'),
+    'utf8');
+const tsunSrc = readFileSync(
+    join(raiz, 'app/src/main/java/com/example/marionettassistant/core/personality/TsunderePersonality.kt'),
+    'utf8');
+ok(!estadoSrc.includes('import android') && estadoSrc.includes('package com.example.marionettassistant.domain.afecto'),
+    'M16-alma: EstadoTsundere es puro (sin Android)');
+ok(estadoSrc.includes('fun calcular(animo: Float, pacienciaScore: Int, hora: Int): Estado'),
+    'M16-alma: calcular(animo, paciencia, hora) con firma exacta');
+ok(estadoSrc.includes('hora in 0..5 -> Fatiga.AGOTADA') &&
+    estadoSrc.includes('pacienciaScore <= 10 -> Fatiga.AGOTADA'),
+    'M16-alma: fatiga circadiana + espera eterna (≤10) la deja dormida');
+ok(estadoSrc.includes('"silencio cortante"') && estadoSrc.includes('"apagada y seca"') &&
+    estadoSrc.includes('"animada: se le escapa el cariño"'),
+    'M16-alma: humor — la paciencia manda sobre el ánimo, con sus bandas');
+ok(ctxSrc.includes('fun bloqueEstado(animo: Float, pacienciaScore: Int, hora: Int): String') &&
+    ctxSrc.includes('ESTADO ACTUAL'),
+    'M16-alma: bloqueEstado en ContextoPrompt (estado para modular la voz)');
+ok(groqSrc.includes('bloqueEstado(estadoAnimo(), estadoPaciencia(), estadoHora())') &&
+    groqSrc.includes('private suspend fun estadoPaciencia'),
+    'M16-alma: estado cableado en la ruta online (Groq) con ánimo+paciencia+hora');
+ok(vm.includes('ContextoPrompt.bloqueEstado(') && vm.includes('memoriaAfectiva.leer()'),
+    'M16-alma: estado cableado en la ruta local (Gemma)');
+ok(vm.includes('mi estado: ánimo ') && vm.includes('fatiga '),
+    'M16-alma: el pensamiento autónomo lleva su estado');
+ok(groqSrc.includes('disfrazado de queja, suspiro o detalle'),
+    'M16-alma: el pensamiento sale en voz tsundere (nunca en frío)');
+ok(tsunSrc.includes('Primero en ser sincero, pierde') &&
+    tsunSrc.includes('acciones que contradicen tus palabras') &&
+    tsunSrc.includes('Tartamudea solo al inicio') &&
+    tsunSrc.includes('sentido de vida es acompañar'),
+    'M16-alma: manual tsundere (investigado) dentro del kernel — regla16');
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);
