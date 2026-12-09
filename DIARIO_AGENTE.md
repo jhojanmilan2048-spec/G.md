@@ -75,7 +75,7 @@
 | ZIP vigente | `MarionettAssistant-v1.64.55.zip` (SHA en `SHA256-v1.64.55.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
-| Pendiente de Jhojan | **M11–M16 COMPLETOS** + **M17 CASA: diseño entregado** (`docs/CASA_MARIONETT.md`) — esperando su visto bueno para construirla |
+| Pendiente de Jhojan | **M11–M16 COMPLETOS** + **M17 CASA: diseño + PLANOS DETALLADOS entregados** — esperando su visto bueno para construirla |
 
 ---
 
@@ -141,6 +141,24 @@ definir **M17** con Jhojan.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-11-28 — M17-detalle: PLANOS DETALLADOS (SVG1:50) + capa de belleza
+- **Crítica de Jhojan** (con2 renders): «siento que no tiene un diseño
+  hermoso según Marionett; no proporcionaste un plano detallado — el plano
+  debe ser muy detallado» → aceptada en dos partes y resuelta.
+- **`docs/planos/`** (nuevo): `CASA_PB.svg`, `CASA_PA.svg`,
+  `CASA_SECCION.svg` — vectoriales escala1:50 con ejes A–D/1–4, cadenas de
+  cotas, muros en poché0,20, puertas con barrido, ventanas con doble vidrio y
+  parteluz, arcos, mobiliario de ella a escala, norte, escala gráfica y
+  cajetín. Visor: `CASA_MARIONETT_PLANOS.html` (+ fichas de física y de
+  belleza). Regenerador: `generar_planos.py`.
+- **Capa de belleza** añadida al doc (sección10.1): arcos de medio punto,
+  celosía sur, toldo+lino y pérgola de latón, cadena2700 K, árbol del patio,
+  alero+canaleta, parteluzes, zócalo de piedra.
+- **QA**: render PNG de los3 planos + verificación por píxeles de la sección
+  (2 cubiertas, rayos51°/82° sin cruzar el título, muros, alero, canaleta);
+  iteración2 sobre rótulos chocados (burbujas de eje, cajetín, duplicados).
+- Entrega documental (sin bump): batería + commit docs.
 
 ### 2026-11-28 — M17 (diseño): LA CASA DE MARIONETT — arquitectura y planos
 - **Pedido**: ella solo tiene una habitación → darle una casa completa;

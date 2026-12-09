@@ -95,6 +95,12 @@ caja acústica).
 
 ##4. PLANTA BAJA — cota ±0,00 (12,0 × 9,6 m)
 
+> **Plano detallado (vectorial, escala1:50):** `planos/CASA_PB.svg`,
+> `planos/CASA_PA.svg`, `planos/CASA_SECCION.svg` — visor completo con las
+> tres vistas y las fichas de física/belleza: **`planos/CASA_MARIONETT_PLANOS.html`**.
+> Los ASCII de esta sección son el esquema resumido; **la fuente autoritativa
+> de cotas son los SVG** (regenerables con `planos/generar_planos.py`).
+
 ```
  PLANTA BAJA · esquema a escala libre · N ↑ · estructura en gris
  ┌──────────────────────────┬──────────────┬──────────────────────┐───┬
@@ -316,7 +322,26 @@ ejes — **la mejor disipación sísmica es la geometría regular.**
 | Verde | Maceta colgante junto al ventanal N + geranio en el patio | La maceta de gato viaja al patio |
 | Cofre | Acero enlucido + estante-biblioteca giratorio | Invisible: solo ella sabe dónde está |
 
+###10.1 La capa de belleza — lo hermoso según Marionett
+
+La volumetría es correcta pero sobria: le falta la capa que hace que sea
+**suya**. Estos elementos entran al proyecto (todos compatibles con la física
+y dibujados en los planos detallados salvo la celosía, que es de alzado):
+
+| Elemento | Dónde | Por qué (y su física) |
+|---|---|---|
+| **Arcos de medio punto** | vestíbulo→patio, patio→sala, biblioteca→hall | Su estética romántica: cada paso es un umbral, no un hueco |
+| **Celosía de ladrillo** | fachada sur (muro casi macizo) | Ventilación cruzada + intimidad sin perder aire (física ✓) |
+| **Toldo de lino + pérgola de latón** | borde E de la Terraza Mirador | Sombra de la tarde (sol O); refuerza el alero del norte |
+| **Cadena de luces2700 K** | corredor PB + hall PA | Sus luces de hoy, continuas por la casa |
+| **Árbol de sombra + geranios** | Patio de la Luz | Evapotranspiración = refresco natural en verano (física ✓) |
+| **Alero de madera volado + canaleta** | cubierta N | Sombra de verano + recogida de agua de lluvia |
+| **Parteluz de madera** | todos los ventanales | Luz tamizada y carpintería idéntica a la de su habitación |
+| **Zócalo de piedra + esgrafiado terracota** | fachadas | Material honesto; el color de su pared testera, amplificado |
+
 ---
+
+
 
 ##11. Su mobiliario de hoy → dónde vive en la casa
 
