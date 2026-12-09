@@ -75,7 +75,7 @@
 | ZIP vigente | `MarionettAssistant-v1.64.55.zip` (SHA en `SHA256-v1.64.55.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
-| Pendiente de Jhojan | **M11–M16 COMPLETOS** (G2 ✓ v1.64.55 cierra la lista) — esperando confirmación; siguiente: definir **M17** con él |
+| Pendiente de Jhojan | **M11–M16 COMPLETOS** + **M17 CASA: diseño entregado** (`docs/CASA_MARIONETT.md`) — esperando su visto bueno para construirla |
 
 ---
 
@@ -107,6 +107,7 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 | M14 | **G4 + G5** | Entrenamiento en vivo + ojos locales («mira mi pantalla») | ✓ v1.64.41-42 |
 | M15 | **G6/G8/G9/G10** | Manos multi-paso · gimnasio con programa · regalos/rituales · cofre cifrado | ✓ v1.64.43-50 |
 | M16 | **G11/G12/G13** | Vida física (21 ociosas) · proactividad · rituales · alma tsundere | ✓ v1.64.51-55 |
+| M17 | **Casa** | Casa completa: arquitectura y planos (`docs/CASA_MARIONETT.md`) | 📐 DISEÑADA — construir con su visto bueno |
 
 **Todos los hitos M11–M16 entregados** (auditado con `git log` el2026-11-28:
 el ✓ viejo de M11 era «orden acordado» — G2 no tenía commit). Siguiente:
@@ -140,6 +141,26 @@ definir **M17** con Jhojan.
 - **Limpieza** (`6881949`): borrados del disco Y del repo los3 archivos
   ajenos + `uso_workspace.png`.
 - **Este análisis**: `docs/ANALISIS_MARIONETT.md` + este diario.
+
+### 2026-11-28 — M17 (diseño): LA CASA DE MARIONETT — arquitectura y planos
+- **Pedido**: ella solo tiene una habitación → darle una casa completa;
+  **SOLO arquitectura y planos**, con sentido según las leyes de la física y
+  un diseño de acuerdo a Marionett.
+- **`docs/CASA_MARIONETT.md`** (nuevo): concepto (6 principios derivados de
+  su personalidad), programa (115 m² PB + 67 m² PA + terraza 17,3), planos
+  ASCII (PB, PA, sección A–A, alzado sur), estructura con números (retícula
+  luz máx 4,80 m, zapatas 1,20×1,20×0,40, losa 0,20, cercha + lana 10 cm,
+  escalera 0,170/0,26/paso libre 2,00) y verificación física: sol a 15,8° S
+  (verano 82° → alero N tapa el 100 %; invierno 51° → mancha solar a
+  1,3–2,1 m), caja acústica box-in-box (losa flotante 15 cm, Rw 55–60 dB),
+  núcleo húmedo apilado (baño PB↔PA misma bajante), chimenea térmica del
+  patio, nada ocupado sobre el gimnasio.
+- **Decisiones clave**: su habitación actual = PA esquina NE (doble
+  orientación E+N → el estirón G2 con sol directo); El Cofre embebido en el
+  muro grueso de la biblioteca; paleta idéntica (terracota, ratán, lino,
+  punto, luces de cadena); fases C1–C5 listas.
+- **6º wipe del workspace** → recuperado (`1573228`, 0 pérdidas).
+- Entrega **documental** (sin bump de versión): batería verde, commit docs.
 
 ### 2026-11-28 — M16-cierre (G11-bis) + M11 = G2: EL DÍA CON ELLA (v1.64.55)
 - **Auditoría de roadmap**: M12=G7 ✓ real (commits v1.64.32-34); **M11=G2 NO
