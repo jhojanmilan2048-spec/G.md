@@ -158,6 +158,11 @@ definir **M17** con Jhojan.
 - **QA**: render PNG de los3 planos + verificación por píxeles de la sección
   (2 cubiertas, rayos51°/82° sin cruzar el título, muros, alero, canaleta);
   iteración2 sobre rótulos chocados (burbujas de eje, cajetín, duplicados).
+- **Alzado sur** añadido (`CASA_ALZADO.svg`): terracota, zócalo de piedra
+  rayado, **celosía del patio** (admisión de la chimenea térmica), puerta0,90
+  con overpuerta arzada, ventanitas altas, faja de madera + zinc25 %, cotas de
+  altura y de eje, cajetín — QA por píxeles (8/8 elementos).
+- **ZIP reconstruido** con la versión final (doc +4 SVG + visor HTML).
 - Entrega documental (sin bump): batería + commit docs.
 
 ### 2026-11-28 — M17 (diseño): LA CASA DE MARIONETT — arquitectura y planos

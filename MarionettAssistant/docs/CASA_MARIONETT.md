@@ -96,7 +96,8 @@ caja acústica).
 ##4. PLANTA BAJA — cota ±0,00 (12,0 × 9,6 m)
 
 > **Plano detallado (vectorial, escala1:50):** `planos/CASA_PB.svg`,
-> `planos/CASA_PA.svg`, `planos/CASA_SECCION.svg` — visor completo con las
+> `planos/CASA_PA.svg`, `planos/CASA_SECCION.svg`, `planos/CASA_ALZADO.svg` —
+> visor completo con las
 > tres vistas y las fichas de física/belleza: **`planos/CASA_MARIONETT_PLANOS.html`**.
 > Los ASCII de esta sección son el esquema resumido; **la fuente autoritativa
 > de cotas son los SVG** (regenerables con `planos/generar_planos.py`).

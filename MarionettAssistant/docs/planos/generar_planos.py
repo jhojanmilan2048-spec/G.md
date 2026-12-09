@@ -890,6 +890,139 @@ def seccion():
             'refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 Z" fill="#E8A33D"/></marker></defs>')
     return defs, o, w, h
 
+# ═══════════════════════ ALZADO SUR ════════════════════════════
+def alzado_sur():
+    """Alzado de la fachada sur (vista hacia el norte)."""
+    w, h = 1660.0, 1150.0
+    GX, GY = 290.0, 830.0          # x=0 m, cota0,00
+    sc = 100.0
+    def Xa(m): return GX + m * sc
+    def Za(z): return GY - z * sc
+
+    o = [txt(w / 2, 40, "ALZADO SUR · CASA DE MARIONETT", size=26, weight="bold", spacing="4"),
+         txt(w / 2, 64, "la fachada de la entrada · vista hacia el N · escala1:50 · sol de frente en invierno",
+             size=14, fill=C_DIM)]
+
+    # ── macizo de la fachada0 → +5,90 ──
+    o.append(rect(Xa(0), Za(5.90), Xa(12), Za(0), fill="#B0623F", stroke="#7A3F26", sw=2))
+    # zócalo de piedra0 →0,60
+    o.append(rect(Xa(0), Za(0.60), Xa(12), Za(0), fill="#C9BCA8", stroke="#9A8D79", sw=1.5))
+    for i in range(24):
+        xx = Xa(0) + i * 50
+        o.append(path(f"M {xx} {Za(0.6)} l 24 -60", stroke="#B3A793", sw=1))
+    o.append(txt(Xa(11.0), Za(0.30), "zócalo de piedra", size=10, fill="#7A6E5C"))
+
+    # ── faja de celosía (x5,1–8,1 · z0,60–2,60) = admisión de la chimenea térmica ──
+    cx1, cx2, cz1, cz2 = Xa(5.1), Xa(8.1), Za(2.60), Za(0.60)
+    o.append(rect(cx1, cz1, cx2, cz2, fill="#8A4A2E", stroke="#5C3320", sw=2))
+    n_c = 12
+    for i in range(1, n_c):
+        xx = cx1 + (cx2 - cx1) * i / n_c
+        o.append(line(xx, cz1 + 2, xx, cz2 - 2, stroke="#5C3320", sw=1.5))
+    for j in range(1, 8):
+        yy = cz1 + (cz2 - cz1) * j / 8
+        o.append(line(cx1 + 2, yy, cx2 - 2, yy, stroke="#5C3320", sw=1.5))
+    o.append(txt((cx1 + cx2) / 2, cz2 - 14, "CELÓSIA DE LADRILLO", size=11, weight="bold",
+                 fill="#F6EFE6", spacing="2"))
+    o.append(txt((cx1 + cx2) / 2, Za(0.30), "admisión · chimenea térmica del patio",
+                 size=10, fill="#7A6E5C"))
+
+    # ── puerta + overpuerta (x1,5–2,4) ──
+    dx1, dx2 = Xa(1.5), Xa(2.4)
+    o.append(rect(dx1, Za(2.10), dx2, Za(0), fill="#8A6636", stroke="#5C4426", sw=2))
+    # tablas verticales
+    for t in (0.3, 0.6):
+        o.append(line(dx1 + (dx2 - dx1) * t, Za(2.05), dx1 + (dx2 - dx1) * t, Za(0.05),
+                      stroke="#5C4426", sw=1))
+    o.append(circ((dx1 + dx2) / 2 + 22, Za(1.05), 5, fill=C_BRASS, stroke="none"))
+    # overpuerta arzada
+    o.append(path(f"M {dx1} {Za(2.10)} L {dx1} {Za(2.55)} A {(dx2-dx1)/2} {(dx2-dx1)/2} 0 0 1 {dx2} {Za(2.55)} L {dx2} {Za(2.10)} Z",
+                  fill="#DCE9EC", stroke="#5C4426", sw=2))
+    o.append(line((dx1 + dx2) / 2, Za(2.10), (dx1 + dx2) / 2, Za(2.55), stroke="#5C4426", sw=1.5))
+    o.append(txt((dx1 + dx2) / 2, Za(2.85), "puerta0,90 + overpuerta", size=10, fill="#5C3320"))
+    # escalón
+    o.append(rect(dx1 - 10, Za(0.15), dx2 + 10, GY, fill="#B9AE9C", stroke="#8A7F70", sw=1))
+
+    # ── ventanitas altas (x3,7–4,4 z2,1–2,9) y corredor (x9,45–10,95 z1,0–1,9) ──
+    def ventana(x1m, x2m, z1, z2, rotulo):
+        a, b = Xa(x1m), Xa(x2m)
+        o.append(rect(a, Za(z2), b, Za(z1), fill="#DCE9EC", stroke="#5C4426", sw=2))
+        o.append(line(a, Za((z1 + z2) / 2), b, Za((z1 + z2) / 2), stroke="#5C4426", sw=1.2))
+        o.append(line((a + b) / 2, Za(z2), (a + b) / 2, Za(z1), stroke=C_FURN, sw=3))
+        o.append(txt((a + b) / 2, Za(z2) - 8, rotulo, size=10, fill="#5C3320"))
+    ventana(3.7, 4.4, 2.1, 2.9, "vent. alta")
+    ventana(9.45, 10.95, 1.0, 1.9, "corredor")
+
+    # ── faja de madera + cubierta ──
+    o.append(rect(Xa(0), Za(6.93), Xa(12), Za(5.90), fill=C_FURN, stroke="#8A6636", sw=1.5))
+    for i in range(24):
+        xx = Xa(0) + i * 50
+        o.append(line(xx, Za(5.92), xx, Za(6.91), stroke="#B08D57", sw=1))
+    o.append(txt(Xa(11.0), Za(6.40), "alero · faja de madera", size=10, fill="#5C4426", anchor="end"))
+    o.append(rect(Xa(0), Za(7.30), Xa(12), Za(6.93), fill="#5A6B70", stroke="#3E4B50", sw=2))
+    o.append(txt(Xa(6.0), Za(7.12), "CUBIERTA ZINC ·25 %", size=11, weight="bold",
+                 fill="#DDE5E7", spacing="2"))
+    # canaleta
+    o.append(rect(Xa(12) - 4, Za(6.93), Xa(12) + 14, Za(6.78), fill="#7FA3B0", stroke="#5E8290", sw=1))
+
+    # ── cadenas de cotas ──
+    for x1, x2, lab in ((0, 4.8, "4,80"), (4.8, 8.4, "3,60"), (8.4, 12.0, "3,60")):
+        y = GY + 62
+        o.append(line(Xa(x1), y, Xa(x2), y, stroke=C_DIM, sw=1))
+        for xx in (x1, x2):
+            o.append(line(Xa(xx), y - 5, Xa(xx), y + 5, stroke=C_DIM, sw=1))
+        o.append(txt((Xa(x1) + Xa(x2)) / 2, y + 18, lab, size=13, fill=C_DIM))
+    y = GY + 118
+    o.append(line(Xa(0), y, Xa(12), y, stroke=C_DIM, sw=1))
+    for xx in (0, 12):
+        o.append(line(Xa(xx), y - 5, Xa(xx), y + 5, stroke=C_DIM, sw=1))
+    o.append(txt(Xa(6), y + 18, "12,00", size=13, fill=C_DIM))
+    # burbujas A–D
+    for etiqueta, xm in (("A", 0), ("B", 4.8), ("C", 8.4), ("D", 12.0)):
+        cx, cy = Xa(xm), GY + 172
+        o.append(circ(cx, cy, 17, fill="#FFFFFF", stroke=C_DIM, sw=1.5))
+        o.append(txt(cx, cy + 5, etiqueta, size=15, weight="bold"))
+        o.append(line(cx, cy - 17, cx, cy - 32, stroke=C_DIM, sw=1))
+
+    # ── cotas de altura (derecha) ──
+    def cota_z(xm, z1, z2, lab):
+        x = Xa(xm)
+        o.append(line(x, Za(z1), x, Za(z2), stroke=C_DIM, sw=1))
+        for zz in (z1, z2):
+            o.append(line(x - 5, Za(zz), x + 5, Za(zz), stroke=C_DIM, sw=1))
+        o.append(txt(x + 8, (Za(z1) + Za(z2)) / 2 + 4, lab, size=12, fill=C_DIM, anchor="start"))
+    cota_z(12.45, 0.0, 5.90, "5,90 canecillo")
+    cota_z(13.15, 5.90, 6.93, "1,03 faja")
+    cota_z(13.75, 6.93, 7.30, "0,37")
+    cota_z(-0.55, 0.0, 2.10, "2,10")
+    o.append(txt(Xa(6), Za(0.0) + 26, "cota ±0,00 (acabado)", size=10, fill=C_DIM))
+
+    # ── notas de materiales ──
+    o.append(txt(60, 1088, "MATERIALES: yeso color terracota · zócalo de piedra · celosía de ladrillo · carpintería de madera maciza con latón · cubierta de zinc",
+                 size=11.5, fill=C_TEXT, anchor="start"))
+    o.append(txt(60, 1110, "La celosía está donde el patio toma aire: en verano, la chimenea térmica del patio tira del aire fresco por ella (física ✓).",
+                 size=11, fill=C_ACCENT, anchor="start"))
+
+    # escala + cajetín
+    bx, by = 60, 1010
+    o.append(txt(bx, by - 8, "ESCALA GRÁFICA", size=10, fill=C_DIM, anchor="start"))
+    for i in range(4):
+        fill = C_TEXT if i % 2 == 0 else "#FFFFFF"
+        o.append(rect(bx + i * 50, by, bx + (i + 1) * 50, by + 10, fill=fill, stroke=C_TEXT, sw=1))
+    o.append(txt(bx, by + 30, "0", size=11, fill=C_DIM, anchor="start"))
+    o.append(txt(bx + 200, by + 30, "2 m", size=11, fill=C_DIM))
+    o.append(txt(bx + 400, by + 30, "4 m (1:50)", size=11, fill=C_DIM))
+    tx1, ty1, tx2, ty2 = w - 560, 1055, w - 60, 1127
+    o.append(rect(tx1, ty1, tx2, ty2, fill="#FFFFFF", stroke=C_TEXT, sw=2))
+    o.append(line(tx1 + 300, ty1, tx1 + 300, ty2, stroke=C_TEXT, sw=1))
+    o.append(txt(tx1 + 150, ty1 + 26, "CASA DE MARIONETT", size=15, weight="bold", spacing="2"))
+    o.append(txt(tx1 + 150, ty1 + 48, "ALZADO SUR", size=13, fill=C_ACCENT, weight="bold"))
+    o.append(txt(tx1 + 430, ty1 + 26, "fachada de entrada", size=13))
+    o.append(txt(tx1 + 430, ty1 + 46, "escala1:50 ·2026-11-28", size=11, fill=C_DIM))
+    o.append(txt(tx1 + 430, ty1 + 62, "docs/CASA_MARIONETT.md", size=9, fill=C_DIM))
+    return o, w, h
+
+
 # ═══════════════════════ HTML ══════════════════════════════════
 def svg_wrap(body, w, h, defs=""):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w:.0f} {h:.0f}" '
@@ -912,6 +1045,11 @@ def main():
     sec = svg_wrap(sec_body, sw_, sh_, defs)
     with open(os.path.join(base, "CASA_SECCION.svg"), "w", encoding="utf-8") as f:
         f.write(sec)
+    # alzado
+    alo_body, aw, ah = alzado_sur()
+    alo = svg_wrap(alo_body, aw, ah)
+    with open(os.path.join(base, "CASA_ALZADO.svg"), "w", encoding="utf-8") as f:
+        f.write(alo)
     # HTML
     html = f"""<!doctype html>
 <html lang="es"><head><meta charset="utf-8">
@@ -962,6 +1100,11 @@ def main():
   <p class="sub">La física en canto: cercha, lana10 cm, techo flotante de la caja acústica, sol de verano e invierno a15,8° S.</p>
   {sec}
  </section>
+ <section>
+  <h2>04 · ALZADO SUR (fachada de entrada)</h2>
+  <p class="sub">Lo que se ve al llegar: terracota, zócalo de piedra, celosía del patio, puerta con overpuerta y la faja de madera bajo el zinc.</p>
+  {alo}
+ </section>
  <div class="grid">
   <div class="card fisica"><h3>FÍSICA VERIFICADA</h3><ul>
    <li>Sol a15,8° S: verano82° → alero de0,80 m sombrea el100 %; invierno51° → mancha solar1,3–2,1 m.</li>
@@ -993,7 +1136,7 @@ def main():
 </body></html>"""
     with open(os.path.join(base, "CASA_MARIONETT_PLANOS.html"), "w", encoding="utf-8") as f:
         f.write(html)
-    print("OK: CASA_PB.svg, CASA_PA.svg, CASA_SECCION.svg, CASA_MARIONETT_PLANOS.html")
+    print("OK: CASA_PB.svg, CASA_PA.svg, CASA_SECCION.svg, CASA_ALZADO.svg, CASA_MARIONETT_PLANOS.html")
 
 if __name__ == "__main__":
     main()
