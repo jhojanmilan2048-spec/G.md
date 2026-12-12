@@ -2971,18 +2971,32 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             // v1.64.37: frase hablada, no boletín.
             ClimaNoticias.climaNatural(getApplication()) ?: ClimaNoticias.clima(getApplication(), null)
         } catch (_: Exception) { null }
-        val seccionClima = if (climaTexto != null) {
-            val grados = Regex("(\\d+)\\s*°C").find(climaTexto)
-                ?.groupValues?.get(1)?.toIntOrNull()
-            val comentario = when {
-                grados == null -> ""
-                grados <= 10 -> " Hace frío: abrígate, ¿eh? No es que me preocupe."
-                grados >= 28 -> " Hace calor; hidrátate o no vengas a quejarte."
-                else -> " Con este clima ni excusa tienes para quedarte dentro."
+        // v1.64.59 — PETICIÓN DE JHOJAN: el clima NO en cada saludo, solo
+        // de vez en cuando. Regla DETERMINISTA (sin azar): entra si es de
+        // madrugada-primeras horas de cada franja (6-7,12-13,19-20) O si el
+        // tiempo es notable (frío ≤10° / calor ≥28° medido, o lluvia,
+        // tormenta, granizo, nieve en la frase). El «dime tu ciudad» solo
+        // en la ventana también — molestar todos los días tampoco.
+        val grados = climaTexto?.let {
+            Regex("(\\d+)\\s*°C").find(it)?.groupValues?.get(1)?.toIntOrNull()
+        }
+        val tiempoNotable = (grados != null && (grados <= 10 || grados >= 28)) ||
+            Regex("(?i)lluvia|tormenta|granizo|nieve|chubasco|relámpago|trueno")
+                .containsMatchIn(climaTexto ?: "")
+        val ventanaClima = hora in 6..7 || hora in 12..13 || hora in 19..20
+        val seccionClima = when {
+            climaTexto != null && (ventanaClima || tiempoNotable) -> {
+                val comentario = when {
+                    grados == null -> ""
+                    grados <= 10 -> " Hace frío: abrígate, ¿eh? No es que me preocupe."
+                    grados >= 28 -> " Hace calor; hidrátate o no vengas a quejarte."
+                    else -> " Con este clima ni excusa tienes para quedarte dentro."
+                }
+                "\n$climaTexto.$comentario"
             }
-            "\n$climaTexto.$comentario"
-        } else {
-            "\nNo sé dónde estás todavía: dime tu ciudad («clima en Puno») y la guardo."
+            climaTexto == null && ventanaClima ->
+                "\nNo sé dónde estás todavía: dime tu ciudad («clima en Puno») y la guardo."
+            else -> ""
         }
 
         // G3 slice2 — RECUERDO PROACTIVO: un hecho fresco (≤48 h, aún no

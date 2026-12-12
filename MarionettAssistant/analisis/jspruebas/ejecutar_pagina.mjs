@@ -992,5 +992,24 @@ ok(!concGestoBlock.includes('Math.random') &&
         'v1.64.58: ningún literal de tipo duplicado (una sola verdad)');
 })();
 
+// ─── v1.64.59 — UX: dock arriba (lo tapaba el chat) + clima de vez en ───
+// ─── cuando en el saludo (peticiones de Jhojan,12/12/2026). ──────────────
+(() => {
+    ok(html.includes('#m18-dock{position:fixed;right:10px;top:10px') &&
+        html.includes('width:34px;height:34px') &&
+        html.includes('.m18-panel{position:fixed;right:10px;top:52px'),
+        'v1.64.59: dock arriba y pequeño — la barra de chat ya no lo tapa');
+    ok(vm.includes('val ventanaClima = hora in 6..7 || hora in 12..13 || hora in 19..20') &&
+        vm.includes('val tiempoNotable') &&
+        vm.includes('climaTexto != null && (ventanaClima || tiempoNotable)'),
+        'v1.64.59: clima solo de vez en cuando — ventana de franja O tiempo notable');
+    ok(vm.includes('climaTexto == null && ventanaClima'),
+        'v1.64.59: «dime tu ciudad» solo en la ventana (no molesta a todas horas)');
+    const i59 = vm.indexOf('PETICIÓN DE JHOJAN');
+    const f59 = vm.indexOf('val seccionHecho');
+    ok(i59 > 0 && f59 > i59 && !/Math\.random/.test(vm.slice(i59, f59)),
+        'v1.64.59: la regla del clima es determinista (sin azar)');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

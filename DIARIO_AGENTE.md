@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.58** (versionCode **150**) |
+| Versión entregada | **v1.64.59** (versionCode **151**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.58.zip` (SHA en `SHA256-v1.64.58.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.59.zip` (SHA en `SHA256-v1.64.59.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -796,6 +796,21 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
 - **Para él**: re-sincronize Gradle y Build → Make. Los avisos (Gradle8.13
   deprecado · AGP8.13.2 disponible) son WARNINGS — no bloquean.
 - **Regla nueva** (19) añadida abajo: solo su build valida Kotlin.
+
+## v1.64.59 — UX: dock arriba + clima de vez en cuando (12/12/2026)
+- **Sus2 peticiones**: (1) los botones 📦🔌 quedaban DEBAJO de la barra
+  de chat → arriba, pequeños (34 px), paneles colgando de `top:52px`.
+  (2) «el clima al saludar no debe ser siempre, solo de vez en cuando».
+- **Regla del clima (determinista, sin azar)**: entra solo si
+  `ventanaClima` (primeras2 h de cada franja:6-7/12-13/19-20) **o**
+  `tiempoNotable` (≤10°, ≥28°, lluvia/tormenta/granizo/nieve…). El
+  «dime tu ciudad» también solo en ventana. La sección puede quedar
+  vacía — antes SIEMPRE traía algo (esa era la queja).
+- **VOZ DE DANIELA — investigada, código intacto**: el diff v1.64.55→59
+  NO toca `VozDaniela*.kt`, `hablar` ni `precalentar`; mis handlers no
+  capturan saludos. Sin poder reproducir aquí (no hay app) → PREGUNTA
+  estructurada al usuario (ask_user) antes de tocar nada.
+- Verificación: batería **251 ok EXIT=0** (+4) · `node --check` ✓.
 
 ## ✅ Checklist PRE-entrega (correr siempre)
 

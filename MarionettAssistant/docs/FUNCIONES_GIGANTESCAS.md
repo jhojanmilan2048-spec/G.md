@@ -289,3 +289,17 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
   cero literales duplicados; las referencias calificadas de la VM intactas.
 - Batería247 ok (+4 tests que bloquean la regresión). Sus avisos de build
   (Gradle8.13 deprecado, AGP8.13.2) son WARNINGS — no bloquean.
+
+## v1.64.59 — UX: dock arriba y clima de vez en cuando
+- **Dock 📦🔌** movido a la esquina SUPERIOR derecha y en pequeño
+  (34 px, esquinas redondeadas): la barra de chat lo tapaba abajo —
+  petición de Jhojan. Los paneles colgán debajo (`top:52px`).
+- **El clima ya no sale en cada saludo** — petición: «que no lo haga
+  siempre, solo de vez en cuando». Regla DETERMINISTA en
+  `interpretarSaludoConDatos`: el clima entra solo si es de las primeras
+ 2 h de cada franja (6-7,12-13,19-20) **o** si el tiempo es notable
+  (frío ≤10°, calor ≥28°, lluvia/tormenta/granizo/nieve). El «dime tu
+  ciudad…» también solo en la ventana. Sin azar (test lo exige).
+- **Voz de Daniela**: investigada — `git diff` desde v1.64.55 NO toca
+  `VozDaniela*.kt` ni `VozDaniela.hablar`; pendiente de sus detalles.
+- Batería251 ok.

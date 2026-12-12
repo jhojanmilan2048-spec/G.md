@@ -1877,3 +1877,25 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
 - **Lección para el DIARIO**: solo su build valida Kotlin → ante entrega
   Kotlin, listar SIEMPRE lo tocado para que compile en su máquina primero.
 - Verificación:247 ok EXIT=0 (+4 tests-regresión) · llaves/paréntesis0/0.
+
+## v1.64.59 — UX (dock arriba + clima de vez en cuando) · VOZ en investigación
+- **Dock**: petición — la barra de chat tapaba el dock inferior → ahora
+  arriba (`top:10px`, botones34 px) y los paneles cuelgan de `top:52px`.
+- **Clima del saludo**: petición — NO siempre. Regla determinista en
+  `interpretarSaludoConDatos` (ChatViewModel): `ventanaClima` (6-7,
+  12-13,19-20) O `tiempoNotable` (≤10°/≥28°/lluvia|tormenta|granizo|
+  nieve|chubasco|relámpago|trueno); «dime tu ciudad» solo en ventana.
+  La sección puede quedar VACÍA (antes siempre traía algo).
+  El path del modelo (`saludoDatos`/`saludoAutomatico`) queda intacto —
+  ahí el modelo ya decide de vez en cuando.
+- **VOZ DE DANIELA — estado: código INTACTO**. Evidencia: `git diff
+  1573228..HEAD` (v1.64.55→59) NO incluye `VozDaniela*.kt`,
+  `ShimejiAssistantService.kt`, ni las secciones de habla de ChatActivity
+  (`VozDaniela.hablar` ~L5346, `precalentar` ~L416); mis adiciones al
+  pipeline devuelven `null` para saludos (están ANTES de
+  `interpretarSaludoConDatos` y no capturan «hola»). Hipótesis abiertas:
+  (a) el motor sherpa no inicializa en su build, (b) la preferencia de
+  voz quedó en «voz del sistema», (c) el fallo es de audio/micrófono del
+  entorno. **PENDIENTE de sus respuestas** (¿qué se escucha exactamente,
+  desde cuándo, qué dice «prueba tu voz»?).
+- Verificación:251 ok EXIT=0 · `node --check` ✓.
