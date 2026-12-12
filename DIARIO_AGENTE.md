@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.60** (versionCode **152**) |
+| Versión entregada | **v1.64.61** (versionCode **153**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.60.zip` (SHA en `SHA256-v1.64.60.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.61.zip` (SHA en `SHA256-v1.64.61.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -829,6 +829,15 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
 - **Decisión**: NO auto-descarga del modelo (decenas de MB — es SU
   decisión con su red); guiar, no imponer.
 - Verificación: batería **255 ok EXIT=0** (+4) · `node --check` ✓.
+
+## v1.64.61 — dock a la altura que se puede tocar (12/12/2026)
+- Reporte: «los botones están muy arriba y no se puede acceder» — con
+  edge-to-edge, `top:10px` (nuestro ajuste v1.64.59) quedaba BAJO la
+  barra de estado y el sistema se comía los toques.
+- Fix: dock `top:48px` · paneles `top:90px` · mismos34 px.
+- **Lección** (registrada en AI_HANDOFF): en edge-to-edge, ningún
+  target táctil por debajo de ~44 px del borde superior.
+- Batería255 ok (test del dock actualizado al valor nuevo).
 
 ## ✅ Checklist PRE-entrega (correr siempre)
 

@@ -1925,3 +1925,12 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   `ultimoError`) → «instala tu voz» si falta (~MB, verificada) o «usa tu
   voz nueva» si estaba apagada → «prueba tu voz».
 - Verificación:255 ok EXIT=0 (+4) · `node --check` ✓.
+
+## v1.64.61 — dock: de top:10px (bajo la status bar) a top:48px
+- Reporte: «los botones están muy arriba y no se puede acceder a ellos»
+  — con edge-to-edge, `top:10px` cae BAJO la barra de estado del
+  sistema (reloj/batería) y los toques se los lleva el sistema.
+- Fix: dock `top:48px` · paneles `top:90px` (antes52). Mismo tamaño
+ 34 px. Test del dock actualizado al valor nuevo.
+- Lección de UI Android: en edge-to-edge, NUNCA poner targets táctiles
+  por debajo de ~44 px desde el borde superior (status bar + holgura).

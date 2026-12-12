@@ -995,10 +995,10 @@ ok(!concGestoBlock.includes('Math.random') &&
 // ─── v1.64.59 — UX: dock arriba (lo tapaba el chat) + clima de vez en ───
 // ─── cuando en el saludo (peticiones de Jhojan,12/12/2026). ──────────────
 (() => {
-    ok(html.includes('#m18-dock{position:fixed;right:10px;top:10px') &&
+    ok(html.includes('#m18-dock{position:fixed;right:10px;top:48px') &&
         html.includes('width:34px;height:34px') &&
-        html.includes('.m18-panel{position:fixed;right:10px;top:52px'),
-        'v1.64.59: dock arriba y pequeño — la barra de chat ya no lo tapa');
+        html.includes('.m18-panel{position:fixed;right:10px;top:90px'),
+        'v1.64.61: dock a48px — ni bajo la barra de chat ni bajo la barra de estado');
     ok(vm.includes('val ventanaClima = hora in 6..7 || hora in 12..13 || hora in 19..20') &&
         vm.includes('val tiempoNotable') &&
         vm.includes('climaTexto != null && (ventanaClima || tiempoNotable)'),

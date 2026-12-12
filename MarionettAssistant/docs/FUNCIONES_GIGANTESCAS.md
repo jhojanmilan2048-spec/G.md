@@ -320,3 +320,9 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
   último error · «instala tu voz» → descarga verificada (~una vez) ·
   «prueba tu voz» → prueba sonora.
 - Batería255 ok (+4).
+
+## v1.64.61 — el dock, a la altura que se puede tocar
+- `top:10px` quedaba BAJO la barra de estado del sistema (edge-to-edge)
+  e inalcanzable — petición. Ahora `top:48px` (bajo el reloj/batería) y
+  los paneles cuelgan de `top:90px`. Botones pequeños (34 px) intactos.
+- Batería255 ok (test del dock actualizado al valor nuevo).

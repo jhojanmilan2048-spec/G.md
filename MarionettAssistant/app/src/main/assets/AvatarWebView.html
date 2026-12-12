@@ -64,13 +64,14 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
 
 <style>
 /* M18 — G14/G15 (v1.64.56): dock + paneles de compartir y dispositivos. */
-/* v1.64.59 (petición de Jhojan): arriba y PEQUEÑOS — la barra de chat
-   tapaba el dock en la esquina inferior. */
-#m18-dock{position:fixed;right:10px;top:10px;z-index:40;display:flex;gap:6px}
+/* v1.64.59: arriba y PEQUEÑOS (la barra de chat tapaba el dock abajo).
+   v1.64.61: top:48px — a los10px quedaba BAJO la barra de estado del
+   sistema (edge-to-edge) y no se podía tocar (petición de Jhojan). */
+#m18-dock{position:fixed;right:10px;top:48px;z-index:40;display:flex;gap:6px}
 #m18-dock button{width:34px;height:34px;border:none;border-radius:10px;font-size:15px;cursor:pointer;
 background:rgba(42,51,70,.92);color:#eaf2ff;box-shadow:0 2px 8px rgba(0,0,0,.4);padding:0}
 #m18-dock button:active{transform:scale(.94)}
-.m18-panel{position:fixed;right:10px;top:52px;z-index:41;width:min(360px,92vw);max-height:74vh;overflow:auto;
+.m18-panel{position:fixed;right:10px;top:90px;z-index:41;width:min(360px,92vw);max-height:74vh;overflow:auto;
 background:rgba(14,18,28,.96);color:#eaf2ff;border:1px solid rgba(255,255,255,.16);border-radius:14px;
 padding:14px;font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 10px 34px rgba(0,0,0,.5)}
 .m18-panel[hidden]{display:none}
