@@ -839,6 +839,20 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
   target táctil por debajo de ~44 px del borde superior.
 - Batería255 ok (test del dock actualizado al valor nuevo).
 
+## Investigación exhaustiva: funciones totalmente nuevas (12/12/2026)
+- Petición de Jhojan: «¿qué funciones totalmente nuevas necesita
+  Marionett? → investiga compañeros virtuales y agente asistente».
+- **8 búsquedas web en vivo**: apps companion2026 · proactividad
+  académica (3T, ProactiveAgent, sleep-time) · on-device Android ·
+  embodiment/emoción · wearables (fracasos+Muse) · ética/leyes/soledad ·
+  robótica LOVOT · notificaciones NN/g.
+- Entregable: **`MarionettAssistant/docs/INVESTIGACION_COMPANIONES_2026.md`**
+  — panorama con fuentes, ciencia citada, tabla de activos-vs-vacíos de
+  Marionett, **16 propuestas nuevas** en8 grupos (memoria viva,
+  proactividad calibrada, embodiment, superficies, puente social, agente
+  que hace, voz prosódica, seguridad/leyes) + priorización.
+- **Sin bump ni ZIP** (solo docs; regla18/19 no aplican). Commit `docs:`.
+
 ## ✅ Checklist PRE-entrega (correr siempre)
 
 1. `grep`/`sed` de cada ancla contra el disco (nada de números de memoria).
