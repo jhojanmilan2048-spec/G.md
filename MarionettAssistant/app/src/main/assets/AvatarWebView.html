@@ -8128,6 +8128,8 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             if (!d) return { ok: false, frase: 'Ese dispositivo no existe.' };
             this.contador += 1;
             if (accion === 'toggle') d.on = !d.on;
+            else if (accion === 'encender') d.on = true;
+            else if (accion === 'apagar') d.on = false;
             else if (accion === 'nivel' && typeof valor === 'number') {
                 d.nivel = Math.max(0, Math.min(100, Math.round(valor)));
                 d.on = d.nivel > 0;
@@ -8334,6 +8336,11 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             else if (r.conectado) estadoDisp(r.demo
                 ? 'MODO DEMO — nada físico se mueve hasta conectar de verdad.'
                 : 'Conectado (' + r.modo + '). ' + r.dispositivos.length + ' dispositivo(s).');
+            // M18-bis: el espejo en Kotlin (DispositivosEspejo) lee esto para
+            // que la voz consulte el estado de forma síncrona.
+            if (window.AndroidBridge && AndroidBridge.onDispositivos) {
+                AndroidBridge.onDispositivos(JSON.stringify(Disp.resumen()));
+            }
         }
         window.__dispPintar = pintarDisp;
         $('disp-modo').addEventListener('change', () => {
@@ -8371,6 +8378,19 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             return Compartir.compartir(titulo || 'De Marionett', archivos);
         };
         window.__compartirCaptura = function () { return Compartir.capturarMundo(); };
+        // M18-bis: la voz (Kotlin) pide compartir; ejecuta ese regalo.
+        window.__compartirPorVoz = function (objeto) {
+            if (objeto === 'captura') { $('comp-captura').click(); return 'captura'; }
+            if (objeto === 'planos') { $('comp-enlace').click(); return 'planos'; }
+            if (objeto === 'mensaje') { $('comp-mensaje').click(); return 'mensaje'; }
+            if (objeto === 'archivos') {
+                const f = Compartir.recibidos.find(x => x._file);
+                if (f) { reenviar(f); return 'archivos'; }
+                estadoComp(vozDe(COMP_FRASES.vacio, Compartir.seq));
+                return 'vacio';
+            }
+            return 'desconocido';
+        };
         window.__dispEstado = function () { return Disp.resumen(); };
         window.__dispConectar = function (cfg) {
             const res = Disp.conectar(cfg);

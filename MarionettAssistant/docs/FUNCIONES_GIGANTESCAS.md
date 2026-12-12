@@ -261,3 +261,20 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
   determinista (sin azar). APIs `window.__compartir*` y `window.__disp*`
   listas para M18-bis (órdenes por voz).
 - Batería223 ok. **M18 entregado**.
+
+## v1.64.57 — M18-bis: la voz manda en el panel (G14/G15)
+- **«enciende la luz del salón» / «apaga el enchufe» / «sube la luz al70%»
+  / «avísame en la tablet»** → parseo puro en `AgentIntentPolicy` (verbos ES
+  + objetos; conservador: sin objeto o sin verbo claro no hay pedido),
+  resolución contra los dispositivos VIVOS (`resolverDispositivo`: acentos
+  ignorados, «luz del salon» casa con `demo.luz_salon`) y comando al HTML.
+- **«¿qué dispositivos tienes?» / «estado de los dispositivos»** → enumera
+  el espejo `DispositivosEspejo` (el HTML empuja su estado real por
+  `AndroidBridge.onDispositivos`); sin conexión lo dice claro.
+- **«comparte los planos / la captura / mis archivos / tu mensaje»** →
+  ejecuta ese regalo del panel 📦 en el HTML (cadena canShare→share→
+  descarga de v1.64.56) con frase honesta: «por donde este navegador me
+  deje» (WebView sin `navigator.share`).
+- Frases SUyas sin modelo (estilo G13), cadena DESPUÉS de rituales en el
+  pipeline, `TsunderePersonality` intacto (regla16), sin azar en policy y
+  espejo (test lo exige). Batería239 ok.

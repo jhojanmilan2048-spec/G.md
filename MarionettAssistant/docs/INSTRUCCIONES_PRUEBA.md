@@ -979,3 +979,16 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    `ha`). Sin conexión → mensaje honesto: «Revisa la URL — yo no puedo
    inventar un broker».
 
+### M18-bis · por voz (v1.64.57)
+
+1. «enciende la luz del salón» → la luz del salón se enciende (o el
+   dispositivo vivo cuyo nombre case — acentos ignorados).
+2. «apaga el enchufe» · «sube la luz al70%» · «baja la luz al30%».
+3. «avísame en la tablet» → la tablet recibe su aviso.
+4. «¿qué dispositivos tienes?» → los enumera con su modo (demo, conste).
+5. «comparte los planos» / «comparte la captura» / «comparte mis archivos»
+   / «comparte tu mensaje» → se abre la hoja nativa (preview) o la
+   descarga (WebView de la app), con su frase.
+6. Si no existe el dispositivo o el panel no está listo, lo DICE en vez de
+   inventar («No conozco… míralo en el panel 🔌»).
+

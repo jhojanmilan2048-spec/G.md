@@ -900,5 +900,76 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(bloque.length > 8000, `M18: bloque extenso (${bloque.length} chars)`);
 })();
 
+// ─── M18-bis — VOZ: dispositivos + compartir por orden hablada (v1.64.57) ──
+(() => {
+    const policy = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/domain/agent/AgentIntentPolicy.kt'), 'utf8');
+    const espejo = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/domain/dispositivos/DispositivosEspejo.kt'), 'utf8');
+    const avatar = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarView.kt'), 'utf8');
+    const ctrl = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarController.kt'), 'utf8');
+    const act = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'), 'utf8');
+
+    ok(policy.includes('fun parsearDispositivo(solicitud: String): DispositivoPedido?') &&
+        policy.includes('data class DispositivoPedido'),
+        'M18-bis: parsearDispositivo puro en AgentIntentPolicy (estilo G13)');
+    ok(policy.includes('"enciende"') && policy.includes('"apaga"') &&
+        policy.includes('"avisa"') && policy.includes('"enchufe"') && policy.includes('"tablet"'),
+        'M18-bis: verbos ES (enciende/apaga/sube/avisa) + objetos (enchufe/tablet…)');
+    ok(policy.includes('fun resolverDispositivo') && policy.includes('it !in stopWords'),
+        'M18-bis: resolver conservador contra ids vivos (sin coincidencia → null)');
+    ok(policy.includes('lamparas?|bombillas?'),
+        'M18-bis-regresión: alias lámpara/bombilla → luz en el resolver');
+    ok(policy.includes('val cTok = ali(c).split') &&
+        policy.includes('Mismo filtro en los tokens del candidato'),
+        'M18-bis-regresión: tokens del candidato TAMBIÉN filtrados («la» ⊄ «lampara»)');
+    ok(vm.includes('val id = vivos.find { it.id == crudo || it.nombre == crudo }?.id ?: crudo'),
+        'M18-bis-regresión: la VM manda SIEMPRE el id canónico (no el nombre)');
+    ok(policy.includes('\\s+(?:a|al)\\s*\\d{1,3}\\s*%?$'),
+        'M18-bis-regresión: «al70%» pegado se limpia del nombre (regex sin espacio)');
+    ok(policy.includes('fun esConsultaDispositivos') &&
+        policy.includes('fun parsearCompartir(solicitud: String): String?'),
+        'M18-bis: consulta «¿qué dispositivos tienes?» + parseo «comparte…»');
+    ok(policy.includes('"plano" in t || "casa" in t') && policy.includes('"captura" in t') &&
+        policy.includes('"archivo" in t') && policy.includes('"mensaje" in t'),
+        'M18-bis:4 regalos — planos, captura, archivos, mensaje');
+    ok(!policy.includes('Math.random') && !policy.includes('UUID.randomUUID'),
+        'M18-bis: la policy sigue pura — sin azar en todo el archivo');
+    ok(vm.includes('interpretarDispositivos(original)?.let { return it }') &&
+        vm.includes('interpretarCompartir(original)?.let { return it }'),
+        'M18-bis: cableado en el pipeline de voz de la VM (sin modelo)');
+    ok(vm.indexOf('aplicarRitualSemanal(original)?.let { return it }') > 0 &&
+        vm.indexOf('aplicarRitualSemanal(original)?.let { return it }') <
+        vm.indexOf('interpretarDispositivos(original)?.let { return it }'),
+        'M18-bis: entra DESPUÉS de G13 (no pisa los rituales)');
+    ok(vm.includes('var onDispositivoVoz') && vm.includes('var onCompartirVoz') &&
+        vm.includes('No conozco «') && vm.includes('DispositivosEspejo'),
+        'M18-bis: callbacks + rechazo honesto + espejo en la VM');
+    ok(espejo.includes('object DispositivosEspejo') &&
+        espejo.includes('fun actualizar(json: String)') &&
+        !espejo.includes('Math.random') && !espejo.includes('UUID.randomUUID'),
+        'M18-bis: espejo determinista (sin azar; JSON roto conserva estado)');
+    ok(avatar.includes('fun dispositivoComandar') && avatar.includes('__dispComandar') &&
+        avatar.includes('fun compartirPorVoz') && avatar.includes('__compartirPorVoz'),
+        'M18-bis: AvatarView → HTML (fuego y olvido con guard if(window.…))');
+    ok(avatar.includes('fun onDispositivos(json: String)') && avatar.includes('var onDispositivos'),
+        'M18-bis: puente JS→Kotlin @JavascriptInterface onDispositivos');
+    ok(ctrl.includes('fun dispositivoComandar') && ctrl.includes('fun compartirPorVoz') &&
+        ctrl.includes('avatarView.onDispositivos'),
+        'M18-bis: AvatarController delega comandos y reenvía el espejo');
+    ok(act.includes('DispositivosEspejo.actualizar(json)') &&
+        act.includes('viewModel.onDispositivoVoz') && act.includes('viewModel.onCompartirVoz'),
+        'M18-bis: Activity cablea espejo + los2 callbacks');
+    ok(html.includes('window.__compartirPorVoz = function (objeto)') &&
+        html.includes('AndroidBridge.onDispositivos(JSON.stringify(Disp.resumen()))'),
+        'M18-bis: HTML ejecuta el regalo pedido y empuja su estado');
+    ok(html.includes("else if (accion === 'encender') d.on = true;") &&
+        html.includes("else if (accion === 'apagar') d.on = false;"),
+        'M18-bis: comandar acepta encender/apagar (no solo toggle)');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

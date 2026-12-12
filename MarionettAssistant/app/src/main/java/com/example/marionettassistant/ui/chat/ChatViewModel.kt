@@ -1964,6 +1964,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     @Volatile
     var onPedirCofre: (() -> Unit)? = null
 
+    /** M18-bis — voz → panel 🔌 (G15): la Activity lo cablea al AvatarView. */
+    @Volatile
+    var onDispositivoVoz: ((accion: String, id: String, nivel: Int?) -> Unit)? = null
+
+    /** M18-bis — voz → compartir (G14): objeto = planos|captura|archivos|mensaje. */
+    @Volatile
+    var onCompartirVoz: ((objeto: String) -> Unit)? = null
+
     /**
      * G4 — alta/baja/consulta de reglas de entrenamiento, determinista
      * (sin modelo). Parseo puro en `AgentIntentPolicy`; escritura en
@@ -2103,6 +2111,54 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val hora = String.format(Locale.getDefault(), "%02d:%02d", pedido.hora, pedido.minuto)
         return "Anotado: cada $dia a las $hora, «${routine.title}». " +
             "No es que espere ese día ni nada."
+    }
+
+    // ── M18-bis — DISPOSITIVOS Y COMPARTIR POR VOZ (sin modelo) ─────────
+    //    Parseo puro en AgentIntentPolicy; estado real en DispositivosEspejo
+    //    (espejo del panel 🔌); la acción viaja al HTML por AvatarView.
+
+    private fun interpretarDispositivos(original: String): String? {
+        if (AgentIntentPolicy.esConsultaDispositivos(original)) {
+            val espejo = com.example.marionettassistant.domain.dispositivos
+                .DispositivosEspejo
+            if (!espejo.conectado || espejo.dispositivos.isEmpty()) {
+                return "No tengo ningún dispositivo conectado. Ábrelo tú en el panel 🔌 y hablamos."
+            }
+            val nombres = espejo.dispositivos.joinToString(", ") { it.nombre }
+            val modo = if (espejo.demo) " (Modo demo, conste.)" else ""
+            return "Ahora veo ${espejo.dispositivos.size}: $nombres.$modo"
+        }
+        val pedido = AgentIntentPolicy.parsearDispositivo(original) ?: return null
+        val vivos = com.example.marionettassistant.domain.dispositivos
+            .DispositivosEspejo.dispositivos
+        val crudo = AgentIntentPolicy.resolverDispositivo(
+            pedido.nombre,
+            vivos.flatMap { listOf(it.id, it.nombre) }
+        ) ?: return "No conozco «${pedido.nombre ?: "eso"}». Míralo en el panel 🔌 antes de mandarme."
+        // El resolver puede devolver el id o el nombre: manda SIEMPRE el id.
+        val id = vivos.find { it.id == crudo || it.nombre == crudo }?.id ?: crudo
+        val nombreBonito = vivos.find { it.id == id }?.nombre ?: id
+        onDispositivoVoz?.invoke(pedido.accion, id, pedido.nivel)
+            ?: return "El panel 🔌 todavía no está listo."
+        val nivelTxt = pedido.nivel?.let { " al $it%" } ?: ""
+        return when (pedido.accion) {
+            "encender" -> "Encendí $nombreBonito$nivelTxt. No me lo pidas otra vez tan rápido."
+            "apagar" -> "Apagué $nombreBonito. Ya está, ¿contento?"
+            "nivel" -> "Puse $nombreBonito$nivelTxt."
+            else -> "Aviso mandado a $nombreBonito. No digas que no te avisé."
+        }
+    }
+
+    private fun interpretarCompartir(original: String): String? {
+        val objeto = AgentIntentPolicy.parsearCompartir(original) ?: return null
+        val destino = when (objeto) {
+            "planos" -> "los planos de la casa"
+            "captura" -> "una captura de mi mundo"
+            "archivos" -> "el archivo más reciente que me diste"
+            else -> "este mensaje"
+        }
+        onCompartirVoz?.invoke(objeto) ?: return "El panel todavía no está listo."
+        return "Ahí van $destino — por donde este navegador me deje."
     }
 
     // ── G10 — COFRE: «abre el cofre» (huella) / «cierra el cofre». ──
@@ -2649,6 +2705,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // G13 — RITUALES SEMANALES: «cada viernes brindis» — alta/consulta
         // sin modelo; la alarma semanal vive en LocalActionRoutine.
         aplicarRitualSemanal(original)?.let { return it }
+
+        // M18-bis — DISPOSITIVOS + COMPARTIR POR VOZ: «enciende la luz del
+        // salón» / «comparte los planos» — sin modelo; el estado vive en
+        // DispositivosEspejo (espejo del panel 🔌) y la acción va al HTML.
+        interpretarDispositivos(original)?.let { return it }
+        interpretarCompartir(original)?.let { return it }
 
         // M2/M3 — gimnasio: diario y XP con cifras VERIFICADAS y sin modelo.
         interpretarEntrenamiento(original)?.let { return it }

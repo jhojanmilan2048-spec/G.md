@@ -84,6 +84,7 @@ class AvatarView @JvmOverloads constructor(
     var onObjetoTocado: ((String) -> Unit)? = null
     var onCuerpoEvento: ((String) -> Unit)? = null
     var onPensamiento: ((String) -> Unit)? = null   // M7.9: conciencia
+    var onDispositivos: ((String) -> Unit)? = null  // M18-bis: espejo del panel 🔌
     var onAnimacionError   : ((String) -> Unit)? = null
     var onDiagnosticoListo : ((String) -> Unit)? = null
     var onClipsMedidos     : ((String) -> Unit)? = null
@@ -443,6 +444,17 @@ class AvatarView @JvmOverloads constructor(
         post { if (!released) evaluateJavascript("if(window.tomarFoto) window.tomarFoto()", null) }
     }
 
+    /** M18-bis — voz → panel 🔌 (G15): comando de dispositivo, fuego y olvido. */
+    fun dispositivoComandar(id: String, accion: String, nivel: Int?) = ejecutarComandoVisual(
+        "if(window.__dispComandar) window.__dispComandar(" +
+            "${JSONObject.quote(id)}, ${JSONObject.quote(accion)}, ${nivel ?: "null"})"
+    )
+
+    /** M18-bis — voz → compartir (G14): objeto = planos|captura|archivos|mensaje. */
+    fun compartirPorVoz(objeto: String) = ejecutarComandoVisual(
+        "if(window.__compartirPorVoz) window.__compartirPorVoz(${JSONObject.quote(objeto)})"
+    )
+
     /** F5: una reacción pequeña a un aviso del sistema. Solo viaja el tipo. */
     fun reaccionarAviso(tipo: String) {
         if (released) return
@@ -683,6 +695,13 @@ class AvatarView @JvmOverloads constructor(
             // M7.9: conciencia — ella inicia conversación sola.
             if (released) return
             post { if (!released) onPensamiento?.invoke(json) }
+        }
+
+        @JavascriptInterface
+        fun onDispositivos(json: String) {
+            // M18-bis: el panel 🔌 empuja su estado para que la voz lea en frío.
+            if (released) return
+            post { if (!released) onDispositivos?.invoke(json) }
         }
 
         @JavascriptInterface

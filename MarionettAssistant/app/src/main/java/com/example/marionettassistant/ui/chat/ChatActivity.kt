@@ -1465,6 +1465,20 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         viewModel.onPedirCofre = {
             runOnUiThread { abrirCofreConHuella() }
         }
+        // M18-bis — voz → panel 🔌 y compartir: el espejo se actualiza con
+        // lo que empuja el HTML (AndroidBridge.onDispositivos).
+        avatarController.onDispositivos = { json ->
+            runOnUiThread {
+                com.example.marionettassistant.domain.dispositivos
+                    .DispositivosEspejo.actualizar(json)
+            }
+        }
+        viewModel.onDispositivoVoz = { accion, id, nivel ->
+            avatarController.dispositivoComandar(id, accion, nivel)
+        }
+        viewModel.onCompartirVoz = { objeto ->
+            avatarController.compartirPorVoz(objeto)
+        }
         // M4: eventos de la arena (su código corriendo en el Worker).
         avatarController.onHabilidadEvento = { json ->
             runOnUiThread { procesarEventoHabilidad(json) }

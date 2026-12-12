@@ -69,13 +69,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.56** (versionCode **148**) |
+| Versión entregada | **v1.64.57** (versionCode **149**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.56.zip` (SHA en `SHA256-v1.64.56.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.57.zip` (SHA en `SHA256-v1.64.57.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
-| Pendiente de Jhojan | **M11–M18 ENTREGADOS** (M18 = compartir + dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
+| Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
 
 ---
 
@@ -109,6 +109,7 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 | M16 | **G11/G12/G13** | Vida física (21 ociosas) · proactividad · rituales · alma tsundere | ✓ v1.64.51-55 |
 | M17 | **Casa** | Casa completa: arquitectura y planos (`docs/CASA_MARIONETT.md`) | ✅ ENTREGADO (`59168cf`) — construir con su visto bueno |
 | M18 | **G14+G15** | Compartir archivos (W3C share) + dispositivos (MQTT/HA/demo) | ✅ ENTREGADO v1.64.56 |
+| M18-bis | **Voz G14/G15** | «enciende la luz» / «comparte los planos» por voz (sin modelo) | ✅ ENTREGADO v1.64.57 |
 
 **Todos los hitos M11–M16 entregados** (auditado con `git log` el2026-11-28:
 el ✓ viejo de M11 era «orden acordado» — G2 no tenía commit). Siguiente:
@@ -750,6 +751,26 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
 - **Verificación**: batería **223 ok EXIT=0** (+22) + smoke node (codec
   roundtrip, catálogo sin blobs, resumen JSON-safe) + `node --check` ✓.
 - **M18-bis pendiente**: órdenes por voz (Kotlin `AgentIntentPolicy`).
+
+## M18-bis — la voz manda en el panel (v1.64.57, v149)
+- **Petición**: «M18 por voz» — retomar el pendiente anotado en v1.64.56.
+- **Diseño** (patrón G13): parseo PURO en `AgentIntentPolicy` → VM
+  síncrona → `AvatarView`→HTML; el estado VUELVE por el puente
+  `AndroidBridge.onDispositivos` → `DispositivosEspejo` (espejo en memoria).
+  Sin modelo, sin azar, sin tocar `TsunderePersonality` (regla16).
+- **Órdenes**: enciende/apaga/nivel%/avisar con objetos ES (luz, enchufe,
+  tablet…) + resolución con acentos ignorados («luz del salon» →
+  `demo.luz_salon`); consulta «¿qué dispositivos tienes?»; compartir
+  planos/captura/archivos/mensaje. Conservador: sin verbo+objeto claros →
+  no hay pedido; sin coincidencia → lo dice («No conozco…»).
+- **Cadena**: MISMO sitio que G13 (tras rituales, antes del gimnasio);
+  comprobado que `interpretarOrdenDeArchivos` (VERBOS ordena/organiza/…)
+  y los markers de memoria no se comen «comparte».
+- **Verificación**: batería **239 ok EXIT=0** (+16) · `node --check` ✓ ·
+  llaves/paréntesis de los6 .kt SIN delta vs HEAD · sin JVM (build = su
+  Android Studio, honesto).
+- **v1.64.56 recordatorio**: ZIP `ed00c734…` + release + raw302 + blob
+  API idéntico — entregado en el turno anterior.
 
 ## ✅ Checklist PRE-entrega (correr siempre)
 

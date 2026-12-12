@@ -1833,3 +1833,30 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
 - **M18-bis (pendiente, no hecho)**: órdenes por voz — «enciende la luz»,
   «comparte los planos» — vía `AgentIntentPolicy` + ganchos `window.__disp*`
   / `window.__compartir*` (requiere edición Kotlin + build del usuario).
+
+## M18-bis = VOZ de G14+G15 (v1.64.57)
+**Hecho**: órdenes habladas para lo entregado en v1.64.56.
+- **Policy** (`AgentIntentPolicy`): `DispositivoPedido` + `parsearDispositivo`
+  (verbos ES: enciende/apaga/sube-pon-nivel%/avisa+destino tablet…;
+  objetos: luz, enchufe, tablet, salón… — conservador), `resolverDispositivo`
+  (puro: acentos ignorados + tokens sin stopwords), `esConsultaDispositivos`
+  y `parsearCompartir` → planos|captura|archivos|mensaje.
+- **Espejo** (`domain/dispositivos/DispositivosEspejo.kt`, NUEVO): recibe el
+  JSON de `Disp.resumen()` por `AndroidBridge.onDispositivos` y ofrece estado
+  SÍNCRONO a la VM. JSON roto conserva el último bueno; sin azar.
+- **VM**: `interpretarDispositivos` / `interpretarCompartir` en el pipeline
+  (JUSTO TRAS G13), callbacks `onDispositivoVoz` / `onCompartirVoz`,
+  rechazos honestos («No conozco… míralo en el panel 🔌», «El panel todavía
+  no está listo»). La consulta enumera el espejo con su modo rotulado.
+- **Puente**: `AvatarView.dispositivoComandar/compartirPorVoz` →
+  `window.__dispComandar` / `window.__compartirPorVoz` (fuego y olvido,
+  guard `if(window.…)`); `AvatarController` delega SIN gate avatarListo
+  (documentado: el documento puede ir antes que el VRM). Activity cablea
+  los3 puntos (espejo +2 callbacks).
+- **HTML**: `Disp.comandar` acepta `encender`/`apagar` (además de
+  toggle/nivel/avisar); `__compartirPorVoz(objeto)` dispara los botones del
+  panel; `pintarDisp` empuja el espejo en cada cambio.
+- **Verificación**:239 ok EXIT=0 (+16 M18-bis); `node --check` ✓; llaves y
+  paréntesis SIN delta vs HEAD en los6 .kt editados (kotlinc imposible en
+  este contenedor — el build real sigue siendo el de Android Studio).
+  Regla16 intacta: no se tocó `TsunderePersonality` ni el SYSTEM_PROMPT.

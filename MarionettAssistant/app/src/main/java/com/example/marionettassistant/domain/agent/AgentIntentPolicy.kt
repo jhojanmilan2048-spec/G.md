@@ -487,6 +487,119 @@ object AgentIntentPolicy {
         ).containsMatchIn(n)
     }
 
+    // ── M18-bis — DISPOSITIVOS por voz (G15): parseo PURO y conservador.
+    //    «enciende la luz del salón» / «apaga el enchufe» / «sube la luz
+    //    al70%» / «avísame en la tablet». Sin modelo, sin azar. ──
+
+    /** Pedido de dispositivo: acción (encender|apagar|nivel|avisar) + objeto. */
+    data class DispositivoPedido(
+        val accion: String,
+        val nombre: String?,
+        val nivel: Int?
+    )
+
+    private val dispositivoObjetos = setOf(
+        "luz", "luces", "lampara", "lamparas", "bombilla", "enchufe", "enchufes",
+        "tomacorriente", "tablet", "celular", "movil", "telefono", "sensor",
+        "dispositivo", "dispositivos", "ventilador", "salon", "cuarto",
+        "escritorio", "dormitorio", "cocina", "bano"
+    )
+    private val dispositivoEncender = setOf(
+        "enciende", "encender", "encienda", "prende", "prender", "prend",
+        "activa", "activar", "conecta", "conectar"
+    )
+    private val dispositivoApagar = setOf(
+        "apaga", "apagar", "apague", "apagues", "apaguen", "apago",
+        "desconecta", "desconectar", "desconecto"
+    )
+    private val dispositivoNivel = setOf(
+        "sube", "subir", "suba", "baja", "bajar", "baje", "pon", "pone",
+        "poner", "ponga", "aumenta", "aumentar", "reduce", "reducir",
+        "ajusta", "ajustar"
+    )
+    private val dispositivoAvisar = setOf("avisa", "avisame", "aviseme", "avisar")
+    private val dispositivoDestinoAviso = setOf("tablet", "celular", "movil", "telefono")
+
+    fun parsearDispositivo(solicitud: String): DispositivoPedido? {
+        val t = normalizar(solicitud)
+        if (t.isEmpty() || t.length > 120) return null
+        val pos = dispositivoObjetos
+            .mapNotNull { p -> t.indexOf(p).takeIf { i -> i >= 0 } }
+            .minOrNull() ?: return null // conservador: sin objeto no hay pedido
+        val nivel = Regex("""(\d{1,3})\s*%""").find(t)
+            ?.groupValues?.get(1)?.toIntOrNull()?.coerceIn(0, 100)
+        val tiene = { verbos: Set<String> -> verbos.any { v -> t.contains(v) } }
+        val accion = when {
+            tiene(dispositivoAvisar) &&
+                dispositivoDestinoAviso.any { d -> t.contains(d) } -> "avisar"
+            nivel != null && tiene(dispositivoNivel) -> "nivel"
+            tiene(dispositivoApagar) -> "apagar"
+            tiene(dispositivoEncender) -> "encender"
+            else -> return null // conservador: verbo claro o nada
+        }
+        val nombre = t.substring(pos)
+            .replace(Regex("""\s+(?:a|al)\s*\d{1,3}\s*%?$"""), "")
+            .trim(' ', '.', ',', '?', '!', '¿', '¡')
+            .ifEmpty { null }
+        return DispositivoPedido(accion = accion, nombre = nombre, nivel = nivel)
+    }
+
+    /**
+     * M18-bis — empareja el nombre hablado con los ids/nombres VIVOS del
+     * panel 🔌. Conservador: sin coincidencia → null (la VM lo dice claro).
+     * Acentos ignorados; «luz del salon» casa con «demo.luz_salon».
+     */
+    fun resolverDispositivo(nombre: String?, candidatos: List<String>): String? {
+        if (nombre == null || candidatos.isEmpty()) return null
+        // Alias del habla: «lámpara»/«bombilla» SON «luz» para ella.
+        fun ali(s: String): String = normalizar(s)
+            .replace(Regex("""\b(?:lamparas?|bombillas?)\b"""), "luz")
+        val n = ali(nombre)
+        candidatos.find { ali(it) == n }?.let { return it }
+        candidatos.find { c ->
+            val nc = ali(c)
+            nc.contains(n) || n.contains(nc)
+        }?.let { return it }
+        val nTok = n.split(Regex("[^a-z0-9]+"))
+            .filter { it.isNotEmpty() && it !in stopWords && it.length > 2 }
+        if (nTok.isEmpty()) return null
+        return candidatos.find { c ->
+            // Mismo filtro en los tokens del candidato: sin él, «la» (de
+            // «Sensor de la sala») casa con «lampara» por subcadena.
+            val cTok = ali(c).split(Regex("[^a-z0-9]+"))
+                .filter { it.isNotEmpty() && it !in stopWords && it.length > 2 }
+            nTok.all { a -> cTok.any { b -> b.contains(a) || a.contains(b) } }
+        }
+    }
+
+    /** «¿qué dispositivos tienes?» / «estado de los dispositivos». */
+    fun esConsultaDispositivos(solicitud: String): Boolean {
+        val n = normalizar(solicitud)
+            .trim('¿', '¡', '«', '»', '"', '\'', ' ', '.', '!', '?', ',', ':')
+        if (n.isEmpty() || n.length > 80) return false
+        return Regex(
+            """^(?:que|cuales|dime|lista|muestra|cuenta)\s+(?:los\s+|las\s+|mis\s+|tus\s+)?dispositivos"""
+        ).containsMatchIn(n) || Regex(
+            """^(?:estado|como\s+esta)\s+(?:de\s+)?(?:los\s+|las\s+|mis\s+|tus\s+)?dispositivos"""
+        ).containsMatchIn(n)
+    }
+
+    // ── M18-bis — COMPARTIR por voz (G14): «comparte los planos». ──
+
+    /** Devuelve el objeto a compartir: planos|captura|archivos|mensaje. */
+    fun parsearCompartir(solicitud: String): String? {
+        val t = normalizar(solicitud)
+        if (t.isEmpty() || t.length > 120) return null
+        if (!Regex("""\bcompart\w*\b""").containsMatchIn(t)) return null
+        return when {
+            "plano" in t || "casa" in t -> "planos"
+            "captura" in t || "foto" in t || "pantalla" in t -> "captura"
+            "archivo" in t || "documento" in t -> "archivos"
+            "mensaje" in t || "texto" in t -> "mensaje"
+            else -> null // conservador: «comparte» suelto no basta
+        }
+    }
+
     /** Solo habilita la búsqueda web ante petición de búsqueda o una pregunta claramente actual. */
     fun esSolicitudBusquedaWeb(solicitud: String): Boolean {
         val normalizada = webNegationNormalizer.replace(normalizar(solicitud), "not")

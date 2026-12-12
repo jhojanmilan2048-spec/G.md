@@ -63,6 +63,7 @@ class AvatarController(
     var onObjetoTocado: ((json: String) -> Unit)? = null
     var onCuerpoEvento: ((json: String) -> Unit)? = null
     var onPensamiento: ((json: String) -> Unit)? = null   // M7.9
+    var onDispositivos: ((json: String) -> Unit)? = null  // M18-bis: espejo 🔌
 
     /** Error del motor de dibujo (no de un clip): el avatar puede no verse. */
     var onErrorMotor: ((String) -> Unit)? = null
@@ -166,6 +167,10 @@ class AvatarController(
 
         avatarView.onPensamiento = { json ->
             onPensamiento?.invoke(json)
+        }
+
+        avatarView.onDispositivos = { json ->
+            onDispositivos?.invoke(json)
         }
     }
 
@@ -376,6 +381,18 @@ class AvatarController(
         repososPedidos = activo
         if (!avatarListo) return
         avatarView.repososAutomaticos(activo)
+    }
+
+    // ─── M18-bis — voz → panel 🔌 y compartir ─────────────────────────
+    // Sin gate avatarListo: el documento puede estar listo antes que el VRM
+    // (el guard de `if(window.__…)` en el HTML cubre el caso contrario).
+
+    fun dispositivoComandar(id: String, accion: String, nivel: Int?) {
+        avatarView.dispositivoComandar(id, accion, nivel)
+    }
+
+    fun compartirPorVoz(objeto: String) {
+        avatarView.compartirPorVoz(objeto)
     }
 
     /**
