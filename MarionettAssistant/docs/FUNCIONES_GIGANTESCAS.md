@@ -303,3 +303,20 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 - **Voz de Daniela**: investigada — `git diff` desde v1.64.55 NO toca
   `VozDaniela*.kt` ni `VozDaniela.hablar`; pendiente de sus detalles.
 - Batería251 ok.
+
+## v1.64.60 — la voz de Daniela: diagnóstico + aviso honesto
+- **Su reporte** (ask_user): la app SÍ habla, pero con la voz del
+  SISTEMA, desde el último build. Evidencia: el código de la voz está
+  intacto (diff v1.64.55→60 no toca `VozDaniela*.kt`); la preferencia
+  por defecto es ACTIVA — el único camino a la voz del sistema es
+  `disponible=false`: **modelo no instalado** (filesDir: probable
+  desinstalación/reinstalación al cambiar de build) o «usa la voz del
+  sistema» dicho en su momento.
+- **Arreglo en la app**: cuando `hablar()` cae al sistema porque Daniela
+  NO está disponible, ahora avisa **una vez por sesión** con el mando
+  exacto — «dime *instala tu voz*» (falta el modelo) o «dime *usa tu
+  voz nueva*» (estaba apagada). Antes era silencio: imposible saber.
+- **Sus mandos** (ya existentes): «¿qué voz usas?» → diagnóstico +
+  último error · «instala tu voz» → descarga verificada (~una vez) ·
+  «prueba tu voz» → prueba sonora.
+- Batería255 ok (+4).

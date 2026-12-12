@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.59** (versionCode **151**) |
+| Versión entregada | **v1.64.60** (versionCode **152**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.59.zip` (SHA en `SHA256-v1.64.59.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.60.zip` (SHA en `SHA256-v1.64.60.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -811,6 +811,24 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
   capturan saludos. Sin poder reproducir aquí (no hay app) → PREGUNTA
   estructurada al usuario (ask_user) antes de tocar nada.
 - Verificación: batería **251 ok EXIT=0** (+4) · `node --check` ✓.
+
+## v1.64.60 — voz de Daniela: acotada y autoexplicada (12/12/2026)
+- **Su reporte** (ask_user): «habla con la voz del SISTEMA» · «desde el
+  último build». Diagnóstico por código: la voz NO se rompió en nuestro
+  diff (v1.64.55→60 intacto: `VozDaniela*.kt`, `hablar`, `precalentar`);
+  `activa` es true por defecto y solo «usa la voz del sistema» la apaga.
+  El sistema suena porque `disponible()=false` → `hablar()`→false →
+  fallback: **modelo no instalado** (filesDir perdido al
+  reinstalar/uninstall al pasar de build — el escenario más probable) o
+  voz apagada en su momento.
+- **Arreglo**: `avisarVozNoDisponible()` en ChatActivity — UN Toast por
+  sesión con el mando exacto («instala tu voz» / «usa tu voz nueva»),
+  solo cuando el fallback fue por no-disponible. Antes: silencio
+  inexplicable. Los mandos ya existían desde v1.31 («¿qué voz usas?»
+  reporta `ultimoError`).
+- **Decisión**: NO auto-descarga del modelo (decenas de MB — es SU
+  decisión con su red); guiar, no imponer.
+- Verificación: batería **255 ok EXIT=0** (+4) · `node --check` ✓.
 
 ## ✅ Checklist PRE-entrega (correr siempre)
 

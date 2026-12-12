@@ -1011,5 +1011,24 @@ ok(!concGestoBlock.includes('Math.random') &&
         'v1.64.59: la regla del clima es determinista (sin azar)');
 })();
 
+// ─── v1.64.60 — VOZ DE DANIELA: el sistema hablaba sin avisar (12/12) ──
+(() => {
+    const act60 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'), 'utf8');
+    ok(act60.includes('fun avisarVozNoDisponible()') &&
+        act60.includes('avisoVozMostrado'),
+        'v1.64.60: aviso honesto UNA vez por sesión si Daniela no está disponible');
+    ok(act60.includes('dime «instala tu voz»') && act60.includes('dime «usa tu voz nueva»'),
+        'v1.64.60: el aviso da el mando EXACTO (instalar / reencender)');
+    ok(act60.indexOf('if (!VozDaniela.disponible(this)) avisarVozNoDisponible()') >
+        act60.indexOf('if (VozDaniela.hablar('),
+        'v1.64.60: aviso SOLO cuando hablar() devolvió false (si habla, calla)');
+    const voz60 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/domain/voz/VozDaniela.kt'), 'utf8');
+    ok(voz60.includes('getBoolean(KEY_ACTIVA, true)') &&
+        voz60.includes('fun disponible(context: Context): Boolean'),
+        'v1.64.60: la voz por defecto es ACTIVA — el fallo es instalación/entorno, no la preference');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

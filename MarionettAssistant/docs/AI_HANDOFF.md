@@ -1899,3 +1899,29 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   entorno. **PENDIENTE de sus respuestas** (¿qué se escucha exactamente,
   desde cuándo, qué dice «prueba tu voz»?).
 - Verificación:251 ok EXIT=0 · `node --check` ✓.
+
+## v1.64.60 — VOZ DE DANIELA: causa acotada + aviso en la app
+- **Reporte** (ask_user): «habla con la voz del sistema, no la de
+  Daniela» · «desde el último build».
+- **Evidencia de que NO es regresión nuestra**: `git diff1573228..HEAD`
+  no incluye `VozDaniela*.kt`, `VozDanielaComandos.kt`,
+  `ShimejiAssistantService.kt`; en ChatActivity solo se añadieron los
+  bloques M18-bis (espejo/callbacks) — `hablar()`/`precalentar()`/el
+  else de `VozDaniela.hablar` intactos. La preferencia `activa` es
+  `true` POR DEFECTO (`getBoolean(KEY_ACTIVA, true)`); `ponerActiva(false)`
+  SOLO lo hace la orden «usa la voz del sistema» (VM:2637).
+- **Conclusión**: el sistema suena porque `VozDaniela.disponible()=false`
+  → `hablar()` devuelve false → `hablarConSistema()`. Es decir: **modelo
+  no instalado en el teléfono** (el `filesDir` se perdió al
+  desinstalar/reinstalar al pasar de build — el escenario más probable)
+  o la voz quedó apagada en su momento. El motor-con-reintento es el
+  otro false (transitorio, `programarReintentoMotor`), sin aviso a
+  propósito.
+- **Qué se añadió**: `avisarVozNoDisponible()` en ChatActivity — UN aviso
+  por sesión (Toast) con el mando exacto según el caso («instala tu voz»
+  / «usa tu voz nueva»), disparado SOLO cuando `hablar()` devolvió false
+  por no-disponible. No molesta si ella habla.
+- **Para él (orden)**: «¿qué voz usas?» (dice instalada/apagada +
+  `ultimoError`) → «instala tu voz» si falta (~MB, verificada) o «usa tu
+  voz nueva» si estaba apagada → «prueba tu voz».
+- Verificación:255 ok EXIT=0 (+4) · `node --check` ✓.

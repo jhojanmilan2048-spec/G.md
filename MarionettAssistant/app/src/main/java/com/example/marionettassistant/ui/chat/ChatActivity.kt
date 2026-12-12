@@ -5373,7 +5373,27 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
             )
         ) return
+        // v1.64.60 — DIAGNÓSTICO HONESTO: si Daniela NI ARRANCA porque no
+        // está instalada o está apagada, se lo decimos UNA vez por sesión.
+        // Antes: silencio y sonaba solo la del sistema sin explicación
+        // («ya no funciona la voz de Daniela»,12/12/2026).
+        if (!VozDaniela.disponible(this)) avisarVozNoDisponible()
         hablarConSistema()
+    }
+
+    /** v1.64.60 — un aviso por sesión con el mando EXACTO para arreglarlo. */
+    @Volatile private var avisoVozMostrado = false
+    private fun avisarVozNoDisponible() {
+        if (avisoVozMostrado) return
+        avisoVozMostrado = true
+        val msg = if (VozDaniela.estaActiva(this)) {
+            "Mi voz de Daniela NO está instalada en este teléfono: dime «instala tu voz» " +
+                "y la bajo (una vez, verificada). Mientras tanto sigo con la del sistema."
+        } else {
+            "Tengo la voz de Daniela APAGADA: dime «usa tu voz nueva» y vuelvo a hablar " +
+                "como en la PC."
+        }
+        runOnUiThread { Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
     }
 
     // ─── Comandos de UI ───────────────────────────────────────────────
