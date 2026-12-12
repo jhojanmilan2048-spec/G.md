@@ -830,5 +830,75 @@ ok(!concGestoBlock.includes('Math.random') &&
         html.indexOf('function concienciaPensar')).includes('Math.random'),
     'G2: determinismo — el día no usa azar');
 
+// ─── M18 — compartir (G14): entrada, salida y cadena W3C (v1.64.56) ───
+(() => {
+    ok(html.includes('id="m18-dock"') && html.includes('id="panel-compartir"') &&
+        html.includes('id="btn-compartir"'),
+        'G14: dock + panel de compartir presentes en el documento');
+    ok(html.includes('id="comp-input"') && html.includes('id="comp-drop"') &&
+        html.includes("addEventListener('dragover'"),
+        'G14: entrada por selector de archivo Y arrastrar-soltar');
+    ok(html.includes('navigator.canShare') && html.includes('await navigator.share'),
+        'G14: Web Share API con canShare previo (spec W3C/MDN)');
+    const iCan = html.indexOf('navigator.canShare({ files: archivos })');
+    const iSha = html.indexOf('await navigator.share({ title: titulo, files: archivos })');
+    ok(iCan > 0 && iSha > iCan, 'G14: canShare ANTES de share (fila del guardia)');
+    ok(html.includes("CLAVE: 'marionett.archivos.v1'") && html.includes('localStorage.setItem'),
+        'G14: catálogo persistente con id secuencial (sin azar)');
+    ok(html.includes('capturarMundo') && html.includes('toDataURL'),
+        'G14: captura de su mundo (render + toDataURL en el mismo tick)');
+    ok(html.includes('window.__compartirEstado') && html.includes('window.__compartirArchivos') &&
+        html.includes('window.__compartirRecibir') && html.includes('window.__compartirCaptura'),
+        'G14: APIs para Kotlin/chat (M18-bis: órdenes por voz)');
+    ok(html.includes('const COMP_FRASES') && html.includes('recibe:'),
+        'G14: voz propia en bancos HTML (regla16: TsunderePersonality intacto)');
+    ok(html.includes('id="comp-captura"') && html.includes('id="comp-enlace"') &&
+        html.includes('id="comp-mensaje"'),
+        'G14: sus3 regalos — captura, enlace de la casa, mensaje');
+})();
+
+// ─── M18 — dispositivos (G15): MQTT, Home Assistant y demo (v1.64.56) ─
+(() => {
+    ok(html.includes('const mqttCodec') && html.includes('const haProto') &&
+        html.includes('const Disp'),
+        'G15: tres motores — mqttCodec, haProto y Disp');
+    ok(html.includes('remainingLength') && html.includes('0x82') && html.includes('0x30') &&
+        html.includes('0xc0') && html.includes('0xe0'),
+        'G15: códec MQTT3.1.1 (SUBSCRIBE0x82 · PUBLISH0x30 · PINGREQ0xC0 · DISCONNECT0xE0)');
+    ok(html.includes('[0, 4, 77, 81, 84, 84, 4'),
+        'G15: CONNECT con protocolo "MQTT" nivel4 (bytes del spec OASIS)');
+    ok(html.includes("'auth_required'") && html.includes('access_token') &&
+        html.includes("'get_states'") && html.includes("'subscribe_events'") &&
+        html.includes("'call_service'"),
+        'G15: protocolo HA — auth_required → auth → get_states/subscribe_events → call_service');
+    ok(html.includes("id: 'demo.tablet'") && html.includes("id: 'demo.luz_salon'") &&
+        html.includes('MODO DEMO — dispositivos simulados'),
+        'G15: demo con5 dispositivos rotulados (incluye la tablet)');
+    ok(html.includes('BACKOFF_M18 = [1000, 2000, 5000]'),
+        'G15: reintento con backoff fijo (determinista)');
+    ok(html.includes('new WebSocket') && html.includes("mqttCodec.subscribe(this.contador + 1, 'casa/#')") &&
+        html.includes('mqttCodec.publish'),
+        'G15: MQTT real sobre WebSocket nativo — suscripción casa/# y publicación casa/<id>/set');
+    ok(html.includes('aModelo') && html.includes('entity_id') && html.includes('friendly_name'),
+        'G15: entidad HA → modelo común (tipo, estado, brillo)');
+    ok(html.includes('window.__dispEstado') && html.includes('window.__dispComandar') &&
+        html.includes('window.__dispConectar') && html.includes('window.__dispCerrar'),
+        'G15: APIs para Kotlin/chat');
+    ok(html.includes('disp-modo') && html.includes('value="mqtt"') &&
+        html.includes('value="ha"') && html.includes('value="demo"'),
+        'G15: selector de motor — demo, MQTT y Home Assistant');
+})();
+
+// ─── M18 — determinismo del bloque nuevo (G14+G15) ────────────────────
+(() => {
+    const ini = html.indexOf('COMPARTIR ARCHIVOS · G15');
+    const fin = html.indexOf('PREVIEW DE DISEÑO');
+    ok(ini > 0 && fin > ini, 'M18: bloque G14+G15 completo antes de la preview');
+    const bloque = html.slice(ini, fin);
+    ok(!/Math\.random\s*\(/.test(bloque),
+        'M18: SIN llamadas a Math.random en todo el bloque (determinismo)');
+    ok(bloque.length > 8000, `M18: bloque extenso (${bloque.length} chars)`);
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

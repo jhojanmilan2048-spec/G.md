@@ -61,6 +61,87 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
 #btn-sala:active{transform:scale(.96)}
 </style>
 <button id="btn-sala" onclick="window.__toggleSala && window.__toggleSala()">🛋 IR A LA SALA</button>
+
+<style>
+/* M18 — G14/G15 (v1.64.56): dock + paneles de compartir y dispositivos. */
+#m18-dock{position:fixed;right:12px;bottom:12px;z-index:40;display:flex;gap:8px}
+#m18-dock button{width:46px;height:46px;border:none;border-radius:50%;font-size:20px;cursor:pointer;
+background:#2a3346;color:#eaf2ff;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+#m18-dock button:active{transform:scale(.94)}
+.m18-panel{position:fixed;right:12px;bottom:70px;z-index:41;width:min(360px,92vw);max-height:70vh;overflow:auto;
+background:rgba(14,18,28,.96);color:#eaf2ff;border:1px solid rgba(255,255,255,.16);border-radius:14px;
+padding:14px;font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 10px 34px rgba(0,0,0,.5)}
+.m18-panel[hidden]{display:none}
+.m18-panel h3{margin:0 0 8px;font-size:14px;letter-spacing:.08em;text-transform:uppercase;color:#f0c9a0}
+.m18-panel h4{margin:10px 0 6px;font-size:11.5px;color:#9fb4d8;letter-spacing:.06em;text-transform:uppercase}
+.m18-panel button.act{background:#c9714f;border:none;color:#fff;border-radius:9px;padding:8px 10px;
+font:600 12px system-ui,sans-serif;cursor:pointer;margin:2px 4px 2px 0}
+.m18-panel button.sec{background:#33415e}
+.m18-panel input,.m18-panel select{width:100%;margin:3px 0;padding:7px 8px;border-radius:8px;
+border:1px solid rgba(255,255,255,.2);background:#101522;color:#eaf2ff;font-size:12.5px}
+.m18-drop{border:1.5px dashed rgba(255,255,255,.35);border-radius:10px;padding:12px 8px;text-align:center;
+color:#c9d6ef;margin:6px 0}
+.m18-drop.m18-over{border-color:#c9714f;background:rgba(201,113,79,.15)}
+.m18-list{list-style:none;margin:6px 0;padding:0;max-height:150px;overflow:auto}
+.m18-list li{display:flex;justify-content:space-between;gap:6px;align-items:center;background:rgba(255,255,255,.06);
+border-radius:8px;padding:6px 8px;margin:3px 0;font-size:12px}
+.m18-list .m18-meta{color:#9fb4d8;font-size:11px;flex:none}
+.m18-dev{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.06);border-radius:10px;
+padding:8px 10px;margin:4px 0}
+.m18-dev .m18-nom{flex:1;min-width:0}
+.m18-dev .m18-nom b{display:block;font-size:12.5px}
+.m18-dev .m18-nom span{font-size:11px;color:#9fb4d8}
+.m18-dev input[type=range]{width:80px;flex:none}
+.m18-sw{width:42px;height:24px;border-radius:999px;border:none;background:#3a4358;position:relative;
+cursor:pointer;flex:none}
+.m18-sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;
+background:#cfd8ea;transition:left .15s}
+.m18-sw.m18-on{background:#3f9d63}
+.m18-sw.m18-on::after{left:21px}
+.m18-estado{font-size:11.5px;color:#9fb4d8;margin-top:6px;min-height:14px}
+.m18-demo{background:#7a5cff;color:#fff;border-radius:6px;font-size:10.5px;padding:2px 7px;
+display:inline-block;margin-bottom:6px;letter-spacing:.04em}
+</style>
+<div id="m18-dock">
+  <button id="btn-compartir" title="Compartir archivos" aria-label="Compartir archivos">📦</button>
+  <button id="btn-dispositivos" title="Dispositivos inteligentes" aria-label="Dispositivos inteligentes">🔌</button>
+</div>
+<div id="panel-compartir" class="m18-panel" hidden role="dialog" aria-label="Compartir archivos">
+  <h3>Compartir archivos</h3>
+  <h4>📥 Para Marionett</h4>
+  <div class="m18-drop" id="comp-drop">Arrastra un archivo aquí o
+    <button class="act" id="comp-elegir" type="button">Elegir…</button>
+    <input type="file" id="comp-input" multiple hidden>
+  </div>
+  <ul class="m18-list" id="comp-lista"></ul>
+  <h4>📤 De Marionett</h4>
+  <button class="act" id="comp-captura" type="button">📸 Captura de su mundo</button>
+  <button class="act" id="comp-enlace" type="button">🔗 Enlace de la casa</button>
+  <button class="act sec" id="comp-mensaje" type="button">💌 Su mensaje</button>
+  <div class="m18-estado" id="comp-estado"></div>
+</div>
+<div id="panel-dispositivos" class="m18-panel" hidden role="dialog" aria-label="Dispositivos inteligentes">
+  <h3>Dispositivos</h3>
+  <span class="m18-demo" id="disp-demo-badge" hidden>MODO DEMO — dispositivos simulados</span>
+  <h4>Motor</h4>
+  <select id="disp-modo">
+    <option value="demo">Demostración (sin broker)</option>
+    <option value="mqtt">MQTT sobre WebSocket</option>
+    <option value="ha">Home Assistant (WebSocket)</option>
+  </select>
+  <div id="disp-cfg-mqtt">
+    <input id="disp-url" placeholder="ws://broker:1884/mqtt">
+    <input id="disp-user" placeholder="usuario (opcional)">
+    <input id="disp-pass" placeholder="contraseña (opcional)" type="password">
+  </div>
+  <div id="disp-cfg-ha" hidden>
+    <input id="disp-haurl" placeholder="ws://homeassistant:8123/api/websocket">
+    <input id="disp-hatoken" placeholder="token de larga duración" type="password">
+  </div>
+  <button class="act" id="disp-conectar" type="button">Conectar</button>
+  <div class="m18-estado" id="disp-estado"></div>
+  <div id="disp-lista"></div>
+</div>
 <script>
     // v1.64.48: dentro de la app el botón NUNCA se ve (el CSS lo oculta y nada
     // lo re-muestra). Solo se enseña en la preview standalone (fuera del host
@@ -7673,6 +7754,632 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
         window.AndroidBridge.onEngineReady();
     }
 
+
+    // ═════════════════════════════════════════════════════════════════
+    // M18 — G14: COMPARTIR ARCHIVOS · G15: DISPOSITIVOS INTELIGENTES
+    // v1.64.56 — Fuentes reales: Web Share API (W3C/MDN), MQTT3.1.1
+    // (OASIS), Home Assistant WebSocket API. Determinista: SIN Math.random
+    // en todo el bloque (regla de vida/conciencia M7.9).
+    // ═════════════════════════════════════════════════════════════════
+
+    // ── Voz de estas funciones: bancos en el HTML, igual que CONC_FRASES
+    //    (M7.9). La regla16 no se toca: TsunderePersonality queda intacto. ──
+    const COMP_FRASES = {
+        recibe: [
+            'Un archivo. Para mí, supongo. …Gracias, aunque no lo diga.',
+            'Lo guardo. No es que quiera tus archivos, pero aquí caben.',
+            'Aceptado. No me hagas subir cosas raras.',
+        ],
+        nativa: [
+            'Compartido. Ya no es solo mío, ¿eh?',
+            'Mándaselo tú a quien quieras. Yo no insisto… mucho.',
+        ],
+        descarga: [
+            'Este navegador no comparte directo: te lo dejo en Descargas.',
+            'Sin hoja nativa: descarga listo. Nada de quejas.',
+        ],
+        vacio: [
+            '¿Compartir qué? No hay nada. Arrastra algo primero.',
+        ],
+        mensaje: [
+            'Mensaje copiado. Pégalo donde quieras — o déjalo para mí.',
+        ],
+    };
+    const DISP_FRASES = {
+        conecta: [
+            'Conectado. Si algo se mueve sin que yo lo mande, te aviso.',
+            'Listo. Tus cacharros, mis reglas.',
+        ],
+        demo: [
+            'Modo demo: dispositivos de mentira, resultados de verdad (de mi mundo).',
+        ],
+        falla: [
+            'No conecta. Revisa la URL — yo no puedo inventar un broker.',
+            'Sin señal. Nada encendido, nada roto.',
+        ],
+        acciona: [
+            'Hecho. Mandé yo, conste.',
+            'Listo. Pulsa tú también si te atreves.',
+        ],
+        aviso: [
+            'Aviso enviado a tu tablet. No digas que no te avisé.',
+        ],
+    };
+    /** Elección determinista: semilla = contador de eventos, jamás azar. */
+    function vozDe(lista, semilla) {
+        const i = Math.abs(Math.floor(semilla)) % lista.length;
+        return lista[i];
+    }
+
+    // ── G14 · compartir archivos (entrada y salida) ─────────────────────
+    const Compartir = {
+        CLAVE: 'marionett.archivos.v1',
+        recibidos: [],          // {id, nombre, tam, tipo, fecha} — sin _file al persistir
+        seq: 0,                 // id secuencial (sin azar)
+        cargar() {
+            try {
+                const raw = localStorage.getItem(this.CLAVE);
+                if (raw) {
+                    const d = JSON.parse(raw);
+                    this.recibidos = Array.isArray(d.recibidos) ? d.recibidos : [];
+                    this.seq = typeof d.seq === 'number' ? d.seq : this.recibidos.length;
+                }
+            } catch (e) { this.recibidos = []; }
+            return this.recibidos;
+        },
+        guardar() {
+            const limpio = this.recibidos.map(({ _file, ...r }) => r);
+            try { localStorage.setItem(this.CLAVE, JSON.stringify({ recibidos: limpio, seq: this.seq })); }
+            catch (e) { /* cuota llena: la sesión sigue en memoria */ }
+        },
+        /** Entrada: cataloga el archivo que le pasan (él → ella). */
+        recibir(file) {
+            this.seq += 1;
+            const f = {
+                id: 'arc-' + String(this.seq).padStart(4, '0'),
+                nombre: file.name || ('archivo-' + this.seq),
+                tam: typeof file.size === 'number' ? file.size : 0,
+                tipo: file.type || 'application/octet-stream',
+                fecha: typeof file.lastModified === 'number' ? file.lastModified : 0,
+                _file: file,
+            };
+            this.recibidos.unshift(f);
+            if (this.recibidos.length > 50) this.recibidos.length = 50; // techo honesto
+            this.guardar();
+            return f;
+        },
+        /** Cadena real W3C: canShare → share; si no, 'descarga'. */
+        async compartir(titulo, archivos) {
+            if (navigator.share && navigator.canShare && navigator.canShare({ files: archivos })) {
+                try {
+                    await navigator.share({ title: titulo, files: archivos });
+                    return 'nativa';
+                } catch (e) {
+                    if (e && e.name === 'AbortError') return 'cancelada'; // él cambió de opinión
+                }
+            }
+            return 'descarga';
+        },
+        /** Texto (mensaje/enlace): share → portapapeles. */
+        async compartirTexto(titulo, texto) {
+            if (navigator.share) {
+                try { await navigator.share({ title: titulo, text: texto }); return 'nativa'; }
+                catch (e) { if (e && e.name === 'AbortError') return 'cancelada'; }
+            }
+            try { await navigator.clipboard.writeText(texto); return 'portapapeles'; }
+            catch (e) { return 'fallido'; }
+        },
+        /** Fallback de archivos: descarga directa. */
+        descargar(nombre, url) {
+            const a = document.createElement('a');
+            a.href = url; a.download = nombre;
+            document.body.appendChild(a); a.click(); a.remove();
+            return 'descarga';
+        },
+        /** Captura de su mundo: render + toDataURL en el MISMO tick. */
+        capturarMundo() {
+            renderer.render(scene, camera);
+            const url = renderer.domElement.toDataURL('image/png');
+            const n = String(Compartir.seq + 1).padStart(4, '0');
+            return { nombre: 'marionett-' + n + '.png', url };
+        },
+        /** dataURL → File (para la hoja nativa y para la descarga). */
+        async archivoDeDataUrl(nombre, url, tipo) {
+            const r = await fetch(url);
+            const b = await r.blob();
+            return new File([b], nombre, { type: tipo || 'image/png' });
+        },
+    };
+
+    // ── G15 · MQTT3.1.1 (OASIS) sobre WebSocket: códec puro ────────────
+    const mqttCodec = {
+        /** Remaining Length: varint de7 bits con bit de continuación. */
+        remainingLength(n) {
+            const out = [];
+            do {
+                let d = n % 128;
+                n = Math.floor(n / 128);
+                if (n > 0) d |= 128;
+                out.push(d);
+            } while (n > 0);
+            return out;
+        },
+        /** String MQTT:2 bytes de longitud big-endian + UTF-8. */
+        str(s) {
+            const b = Array.from(new TextEncoder().encode(s));
+            return [(b.length >> 8) & 255, b.length & 255, ...b];
+        },
+        /** CONNECT: 'MQTT' nivel4, flags usuario|contraseña|sesión limpia. */
+        connect(clientId, user, pass) {
+            const flags = (user ? 0x80 : 0) | (pass ? 0x40 : 0) | 0x02;
+            const payload = [...this.str(clientId)];
+            if (user) payload.push(...this.str(user));
+            if (pass) payload.push(...this.str(pass));
+            const vh = [0, 4, 77, 81, 84, 84, 4, flags, 0, 60]; // keepalive60 s
+            const body = [...vh, ...payload];
+            return new Uint8Array([0x10, ...this.remainingLength(body.length), ...body]);
+        },
+        /** SUBSCRIBE (flags0010 →0x82): id + filtro + QoS0. */
+        subscribe(pktId, topic) {
+            const body = [(pktId >> 8) & 255, pktId & 255, ...this.str(topic), 0];
+            return new Uint8Array([0x82, ...this.remainingLength(body.length), ...body]);
+        },
+        /** PUBLISH QoS0 (0x30): topic + payload. */
+        publish(topic, texto) {
+            const payload = Array.from(new TextEncoder().encode(texto));
+            const body = [...this.str(topic), ...payload];
+            return new Uint8Array([0x30, ...this.remainingLength(body.length), ...body]);
+        },
+        ping() { return new Uint8Array([0xc0, 0x00]); },        // PINGREQ
+        disconnect() { return new Uint8Array([0xe0, 0x00]); },  // DISCONNECT
+        /** Decodifica lo mínimo: CONNACK / PUBLISH / SUBACK / PINGRESP. */
+        parse(bytes) {
+            if (!bytes || bytes.length < 2) return null;
+            const tipo = bytes[0] >> 4;
+            let mul = 1, rl = 0, i = 1;
+            do { rl += (bytes[i] & 127) * mul; mul *= 128; i++; }
+            while (i < bytes.length && (bytes[i - 1] & 128));
+            if (tipo === 2) return { tipo: 'connack', codigo: bytes[bytes.length - 1] };
+            if (tipo === 3) {
+                const tlen = (bytes[i] << 8) | bytes[i + 1];
+                const topic = new TextDecoder().decode(bytes.subarray(i + 2, i + 2 + tlen));
+                const ini = i + 2 + tlen;
+                const payload = new TextDecoder().decode(bytes.subarray(ini));
+                return { tipo: 'publish', topic, payload, largo: rl };
+            }
+            if (tipo === 9) return { tipo: 'suback' };
+            if (tipo === 13) return { tipo: 'pingresp' };
+            return { tipo: 'otro', code: tipo };
+        },
+    };
+
+    // ── G15 · protocolo Home Assistant sobre WebSocket ──────────────────
+    const haProto = {
+        auth(token) { return JSON.stringify({ type: 'auth', access_token: token }); },
+        getStates(id) { return JSON.stringify({ id, type: 'get_states' }); },
+        subscribeEvents(id) { return JSON.stringify({ id, type: 'subscribe_events', event_type: 'state_changed' }); },
+        callService(id, dominio, servicio, entidad) {
+            return JSON.stringify({ id, type: 'call_service', domain: dominio,
+                service: servicio, target: { entity_id: entidad } });
+        },
+        parse(raw) { try { return JSON.parse(raw); } catch (e) { return null; } },
+        /** Entidad HA → modelo común de dispositivo. */
+        aModelo(entity) {
+            const eid = entity.entity_id || '';
+            const dominio = eid.split('.')[0];
+            const tipo = dominio === 'light' ? 'luz'
+                : dominio === 'switch' ? 'enchufe'
+                : dominio === 'sensor' ? 'sensor'
+                : dominio === 'media_player' ? 'tablet' : 'otro';
+            const st = entity.state;
+            const br = entity.attributes && entity.attributes.brightness;
+            return {
+                id: eid,
+                nombre: (entity.attributes && entity.attributes.friendly_name) || eid,
+                tipo: tipo,
+                on: st === 'on' || st === 'playing',
+                nivel: typeof br === 'number' ? Math.round((br * 100) / 255) : undefined,
+                valor: tipo === 'sensor' ? st : undefined,
+                origen: 'ha',
+            };
+        },
+        /** Servicio HA dominio/acción desde el modelo común. */
+        servicioDe(accion) {
+            if (accion === 'toggle') return { domain: 'homeassistant', service: 'toggle' };
+            if (accion === 'nivel') return { domain: 'light', service: 'turn_on' };
+            if (accion === 'avisar') return { domain: 'notify', service: 'send_message' };
+            return { domain: 'homeassistant', service: 'toggle' };
+        },
+    };
+
+    // ── G15 · estado de dispositivos (demo / MQTT / HA) ─────────────────
+    const BACKOFF_M18 = [1000, 2000, 5000]; // reintento fijo: sin azar
+    const Disp = {
+        modo: 'demo',
+        conectado: false,
+        ws: null,
+        dispositivos: [],
+        intento: 0,
+        contador: 0,          // ids de paquete HA / semilla de frases
+        pingTimer: null,
+        /** Dispositivos de mentira — SIEMPRE rotulados como demo. */
+        DEMO: [
+            { id: 'demo.luz_salon', nombre: 'Luz del salón', tipo: 'luz', on: true, nivel: 80 },
+            { id: 'demo.luz_cuarto', nombre: 'Luz de su cuarto', tipo: 'luz', on: false, nivel: 45 },
+            { id: 'demo.enchufe_escritorio', nombre: 'Enchufe del escritorio', tipo: 'enchufe', on: false },
+            { id: 'demo.tablet', nombre: 'Tablet de Jhojan', tipo: 'tablet', on: true, nivel: 70 },
+            { id: 'demo.sensor', nombre: 'Sensor de la sala', tipo: 'sensor', valor: 21.4 },
+        ],
+        usarDemo() {
+            this.modo = 'demo';
+            this.conectado = true;
+            this.intento = 0;
+            this.dispositivos = this.DEMO.map(d => ({ ...d, origen: 'demo' }));
+            return vozDe(DISP_FRASES.demo, this.contador);
+        },
+        conectar(cfg) {
+            this.cerrar();
+            if (!cfg || cfg.modo === 'demo') return { ok: true, frase: this.usarDemo() };
+            if (cfg.modo === 'mqtt') return this.conectarMqtt(cfg);
+            if (cfg.modo === 'ha') return this.conectarHa(cfg);
+            return { ok: false, frase: vozDe(DISP_FRASES.falla, this.contador) };
+        },
+        conectarMqtt(cfg) {
+            if (!cfg.url) return { ok: false, frase: vozDe(DISP_FRASES.falla, this.contador) };
+            try {
+                const ws = new WebSocket(cfg.url);
+                ws.binaryType = 'arraybuffer';
+                this.ws = ws;
+                this.modo = 'mqtt';
+                ws.onopen = () => {
+                    this.contador += 1;
+                    ws.send(mqttCodec.connect('marionett-' + this.contador, cfg.user || '', cfg.pass || ''));
+                };
+                ws.onmessage = (ev) => {
+                    const msg = mqttCodec.parse(new Uint8Array(ev.data));
+                    if (!msg) return;
+                    if (msg.tipo === 'connack' && msg.codigo === 0) {
+                        this.conectado = true;
+                        this.intento = 0;
+                        ws.send(mqttCodec.subscribe(this.contador + 1, 'casa/#'));
+                        this.pintar('mqtt');
+                    } else if (msg.tipo === 'publish') {
+                        this.aplicarEstado(msg.topic, msg.payload);
+                    }
+                };
+                ws.onerror = () => { this.pintar('mqtt', vozDe(DISP_FRASES.falla, this.contador)); };
+                ws.onclose = () => {
+                    this.conectado = false;
+                    this.pintar('mqtt', vozDe(DISP_FRASES.falla, this.contador + 1));
+                };
+                this.pingTimer = setInterval(() => {
+                    if (this.ws && this.ws.readyState === 1) this.ws.send(mqttCodec.ping());
+                }, 60000);
+                return { ok: true, frase: 'Abriendo el broker…' };
+            } catch (e) {
+                return { ok: false, frase: vozDe(DISP_FRASES.falla, this.contador) };
+            }
+        },
+        conectarHa(cfg) {
+            if (!cfg.haurl || !cfg.hatoken) {
+                return { ok: false, frase: vozDe(DISP_FRASES.falla, this.contador) };
+            }
+            try {
+                const ws = new WebSocket(cfg.haurl);
+                this.ws = ws;
+                this.modo = 'ha';
+                ws.onmessage = (ev) => {
+                    const msg = haProto.parse(ev.data);
+                    if (!msg) return;
+                    if (msg.type === 'auth_required') {
+                        ws.send(haProto.auth(cfg.hatoken));
+                    } else if (msg.type === 'auth_ok') {
+                        this.conectado = true;
+                        this.intento = 0;
+                        ws.send(haProto.getStates(1));
+                        ws.send(haProto.subscribeEvents(2));
+                        this.pintar('ha');
+                    } else if (msg.id === 1 && Array.isArray(msg.result)) {
+                        this.dispositivos = msg.result
+                            .filter(e => /^(light|switch|sensor|media_player)\./.test(e.entity_id || ''))
+                            .map(haProto.aModelo);
+                        this.pintar('ha');
+                    } else if (msg.event && msg.event.data &&
+                               msg.event.data.entity_id && msg.event.data.new_state) {
+                        this.actualizarModelo(haProto.aModelo(msg.event.data.new_state));
+                    }
+                };
+                ws.onerror = () => { this.pintar('ha', vozDe(DISP_FRASES.falla, this.contador)); };
+                ws.onclose = () => {
+                    this.conectado = false;
+                    this.pintar('ha', vozDe(DISP_FRASES.falla, this.contador + 1));
+                };
+                return { ok: true, frase: 'Validando el token…' };
+            } catch (e) {
+                return { ok: false, frase: vozDe(DISP_FRASES.falla, this.contador) };
+            }
+        },
+        /** Estado publicado por MQTT: casa/<id>/state → modelo. */
+        aplicarEstado(topic, payload) {
+            if (!/^casa\/.+\/state$/.test(topic)) return;
+            const id = topic.split('/')[1];
+            let d = null;
+            try { d = JSON.parse(payload); } catch (e) { return; }
+            if (!d) return;
+            const existente = this.dispositivos.find(x => x.id === id);
+            const modelo = {
+                id: id, nombre: (d.nombre || id), tipo: (d.tipo || 'otro'),
+                on: !!d.on, nivel: typeof d.nivel === 'number' ? d.nivel : undefined,
+                valor: d.valor, origen: 'mqtt',
+            };
+            if (existente) Object.assign(existente, modelo);
+            else this.dispositivos.push(modelo);
+            this.pintar('mqtt');
+        },
+        actualizarModelo(modelo) {
+            const i = this.dispositivos.findIndex(x => x.id === modelo.id);
+            if (i >= 0) this.dispositivos[i] = modelo;
+            else this.dispositivos.push(modelo);
+            this.pintar('ha');
+        },
+        /** Acción común: demo la aplica en memoria; MQTT publica; HA llama. */
+        comandar(id, accion, valor) {
+            const d = this.dispositivos.find(x => x.id === id);
+            if (!d) return { ok: false, frase: 'Ese dispositivo no existe.' };
+            this.contador += 1;
+            if (accion === 'toggle') d.on = !d.on;
+            else if (accion === 'nivel' && typeof valor === 'number') {
+                d.nivel = Math.max(0, Math.min(100, Math.round(valor)));
+                d.on = d.nivel > 0;
+            } else if (accion === 'avisar') {
+                d.aviso = 'Marionett: revisa tu tablet — aviso desde la casa.';
+            } else if (accion === 'sensor' && typeof valor === 'number') {
+                d.valor = valor;
+            } else {
+                return { ok: false, frase: 'Acción desconocida.' };
+            }
+            if (this.modo === 'mqtt' && this.ws && this.ws.readyState === 1) {
+                this.ws.send(mqttCodec.publish('casa/' + id + '/set',
+                    JSON.stringify({ accion: accion, valor: valor })));
+            } else if (this.modo === 'ha' && this.ws && this.ws.readyState === 1) {
+                const s = haProto.servicioDe(accion);
+                this.contador += 1;
+                this.ws.send(haProto.callService(this.contador, s.domain, s.service, id));
+                if (accion === 'avisar') this.contador += 1;
+            }
+            const frase = accion === 'avisar'
+                ? vozDe(DISP_FRASES.aviso, this.contador)
+                : vozDe(DISP_FRASES.acciona, this.contador + id.length);
+            this.pintar(this.modo, frase);
+            return { ok: true, frase: frase };
+        },
+        cerrar() {
+            if (this.pingTimer) { clearInterval(this.pingTimer); this.pingTimer = null; }
+            if (this.ws) {
+                try { this.ws.onclose = null; this.ws.close(); } catch (e) { /* ya cerrado */ }
+                this.ws = null;
+            }
+            this.conectado = false;
+        },
+        /** Volcado para UI/Tests/Kotlin (sin objetos función). */
+        resumen() {
+            return {
+                modo: this.modo, conectado: this.conectado,
+                demo: this.modo === 'demo',
+                dispositivos: this.dispositivos.map(d => ({
+                    id: d.id, nombre: d.nombre, tipo: d.tipo, on: !!d.on,
+                    nivel: d.nivel, valor: d.valor, origen: d.origen,
+                })),
+            };
+        },
+        pintar(modo, frase) { window.__dispPintar && window.__dispPintar(modo, frase); },
+    };
+
+    // ── UI M18 (dock + paneles) ─────────────────────────────────────────
+    (function uiM18() {
+        const $ = (id) => document.getElementById(id);
+        const panelComp = $('panel-compartir');
+        const panelDisp = $('panel-dispositivos');
+
+        function alternar(panel, otro) {
+            const abrir = panel.hasAttribute('hidden');
+            panel.toggleAttribute('hidden', !abrir);
+            if (abrir && otro) otro.setAttribute('hidden', '');
+        }
+        $('btn-compartir').addEventListener('click', () => alternar(panelComp, panelDisp));
+        $('btn-dispositivos').addEventListener('click', () => alternar(panelDisp, panelComp));
+
+        // — G14 entrada: selector + arrastrar-soltar —
+        Compartir.cargar();
+        function pintarLista() {
+            const ul = $('comp-lista');
+            ul.innerHTML = '';
+            for (const f of Compartir.recibidos) {
+                const li = document.createElement('li');
+                const nom = document.createElement('span');
+                nom.textContent = f.id + ' · ' + f.nombre;
+                const meta = document.createElement('span');
+                meta.className = 'm18-meta';
+                meta.textContent = (f.tam / 1024).toFixed(1) + ' KB';
+                const btn = document.createElement('button');
+                btn.className = 'act sec';
+                btn.type = 'button';
+                btn.textContent = '↗';
+                btn.title = 'Compartir de vuelta';
+                btn.addEventListener('click', () => reenviar(f));
+                li.append(nom, meta, btn);
+                ul.appendChild(li);
+            }
+        }
+        function estadoComp(txt) { $('comp-estado').textContent = txt; }
+        async function reenviar(f) {
+            if (!f._file) { estadoComp('Ese archivo vive en el catálogo, no en memoria.'); return; }
+            const r = await Compartir.compartir('De Marionett: ' + f.nombre, [f._file]);
+            estadoComp(r === 'nativa' ? vozDe(COMP_FRASES.nativa, Compartir.seq)
+                : r === 'cancelada' ? 'Cancelado. Como si nada.'
+                : Compartir.descargar(f.nombre, URL.createObjectURL(f._file)) === 'descarga'
+                    ? vozDe(COMP_FRASES.descarga, Compartir.seq) : '');
+            pintarLista();
+        }
+        async function recibirArchivos(lista) {
+            if (!lista || !lista.length) { estadoComp(vozDe(COMP_FRASES.vacio, Compartir.seq)); return; }
+            for (const file of lista) Compartir.recibir(file);
+            pintarLista();
+            estadoComp(vozDe(COMP_FRASES.recibe, Compartir.seq));
+        }
+        $('comp-elegir').addEventListener('click', () => $('comp-input').click());
+        $('comp-input').addEventListener('change', (e) => recibirArchivos(e.target.files));
+        const drop = $('comp-drop');
+        drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('m18-over'); });
+        drop.addEventListener('dragleave', () => drop.classList.remove('m18-over'));
+        drop.addEventListener('drop', (e) => {
+            e.preventDefault();
+            drop.classList.remove('m18-over');
+            recibirArchivos(e.dataTransfer && e.dataTransfer.files);
+        });
+
+        // — G14 salida: sus tres regalos —
+        $('comp-captura').addEventListener('click', async () => {
+            const cap = Compartir.capturarMundo();
+            const archivo = await Compartir.archivoDeDataUrl(cap.nombre, cap.url);
+            const r = await Compartir.compartir('Captura de mi mundo', [archivo]);
+            if (r === 'descarga') Compartir.descargar(cap.nombre, cap.url);
+            estadoComp(r === 'nativa' ? vozDe(COMP_FRASES.nativa, Compartir.seq + 1)
+                : r === 'cancelada' ? 'Cancelado. Que lo sepas.'
+                : vozDe(COMP_FRASES.descarga, Compartir.seq + 1));
+        });
+        $('comp-enlace').addEventListener('click', async () => {
+            const url = 'https://github.com/jhojanmilan2048-spec/G.md/blob/main/' +
+                'CASA_MARIONETT-planos-y-arquitectura.zip';
+            const r = await Compartir.compartirTexto('La casa de Marionett', url);
+            estadoComp(r === 'nativa' ? vozDe(COMP_FRASES.nativa, Compartir.seq + 2)
+                : r === 'cancelada' ? 'Cancelado. La casa sigue ahí.'
+                : r === 'portapapeles' ? vozDe(COMP_FRASES.mensaje, Compartir.seq)
+                : 'No pude copiar ni compartir. Usa el enlace del repo.');
+        });
+        $('comp-mensaje').addEventListener('click', async () => {
+            const texto = vozDe(COMP_FRASES.recibe, Compartir.seq + 3) + ' — Marionett';
+            const r = await Compartir.compartirTexto('De Marionett', texto);
+            estadoComp(r === 'nativa' ? vozDe(COMP_FRASES.nativa, Compartir.seq + 3)
+                : r === 'cancelada' ? 'Cancelado. El mensaje se queda conmigo.'
+                : r === 'portapapeles' ? vozDe(COMP_FRASES.mensaje, Compartir.seq + 1)
+                : 'No hay portapapeles aquí. Prueba desde la app.');
+        });
+        pintarLista();
+
+        // — G15 UI —
+        const badge = $('disp-demo-badge');
+        function cfgActual() {
+            const modo = $('disp-modo').value;
+            return {
+                modo: modo,
+                url: $('disp-url').value.trim(),
+                user: $('disp-user').value.trim(),
+                pass: $('disp-pass').value,
+                haurl: $('disp-haurl').value.trim(),
+                hatoken: $('disp-hatoken').value.trim(),
+            };
+        }
+        function estadoDisp(txt) { $('disp-estado').textContent = txt || ''; }
+        function pintarDisp(frase) {
+            const r = Disp.resumen();
+            badge.toggleAttribute('hidden', r.modo !== 'demo');
+            const cont = $('disp-lista');
+            cont.innerHTML = '';
+            if (!r.conectado && !r.dispositivos.length) { estadoDisp('Sin conectar. Elige motor y pulsa Conectar.'); return; }
+            for (const d of r.dispositivos) {
+                const fila = document.createElement('div');
+                fila.className = 'm18-dev';
+                const nom = document.createElement('div');
+                nom.className = 'm18-nom';
+                const b = document.createElement('b');
+                b.textContent = d.nombre;
+                const s = document.createElement('span');
+                s.textContent = d.id + ' · ' + d.tipo +
+                    (d.origen === 'demo' ? ' · simulado' : ' · ' + d.origen) +
+                    (d.valor !== undefined ? ' · ' + d.valor : '');
+                nom.append(b, s);
+                fila.appendChild(nom);
+                if (d.tipo === 'sensor') {
+                    const v = document.createElement('span');
+                    v.textContent = String(d.valor !== undefined ? d.valor : '—');
+                    fila.appendChild(v);
+                } else {
+                    if (d.nivel !== undefined) {
+                        const rango = document.createElement('input');
+                        rango.type = 'range'; rango.min = '0'; rango.max = '100';
+                        rango.value = String(d.nivel);
+                        rango.addEventListener('input', () => {
+                            Disp.comandar(d.id, 'nivel', Number(rango.value));
+                        });
+                        fila.appendChild(rango);
+                    }
+                    if (d.tipo === 'tablet') {
+                        const av = document.createElement('button');
+                        av.className = 'act sec'; av.type = 'button';
+                        av.textContent = '🔔 Avisar';
+                        av.addEventListener('click', () => Disp.comandar(d.id, 'avisar'));
+                        fila.appendChild(av);
+                    }
+                    const sw = document.createElement('button');
+                    sw.className = 'm18-sw' + (d.on ? ' m18-on' : '');
+                    sw.type = 'button';
+                    sw.setAttribute('aria-label', 'Encender ' + d.nombre);
+                    sw.addEventListener('click', () => Disp.comandar(d.id, 'toggle'));
+                    fila.appendChild(sw);
+                }
+                cont.appendChild(fila);
+            }
+            if (frase) estadoDisp(frase);
+            else if (r.conectado) estadoDisp(r.demo
+                ? 'MODO DEMO — nada físico se mueve hasta conectar de verdad.'
+                : 'Conectado (' + r.modo + '). ' + r.dispositivos.length + ' dispositivo(s).');
+        }
+        window.__dispPintar = pintarDisp;
+        $('disp-modo').addEventListener('change', () => {
+            const modo = $('disp-modo').value;
+            $('disp-cfg-mqtt').toggleAttribute('hidden', modo !== 'mqtt');
+            $('disp-cfg-ha').toggleAttribute('hidden', modo !== 'ha');
+            if (modo === 'demo') { Disp.conectar({ modo: 'demo' }); pintarDisp(vozDe(DISP_FRASES.demo, 0)); }
+            else { Disp.cerrar(); pintarDisp('Configura y pulsa Conectar.'); }
+        });
+        $('disp-conectar').addEventListener('click', () => {
+            const res = Disp.conectar(cfgActual());
+            estadoDisp(res.frase || '');
+            if (res.ok && Disp.modo === 'demo') pintarDisp(res.frase);
+        });
+        // Arranque: demo rotulada (sin broker no hay nada real que mostrar).
+        Disp.conectar({ modo: 'demo' });
+        pintarDisp(vozDe(DISP_FRASES.demo, 0));
+
+        // — APIs para Kotlin/chat (M18-bis: órdenes por voz) —
+        window.__compartirEstado = function () {
+            return {
+                recibidos: Compartir.recibidos.map(({ _file, ...r }) => r),
+                seq: Compartir.seq,
+                puedeArchivos: !!(navigator.share && navigator.canShare &&
+                    navigator.canShare({ files: [new File(['x'], 'x.txt', { type: 'text/plain' })] })),
+                puedeTexto: !!navigator.share,
+            };
+        };
+        window.__compartirRecibir = function (file) {
+            const f = Compartir.recibir(file);
+            pintarLista();
+            return { id: f.id, frase: vozDe(COMP_FRASES.recibe, Compartir.seq) };
+        };
+        window.__compartirArchivos = function (titulo, archivos) {
+            return Compartir.compartir(titulo || 'De Marionett', archivos);
+        };
+        window.__compartirCaptura = function () { return Compartir.capturarMundo(); };
+        window.__dispEstado = function () { return Disp.resumen(); };
+        window.__dispConectar = function (cfg) {
+            const res = Disp.conectar(cfg);
+            pintarDisp(res.frase);
+            return { ok: res.ok, modo: Disp.modo, frase: res.frase };
+        };
+        window.__dispComandar = function (id, accion, valor) { return Disp.comandar(id, accion, valor); };
+        window.__dispCerrar = function () { Disp.cerrar(); pintarDisp('Desconectado.'); };
+    })();
 
     // ── PREVIEW DE DISEÑO (solo el ZIP del PC): entrar al cuarto al
     // abrir. En la app NO está: allí entra el cuarto por orden (AndroidBridge).

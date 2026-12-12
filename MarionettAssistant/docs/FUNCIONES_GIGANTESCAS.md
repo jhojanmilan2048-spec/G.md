@@ -241,3 +241,23 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
   en su voz y con su emoción.
 - Fallback determinista por ciclos si abres a mitad del día.
 - Batería201 ok. **M11–M16 completos** (roadmap actualizado).
+
+## v1.64.56 — G14+G15: compartir archivos y dispositivos (M18)
+- **G14 Compartir archivos (bidireccional)**: dock 📦 → panel con ENTRADA
+  (arrastrar-soltar o selector; catálogo con id secuencial en localStorage,
+  tope50, re-envío de lo recibido) y SALIDA (Web Share API con `canShare`
+  previo → hoja nativa; fallback: descarga + portapapeles). Regalos suyos:
+  captura de su mundo (render + toDataURL en un tick), enlace de la casa y
+  su mensaje. **Android WebView no expone `navigator.share`** → dentro de
+  la app usa el fallback (honesto y documentado).
+- **G15 Dispositivos**: dock 🔌 → panel con3 motores: **DEMO** (5 simulados
+  rotulados:2luces, enchufe, tablet con🔔 Avisar, sensor), **MQTT3.1.1
+  sobre WebSocket** (códec puro: CONNECT/SUBSCRIBE/PUBLISH/PINGREQ +
+  parseo, topics `casa/#` y `casa/<id>/set`, backoff fijo1-2-5 s) y
+  **Home Assistant** (auth_required → auth → get_states/subscribe_events →
+  call_service; entidad → modelo con brillo→%). Tablets/celulares entran
+  como dispositivo MQTT/HA — **nunca control total del SO ajeno**.
+- Voz propia en bancos HTML (`COMP_FRASES`/`DISP_FRASES`), elección
+  determinista (sin azar). APIs `window.__compartir*` y `window.__disp*`
+  listas para M18-bis (órdenes por voz).
+- Batería223 ok. **M18 entregado**.

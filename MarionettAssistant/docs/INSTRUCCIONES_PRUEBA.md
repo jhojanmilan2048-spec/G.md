@@ -943,3 +943,39 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 2. «hola, marionett» → igual, con el saludo de la hora.
 3. «hola, abre YouTube» → sigue abriendo YouTube (no se lo come el saludo).
 
+
+## Prueba de M18 — compartir archivos + dispositivos (v1.64.56)
+
+### G14 · Compartir (dock 📦, esquina inferior derecha)
+
+1. **Entrada**: arrastra un archivo al panel (o pulsa «Elegir…») → aparece
+   en la lista con su id `arc-NNNN` y su tamaño; persiste al cerrar la app.
+   Pulsa ↗ para re-enviarlo a otra app.
+2. **Salida (fuera de la app — preview/navegador)**: «📸 Captura de su
+   mundo» abre la hoja de compartir nativa (Chrome/Safari). Con un navegador
+   sin `share` → descarga directa del PNG + estado explicado.
+3. **Salida (dentro de la app Android)**: el WebView NO expone
+   `navigator.share` → siempre el fallback: descarga a Descargas. Así es y
+   así queda documentado; la hoja nativa llegará con M18-bis (Kotlin).
+4. «🔗 Enlace de la casa» y «💌 Su mensaje» → share de texto; sin hoja →
+   portapapeles.
+
+### G15 · Dispositivos (dock 🔌)
+
+1. **DEMO** (arranque por defecto):5 dispositivos simulados con la insignia
+   «MODO DEMO — dispositivos simulados». Prueba: interruptores, rango de
+   luz y 🔔 Avisar en la tablet. Nada físico se mueve — es mentira rotulada.
+2. **MQTT real**: elige «MQTT sobre WebSocket» → URL del broker
+   (Mosquitto de HA sirve WS en el puerto `1884`, p. ej.
+   `ws://192.168.1.10:1884/mqtt`) + usuario/contraseña → Conectar. Ella se
+   suscribe a `casa/#` y publica en `casa/<id>/set`. Los estados llegan en
+   `casa/<id>/state` con JSON `{on, nivel, tipo, nombre}`.
+3. **Home Assistant**: elige «Home Assistant» → URL
+   `ws://…:8123/api/websocket` + **token de larga duración** (tu perfil →
+   Seguridad). Verás tus `light/switch/sensor/media_player` reales y podrás
+   encenderlos/apagarlos. La tablet/celular se controla desde HA (companion
+   o notify), no desde el navegador.
+4. Cada motor rotula su origen en la lista (`simulado` / `demo` / `mqtt` /
+   `ha`). Sin conexión → mensaje honesto: «Revisa la URL — yo no puedo
+   inventar un broker».
+

@@ -1808,3 +1808,28 @@ del análisis del pack, **enteramente procedurales** en `AvatarWebView.html`
   por ciclos `%3`/`%4`; estirón añadido a la rotación matutina6-9 h.
 - **Verificación**:201 ok EXIT=0 (+9 G2); HTML puro — sin .kt, gradle no
   aplica. Roadmap M11–M16 actualizado a ENTREGADO en el DIARIO.
+
+## M18 = G14+G15 — COMPARTIR ARCHIVOS + DISPOSITIVOS (v1.64.56)
+**Investigación** (2 búsquedas): Web Share API (W3C/MDN: `canShare` previo,
+gesto del usuario, límites Chromium ~10 archivos/50 MiB, **Android WebView
+NO expone `navigator.share`**) · MQTT3.1.1 OASIS (remaining length varint;
+CONNECT0x10/SUBSCRIBE0x82/PUBLISH0x30/PINGREQ0xC0) · Home Assistant
+WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
+`call_service`).
+- **G14**: objeto `Compartir` — catálogo persistente `marionett.archivos.v1`
+  (ids `arc-NNNN` secuenciales, JSON sin blobs), cadena canShare → share →
+  descarga, texto → share → portapapeles, captura `render+toDataURL` en el
+  mismo tick, `archivoDeDataUrl` para la hoja nativa. UI: dock 📦 + panel
+  con drop-zone y3 regalos.
+- **G15**: `mqttCodec` (bytes puros testeados: `remainingLength(128)=[0x80,
+  0x01]` = ejemplo del spec), `haProto` (mensajes JSON + `aModelo` con
+  brillo 0-255→%), `Disp` (demo rotulada / MQTT / HA; `comandar` toggle/
+  nivel/avisar; `resumen()` JSON-safe para Kotlin; backoff fijo
+  `BACKOFF_M18=[1000,2000,5000]`). UI: dock 🔌 + panel con selector.
+- **Verificación**:223 ok EXIT=0 (+22 G14/G15); smoke de runtime en node
+  (roundtrip publish, catálogo persistido sin `_file`, resumen JSON-safe);
+  `node --check` del módulo ✓. HTML puro — sin .kt; voz en bancos HTML
+  (regla16 intacta: `TsunderePersonality` no se tocó).
+- **M18-bis (pendiente, no hecho)**: órdenes por voz — «enciende la luz»,
+  «comparte los planos» — vía `AgentIntentPolicy` + ganchos `window.__disp*`
+  / `window.__compartir*` (requiere edición Kotlin + build del usuario).

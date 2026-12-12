@@ -69,13 +69,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.55** (versionCode **147**) |
+| Versión entregada | **v1.64.56** (versionCode **148**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.55.zip` (SHA en `SHA256-v1.64.55.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.56.zip` (SHA en `SHA256-v1.64.56.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
-| Pendiente de Jhojan | **M11–M16 COMPLETOS** + **M17 CASA: diseño + PLANOS DETALLADOS entregados** — esperando su visto bueno para construirla |
+| Pendiente de Jhojan | **M11–M18 ENTREGADOS** (M18 = compartir + dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
 
 ---
 
@@ -107,7 +107,8 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 | M14 | **G4 + G5** | Entrenamiento en vivo + ojos locales («mira mi pantalla») | ✓ v1.64.41-42 |
 | M15 | **G6/G8/G9/G10** | Manos multi-paso · gimnasio con programa · regalos/rituales · cofre cifrado | ✓ v1.64.43-50 |
 | M16 | **G11/G12/G13** | Vida física (21 ociosas) · proactividad · rituales · alma tsundere | ✓ v1.64.51-55 |
-| M17 | **Casa** | Casa completa: arquitectura y planos (`docs/CASA_MARIONETT.md`) | 📐 DISEÑADA — construir con su visto bueno |
+| M17 | **Casa** | Casa completa: arquitectura y planos (`docs/CASA_MARIONETT.md`) | ✅ ENTREGADO (`59168cf`) — construir con su visto bueno |
+| M18 | **G14+G15** | Compartir archivos (W3C share) + dispositivos (MQTT/HA/demo) | ✅ ENTREGADO v1.64.56 |
 
 **Todos los hitos M11–M16 entregados** (auditado con `git log` el2026-11-28:
 el ✓ viejo de M11 era «orden acordado» — G2 no tenía commit). Siguiente:
@@ -730,6 +731,25 @@ M2 → v1.61.0 → … → v1.64.13 (M10) → pulido v1.64.14-18 → v1.64.19 (S
 vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
 
 ---
+
+## M18 — G14+G15: compartir archivos + dispositivos (v1.64.56, v148)
+- **Petición**: «compartir archivos + controlar tablet/celulares» → ask_user:
+  **bidireccional · MQTT+Home Assistant · modo demo etiquetado**.
+- **Investigación real**: Web Share API (MDN/W3C) · MQTT3.1.1 (OASIS) ·
+  Home Assistant WebSocket API. Nada inventado; límites honestos (WebView sin
+  `navigator.share`; navegador ≠ control del SO ajeno → tablet vía MQTT/HA).
+- **G14**: dock 📦 — entrada (drop+selector → catálogo `arc-NNNN` en
+  localStorage, tope50, re-envío) y salida (canShare→share→descarga;
+  captura de su mundo; enlace de la casa; su mensaje). Fallback documentado.
+- **G15**: dock 🔌 —3 motores (DEMO rotulada con5 gadgets incluida su
+  tablet con🔔 · MQTT3.1.1 códec puro sobre WebSocket con topics `casa/#` ·
+  HA con auth/get_states/call_service). `comandar` único para los tres.
+- **Reglas**: regla16 intacta (voz en bancos HTML tipo `CONC_FRASES`,
+  `TsunderePersonality` sin tocar) · determinismo (sin `Math.random`:
+  test lo verifica en el bloque) · sin .kt (gradle imposible, honesto).
+- **Verificación**: batería **223 ok EXIT=0** (+22) + smoke node (codec
+  roundtrip, catálogo sin blobs, resumen JSON-safe) + `node --check` ✓.
+- **M18-bis pendiente**: órdenes por voz (Kotlin `AgentIntentPolicy`).
 
 ## ✅ Checklist PRE-entrega (correr siempre)
 
