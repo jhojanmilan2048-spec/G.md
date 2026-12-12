@@ -278,3 +278,14 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 - Frases SUyas sin modelo (estilo G13), cadena DESPUÉS de rituales en el
   pipeline, `TsunderePersonality` intacto (regla16), sin azar en policy y
   espejo (test lo exige). Batería239 ok.
+
+## v1.64.58 — fix de build: TIPO_* sin definir (corrección)
+- Su primer build en Android Studio falló con4 `Unresolved reference`
+  (`TIPO_ANIVERSARIO`/`TIPO_CUMPLEANOS` en `parsearFechaImportante`, rama
+  ALTA/BAJA de G9): los USABA la policy pero vivían solo en `RitualesStore`.
+  Bug preexistente — aquí nunca hubo compilador (regla9: sin JVM).
+- Fix con **fuente única**: `const val` en `AgentIntentPolicy` (domain) +
+  alias en `RitualesStore` (`= AgentIntentPolicy.TIPO_…`, se inlinean) —
+  cero literales duplicados; las referencias calificadas de la VM intactas.
+- Batería247 ok (+4 tests que bloquean la regresión). Sus avisos de build
+  (Gradle8.13 deprecado, AGP8.13.2) son WARNINGS — no bloquean.

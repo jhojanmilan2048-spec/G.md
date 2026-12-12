@@ -1860,3 +1860,20 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   paréntesis SIN delta vs HEAD en los6 .kt editados (kotlinc imposible en
   este contenedor — el build real sigue siendo el de Android Studio).
   Regla16 intacta: no se tocó `TsunderePersonality` ni el SYSTEM_PROMPT.
+
+## v1.64.58 — FIX DE BUILD (detectado por Jhojan en Android Studio)
+- **Error real**:4 × `Unresolved reference 'TIPO_ANIVERSARIO'/
+  'TIPO_CUMPLEANOS'` en `AgentIntentPolicy.parsearFechaImportante`
+  (líneas329/330/350/351 — ALTA/BAJA de G9). Las constantes existían
+  SOLO en `RitualesStore` (`const val`); la policy las usaba sin calificar.
+  **Preexistente**: el agente nunca compiló (sin JVM — regla9), y el build
+  de Jhojan fue el primero en verlo. NOTA: esos4 errores ÚNICOS en todo el
+  módulo implican que **M18-bis compiló limpio**.
+- **Fix**: `const val` en `AgentIntentPolicy` = fuente única; `RitualesStore`
+  importa y ALIASA (`const val TIPO_X = AgentIntentPolicy.TIPO_X` — los
+  const se inlinean en tiempo de compilación). Cero duplicación; los
+  `RitualesStore.TIPO_*` de ChatViewModel siguen válidos. data→domain tiene
+  precedente (CuerpoStore, HabilidadStore, IdentidadStore…).
+- **Lección para el DIARIO**: solo su build valida Kotlin → ante entrega
+  Kotlin, listar SIEMPRE lo tocado para que compile en su máquina primero.
+- Verificación:247 ok EXIT=0 (+4 tests-regresión) · llaves/paréntesis0/0.

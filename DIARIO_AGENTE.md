@@ -62,6 +62,13 @@
     sandbox (`uploads.github.com` bloqueado a nivel TLS, reconfirmado
     2026-11-28): no reintentar; el canal GitHub oficial es el raw del
     repo. No desperdiciar canales extra (sin servidores locales).
+19. **SOLO el build de Jhojan valida Kotlin** (aprendido con el build roto
+    de v1.64.57 → fix v1.64.58,2026-12-12): aquí no hay compilador —
+    `node --check` y la batería NO compilan `.kt`. Ante CUALQUIER entrega
+    que toque Kotlin: (a) revisar que todo identificador referenciado
+    ESTÉ definido (grep de constantes usadas), (b) balance de llaves vs
+    HEAD, y (c) informar la lista EXACTA de archivos `.kt` tocados para
+    que él compile primero en Android Studio.
 
 ---
 
@@ -69,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.57** (versionCode **149**) |
+| Versión entregada | **v1.64.58** (versionCode **150**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.57.zip` (SHA en `SHA256-v1.64.57.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.58.zip` (SHA en `SHA256-v1.64.58.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -109,7 +116,7 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 | M16 | **G11/G12/G13** | Vida física (21 ociosas) · proactividad · rituales · alma tsundere | ✓ v1.64.51-55 |
 | M17 | **Casa** | Casa completa: arquitectura y planos (`docs/CASA_MARIONETT.md`) | ✅ ENTREGADO (`59168cf`) — construir con su visto bueno |
 | M18 | **G14+G15** | Compartir archivos (W3C share) + dispositivos (MQTT/HA/demo) | ✅ ENTREGADO v1.64.56 |
-| M18-bis | **Voz G14/G15** | «enciende la luz» / «comparte los planos» por voz (sin modelo) | ✅ ENTREGADO v1.64.57 |
+| M18-bis | **Voz G14/G15** | «enciende la luz» / «comparte los planos» por voz (sin modelo) | ✅ ENTREGADO v1.64.57 · **fix build v1.64.58** |
 
 **Todos los hitos M11–M16 entregados** (auditado con `git log` el2026-11-28:
 el ✓ viejo de M11 era «orden acordado» — G2 no tenía commit). Siguiente:
@@ -771,6 +778,24 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
   Android Studio, honesto).
 - **v1.64.56 recordatorio**: ZIP `ed00c734…` + release + raw302 + blob
   API idéntico — entregado en el turno anterior.
+
+## v1.64.58 — FIX DE BUILD (su Android Studio ·12/12/202615:34)
+- **Lo que pasó**: Jhojan construyó v1.64.57 y el build FALLÓ con4
+  `Unresolved reference` (`TIPO_ANIVERSARIO`/`TIPO_CUMPLEANOS` en
+  `AgentIntentPolicy.parsearFechaImportante` — rama ALTA/BAJA de G9).
+  Las constantes vivían SOLO en `RitualesStore` y la policy las usaba sin
+  calificar. **Preexistente desde G9**: aquí nunca hubo compilador (regla9),
+  su build fue el primero en verlo. Dato bueno: esos4 errores ÚNICOS en
+  todo el módulo ⇒ **M18-bis compiló limpio**.
+- **Fix** (fuente única, cero duplicación): `const val` en
+  `AgentIntentPolicy` + `RitualesStore` aliasa
+  (`= AgentIntentPolicy.TIPO_…`, const inlineados); los
+  `RitualesStore.TIPO_*` de la VM intactos. data→domain con precedente.
+- **Verificación**: batería **247 ok EXIT=0** (+4 tests-regresión) ·
+  llaves/paréntesis0/0 en ambos .kt.
+- **Para él**: re-sincronize Gradle y Build → Make. Los avisos (Gradle8.13
+  deprecado · AGP8.13.2 disponible) son WARNINGS — no bloquean.
+- **Regla nueva** (19) añadida abajo: solo su build valida Kotlin.
 
 ## ✅ Checklist PRE-entrega (correr siempre)
 

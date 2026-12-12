@@ -295,6 +295,11 @@ object AgentIntentPolicy {
         val anioDesde: Int     // 0 si no se dijo
     )
 
+    /** Valores de tipo de fecha — FUENTE ÚNICA (RitualesStore los aliasa).
+     *  v1.64.58: aquí estaban usados sin definir → build roto (4 errores). */
+    const val TIPO_CUMPLEANOS = "cumpleanos"
+    const val TIPO_ANIVERSARIO = "aniversario"
+
     private val MESES_ES = mapOf(
         "enero" to 1, "febrero" to 2, "marzo" to 3, "abril" to 4,
         "mayo" to 5, "junio" to 6, "julio" to 7, "agosto" to 8,

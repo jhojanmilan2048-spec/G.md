@@ -2,6 +2,7 @@ package com.example.marionettassistant.data.local
 
 import android.content.Context
 import android.util.Log
+import com.example.marionettassistant.domain.agent.AgentIntentPolicy
 import org.json.JSONObject
 import java.util.Calendar
 
@@ -28,8 +29,8 @@ object RitualesStore {
     private const val CLAVE = "fechas"
     const val MAX_FECHAS = 30
 
-    const val TIPO_CUMPLEANOS = "cumpleanos"
-    const val TIPO_ANIVERSARIO = "aniversario"
+    const val TIPO_CUMPLEANOS = AgentIntentPolicy.TIPO_CUMPLEANOS
+    const val TIPO_ANIVERSARIO = AgentIntentPolicy.TIPO_ANIVERSARIO
 
     data class FechaImportante(
         val dia: Int,               // 1..31

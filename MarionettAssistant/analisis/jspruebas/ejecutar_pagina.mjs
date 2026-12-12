@@ -971,5 +971,26 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M18-bis: comandar acepta encender/apagar (no solo toggle)');
 })();
 
+// ─── v1.64.58 — FIX DE BUILD: TIPO_* usados sin definir (detectado en ────
+// ─── el Android Studio de Jhojan el12/12/2026:4 Unresolved reference). ────
+(() => {
+    const policy58 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/domain/agent/AgentIntentPolicy.kt'), 'utf8');
+    const rituales58 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/data/local/RitualesStore.kt'), 'utf8');
+    ok(policy58.includes('const val TIPO_CUMPLEANOS = "cumpleanos"') &&
+        policy58.includes('const val TIPO_ANIVERSARIO = "aniversario"'),
+        'v1.64.58: TIPO_* DEFINIDOS en AgentIntentPolicy (fix de los4 errores)');
+    ok(policy58.includes('if (baja.value.contains("aniversario")) TIPO_ANIVERSARIO') &&
+        policy58.includes('if (alta.groupValues[2].startsWith("aniversario")) TIPO_ANIVERSARIO'),
+        'v1.64.58: las4 referencias de parsearFechaImportante ahora resuelven');
+    ok(rituales58.includes('import com.example.marionettassistant.domain.agent.AgentIntentPolicy') &&
+        rituales58.includes('const val TIPO_CUMPLEANOS = AgentIntentPolicy.TIPO_CUMPLEANOS') &&
+        rituales58.includes('const val TIPO_ANIVERSARIO = AgentIntentPolicy.TIPO_ANIVERSARIO'),
+        'v1.64.58: RitualesStore aliasa la fuente única (data → domain, con precedente)');
+    ok(!rituales58.includes('= "cumpleanos"') && !rituales58.includes('= "aniversario"'),
+        'v1.64.58: ningún literal de tipo duplicado (una sola verdad)');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);
