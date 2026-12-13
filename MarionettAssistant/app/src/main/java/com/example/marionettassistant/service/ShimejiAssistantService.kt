@@ -880,17 +880,31 @@ class ShimejiAssistantService : Service() {
             overlayBubble = bubble
             overlayMouth = mouth
             overlayParams = params
-            overlayAnimator = ObjectAnimator.ofFloat(
+            // M26 — el respirar era de4dp (invisible): ahora10dp de
+            // subida + unbalanceo suave de1.6 grados — se VE que vive.
+            val bob = ObjectAnimator.ofFloat(
                 avatarFrame,
                 "translationY",
                 0f,
-                -dp(4).toFloat()
+                -dp(10).toFloat()
             ).apply {
-                duration = 900L
+                duration = 1100L
                 repeatMode = ValueAnimator.REVERSE
                 repeatCount = ValueAnimator.INFINITE
-                start()
             }
+            val sway = ObjectAnimator.ofFloat(
+                avatarFrame,
+                "rotation",
+                -1.6f,
+                1.6f
+            ).apply {
+                duration = 2300L
+                repeatMode = ValueAnimator.REVERSE
+                repeatCount = ValueAnimator.INFINITE
+            }
+            overlayAnimator = bob
+            bob.start()
+            sway.start()
             true
         } catch (error: Exception) {
             Log.w(TAG, "No se pudo mostrar el Chibi flotante: ${error.javaClass.simpleName}")

@@ -2118,3 +2118,19 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   borrarlo; (2) el color por estado es determinista y testeable
   (mismo estado → mismo hex); (3) RemoteViews admite
   `setBackgroundColor` en Views simples.
+
+---
+
+## v1.64.71 (v163) — M26 (13/12/2026)
+
+- **Herramientas rápidas**: primera categoría de
+  `mostrarMenuHerramientas()` (string `tools_fast_access_title`); los3
+  `tools_panel_*` viven SOLO ahí (test: ocurrencias ==1).
+- **Shimeji**: `overlayAnimator` era translationY4dp → M26: bob10dp
+  (1100ms) + rotation±1.6° (2300ms), ambos INFINITE/REVERSE. El
+  `sway` no se guarda en overlayAnimator (solo se cancela el bob al
+  ocultar — aceptable: ocultar cancela también por detenerse el root).
+- **Debug chibi quieto**: verificar primero `node --check` del módulo
+  (líneas173-8583 del HTML), luego `console` de WebView (F7): «Clip
+  Idle cargado» / «VRM encontrado». Si el APK es anterior a v1.64.68,
+  los tools no existen — pedir `versionName` del build instalado.

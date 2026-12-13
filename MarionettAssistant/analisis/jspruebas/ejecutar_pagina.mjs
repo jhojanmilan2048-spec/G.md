@@ -1405,5 +1405,29 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M25: layout con barra de color + titular (solo vistas RemoteViews)');
 })();
 
+// ── M26 · HERRAMIENTAS RÁPIDAS al frente + chibi flotante que se ve ──
+(async () => {
+    const ca = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'), 'utf8');
+    const iAcceso = ca.indexOf('tools_fast_access_title');
+    const iConv = ca.indexOf('tools_cat_conversacion');
+    ok(iAcceso > -1 && iConv > -1 && iAcceso < iConv,
+        'M26: los3 paneles son la PRIMERA categoría de Herramientas');
+    const nCompartir = (ca.match(/tools_panel_compartir/g) || []).length;
+    const nDisp = (ca.match(/tools_panel_dispositivos/g) || []).length;
+    const nMem = (ca.match(/tools_panel_memoria/g) || []).length;
+    ok(nCompartir === 1 && nDisp === 1 && nMem === 1,
+        'M26: cada entrada aparece UNA sola vez (sin duplicados)');
+    const strs = readFileSync(join(raiz, 'app/src/main/res/values/strings.xml'), 'utf8');
+    ok(strs.includes('tools_fast_access_title">Herramientas rápidas<'),
+        'M26: título «Herramientas rápidas» en strings');
+    const shim = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/service/ShimejiAssistantService.kt'), 'utf8');
+    ok(shim.includes('-dp(10).toFloat()') &&
+        shim.includes('"rotation"') &&
+        (shim.match(/ValueAnimator.INFINITE/g) || []).length >= 2,
+        'M26: chibi flotante respira10dp + se balancea (movimiento visible)');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

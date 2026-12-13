@@ -537,3 +537,24 @@ perdió su marca visual. Lo sube de nivel SIN emojis:
 - **Layout**: chibi46dp + barra + titular/frase/aviso (solo vistas
   RemoteViews).
 - Batería **324 ok EXIT=0** (5 tests M25).
+
+---
+
+## v1.64.71 (v163) — M26: HERRAMIENTAS RÁPIDAS AL FRENTE + CHIBI VIVO (13/12/2026)
+
+**Reporte**: «el chibi no se mueve y Compartir/Dispositivos/Mapa mental
+no aparecen en Herramientas».
+
+1. **Herramientas**: los3 paneles existían desde M24 pero hundidos en
+   «Avatar, baile y música» (16 ítems) — ahora son la **PRIMERA
+   categoría «Herramientas rápidas»** de la hoja, siempre visibles y
+   sin duplicados. **Nota**: si el build no llegaba a v1.64.68, tampoco
+   aparecían — hay que instalar este build.
+2. **Chibi flotante**: el respirar era de4dp (imperceptible) → ahora
+   **10dp + balanceo de1.6°** (dos animadores infinitos) — se ve que
+   vive.
+3. Diagnóstico del chibi de la casa: cadena VRM → idle → bucle
+   **verificada íntegra** en código (sintaxis del módulo OK); si sigue
+   quieto en el nuevo build, pedir detalle (¿flotante, casa o chat?).
+
+**Batería**:4 tests M26 · **328 ok EXIT=0**.

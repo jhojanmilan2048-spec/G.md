@@ -776,6 +776,19 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
      */
     private fun mostrarMenuHerramientas() {
         val categorias: List<Pair<String, List<Herramienta>>> = listOf(
+            // M26 — PRIMERA categoría: los3 paneles del dock, siempre a
+            // la vista (petición: «no aparecen en Herramientas»).
+            getString(R.string.tools_fast_access_title) to listOf(
+                Herramienta(getString(R.string.tools_panel_compartir)) {
+                    avatarController.abrirPanelDock("compartir")
+                },
+                Herramienta(getString(R.string.tools_panel_dispositivos)) {
+                    avatarController.abrirPanelDock("dispositivos")
+                },
+                Herramienta(getString(R.string.tools_panel_memoria)) {
+                    avatarController.abrirPanelDock("memoria")
+                }
+            ),
             getString(R.string.tools_cat_conversacion) to listOf(
                 Herramienta(getString(R.string.tools_change_engine)) { mostrarControlModoChat() },
                 Herramienta(getString(R.string.tools_search_chat)) { mostrarBusquedaChat() },
@@ -791,16 +804,8 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 Herramienta(getString(R.string.tools_fast_vision)) { abrirControlVisionRapida() }
             ),
             getString(R.string.tools_cat_avatar) to listOf(
-                // M24 — los3 paneles del dock (inaccesible bajo la cabecera).
-                Herramienta(getString(R.string.tools_panel_compartir)) {
-                    avatarController.abrirPanelDock("compartir")
-                },
-                Herramienta(getString(R.string.tools_panel_dispositivos)) {
-                    avatarController.abrirPanelDock("dispositivos")
-                },
-                Herramienta(getString(R.string.tools_panel_memoria)) {
-                    avatarController.abrirPanelDock("memoria")
-                },
+                // M24/M26 — los3 paneles del dock viven ya en la primera
+                // categoría («Herramientas rápidas»); aquí no se duplican.
                 Herramienta(getString(R.string.tools_dance_gestures)) { mostrarBaileYGestos() },
                 Herramienta(getString(R.string.tools_my_player)) { abrirReproductor() },
                 Herramienta(getString(R.string.tools_music_reactions)) { mostrarMusicaYReacciones() },

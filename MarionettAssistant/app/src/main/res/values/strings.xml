@@ -596,6 +596,7 @@
     <string name="vista_toggle_desc">Cambiar entre chat limpio y avatar grande</string>
     <string name="vista_modo_avatar">Modo avatar: la conversación se esconde</string>
     <string name="vista_modo_chat">Modo chat: la conversación por delante</string>
+    <string name="tools_fast_access_title">Herramientas rápidas</string>
     <string name="tools_cat_conversacion">Conversación</string>
     <string name="tools_cat_ia">Inteligencia local</string>
     <string name="tools_cat_avatar">Avatar, baile y música</string>

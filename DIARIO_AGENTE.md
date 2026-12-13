@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.70** (versionCode **162**) |
+| Versión entregada | **v1.64.71** (versionCode **163**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.70.zip` (SHA en `SHA256-v1.64.70.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.71.zip` (SHA en `SHA256-v1.64.71.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1155,3 +1155,23 @@ EXIT=0 ×2** (5 tests M25).
 **Aprendido**: cuando un emoji cae por regla, sustituir la FUNCIÓN que
 hacía (marca visual) por color o tipografía — no solo borrarlo; el
 color por estado es testeable (mismo estado → mismo hex).
+
+---
+
+## v1.64.71 (v163) — M26: HERRAMIENTAS AL FRENTE + CHIBI VIVO (13/12/2026)
+
+**Reporte**: «el chibi no se mueve y Compartir/Dispositivos/Mapa mental
+no aparecen en Herramientas».
+
+1. **Herramientas rápidas** → **primera categoría** de la hoja (antes
+   hundidos en «Avatar, baile y música»,16 ítems). Sin duplicados
+   (test: cada `tools_panel_*` aparece UNA vez).
+2. **Chibi flotante**: respiraba4dp (invisible) → **10dp + balanceo
+   1.6°**, dos animadores infinitos — movimiento que se ve.
+3. **Cadena del chibi de la casa verificada íntegra** (VRM, idle, bucle,
+   sintaxis): si en el nuevo build sigue quieto → preguntar dónde
+   (flotante/casa/chat). **Ojo**: los tools entraron en v1.64.68 — si
+   el build instalado es anterior, por eso no aparecían: instalar
+   v1.64.71.
+
+**Verificación**: balance0,0 ×2 · batería **328 ok EXIT=0 ×2**.
