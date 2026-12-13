@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- M22 — widget glanceable: su estado (emoji + frase) + aviso de hoy.
-     Solo vistas seguras para RemoteViews (sin WebView/RecyclerView). -->
+<!-- M22/M25 — widget glanceable: barra de color por estado + su chibi +
+     titular dinámico + fatiga/hora + aviso de hoy. Solo vistas seguras
+     para RemoteViews (sin WebView/RecyclerView). Sin emojis. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/widget_raiz"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -10,46 +12,48 @@
     android:orientation="horizontal"
     android:padding="10dp">
 
+    <!-- Barra lateral: el color del estado (la pinta el provider). -->
+    <View
+        android:id="@+id/widget_barra"
+        android:layout_width="5dp"
+        android:layout_height="match_parent"
+        android:background="#C8D0E0" />
+
     <ImageView
         android:id="@+id/widget_avatar"
-        android:layout_width="44dp"
-        android:layout_height="44dp"
+        android:layout_width="46dp"
+        android:layout_height="46dp"
+        android:layout_marginStart="10dp"
         android:contentDescription="@string/app_name"
         android:src="@drawable/marionett_chibi" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="8dp"
+        android:layout_marginStart="10dp"
         android:layout_weight="1"
         android:orientation="vertical">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/widget_titulo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="Marionett"
+            android:textColor="#F0C9A0"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/widget_titulo"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Marionett"
-                android:textColor="#F0C9A0"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/widget_frase"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:textColor="#F5E6EA"
-                android:textSize="12sp"
-                tools:text="neutro · activa"
-                xmlns:tools="http://schemas.android.com/tools" />
-        </LinearLayout>
+        <TextView
+            android:id="@+id/widget_frase"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#C8D0E0"
+            android:textSize="12sp"
+            tools:text="activa · 14h" />
 
         <TextView
             android:id="@+id/widget_aviso"
@@ -57,10 +61,9 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="2"
-            android:textColor="#E8B4C0"
+            android:textColor="#F0C9A0"
             android:textSize="11sp"
             android:visibility="gone"
-            xmlns:tools="http://schemas.android.com/tools"
             tools:text="Aviso proactivo de hoy" />
     </LinearLayout>
 </LinearLayout>

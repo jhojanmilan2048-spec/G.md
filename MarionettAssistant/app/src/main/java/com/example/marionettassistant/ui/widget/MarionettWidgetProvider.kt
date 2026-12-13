@@ -72,7 +72,17 @@ class MarionettWidgetProvider : AppWidgetProvider() {
                     100
                 }
                 val vista = WidgetEstado.vista(animo, paciencia, hora, aviso)
+                val acento = try {
+                    android.graphics.Color.parseColor(vista.acento)
+                } catch (_: Exception) {
+                    android.graphics.Color.rgb(200, 208, 224)
+                }
+                // M25 — widget rico: titular del estado, color de acento
+                // en la barra y en la frase, y el aviso si hay.
+                views.setTextViewText(R.id.widget_titulo, vista.titulo)
                 views.setTextViewText(R.id.widget_frase, vista.frase)
+                views.setTextColor(R.id.widget_frase, acento)
+                views.setBackgroundColor(R.id.widget_barra, acento)
                 if (vista.aviso == null) {
                     views.setViewVisibility(R.id.widget_aviso, View.GONE)
                 } else {

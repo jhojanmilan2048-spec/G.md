@@ -1,23 +1,26 @@
 package com.example.marionettassistant.domain.afecto
 
 /**
- * M22 — WIDGET GLANCEABLE: el estado de ella en el móvil, sin abrir la app.
+ * M22/M25 — WIDGET GLANCEABLE: el estado de ella en el móvil, sin abrir
+ * la app.
  *
- * Ciencia (NN/g + presupuesto de push): superficie «glanceable» — frase
- * corta + el último aviso si es de hoy. Pura, total y determinista
- * (misma entrada, misma salida; jamás azar): sale de [EstadoTsundere]
- * (su ánimo, su paciencia y su hora) — nunca de personalidad nueva
+ * Ciencia (NN/g + presupuesto de push): superficie «glanceable» —
+ * titular de estado + frase con su fatiga y la hora + el último aviso
+ * si es de hoy. Cada estado pinta su COLOR DE ACENTO (el color es
+ * dato, no emoji — regla «cero emojis»).
+ *
+ * Pura, total y determinista (misma entrada, misma salida; jamás
+ * azar): sale de [EstadoTsundere] — nunca de personalidad nueva
  * (regla16: la voz vive solo en TsunderePersonality).
- *
- * REGLA DEL PROYECTO: sin emojis — el estado va en PALABRA, no en
- * pictograma (v1.64.69).
  */
 object WidgetEstado {
 
     /** Lo que pinta el widget. [aviso] = último mensaje proactivo de HOY. */
     data class Vista(
+        val titulo: String,
         val frase: String,
-        val aviso: String?
+        val aviso: String?,
+        val acento: String   // hex #RRGGBB — color del estado
     )
 
     /**
@@ -28,8 +31,26 @@ object WidgetEstado {
      */
     fun vista(animo: Float, paciencia: Int, hora: Int, aviso: String? = null): Vista {
         val e = EstadoTsundere.calcular(animo, paciencia, hora)
-        val frase = "${e.animoLabel} · ${e.fatiga.etiqueta}"
+        val titulo = when {
+            e.humor.contains("silencio") || e.humor.contains("cortante") -> "CORTANTE"
+            e.humor.contains("animada") -> "ANIMADA"
+            e.fatiga == EstadoTsundere.Fatiga.AGOTADA -> "AGOTADA"
+            e.fatiga == EstadoTsundere.Fatiga.CANSADA -> "CANSADA"
+            e.humor.contains("apagada") -> "APAGADA"
+            e.humor.contains("adormilada") -> "ADORMILADA"
+            else -> e.animoLabel.uppercase()
+        }
+        val acento = when (titulo) {
+            "CORTANTE" -> "#E08A8A"
+            "AGOTADA" -> "#7A86C8"
+            "CANSADA" -> "#8FA3C8"
+            "APAGADA" -> "#9AA4B8"
+            "ADORMILADA" -> "#A8A0C8"
+            "ANIMADA" -> "#F0C9A0"
+            else -> "#C8D0E0"
+        }
+        val frase = "${e.fatiga.etiqueta} · ${hora}h"
         val avisoLimpio = aviso?.trim()?.takeIf { it.isNotEmpty() }?.take(90)
-        return Vista(frase, avisoLimpio)
+        return Vista(titulo, frase, avisoLimpio, acento)
     }
 }

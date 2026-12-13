@@ -517,3 +517,23 @@ HTML, comentarios .kt, docs). Barrido completo:
   con `\p{Extended_Pictographic}` (excluyendo flechas U+2190-21FF) —
   cualquier emoji futuro rompe el build de pruebas.
 - Batería **319 ok EXIT=0**.
+
+---
+
+## v1.64.70 (v162) — M25: WIDGET RICO (13/12/2026)
+
+**Feedback**: «el widget es muy simple» — tras la regla cero emojis
+perdió su marca visual. Lo sube de nivel SIN emojis:
+
+- **Titular dinámico**: el estado en mayúsculas (CORTANTE, AGOTADA,
+  ANIMADA, ADORMILADA, APAGADA, CANSADA o el ánimo) donde antes había
+  un título fijo.
+- **Color de acento por estado** (el color es dato): barra lateral de
+ 5dp + color de la frase — rojo apagado para cortante, azul noche
+  para agotada, dorado para animada… `WidgetEstado.acento` hex
+  determinista.
+- **Frase**: su fatiga + la hora («activa ·14h»); el aviso de hoy
+  destacado en dorado si existe.
+- **Layout**: chibi46dp + barra + titular/frase/aviso (solo vistas
+  RemoteViews).
+- Batería **324 ok EXIT=0** (5 tests M25).

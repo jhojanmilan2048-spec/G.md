@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.69** (versionCode **161**) |
+| Versión entregada | **v1.64.70** (versionCode **162**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.69.zip` (SHA en `SHA256-v1.64.69.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.70.zip` (SHA en `SHA256-v1.64.70.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1129,3 +1129,29 @@ batería **319 ok EXIT=0** ×2.
 emojis sin que salte la batería; (2) edits multilínea con backticks →
 edit_file (bash los interpreta); (3) al renombrar ids de layout,
 actualizar su test en el mismo commit.
+
+---
+
+## v1.64.70 (v162) — M25: WIDGET RICO (13/12/2026)
+
+**Feedback**: «el widget es muy simple» — al quitar los emojis (regla)
+perdió su marca visual. **Solución sin emojis: COLOR + PALABRA.**
+
+1. **Titular dinámico**: estado en mayúsculas (CORTANTE · AGOTADA ·
+   ANIMADA · ADORMILADA · APAGADA · CANSADA o el ánimo) donde antes
+   estaba «Marionett» fijo.
+2. **Color de acento por estado** (determinista): barra lateral5dp +
+   color de la frase — `#E08A8A` cortante, `#7A86C8` agotada, `#F0C9A0`
+   animada… El color ES el dato que antes daba el emoji.
+3. **Frase**: fatiga + hora («activa ·14h»); aviso de hoy en dorado si
+   hay. Chibi46dp.
+4. `WidgetEstado.Vista(titulo, frase, aviso, acento)` — pura; el
+   provider pinta con `setTextColor`/`setBackgroundColor` (RemoteViews
+   lo admite).
+
+**Verificación:** barrido limpio · balance0,0 ×2 · batería **324 ok
+EXIT=0 ×2** (5 tests M25).
+
+**Aprendido**: cuando un emoji cae por regla, sustituir la FUNCIÓN que
+hacía (marca visual) por color o tipografía — no solo borrarlo; el
+color por estado es testeable (mismo estado → mismo hex).

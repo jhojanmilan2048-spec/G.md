@@ -1372,5 +1372,38 @@ ok(!concGestoBlock.includes('Math.random') &&
         : `v1.64.69: REGLA cero emojis VIOLADA → ${conEmoji.slice(0, 5).join(', ')}`);
 })();
 
+// ── M25 · WIDGET RICO: titular de estado + color de acento + barra ──
+// El usuario pidió «el widget es muy simple» — sin emojis (la regla
+// manda): estado como TITULAR dinámico, color por estado (el color es
+// dato), fatiga · hora y aviso destacado.
+(async () => {
+    const we25 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/domain/afecto/WidgetEstado.kt'), 'utf8');
+    ok(we25.includes('val titulo: String') && we25.includes('val acento: String') &&
+        we25.includes('val frase: String') && we25.includes('val aviso: String?'),
+        'M25: Vista con titular, frase, aviso y color de acento');
+    ok(we25.includes('"CORTANTE" -> "#E08A8A"') &&
+        we25.includes('"AGOTADA" -> "#7A86C8"') &&
+        we25.includes('"ANIMADA" -> "#F0C9A0"') &&
+        !we25.includes('Math.random'),
+        'M25: acento por estado — determinista, mismo estado = mismo color');
+    ok(we25.includes('e.animoLabel.uppercase()') &&
+        we25.includes('· ${hora}h'),
+        'M25: titular en mayúsculas + fatiga y hora en la frase');
+    const wp25 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/widget/MarionettWidgetProvider.kt'), 'utf8');
+    ok(wp25.includes('views.setTextViewText(R.id.widget_titulo, vista.titulo)') &&
+        wp25.includes('views.setTextColor(R.id.widget_frase, acento)') &&
+        wp25.includes('views.setBackgroundColor(R.id.widget_barra, acento)'),
+        'M25: el provider pinta titular y colores del estado');
+    const lay25 = readFileSync(join(raiz,
+        'app/src/main/res/layout/widget_marionett.xml'), 'utf8')
+        .replace(/<!--[\s\S]*?-->/g, '');
+    ok(lay25.includes('android:id="@+id/widget_barra"') &&
+        lay25.includes('android:id="@+id/widget_titulo"') &&
+        !/WebView|RecyclerView|ScrollView|ListView/.test(lay25),
+        'M25: layout con barra de color + titular (solo vistas RemoteViews)');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

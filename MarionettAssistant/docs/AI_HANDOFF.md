@@ -2102,3 +2102,19 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   ids de layout (`widget_emoji` → `widget_titulo`) actualizar el test
   en el mismo commit; (3) edits multilínea con backticks → usar
   edit_file, no `node -e` con comillas de bash.
+
+---
+
+## v1.64.70 (v162) — M25: WIDGET RICO (13/12/2026)
+
+- **Por qué**: el usuario pidió «el widget es muy simple» — la regla
+  cero emojis prohibía el pictograma; la respuesta es COLOR + PALABRA
+  (titular de estado, acento hex, fatiga · hora).
+- **Piezas**: `WidgetEstado.Vista(titulo, frase, aviso, acento)`
+  (pura), provider pinta `setTextColor`/`setBackgroundColor` en la
+  barra, layout con `widget_barra`.
+- **Lecciones**: (1) cuando un emoji se cae por regla, sustituir la
+  función que hacía (marca visual) por color o tipografía — no solo
+  borrarlo; (2) el color por estado es determinista y testeable
+  (mismo estado → mismo hex); (3) RemoteViews admite
+  `setBackgroundColor` en Views simples.
