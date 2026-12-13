@@ -392,3 +392,30 @@ LOVOT a veces **ignora y te mira** en vez de reaccionar.
 - Transporte **opcional** (`setEmotion(emoción, intensidad)` con
   default50) — retrocompatible con todos los llamadores.
 - Batería **286 ok EXIT=0** (11 tests M21 + G11-bis actualizado).
+
+---
+
+## v1.64.65 (v157) — M22: WIDGET GLANCEABLE + LOCK SCREEN (13/12/2026)
+
+**Ciencia** (NN/g superficies + presupuesto de push): estar donde él
+está — ver **su estado y el aviso de hoy SIN abrir la app**; mismo
+contenido en widget y lock screen (cero ruido nuevo).
+
+- **`WidgetEstado`** (nueva, pura, sin azar): `vista(animo, paciencia,
+  hora, aviso)` → emoji + frase (`EstadoTsundere` — regla16 intacta) +
+  aviso truncado a90. Emoji determinista: 😤 cortante · 😴 agotada ·
+  🥱 cansada · 😕 apagada · 😪 adormilada · ✨ animada · 🙂 neutral.
+- **`MarionettWidgetProvider`** (AppWidgetProvider): ánimo de
+  `MemoriaAfectiva`, paciencia de **Room en Dispatchers.IO**, hora y
+  aviso del día; toque → abre el chat. `actualizar()` se llama: (1) al
+  llegar cada aviso, (2) al cambiar su paciencia, (3) el sistema cada
+  30 min (`updatePeriodMillis`).
+- **Lock screen**: la notificación proactiva pasa a
+  `VISIBILITY_PUBLIC` (glanceable sin desbloquear).
+- **Aviso del día**: `AvisosStore.guardarAvisoWidget/avisoWidgetHoy`
+  (caduca al cambiar de fecha — no enseña avisos viejos).
+- Recursos nuevos: `widget_marionett.xml` (solo vistas RemoteViews),
+  `marionett_widget_info.xml`, `widget_fondo.xml`; receiver en el
+  manifest con `APPWIDGET_UPDATE`.
+- Batería **297 ok EXIT=0** (11 tests M22 + checker de drawables
+  ampliado a todas las carpetas `drawable*`).

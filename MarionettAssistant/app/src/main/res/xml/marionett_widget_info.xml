@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M22 — info del widget glanceable: se refresca solo cada30 min
+     (mínimo del sistema) y al recibir avisos/cambios de estado. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/app_name"
+    android:initialLayout="@layout/widget_marionett"
+    android:minWidth="180dp"
+    android:minHeight="60dp"
+    android:previewImage="@drawable/marionett_chibi"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

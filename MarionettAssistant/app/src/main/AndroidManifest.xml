@@ -235,6 +235,19 @@
             android:name=".service.AlarmaExactaReceiver"
             android:exported="false" />
 
+        <!-- M22: widget glanceable — su estado y el aviso de hoy en el
+             escritorio (solo el sistema emite APPWIDGET_UPDATE). -->
+        <receiver
+            android:name=".ui.widget.MarionettWidgetProvider"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/marionett_widget_info" />
+        </receiver>
+
         <!-- M9.1: re-arma las alarmas exactas tras reiniciar o actualizar la app -->
         <receiver
             android:name=".service.AlarmaExactaBootReceiver"

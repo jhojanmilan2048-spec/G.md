@@ -2004,3 +2004,23 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   ya existente) y confirma que los markers M21 viven AHÍ; (3) el bump
   de versión con ancho largo falla si el bloque difiere — usa el
   ancho mínimo (`versionCode`/`versionName`).
+
+---
+
+## v1.64.65 (v157) — M22: WIDGET GLANCEABLE + LOCK SCREEN (13/12/2026)
+
+- **Por qué**: investigación §D.9 — superficie glanceable (NN/g): su
+  estado y el aviso proactivo en el escritorio/lock screen, sin abrir
+  la app; la misma info, sin push nuevo (el widget no notifica).
+- **Piezas**: `WidgetEstado` (puro: sale de `EstadoTsundere`, cero
+  personalidad nueva), `MarionettWidgetProvider` (Room en IO +
+  RemoteViews), `AvisosStore` con aviso del día, worker con
+  `VISIBILITY_PUBLIC` + refresh del widget, collect de `_nivelPaciencia`
+  en el VM que refresca al cambiar.
+- **Lecciones**: (1) el checker de recursos v1.59.1 solo miraba
+  `res/drawable/` — un drawable en `drawable-nodpi` contaba como roto;
+  ampliado a TODAS las carpetas `drawable*` (contrato actualizado);
+  (2) tests que buscan palabras «prohibidas» en un archivo deben
+  mirar IMPORTS (`/import[^\n]*X/`), no el texto — el KDoc cita
+  TsunderePersonality y el layout comenta «sin WebView»; (3) strip de
+  comentarios XML antes de barrer palabras en un layout.

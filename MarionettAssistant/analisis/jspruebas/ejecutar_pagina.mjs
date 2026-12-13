@@ -402,8 +402,11 @@ ok(html.includes('M7.10: contexto real para que la LLM lo piense') &&
 {
     const defsColor = new Set([...colorsSrc.matchAll(/<color name="([^"]+)"/g)].map(m => m[1]));
     const defsString = new Set([...stringsSrc.matchAll(/<string name="([^"]+)"/g)].map(m => m[1]));
+    // M22: los drawables viven en CUALQUIER carpeta drawable* (nodpi, xxhdpi…).
     const defsDrawable = new Set(
-        readdirSync(join(raiz, 'app/src/main/res/drawable'))
+        readdirSync(join(raiz, 'app/src/main/res'))
+            .filter(d => d.startsWith('drawable'))
+            .flatMap(d => readdirSync(join(raiz, 'app/src/main/res', d)))
             .map(f => f.replace(/\.[^.]+$/, '')));
     const dirLayouts = join(raiz, 'app/src/main/res/layout');
     const rotos = [];
@@ -1171,6 +1174,61 @@ ok(!concGestoBlock.includes('Math.random') &&
                                  h21.indexOf('Elige la reacción vital de ahora'));
     ok(m21bloque.length > 200 && !m21bloque.includes('Math.random'),
         'M21: la puerta de la emoción sigue sin azar');
+})();
+
+// ── M22 · WIDGET GLANCEABLE: estado + aviso en el escritorio y lock screen ──
+// NN/g (superficie glanceable) + presupuesto de push: ver su estado y el
+// aviso de hoy SIN abrir la app; mismo contenido en widget y lock screen.
+(async () => {
+    const we22 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/domain/afecto/WidgetEstado.kt'), 'utf8');
+    ok(we22.includes('fun vista(animo: Float, paciencia: Int, hora: Int, aviso: String? = null)') &&
+        !we22.includes('Math.random'),
+        'M22: WidgetEstado — puro y determinista (emoji+frase+aviso)');
+    ok(!/import[^\n]*TsunderePersonality/.test(we22) &&
+        we22.includes('e.animoLabel') && we22.includes('e.fatiga.etiqueta'),
+        'M22: la frase sale de EstadoTsundere — regla16 intacta');
+    const wp22 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/widget/MarionettWidgetProvider.kt'), 'utf8');
+    ok(wp22.includes('class MarionettWidgetProvider : AppWidgetProvider') &&
+        wp22.includes('fun actualizar(context: Context)') &&
+        wp22.includes('R.layout.widget_marionett'),
+        'M22: provider de widget con pintado y actualización explícita');
+    ok(wp22.includes('getPatienceLevel()') && wp22.includes('Dispatchers.IO'),
+        'M22: paciencia desde Room en IO (nunca en el hilo principal)');
+    const man22 = readFileSync(join(raiz, 'app/src/main/AndroidManifest.xml'), 'utf8');
+    ok(man22.includes('.ui.widget.MarionettWidgetProvider') &&
+        man22.includes('android.appwidget.action.APPWIDGET_UPDATE') &&
+        man22.includes('@xml/marionett_widget_info'),
+        'M22: receiver del widget registrado con su provider XML');
+    const info22 = readFileSync(join(raiz,
+        'app/src/main/res/xml/marionett_widget_info.xml'), 'utf8');
+    ok(info22.includes('android:initialLayout="@layout/widget_marionett"') &&
+        info22.includes('android:updatePeriodMillis="1800000"'),
+        'M22: layout inicial + refresco del sistema cada30 min');
+    const lay22 = readFileSync(join(raiz,
+        'app/src/main/res/layout/widget_marionett.xml'), 'utf8')
+        .replace(/<!--[\s\S]*?-->/g, '');   // sin comentarios (mencionan lo prohibido)
+    ok(!/WebView|RecyclerView|ScrollView|ListView/.test(lay22) &&
+        lay22.includes('widget_emoji') && lay22.includes('widget_frase') &&
+        lay22.includes('widget_aviso'),
+        'M22: layout RemoteViews-seguro con emoji, frase y aviso');
+    const wk22 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/worker/ProactiveMessageWorker.kt'), 'utf8');
+    ok(wk22.includes('.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)'),
+        'M22: aviso glanceable en la LOCK SCREEN (visibilidad pública)');
+    ok(wk22.includes('guardarAvisoWidget(context, mensaje)') &&
+        wk22.includes('MarionettWidgetProvider') && wk22.includes('.actualizar(context)'),
+        'M22: cada aviso se guarda y refresca el widget');
+    const av22 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/data/local/AvisosStore.kt'), 'utf8');
+    ok(av22.includes('fun guardarAvisoWidget') && av22.includes('fun avisoWidgetHoy') &&
+        av22.includes('K_AVISO_DIA'),
+        'M22: el aviso del widget caduca al cambiar de día');
+    const vm22 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatViewModel.kt'), 'utf8');
+    ok(vm22.includes('_nivelPaciencia.collect') && vm22.includes('MarionettWidgetProvider'),
+        'M22: el widget se refresca al cambiar su paciencia');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

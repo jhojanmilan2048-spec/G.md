@@ -174,6 +174,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             }
         }
 
+        // M22 — el widget glanceable se refresca cuando cambia su paciencia.
+        viewModelScope.launch {
+            _nivelPaciencia.collect {
+                com.example.marionettassistant.ui.widget.MarionettWidgetProvider
+                    .actualizar(application)
+            }
+        }
+
         viewModelScope.launch(Dispatchers.IO) {
             try {
                 db.messageDao().clearOrphanLoadingMessages()

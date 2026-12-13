@@ -462,11 +462,18 @@ class ProactiveMessageWorker(
             .setContentText(mensaje)
             .setStyle(NotificationCompat.BigTextStyle().bigText(mensaje))
             .setPriority(prioridad)
+            // M22 — glanceable en la LOCK SCREEN (mismo aviso, sin abrir la app).
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .build()
 
         notificationManager.notify(NOTIFICATION_ID, notification)
+        // M22 — el aviso también vive en el widget de pantalla de inicio.
+        com.example.marionettassistant.data.local.AvisosStore
+            .guardarAvisoWidget(context, mensaje)
+        com.example.marionettassistant.ui.widget.MarionettWidgetProvider
+            .actualizar(context)
     }
 
     /**

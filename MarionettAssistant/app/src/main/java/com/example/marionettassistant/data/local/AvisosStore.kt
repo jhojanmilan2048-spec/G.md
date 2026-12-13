@@ -21,6 +21,9 @@ object AvisosStore {
     private const val K_TOPE = "tope"
     private const val K_HOY = "avisos_hoy"
     private const val K_DIA = "dia_epoch"
+    // M22 — aviso glanceable del widget (texto + día; solo se pinta si es de hoy).
+    private const val K_AVISO = "aviso_widget"
+    private const val K_AVISO_DIA = "aviso_widget_dia"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -59,6 +62,21 @@ object AvisosStore {
     }
 
     /** Frase para la voz: «¿cuántos avisos me queda hoy?». */
+    /** M22 — guarda el último aviso para el widget (se pinta solo si es de hoy). */
+    fun guardarAvisoWidget(context: Context, texto: String) {
+        prefs(context).edit()
+            .putString(K_AVISO, texto)
+            .putInt(K_AVISO_DIA, diaHoy())
+            .apply()
+    }
+
+    /** M22 — último aviso proactivo de HOY para el widget; null si no hay. */
+    fun avisoWidgetHoy(context: Context): String? {
+        val p = prefs(context)
+        if (p.getInt(K_AVISO_DIA, -1) != diaHoy()) return null
+        return p.getString(K_AVISO, null)?.takeIf { it.isNotBlank() }
+    }
+
     fun estado(context: Context): String {
         val p = prefs(context)
         val dia = diaHoy()

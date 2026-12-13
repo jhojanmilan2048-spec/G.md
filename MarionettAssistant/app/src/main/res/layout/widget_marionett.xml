@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M22 — widget glanceable: su estado (emoji + frase) + aviso de hoy.
+     Solo vistas seguras para RemoteViews (sin WebView/RecyclerView). -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_raiz"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_fondo"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:padding="10dp">
+
+    <ImageView
+        android:id="@+id/widget_avatar"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
+        android:contentDescription="@string/app_name"
+        android:src="@drawable/marionett_chibi" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/widget_emoji"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🙂"
+                android:textSize="20sp" />
+
+            <TextView
+                android:id="@+id/widget_frase"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="#F5E6EA"
+                android:textSize="12sp"
+                tools:text="neutro · activa"
+                xmlns:tools="http://schemas.android.com/tools" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/widget_aviso"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="2"
+            android:textColor="#E8B4C0"
+            android:textSize="11sp"
+            android:visibility="gone"
+            xmlns:tools="http://schemas.android.com/tools"
+            tools:text="Aviso proactivo de hoy" />
+    </LinearLayout>
+</LinearLayout>

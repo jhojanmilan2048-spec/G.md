@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.64** (versionCode **156**) |
+| Versión entregada | **v1.64.65** (versionCode **157**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.64.zip` (SHA en `SHA256-v1.64.64.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.65.zip` (SHA en `SHA256-v1.64.65.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -963,3 +963,37 @@ parsea imports de módulo — para sintaxis del HTML usa el test1 existente
 y confirma que los markers viven en ese módulo; (3) bump con ancho
 mínimo (`versionCode`/`versionName`) cuando el bloque `defaultConfig`
 difiere.
+
+---
+
+## v1.64.65 (v157) — M22: WIDGET GLANCEABLE + LOCK SCREEN (13/12/2026)
+
+**Investigación §D.9 (NN/g + presupuesto de push)**: superficie
+«glanceable» — su estado y el aviso de hoy **sin abrir la app**, en el
+escritorio Y en la lock screen, sin notificaciones nuevas (el widget
+no emite push).
+
+**Qué cambió (4 .kt + manifest +4 recursos):**
+1. **`WidgetEstado`** (nueva, pura, sin azar): `vista(animo,
+   paciencia, hora, aviso)` → emoji determinista (😤😴🥱😕😪✨🙂) +
+   frase de `EstadoTsundere` (**regla16** — cero personalidad nueva) +
+   aviso truncado a90.
+2. **`MarionettWidgetProvider`**: ánimo de `MemoriaAfectiva`, paciencia
+   de **Room en Dispatchers.IO** (nunca en el hilo principal), aviso del
+   día; toque → abre el chat. Refresco: sistema (30 min) + aviso nuevo
+   + cambio de paciencia (collect en el VM).
+3. **Lock screen**: `setVisibility(VISIBILITY_PUBLIC)` en la
+   notificación proactiva + `guardarAvisoWidget` (caduca al día).
+4. Recursos: layout RemoteViews-seguro (sin WebView/RecyclerView),
+   `marionett_widget_info.xml`, `widget_fondo.xml`, receiver
+   `APPWIDGET_UPDATE` en el manifest.
+
+**Verificación:** barrido M22 limpio · balance0,0 en los5 .kt · XML
+bien formados (4/4) · batería **297 ok EXIT=0** ×2 (11 tests M22 +
+checker v1.59.1 ampliado a `drawable*`).
+
+**Aprendido:** (1) el checker de drawables solo miraba `res/drawable/`
+— `drawable-nodpi` contaba como roto → ampliado a todas las carpetas;
+(2) tests de palabras «prohibidas» deben mirar IMPORTS, no el texto
+(KDoc/layout las mencionan); (3) strip de comentarios XML antes de
+barrer un layout.
