@@ -2024,3 +2024,6 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   mirar IMPORTS (`/import[^\n]*X/`), no el texto — el KDoc cita
   TsunderePersonality y el layout comenta «sin WebView»; (3) strip de
   comentarios XML antes de barrer palabras en un layout.
+- **(4) `gh release create` SIEMPRE con `--target <sha>`**: sin él
+  etiqueta `main` (stale) — todos los tags viejos apuntan al mismo
+  commit ajeno. Verificado: tag v1.64.65 = `acb6e1b0…` ✓.

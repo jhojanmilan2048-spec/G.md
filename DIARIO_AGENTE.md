@@ -997,3 +997,11 @@ checker v1.59.1 ampliado a `drawable*`).
 (2) tests de palabras «prohibidas» deben mirar IMPORTS, no el texto
 (KDoc/layout las mencionan); (3) strip de comentarios XML antes de
 barrer un layout.
+
+**Post-entrega M22 — hallazgo y arreglo**: `gh release create` SIN
+`--target` etiqueta la rama por defecto (`main`, stale) — TODOS los tags
+anteriores (v1.64.7…64) apuntaban al mismo commit `851a6280` y NO al
+nuestro. Se recreó `v1.64.65` con `--target <sha de la rama>` → tag =
+`acb6e1b0…` ✓. **Regla nueva: todo `gh release create` lleva `--target
+<commit de arena/…>`** (los releases viejos quedan así — solo afecta al
+apuntador del tag; el ZIP+SHA por commit siempre estuvo bien).
