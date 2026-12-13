@@ -38,10 +38,10 @@ Versión **1.9** (`versionCode 10`). Verificada el 03/11/2026 con JDK 21 + Andro
 
 | Comprobación | Resultado |
 |---|---|
-| `:app:compileDebugKotlin` | ✅ correcto |
-| `:app:testDebugUnitTest` | ✅ 125 pruebas, 0 fallos |
-| `:app:lintDebug` | ✅ **0 errores** (142 avisos) |
-| `:app:assembleDebug` | ⏭️ no ejecutado (se verifica con pruebas y lint) |
+| `:app:compileDebugKotlin` | OK correcto |
+| `:app:testDebugUnitTest` | OK 125 pruebas, 0 fallos |
+| `:app:lintDebug` | OK **0 errores** (142 avisos) |
+| `:app:assembleDebug` | no ejecutado (se verifica con pruebas y lint) |
 
 Cambios de esta versión en [`CHANGELOG.md`](CHANGELOG.md). **No está probada en un teléfono
 real**: la última confirmación de campo es de la 1.5.

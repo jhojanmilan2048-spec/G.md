@@ -72,7 +72,6 @@ class MarionettWidgetProvider : AppWidgetProvider() {
                     100
                 }
                 val vista = WidgetEstado.vista(animo, paciencia, hora, aviso)
-                views.setTextViewText(R.id.widget_emoji, vista.emoji)
                 views.setTextViewText(R.id.widget_frase, vista.frase)
                 if (vista.aviso == null) {
                     views.setViewVisibility(R.id.widget_aviso, View.GONE)

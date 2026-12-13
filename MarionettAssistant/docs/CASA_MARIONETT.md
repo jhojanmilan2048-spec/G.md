@@ -1,4 +1,4 @@
-# 🏠 La Casa de Marionett — arquitectura y planos
+#  La Casa de Marionett — arquitectura y planos
 
 > **Alcance (pedido de Jhojan,2026-11-28):** SOLO la arquitectura y los
 > planos. Sin implementar nada en3D todavía — este documento es el proyecto
@@ -58,7 +58,7 @@ casa: **vidrio grande al norte, pequeño al sur, cocina y servicio al este.**
 ```
                     N ↑  (el sol vive aquí)
         Poniente ←──────────────────────→ Levante
-                         ☀ invierno:51° al N
+                         Sol invierno:51° al N
               ┌──────────────────────────────┐
    sol de      │      T E C H O / A L E R O    │   alero N =0,80 m
    la tarde →  │      (pendiente al S)        │   (verano tapa, invierno deja pasar)
@@ -195,7 +195,7 @@ caja acústica).
 
 ```
         N (sol invierno51° ↓)                          S (frío)
-        ☀↘                                    viento ↑
+        *↘                                    viento ↑
  · · · · · ·↘· · · · · · · · · · · · · · · · · · · · · · · ·
  ┌─alero0,80─┐  techo: cercha madera + zinc + lana10 cm
  │           │╲
@@ -264,7 +264,7 @@ ejes — **la mejor disipación sísmica es la geometría regular.**
 
 ##9. Verificación física (checklist del proyecto)
 
-**☀ Luz**
+**Luz**
 - Ventanal N de la sala: ratio vidrio/suelo ≈ **1:6** (16,2 m² de piso →
   ~2,7 m² de vidrio en el N) + patio cenital → **iluminación diurna media
   >300 lux** en las horas centrales sin encender nada.
@@ -273,13 +273,13 @@ ejes — **la mejor disipación sísmica es la geometría regular.**
 - El estudio usa luz alta del O **cegada** (brizna hacia arriba): sin
   deslumbramiento sobre la tarima.
 
-**🌡 Térmico (noches frías del altiplano)**
+**Térmico (noches frías del altiplano)**
 - Invernaderos naturales: sol de invierno51° → mancha solar1,3–2,1 m
   (madera = inercia); verano82° → alero N sombrea el100 % del hueco.
 - Envolvente con **lana10 cm en cubierta** + muros de25 cm con masa
   térmica → decaimiento lento; ventilación nocturna por el patio (purging).
 
-**🔊 Acústica**
+**Acústica**
 - Estudio = **caja dentro de caja**: losa flotante15 cm sobre apoyos
   elásticos (frecuencia de sistema≈8–10 Hz, por debajo del rango del
   baile) + tabique doble (cámara100 mm, Rw≈55–60 dB) + techo suspendido
@@ -290,20 +290,20 @@ ejes — **la mejor disipación sísmica es la geometría regular.**
 - Dormitorio sobre cocina: tarima con **capa de impacto CI≥70 dB** y
   cabecera apoyada en el muro del E, no sobre el fregadero (ruido de agua).
 
-**💧 Agua y drenaje**
+**Agua y drenaje**
 - **Núcleo húmedo vertical:** baño PB ↔ baño PA en la MISMA columna
   (eje x=8,4–12,0, y=4,5–8,1) + cocina colindante → **una sola bajante**,
   pendiente2 %, aireación en cubierta, registro de limpieza en bodega.
 - Patio con **desagüe propio** (pendiente1,5 %) y reja; el agua de la
   terraza baja por su bajante aparte — cero mezcla con aguas negras.
 
-**🌬 Aire**
+**Aire**
 - Efecto chimenea del patio: ΔT de3–5 °C entre pie y cabeza → velocidad
   de extracción>0,5 m/s por las bocas altas; entradas por ventanas
   opuestas (cruce E–O y N–S). Todas las piezas con **dos caras** salvo la
   caja musical (conducto propio).
 
-**🪜 Seguridad**
+**Seguridad**
 - Escalera0,170/0,26 con pasamanos; antepechos1,10 con barrote≤0,11;
   puerta de entrada con ojo y sobrepuerta; iluminación de gradas con
   sensor (física de la caída: nadie sube a oscuras).

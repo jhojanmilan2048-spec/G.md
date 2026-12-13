@@ -84,8 +84,8 @@ class AvatarView @JvmOverloads constructor(
     var onObjetoTocado: ((String) -> Unit)? = null
     var onCuerpoEvento: ((String) -> Unit)? = null
     var onPensamiento: ((String) -> Unit)? = null   // M7.9: conciencia
-    var onDispositivos: ((String) -> Unit)? = null  // M18-bis: espejo del panel 🔌
-    var onMemoriaPedir: (() -> Unit)? = null        // M19: el panel 🧠 pide el mapa
+    var onDispositivos: ((String) -> Unit)? = null  // M18-bis: espejo del panel de dispositivos
+    var onMemoriaPedir: (() -> Unit)? = null        // M19: el panel de memoria pide el mapa
     var onMemoriaOperacion: ((String) -> Unit)? = null // M19: editar/borrar/fijar
     var onLeerDocumento: (() -> Unit)? = null       // M19: «lee un documento» (SAF)
     var onAnimacionError   : ((String) -> Unit)? = null
@@ -448,7 +448,7 @@ class AvatarView @JvmOverloads constructor(
         post { if (!released) evaluateJavascript("if(window.tomarFoto) window.tomarFoto()", null) }
     }
 
-    /** M18-bis — voz → panel 🔌 (G15): comando de dispositivo, fuego y olvido. */
+    /** M18-bis — voz → panel de dispositivos (G15): comando de dispositivo, fuego y olvido. */
     fun dispositivoComandar(id: String, accion: String, nivel: Int?) = ejecutarComandoVisual(
         "if(window.__dispComandar) window.__dispComandar(" +
             "${JSONObject.quote(id)}, ${JSONObject.quote(accion)}, ${nivel ?: "null"})"
@@ -636,7 +636,7 @@ class AvatarView @JvmOverloads constructor(
         }
     }
 
-    /** M19: pinta el mapa mental en el panel 🧠 (JSON de HechosStore). */
+    /** M19: pinta el mapa mental en el panel de memoria (JSON de HechosStore). */
     fun pintarMemoria(json: String) {
         post {
             if (released) return@post
@@ -723,21 +723,21 @@ class AvatarView @JvmOverloads constructor(
 
         @JavascriptInterface
         fun onDispositivos(json: String) {
-            // M18-bis: el panel 🔌 empuja su estado para que la voz lea en frío.
+            // M18-bis: el panel de dispositivos empuja su estado para que la voz lea en frío.
             if (released) return
             post { if (!released) onDispositivos?.invoke(json) }
         }
 
         @JavascriptInterface
         fun memoriaPedir() {
-            // M19: el panel 🧠 se abrió — pide el mapa mental al Kotlin.
+            // M19: el panel de memoria se abrió — pide el mapa mental al Kotlin.
             if (released) return
             post { if (!released) onMemoriaPedir?.invoke() }
         }
 
         @JavascriptInterface
         fun memoriaOperacion(json: String) {
-            // M19: corregir/borrar/fijar un recuerdo desde el panel 🧠.
+            // M19: corregir/borrar/fijar un recuerdo desde el panel de memoria.
             if (released) return
             post { if (!released) onMemoriaOperacion?.invoke(json) }
         }

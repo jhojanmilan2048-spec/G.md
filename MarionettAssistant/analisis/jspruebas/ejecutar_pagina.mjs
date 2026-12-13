@@ -512,7 +512,7 @@ const entSrc = readFileSync(
     join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/entrenamiento/Entrenador.kt'), 'utf8');
 ok(progSrc.includes('object ProgramaGimnasio') &&
     progSrc.includes('fun resumen') && progSrc.includes('metaHechaHoy'),
-    'G8: programa semanal con metas + estado de hoy (✅/⏳)');
+    'G8: programa semanal con metas + estado de hoy (hecho/pendiente)');
 ok(ordenEntSrc.includes('Accion.PROGRAMAR') && ordenEntSrc.includes('RE_CONTAR') &&
     ordenEntSrc.includes('fun numeroALetra') &&
     vm.includes('ProgramaGimnasio') && vm.includes('agregar(contexto, dia, ejercicio, series, reps)'),
@@ -1064,19 +1064,19 @@ ok(!concGestoBlock.includes('Math.random') &&
         'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarView.kt'), 'utf8');
     ok(av19.includes('fun memoriaPedir') && av19.includes('fun memoriaOperacion') &&
         av19.includes('fun pintarMemoria') && av19.includes('fun leerDocumento'),
-        'M19: puente del panel 🧠 (pedir/operar/pintar) + «lee un documento»');
+        'M19: puente del panel de memoria (pedir/operar/pintar) + «lee un documento»');
     const act19 = readFileSync(join(raiz,
         'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'), 'utf8');
     ok(act19.includes('onMemoriaPedir') && act19.includes('onMemoriaOperacion') &&
         act19.includes('documentoLauncher') && act19.includes('leerDocumento(uri)'),
-        'M19: cableado en la Activity — espejo del panel 🧠 + selector de documentos');
+        'M19: cableado en la Activity — espejo del panel de memoria + selector de documentos');
     const html19 = readFileSync(join(raiz,
         'app/src/main/assets/AvatarWebView.html'), 'utf8');
     ok(html19.includes('btn-memoria') && html19.includes('panel-memoria') &&
         html19.includes('MemoriaVivaPintar'),
-        'M19: panel 🧠 en el dock — mapa mental agrupado y editable');
+        'M19: panel de memoria en el dock — mapa mental agrupado y editable');
     ok(html19.includes('comp-leer') && html19.includes('AndroidBridge.leerDocumento'),
-        'M19: «lee un documento» desde el panel 📦 (puente al SAF)');
+        'M19: «lee un documento» desde el panel de compartir (puente al SAF)');
     const dr19 = readFileSync(join(raiz,
         'app/src/main/java/com/example/marionettassistant/data/local/LocalDocumentReader.kt'), 'utf8');
     ok(dr19.includes('PROMPT_RESUMEN_DOC'),
@@ -1186,7 +1186,7 @@ ok(!concGestoBlock.includes('Math.random') &&
         'app/src/main/java/com/example/marionettassistant/domain/afecto/WidgetEstado.kt'), 'utf8');
     ok(we22.includes('fun vista(animo: Float, paciencia: Int, hora: Int, aviso: String? = null)') &&
         !we22.includes('Math.random'),
-        'M22: WidgetEstado — puro y determinista (emoji+frase+aviso)');
+        'M22: WidgetEstado — puro y determinista (frase+aviso; sin emojis)');
     ok(!/import[^\n]*TsunderePersonality/.test(we22) &&
         we22.includes('e.animoLabel') && we22.includes('e.fatiga.etiqueta'),
         'M22: la frase sale de EstadoTsundere — regla16 intacta');
@@ -1212,9 +1212,9 @@ ok(!concGestoBlock.includes('Math.random') &&
         'app/src/main/res/layout/widget_marionett.xml'), 'utf8')
         .replace(/<!--[\s\S]*?-->/g, '');   // sin comentarios (mencionan lo prohibido)
     ok(!/WebView|RecyclerView|ScrollView|ListView/.test(lay22) &&
-        lay22.includes('widget_emoji') && lay22.includes('widget_frase') &&
+        lay22.includes('widget_titulo') && lay22.includes('widget_frase') &&
         lay22.includes('widget_aviso'),
-        'M22: layout RemoteViews-seguro con emoji, frase y aviso');
+        'M22: layout RemoteViews-seguro con título, frase y aviso');
     const wk22 = readFileSync(join(raiz,
         'app/src/main/java/com/example/marionettassistant/worker/ProactiveMessageWorker.kt'), 'utf8');
     ok(wk22.includes('.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)'),
@@ -1309,7 +1309,7 @@ ok(!concGestoBlock.includes('Math.random') &&
 })();
 
 // ── M24 · DOCK → HERRAMIENTAS RÁPIDAS: los3 paneles inaccesibles ──
-// El dock (📦🔌🧠) quedaba BAJO la cabecera nativa (top:48px) — no se
+// El dock (compartir, dispositivos, memoria) quedaba BAJO la cabecera nativa (top:48px) — no se
 // podía oprimir. Ahora viven en la hoja «Herramientas rápidas», con ✕
 // de cierre en cada panel (antes solo se cambiaba de panel).
 (async () => {
@@ -1347,6 +1347,29 @@ ok(!concGestoBlock.includes('Math.random') &&
         st24.includes('tools_panel_dispositivos') &&
         st24.includes('tools_panel_memoria'),
         'M24: strings de las3 entradas nuevas');
+})();
+
+// ── v1.64.69 · REGLA CERO EMOJIS en todo el proyecto, incluido el código ──
+// Pictogramas Unicode prohibidos en .kt/.xml/.html/.js/.mjs/.md/etc.
+// Las flechas tipográficas (→ ↔ ↗, U+2190-21FF) SONT tipografía, no emoji.
+(async () => {
+    const ls = spawnSync('git', ['ls-files'], { cwd: raiz, encoding: 'utf8' });
+    const reTexto = /\.(kt|xml|html|js|mjs|kts|json|txt|md|pro|gradle|properties)$/i;
+    const reEmoji = /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u{FE0F}]/u;
+    const reFlecha = /[\u{2190}-\u{21FF}]/u;
+    const conEmoji = [];
+    const archivos = (ls.stdout || '').split('\n').filter(Boolean)
+        .filter(f => reTexto.test(f));
+    for (const f of archivos) {
+        let src;
+        try { src = readFileSync(join(raiz, f), 'utf8'); } catch { continue; }
+        for (const m of src.matchAll(new RegExp(reEmoji.source, 'gu'))) {
+            if (!reFlecha.test(m[0])) { conEmoji.push(`${f} [${m[0]}]`); break; }
+        }
+    }
+    ok(conEmoji.length === 0, conEmoji.length === 0
+        ? `v1.64.69: REGLA cero emojis — ${archivos.length} archivos de texto revisados (flechas OK)`
+        : `v1.64.69: REGLA cero emojis VIOLADA → ${conEmoji.slice(0, 5).join(', ')}`);
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

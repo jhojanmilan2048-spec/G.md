@@ -147,7 +147,7 @@ object ProgramaGimnasio {
             } else {
                 append("\nHoy ($hoy):")
                 deHoy.forEach { m ->
-                    val estado = if (metaHechaHoy(context, m)) "✅" else "⏳"
+                    val estado = if (metaHechaHoy(context, m)) "listo" else "pendiente"
                     append(" $estado ${m.ejercicio} ${m.series}×${m.reps}")
                 }
             }

@@ -60,7 +60,7 @@ background:#c9714f;color:#fff;font:600 13px/1 system-ui,sans-serif;letter-spacin
 box-shadow:0 3px 10px rgba(0,0,0,.35)}
 #btn-sala:active{transform:scale(.96)}
 </style>
-<button id="btn-sala" onclick="window.__toggleSala && window.__toggleSala()">🛋 IR A LA SALA</button>
+<button id="btn-sala" onclick="window.__toggleSala && window.__toggleSala()">IR A LA SALA</button>
 
 <style>
 /* M18 — G14/G15 (v1.64.56): dock + paneles de compartir y dispositivos. */
@@ -110,9 +110,9 @@ background:#cfd8ea;transition:left .15s}
 display:inline-block;margin-bottom:6px;letter-spacing:.04em}
 </style>
 <div id="m18-dock">
-  <button id="btn-compartir" title="Compartir archivos" aria-label="Compartir archivos">📦</button>
-  <button id="btn-dispositivos" title="Dispositivos inteligentes" aria-label="Dispositivos inteligentes">🔌</button>
-  <button id="btn-memoria" title="Mapa mental — lo que recuerdo de ti" aria-label="Mapa mental">🧠</button>
+  <button id="btn-compartir" title="Compartir archivos" aria-label="Compartir archivos">Compartir</button>
+  <button id="btn-dispositivos" title="Dispositivos inteligentes" aria-label="Dispositivos inteligentes">Dispositivos</button>
+  <button id="btn-memoria" title="Mapa mental — lo que recuerdo de ti" aria-label="Mapa mental">Memoria</button>
 </div>
 <div id="panel-memoria" class="m18-panel" hidden role="dialog" aria-label="Mapa mental">
   <h3>Mapa mental<button class="m18-x" type="button" aria-label="Cerrar">✕</button></h3>
@@ -121,17 +121,17 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
 </div>
 <div id="panel-compartir" class="m18-panel" hidden role="dialog" aria-label="Compartir archivos">
   <h3>Compartir archivos<button class="m18-x" type="button" aria-label="Cerrar">✕</button></h3>
-  <h4>📥 Para Marionett</h4>
+  <h4>Para Marionett</h4>
   <div class="m18-drop" id="comp-drop">Arrastra un archivo aquí o
     <button class="act" id="comp-elegir" type="button">Elegir…</button>
     <input type="file" id="comp-input" multiple hidden>
   </div>
   <ul class="m18-list" id="comp-lista"></ul>
-  <button class="act" id="comp-leer" type="button">📖 Leer un documento (y recordarlo)</button>
-  <h4>📤 De Marionett</h4>
-  <button class="act" id="comp-captura" type="button">📸 Captura de su mundo</button>
-  <button class="act" id="comp-enlace" type="button">🔗 Enlace de la casa</button>
-  <button class="act sec" id="comp-mensaje" type="button">💌 Su mensaje</button>
+  <button class="act" id="comp-leer" type="button">Leer un documento (y recordarlo)</button>
+  <h4>De Marionett</h4>
+  <button class="act" id="comp-captura" type="button">Captura de su mundo</button>
+  <button class="act" id="comp-enlace" type="button">Enlace de la casa</button>
+  <button class="act sec" id="comp-mensaje" type="button">Su mensaje</button>
   <div class="m18-estado" id="comp-estado"></div>
 </div>
 <div id="panel-dispositivos" class="m18-panel" hidden role="dialog" aria-label="Dispositivos inteligentes">
@@ -3859,7 +3859,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     function setBedCamDefault() { MUNDO_CAM.yaw = MUNDO_CAM_DEF.yaw; MUNDO_CAM.pitch = MUNDO_CAM_DEF.pitch; MUNDO_CAM.radio = MUNDO_CAM_DEF.radio; }
     function updateSalaBtn() {
         const b = document.getElementById('btn-sala');
-        if (b) b.textContent = modoVista === 'sala' ? '🛏 VOLVER AL CUARTO' : '🛋 IR A LA SALA';
+        if (b) b.textContent = modoVista === 'sala' ? 'VOLVER AL CUARTO' : 'IR A LA SALA';
     }
     function salaWalkIn() {
         puertaAbierta = true; syncCajasPuerta();
@@ -7965,7 +7965,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
                 est.textContent = 'Todavía no recuerdo nada de ti — cuéntame cosas y las anoto.';
                 return;
             }
-            est.textContent = this.hechos.length + ' recuerdo(s) · ✎ corregir · 🗑 borrar · ⭐ primero';
+            est.textContent = this.hechos.length + ' recuerdo(s) · corregir · borrar · primero';
             const orden = ['gente', 'gusto', 'plan', 'fecha', 'lugar', 'trabajo', 'salud', 'otro'];
             const grupos = {};
             for (const h of this.hechos) (grupos[h.tipo] = grupos[h.tipo] || []).push(h);
@@ -7984,7 +7984,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         li(h) {
             const li = document.createElement('li');
             const span = document.createElement('span');
-            span.textContent = (h.fijado ? '⭐ ' : '') + h.t;
+            span.textContent = (h.fijado ? '* ' : '') + h.t;
             const fijar = document.createElement('button');
             fijar.className = 'act sec'; fijar.type = 'button';
             fijar.textContent = h.fijado ? '★' : '☆';
@@ -7992,11 +7992,11 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             fijar.addEventListener('click', () => this.op('fijar', h.t, { f: !h.fijado }));
             const editar = document.createElement('button');
             editar.className = 'act sec'; editar.type = 'button';
-            editar.textContent = '✎'; editar.title = 'Corregir';
+            editar.textContent = 'editar'; editar.title = 'Corregir';
             editar.addEventListener('click', () => this.editarInline(li, h));
             const borrar = document.createElement('button');
             borrar.className = 'act sec'; borrar.type = 'button';
-            borrar.textContent = '🗑'; borrar.title = 'Borrar';
+            borrar.textContent = '×'; borrar.title = 'Borrar';
             borrar.addEventListener('click', () => this.borrarInline(li, h));
             li.append(span, fijar, editar, borrar);
             return li;
@@ -8496,7 +8496,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
                     if (d.tipo === 'tablet') {
                         const av = document.createElement('button');
                         av.className = 'act sec'; av.type = 'button';
-                        av.textContent = '🔔 Avisar';
+                        av.textContent = 'Avisar';
                         av.addEventListener('click', () => Disp.comandar(d.id, 'avisar'));
                         fila.appendChild(av);
                     }

@@ -551,7 +551,7 @@ object AgentIntentPolicy {
 
     /**
      * M18-bis — empareja el nombre hablado con los ids/nombres VIVOS del
-     * panel 🔌. Conservador: sin coincidencia → null (la VM lo dice claro).
+     * panel de dispositivos. Conservador: sin coincidencia → null (la VM lo dice claro).
      * Acentos ignorados; «luz del salon» casa con «demo.luz_salon».
      */
     fun resolverDispositivo(nombre: String?, candidatos: List<String>): String? {

@@ -1,4 +1,4 @@
-> 📓 **Primero lee `DIARIO_AGENTE.md`** (raíz del repo): reglas de oro, estado, bitácora y checklist pre-entrega. Análisis completo: `docs/ANALISIS_MARIONETT.md`.
+> **Primero lee `DIARIO_AGENTE.md`** (raíz del repo): reglas de oro, estado, bitácora y checklist pre-entrega. Análisis completo: `docs/ANALISIS_MARIONETT.md`.
 
 # MarionettAssistant — handoff técnico y de producto
 
@@ -1563,7 +1563,7 @@ Slice1 = **cadenas solo-manos** (mixtas pendientes).
 **Promesa**: plan semanal con metas · Daniela cuenta repeticiones en voz · XP y racha ·
 panel semanal. (Misiones sueltas ya existían.)
 - **`ProgramaGimnasio`** (nuevo): metas día+ejercicio+series+reps, dedup/validación,
-  `metaHechaHoy` cruza con `EntrenadorStore.entradasDe(hoy)`, `resumen()` con ✅/⏳.
+  `metaHechaHoy` cruza con `EntrenadorStore.entradasDe(hoy)`, `resumen()` con hecho/pendiente.
 - **`OrdenDeEntrenamiento` ampliado** (defaults en `Orden`, no rompe nada):
   `PROGRAMAR` (3 formatos: «N por M», «N series de M ejercicio», «ejNxM»), `SEMANA`
   («¿qué toca hoy?»/«mi programa»), `CONTAR` (1..60 + `numeroALetra`), `CANCELAR_CONTAR`.
@@ -1819,13 +1819,13 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
 - **G14**: objeto `Compartir` — catálogo persistente `marionett.archivos.v1`
   (ids `arc-NNNN` secuenciales, JSON sin blobs), cadena canShare → share →
   descarga, texto → share → portapapeles, captura `render+toDataURL` en el
-  mismo tick, `archivoDeDataUrl` para la hoja nativa. UI: dock 📦 + panel
+  mismo tick, `archivoDeDataUrl` para la hoja nativa. UI: dock de compartir + panel
   con drop-zone y3 regalos.
 - **G15**: `mqttCodec` (bytes puros testeados: `remainingLength(128)=[0x80,
   0x01]` = ejemplo del spec), `haProto` (mensajes JSON + `aModelo` con
   brillo 0-255→%), `Disp` (demo rotulada / MQTT / HA; `comandar` toggle/
   nivel/avisar; `resumen()` JSON-safe para Kotlin; backoff fijo
-  `BACKOFF_M18=[1000,2000,5000]`). UI: dock 🔌 + panel con selector.
+  `BACKOFF_M18=[1000,2000,5000]`). UI: dock de dispositivos + panel con selector.
 - **Verificación**:223 ok EXIT=0 (+22 G14/G15); smoke de runtime en node
   (roundtrip publish, catálogo persistido sin `_file`, resumen JSON-safe);
   `node --check` del módulo ✓. HTML puro — sin .kt; voz en bancos HTML
@@ -1846,7 +1846,7 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   SÍNCRONO a la VM. JSON roto conserva el último bueno; sin azar.
 - **VM**: `interpretarDispositivos` / `interpretarCompartir` en el pipeline
   (JUSTO TRAS G13), callbacks `onDispositivoVoz` / `onCompartirVoz`,
-  rechazos honestos («No conozco… míralo en el panel 🔌», «El panel todavía
+  rechazos honestos («No conozco… míralo en el panel de dispositivos», «El panel todavía
   no está listo»). La consulta enumera el espejo con su modo rotulado.
 - **Puente**: `AvatarView.dispositivoComandar/compartirPorVoz` →
   `window.__dispComandar` / `window.__compartirPorVoz` (fuego y olvido,
@@ -1935,10 +1935,10 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
 - Lección de UI Android: en edge-to-edge, NUNCA poner targets táctiles
   por debajo de ~44 px desde el borde superior (status bar + holgura).
 
-## v1.64.62 — M19 MEMORIA VIVA: panel 🧠 + evocación + leer documentos
+## v1.64.62 — M19 MEMORIA VIVA: panel de memoria + evocación + leer documentos
 - **Investigación** (`docs/INVESTIGACION_COMPANIONES_2026.md`) → Jhojan
   eligió «memoria viva» y pidió **los tres de una**.
-- **Mapa mental (panel 🧠)**: tercer botón del dock; `HechosStore`
+- **Mapa mental (panel de memoria)**: tercer botón del dock; `HechosStore`
   gana `paraPanel/operaPanel/editar/borrar/fijar` (campos `fijado`,
   `ultEv`; escritura con el MISMO cifrado G10). Puente:
   `AndroidBridge.memoriaPedir/memoriaOperacion` → callbacks en
@@ -1949,7 +1949,7 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   `ContextoPrompt.bloqueSaludo(..., evocado)` con framing RECUERDO VIEJO;
   en el saludo determinista, «Y me acordé — hace semanas me dijiste: …».
   **Regla**: toda llamada de saludo pasa por `paraSaludo` (3 vías).
-- **Leer documentos**: botón 📦 → `AndroidBridge.leerDocumento` →
+- **Leer documentos**: botón de compartir → `AndroidBridge.leerDocumento` →
   `documentoLauncher` (OpenDocument SAF) → `ChatViewModel.leerDocumento`
   = `LocalDocumentReader` + `PROMPT_RESUMEN_DOC` local + `ingerir` a
   HechosStore; honesto con PDF/imagen («por ahora leo texto»).
@@ -2085,3 +2085,20 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   el ÚNICO cierre, añade otro (aquí ✕ + toggle); (3) el test de cruce
   ahora cubre todos los miembros del controller (57 refs) con
   lookbehind para `::x.isInitialized`.
+
+---
+
+## v1.64.69 (v161) — REGLA CERO EMOJIS (13/12/2026)
+
+- **Regla**: NINGÚN emoji en el proyecto, incluido el código (strings,
+  comentarios, HTML, docs). Las flechas tipográficas (→ ↔ ↗) no son
+  emoji y se conservan.
+- **Cómo se hizo**: script de barrido con `\p{Extended_Pictographic}` +
+  rango de banderas + FE0F, menos U+2190-21FF; reglas de frase primero
+  («panel» + símbolo → «panel de dispositivos») y luego por carácter; widget
+  rediseñado a estado en PALABRA.
+- **Lecciones**: (1) el test de la batería YA barre353 archivos con la
+  regla — no volver a introducir emojis sin que salte; (2) al renombrar
+  ids de layout (`widget_emoji` → `widget_titulo`) actualizar el test
+  en el mismo commit; (3) edits multilínea con backticks → usar
+  edit_file, no `node -e` con comillas de bash.

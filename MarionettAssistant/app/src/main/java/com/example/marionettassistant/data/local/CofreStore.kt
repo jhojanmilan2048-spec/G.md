@@ -54,7 +54,7 @@ object CofreStore {
 
     /** Lo que ella ve en el prompt cuando el cofre está cerrado. */
     const val MENSAJE_CERRADO =
-        "\n\n🔒 COFRE CERRADO: tu diario, tu memoria y tus fechas están bajo " +
+        "\n\nCOFRE CERRADO: tu diario, tu memoria y tus fechas están bajo " +
         "llave; NO inventes ni menciones su contenido. Si te lo piden, pide " +
         "que diga «abre el cofre» — él pone la huella y entonces podrás " +
         "usarlos. No repitas este aviso en turnos seguidos."

@@ -1,4 +1,4 @@
-# 📓 Diario del agente — Marionett
+# Diario del agente — Marionett
 
 > **Protocolo:** lee este archivo ANTES de cada entrega. Si algo importante
 > no está aquí, está mal. Actualízalo en CADA versión entregada y en cada
@@ -7,7 +7,7 @@
 
 ---
 
-## 🥇 Reglas de oro (aprendidas a fuego — ninguna se salta)
+## Reglas de oro (aprendidas a fuego — ninguna se salta)
 
 1. **Entrega = ZIP de fuentes** para Android Studio. NUNCA compilar ni
    entregar APK, NUNCA CI de APK (regla de Jhojan).
@@ -72,21 +72,21 @@
 
 ---
 
-## 📍 Estado actual
+## Estado actual
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.68** (versionCode **160**) |
+| Versión entregada | **v1.64.69** (versionCode **161**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.68.zip` (SHA en `SHA256-v1.64.68.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.69.zip` (SHA en `SHA256-v1.64.69.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
 
 ---
 
-## 🧭 Activas (estado real)
+## Activas (estado real)
 
 | Activa | Descripción | Estado |
 |---|---|---|
@@ -104,7 +104,7 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 
 ---
 
-## 🗺️ Futuro (orden M — de `docs/FUNCIONES_GIGANTESCAS.md`)
+## Futuro (orden M — de `docs/FUNCIONES_GIGANTESCAS.md`)
 
 | Etapa | Meta | Qué | Estado |
 |---|---|---|---|
@@ -114,9 +114,9 @@ prueba voz v1.64.12 · Doze de alarmas · Shizuku13.5.4 con auto-update off.
 | M14 | **G4 + G5** | Entrenamiento en vivo + ojos locales («mira mi pantalla») | ✓ v1.64.41-42 |
 | M15 | **G6/G8/G9/G10** | Manos multi-paso · gimnasio con programa · regalos/rituales · cofre cifrado | ✓ v1.64.43-50 |
 | M16 | **G11/G12/G13** | Vida física (21 ociosas) · proactividad · rituales · alma tsundere | ✓ v1.64.51-55 |
-| M17 | **Casa** | Casa completa: arquitectura y planos (`docs/CASA_MARIONETT.md`) | ✅ ENTREGADO (`59168cf`) — construir con su visto bueno |
-| M18 | **G14+G15** | Compartir archivos (W3C share) + dispositivos (MQTT/HA/demo) | ✅ ENTREGADO v1.64.56 |
-| M18-bis | **Voz G14/G15** | «enciende la luz» / «comparte los planos» por voz (sin modelo) | ✅ ENTREGADO v1.64.57 · **fix build v1.64.58** |
+| M17 | **Casa** | Casa completa: arquitectura y planos (`docs/CASA_MARIONETT.md`) | OK ENTREGADO (`59168cf`) — construir con su visto bueno |
+| M18 | **G14+G15** | Compartir archivos (W3C share) + dispositivos (MQTT/HA/demo) | OK ENTREGADO v1.64.56 |
+| M18-bis | **Voz G14/G15** | «enciende la luz» / «comparte los planos» por voz (sin modelo) | OK ENTREGADO v1.64.57 · **fix build v1.64.58** |
 
 **Todos los hitos M11–M16 entregados** (auditado con `git log` el2026-11-28:
 el ✓ viejo de M11 era «orden acordado» — G2 no tenía commit). Siguiente:
@@ -124,7 +124,7 @@ definir **M17** con Jhojan.
 
 ---
 
-## 📖 Bitácora
+## leer Bitácora
 
 ### 2026-11-28 — Jornada larga v1.64.20 → v1.64.27 + limpieza + análisis
 - **v1.64.20** (fix8 errores de la19): ValueAnimator p/ repeat,
@@ -465,7 +465,7 @@ definir **M17** con Jhojan.
   `Meta(dia, ejercicio, series, reps)` · `agregar` con dedup día+ejercicio (actualiza →
   true) y validación1-50 series/1-500 reps · `metasDe(dia)` · `diaDeHoy()` ·
   `metaHechaHoy` (cruce honesto con `EntrenadorStore.entradasDe(hoy)`) · `resumen()`
-  con ✅/⏳ y racha.
+  con hecho/pendiente y racha.
 - **`OrdenDeEntrenamiento`** (parseo puro, ampliado — no rompe EMPEZAR/PARAR/DIARIO/XP):
   - `PROGRAMAR`: «gimnasio lunes: sentadillas3 por10» / «3 series de10 sentadillas» /
     «sentadillas3x10» (días ES sin acentos; `Orden` gana `dia/ejercicio/series/reps`
@@ -746,11 +746,11 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
 - **Investigación real**: Web Share API (MDN/W3C) · MQTT3.1.1 (OASIS) ·
   Home Assistant WebSocket API. Nada inventado; límites honestos (WebView sin
   `navigator.share`; navegador ≠ control del SO ajeno → tablet vía MQTT/HA).
-- **G14**: dock 📦 — entrada (drop+selector → catálogo `arc-NNNN` en
+- **G14**: dock de compartir — entrada (drop+selector → catálogo `arc-NNNN` en
   localStorage, tope50, re-envío) y salida (canShare→share→descarga;
   captura de su mundo; enlace de la casa; su mensaje). Fallback documentado.
-- **G15**: dock 🔌 —3 motores (DEMO rotulada con5 gadgets incluida su
-  tablet con🔔 · MQTT3.1.1 códec puro sobre WebSocket con topics `casa/#` ·
+- **G15**: dock de dispositivos —3 motores (DEMO rotulada con5 gadgets incluida su
+  tablet conaviso · MQTT3.1.1 códec puro sobre WebSocket con topics `casa/#` ·
   HA con auth/get_states/call_service). `comandar` único para los tres.
 - **Reglas**: regla16 intacta (voz en bancos HTML tipo `CONC_FRASES`,
   `TsunderePersonality` sin tocar) · determinismo (sin `Math.random`:
@@ -798,7 +798,7 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
 - **Regla nueva** (19) añadida abajo: solo su build valida Kotlin.
 
 ## v1.64.59 — UX: dock arriba + clima de vez en cuando (12/12/2026)
-- **Sus2 peticiones**: (1) los botones 📦🔌 quedaban DEBAJO de la barra
+- **Sus2 peticiones**: (1) los botones compartirdispositivos quedaban DEBAJO de la barra
   de chat → arriba, pequeños (34 px), paneles colgando de `top:52px`.
   (2) «el clima al saludar no debe ser siempre, solo de vez en cuando».
 - **Regla del clima (determinista, sin azar)**: entra solo si
@@ -855,14 +855,14 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
 
 ## v1.64.62 (v154) — M19 MEMORIA VIVA: los tres de una (12/12/2026)
 - Elección de Jhojan (ask_user): «los tres de una» de la investigación.
-- **Panel 🧠 mapa mental editable** (agrupado por tipo; ✎ corregir,
-  🗑 borrar con confirmación inline, ⭐ fijar prioridad; cofre G10
+- **Panel memoria mapa mental editable** (agrupado por tipo; editar corregir,
+  borrar borrar con confirmación inline, fijo fijar prioridad; cofre G10
   respetado) — `HechosStore.paraPanel/operaPanel` + puente AndroidBridge
   + `MemoriaVivaPintar` (render con textContent).
 - **Recuerdos que resurgen solos**: `paraSaludo` (fresco ≤48h o viejo
   ≥7d sin evocar en14d, fijados primero, orden total SIN azar) →
   RECUERDO VIEJO en prompt + «Y me acordé —» en saludo determinista.
-- **Leer sus archivos**: 📦 «Lee un documento» → SAF → LocalDocumentReader
+- **Leer sus archivos**: compartir «Lee un documento» → SAF → LocalDocumentReader
   → resumen LOCAL + hechos a la memoria; PDF/imagen → honesto (pendiente
   visión). Batería **266 ok EXIT=0** (11 M19 + G3 slice2 actualizado).
 - `.kt` tocados: `HechosStore.kt`, `ContextoPrompt.kt`,
@@ -883,7 +883,7 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
   `AvisosPolicy.kt` (NUEVO), `ProactiveMessageWorker.kt`,
   `HechosStore.kt`, `ChatViewModel.kt` + test + gradle + docs.
 
-## ✅ Checklist PRE-entrega (correr siempre)
+## OK Checklist PRE-entrega (correr siempre)
 
 1. `grep`/`sed` de cada ancla contra el disco (nada de números de memoria).
 2. APIs nuevas verificadas en AOSP (si aplica).
@@ -902,7 +902,7 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
 
 ---
 
-## 🤖 Repos de GitHub que me ayudan a programarla
+## Repos de GitHub que me ayudan a programarla
 
 **Prioridad CORREGIDA (2026-11-28, tras su corrección):**
 1. **nowinandroid** (orden) — primero: cimiento antes de M11-M15.
@@ -975,9 +975,9 @@ no emite push).
 
 **Qué cambió (4 .kt + manifest +4 recursos):**
 1. **`WidgetEstado`** (nueva, pura, sin azar): `vista(animo,
-   paciencia, hora, aviso)` → emoji determinista (😤😴🥱😕😪✨🙂) +
-   frase de `EstadoTsundere` (**regla16** — cero personalidad nueva) +
-   aviso truncado a90.
+   paciencia, hora, aviso)` → frase de `EstadoTsundere`
+   (**regla16** — cero personalidad nueva) + aviso truncado a90
+   (v1.64.69: SIN emojis — el estado va en PALABRA).
 2. **`MarionettWidgetProvider`**: ánimo de `MemoriaAfectiva`, paciencia
    de **Room en Dispatchers.IO** (nunca en el hilo principal), aviso del
    día; toque → abre el chat. Refresco: sistema (30 min) + aviso nuevo
@@ -1047,7 +1047,7 @@ tests para la doc, contar los `ok(` del bloque, no de memoria.
 `Unresolved reference` en ChatActivity — `onMemoriaPedir`,
 `pintarMemoria`×2, `onMemoriaOperacion` + «explicit type required».
 
-**Causa**: M19 (v1.64.62) declaró los callbacks del panel 🧠 en
+**Causa**: M19 (v1.64.62) declaró los callbacks del panel de memoria en
 `AvatarView`, pero `ChatActivity` los asigna en `AvatarController`,
 que no los reenviaba. La batería no compila Kotlin (regla19: solo el
 build del usuario valida) y desde v1.64.62 nadie había compilado.
@@ -1072,15 +1072,15 @@ hotfix lleva el proceso completo: bump+batería+docs+ZIP+release --target.
 ## v1.64.68 (v160) — M24: DOCK → HERRAMIENTAS RÁPIDAS (13/12/2026)
 
 **Síntoma** (usuario): «los iconos de la derecha superior no se pueden
-acceder y oprimir». **Causa raíz**: el dock 📦🔌🧠 del HTML estaba en
+acceder y oprimir». **Causa raíz**: el dock de compartir, dispositivos y memoria del HTML estaba en
 `top:48px` — **debajo del `headerCard` nativo** (la cabecera dibuja
 SOBRE el WebView; `position:fixed` no protege de la jerarquía de vistas
 de Android): los toques iban a la cabecera.
 
 **Cambio** (su pedido: moverlos a Herramientas rápidas):
 1. `#m18-dock{display:none}` — el DOM queda para `__m18AbrirPanel`.
-2. **3 entradas** en la hoja (categoría Avatar): 📦 Compartir · 🔌
-   Dispositivos · 🧠 Mapa mental → `abrirPanelDock` (whitelist en
+2. **3 entradas** en la hoja (categoría Avatar): compartir Compartir · dispositivos
+   Dispositivos · memoria Mapa mental → `abrirPanelDock` (whitelist en
    Kotlin + JS) vía `ejecutarComandoVisual`.
 3. **Cierre nuevo**: ✕ por panel (`cerrarPaneles`) + `mostrar()` con
    toggle real — antes el `alternar` viejo siempre abría el primero
@@ -1097,3 +1097,35 @@ crea fijo — si un botón HTML queda bajo la cabecera, muévelo a UI
 nativa; (2) al ocultar el ÚNICO control de cierre, añade otro antes de
 ocultarlo; (3) los tests de contratos viejos («dock a48px») se
 actualizan en el MISMO commit del cambio de contrato.
+
+---
+
+## v1.64.69 (v161) — REGLA CERO EMOJIS EN TODO EL PROYECTO (13/12/2026)
+
+**Regla recordada por el usuario**: **ningún emoji en el proyecto,
+incluido el código** — la había incumplido reiteradamente (widget M22,
+strings M24, HTML, comentarios .kt, bitácoras).
+
+**Barrido completo (0 restos verificados):**
+1. **Widget**: `WidgetEstado.Vista(frase, aviso)` — el estado va en
+   PALABRA; layout con título «Marionett» (`widget_titulo`) + frase +
+   aviso; provider sin línea de emoji.
+2. **UI visible**: strings de Herramientas rápidas sin prefijo; HTML
+   (dock, paneles, sala, «Avisar», lista de recuerdos: `*` fijado,
+   `×` borrar).
+3. **Código**: `ProgramaGimnasio` «listo/pendiente»; Toast cofre;
+   prompts de dispositivos sin símbolos;19 archivos .kt comentados
+   limpios; tests .mjs con nombres sin emoji.
+4. **Docs**: todas las bitácoras/guías sin pictogramas (flechas
+   tipográficas → ↔ ↗ conservadas: son tipografía).
+5. **Regresión**: test en batería que barre **353 archivos** con
+   `\p{Extended_Pictographic}` (excluye U+2190-21FF) — el propio test
+   me atrapó dos veces al escribir la bitácora (autocontrol ✓).
+
+**Verificación:** RESTAN_GLOBAL=0 · barrido limpio · balance deltas0 ·
+batería **319 ok EXIT=0** ×2.
+
+**Aprendido**: (1) la regla ya está AUTOMATIZADA — no reintroducir
+emojis sin que salte la batería; (2) edits multilínea con backticks →
+edit_file (bash los interpreta); (3) al renombrar ids de layout,
+actualizar su test en el mismo commit.

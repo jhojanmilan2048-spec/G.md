@@ -1,4 +1,4 @@
-# 🔬 Análisis de Marionett — código, identidad y futuro
+#  Análisis de Marionett — código, identidad y futuro
 
 > Fecha: 2026-11-28 · Rama `arena/3e6c26aa-g-md` · v1.64.27 (versionCode119)
 > Objetivo: entender QUÉ es Marionett, CÓMO está hecha y HACIA DÓNDE va.
@@ -102,17 +102,17 @@ enganches al diario.
 
 | Área | Estado |
 |---|---|
-| Conversación (nube + local, RAG, tools, routing) | ✅ |
-| Personalidad tsundere (kernel inmutable, ambos prompts) | ✅ |
-| Voz (TTS Daniela, modo conversación) | ✅ parcial (falta barge-in) |
-| Memoria (diario +13 hooks + RAG) | ✅ (falta extracción de hechos = G3) |
-| Shimeji vivo + baile BPM (G1) + reacciones | ✅ |
-| Alarmas exactas + tareas + Doze | ✅ (Doze por probar) |
-| WhatsApp programado (cadena completa) + contactos con título | ✅ |
-| Llamadas (hacer/contestar) + agenda por nombre | ✅ |
-| Clima/Noticias/Ubicación + autonomía + saludo determinista | ✅ |
-| Manos Shizuku (puntuales) | ✅ (falta plan multi-paso = G6) |
-| Ojos (pantalla), entrenamiento, regalos, cofre, barge-in | ❌ G3-G10 |
+| Conversación (nube + local, RAG, tools, routing) | OK |
+| Personalidad tsundere (kernel inmutable, ambos prompts) | OK |
+| Voz (TTS Daniela, modo conversación) | OK parcial (falta barge-in) |
+| Memoria (diario +13 hooks + RAG) | OK (falta extracción de hechos = G3) |
+| Shimeji vivo + baile BPM (G1) + reacciones | OK |
+| Alarmas exactas + tareas + Doze | OK (Doze por probar) |
+| WhatsApp programado (cadena completa) + contactos con título | OK |
+| Llamadas (hacer/contestar) + agenda por nombre | OK |
+| Clima/Noticias/Ubicación + autonomía + saludo determinista | OK |
+| Manos Shizuku (puntuales) | OK (falta plan multi-paso = G6) |
+| Ojos (pantalla), entrenamiento, regalos, cofre, barge-in | NO G3-G10 |
 
 ---
 
@@ -122,16 +122,16 @@ Fuente: `docs/FUNCIONES_GIGANTESCAS.md` (diciembre2026) —10 metas:
 
 | | Meta | Promesa |
 |---|---|---|
-| G1 | 🎍 Baile al ritmo real | ✅ entregado en M10 |
-| G2 | 🌅 Día con ella | Rutina viva: estirón matutino, actividad, sueño |
-| G3 | 🧠 Memoria autobiográfica | «¿cómo te fue con lo de la cita?» — hechos locales |
-| G4 | 🎓 Entrenamiento en vivo | «cuando te diga X, haz Y» y se queda |
-| G5 | 🖥️ Ojos locales | Captura → describe → señala con el dedo |
-| G6 | 🤚 Manos gigantes | Cadenas multi-paso con plan y confirmación |
-| G7 | 💬 Interrúmpela | Barge-in: hablas → se calla y escucha |
-| G8 | 🏋️ Gimnasio con programa | Cuenta repeticiones en voz, XP, racha |
-| G9 | 🎁 Regalos y rituales | Cumpleaños recordados año tras año |
-| G10 | 🔐 Cofre cifrado | Diario con clave + huella |
+| G1 | baile Baile al ritmo real | OK entregado en M10 |
+| G2 | rutina Día con ella | Rutina viva: estirón matutino, actividad, sueño |
+| G3 | memoria Memoria autobiográfica | «¿cómo te fue con lo de la cita?» — hechos locales |
+| G4 | entrenamiento Entrenamiento en vivo | «cuando te diga X, haz Y» y se queda |
+| G5 | pantalla Ojos locales | Captura → describe → señala con el dedo |
+| G6 | manos Manos gigantes | Cadenas multi-paso con plan y confirmación |
+| G7 | charla Interrúmpela | Barge-in: hablas → se calla y escucha |
+| G8 | gimnasio Gimnasio con programa | Cuenta repeticiones en voz, XP, racha |
+| G9 | regalo Regalos y rituales | Cumpleaños recordados año tras año |
+| G10 | cofre Cofre cifrado | Diario con clave + huella |
 
 **Orden comprometido:** M11=G2 → M12=G7+voz → M13=G3 → M14=G4+G5 →
 M15=G6/G8/G9/G10. **Antes** (de él): Comprobar animaciones · prueba voz

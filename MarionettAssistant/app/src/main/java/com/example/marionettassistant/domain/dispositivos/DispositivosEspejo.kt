@@ -3,7 +3,7 @@ package com.example.marionettassistant.domain.dispositivos
 import org.json.JSONObject
 
 /**
- * M18-bis — espejo del panel 🔌 (G15) en Kotlin.
+ * M18-bis — espejo del panel de dispositivos (G15) en Kotlin.
  *
  * El HTML empuja su estado real con `AndroidBridge.onDispositivos(json)`
  * (el JSON de `Disp.resumen()`), y la voz lo consulta de forma SÍNCRONA

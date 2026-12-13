@@ -946,25 +946,25 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 
 ## Prueba de M18 — compartir archivos + dispositivos (v1.64.56)
 
-### G14 · Compartir (dock 📦, esquina inferior derecha)
+### G14 · Compartir (dock de compartir, esquina inferior derecha)
 
 1. **Entrada**: arrastra un archivo al panel (o pulsa «Elegir…») → aparece
    en la lista con su id `arc-NNNN` y su tamaño; persiste al cerrar la app.
    Pulsa ↗ para re-enviarlo a otra app.
-2. **Salida (fuera de la app — preview/navegador)**: «📸 Captura de su
+2. **Salida (fuera de la app — preview/navegador)**: «captura Captura de su
    mundo» abre la hoja de compartir nativa (Chrome/Safari). Con un navegador
    sin `share` → descarga directa del PNG + estado explicado.
 3. **Salida (dentro de la app Android)**: el WebView NO expone
    `navigator.share` → siempre el fallback: descarga a Descargas. Así es y
    así queda documentado; la hoja nativa llegará con M18-bis (Kotlin).
-4. «🔗 Enlace de la casa» y «💌 Su mensaje» → share de texto; sin hoja →
+4. «enlace Enlace de la casa» y «mensaje Su mensaje» → share de texto; sin hoja →
    portapapeles.
 
-### G15 · Dispositivos (dock 🔌)
+### G15 · Dispositivos (dock de dispositivos)
 
 1. **DEMO** (arranque por defecto):5 dispositivos simulados con la insignia
    «MODO DEMO — dispositivos simulados». Prueba: interruptores, rango de
-   luz y 🔔 Avisar en la tablet. Nada físico se mueve — es mentira rotulada.
+   luz y aviso Avisar en la tablet. Nada físico se mueve — es mentira rotulada.
 2. **MQTT real**: elige «MQTT sobre WebSocket» → URL del broker
    (Mosquitto de HA sirve WS en el puerto `1884`, p. ej.
    `ws://192.168.1.10:1884/mqtt`) + usuario/contraseña → Conectar. Ella se
@@ -990,5 +990,5 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    / «comparte tu mensaje» → se abre la hoja nativa (preview) o la
    descarga (WebView de la app), con su frase.
 6. Si no existe el dispositivo o el panel no está listo, lo DICE en vez de
-   inventar («No conozco… míralo en el panel 🔌»).
+   inventar («No conozco… míralo en el panel de dispositivos»).
 

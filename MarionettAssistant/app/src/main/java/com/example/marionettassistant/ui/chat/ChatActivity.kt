@@ -1482,7 +1482,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         viewModel.onPedirCofre = {
             runOnUiThread { abrirCofreConHuella() }
         }
-        // M18-bis — voz → panel 🔌 y compartir: el espejo se actualiza con
+        // M18-bis — voz → panel de dispositivos y compartir: el espejo se actualiza con
         // lo que empuja el HTML (AndroidBridge.onDispositivos).
         avatarController.onDispositivos = { json ->
             runOnUiThread {
@@ -1496,7 +1496,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         viewModel.onCompartirVoz = { objeto ->
             avatarController.compartirPorVoz(objeto)
         }
-        // M19 — memoria viva: el panel 🧠 pide/edita/borra/fija recuerdos y
+        // M19 — memoria viva: el panel de memoria pide/edita/borra/fija recuerdos y
         // «lee un documento» abre el selector SAF (todo local, G10 respeta).
         avatarController.onMemoriaPedir = {
             runOnUiThread {
@@ -4356,7 +4356,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 ) {
                     runOnUiThread {
                         com.example.marionettassistant.data.local.CofreStore.abrirSesion()
-                        Toast.makeText(this@ChatActivity, "Cofre abierto 🔓", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@ChatActivity, "Cofre abierto", Toast.LENGTH_SHORT).show()
                         avatarController.hudMundo("Cofre abierto", true)
                     }
                 }

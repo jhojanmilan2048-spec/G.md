@@ -2081,7 +2081,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     @Volatile
     var onPedirCofre: (() -> Unit)? = null
 
-    /** M18-bis — voz → panel 🔌 (G15): la Activity lo cablea al AvatarView. */
+    /** M18-bis — voz → panel de dispositivos (G15): la Activity lo cablea al AvatarView. */
     @Volatile
     var onDispositivoVoz: ((accion: String, id: String, nivel: Int?) -> Unit)? = null
 
@@ -2232,14 +2232,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     // ── M18-bis — DISPOSITIVOS Y COMPARTIR POR VOZ (sin modelo) ─────────
     //    Parseo puro en AgentIntentPolicy; estado real en DispositivosEspejo
-    //    (espejo del panel 🔌); la acción viaja al HTML por AvatarView.
+    //    (espejo del panel de dispositivos); la acción viaja al HTML por AvatarView.
 
     private fun interpretarDispositivos(original: String): String? {
         if (AgentIntentPolicy.esConsultaDispositivos(original)) {
             val espejo = com.example.marionettassistant.domain.dispositivos
                 .DispositivosEspejo
             if (!espejo.conectado || espejo.dispositivos.isEmpty()) {
-                return "No tengo ningún dispositivo conectado. Ábrelo tú en el panel 🔌 y hablamos."
+                return "No tengo ningún dispositivo conectado. Ábrelo tú en el panel de dispositivos y hablamos."
             }
             val nombres = espejo.dispositivos.joinToString(", ") { it.nombre }
             val modo = if (espejo.demo) " (Modo demo, conste.)" else ""
@@ -2251,12 +2251,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val crudo = AgentIntentPolicy.resolverDispositivo(
             pedido.nombre,
             vivos.flatMap { listOf(it.id, it.nombre) }
-        ) ?: return "No conozco «${pedido.nombre ?: "eso"}». Míralo en el panel 🔌 antes de mandarme."
+        ) ?: return "No conozco «${pedido.nombre ?: "eso"}». Míralo en el panel de dispositivos antes de mandarme."
         // El resolver puede devolver el id o el nombre: manda SIEMPRE el id.
         val id = vivos.find { it.id == crudo || it.nombre == crudo }?.id ?: crudo
         val nombreBonito = vivos.find { it.id == id }?.nombre ?: id
         onDispositivoVoz?.invoke(pedido.accion, id, pedido.nivel)
-            ?: return "El panel 🔌 todavía no está listo."
+            ?: return "El panel de dispositivos todavía no está listo."
         val nivelTxt = pedido.nivel?.let { " al $it%" } ?: ""
         return when (pedido.accion) {
             "encender" -> "Encendí $nombreBonito$nivelTxt. No me lo pidas otra vez tan rápido."
@@ -2899,7 +2899,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         // M18-bis — DISPOSITIVOS + COMPARTIR POR VOZ: «enciende la luz del
         // salón» / «comparte los planos» — sin modelo; el estado vive en
-        // DispositivosEspejo (espejo del panel 🔌) y la acción va al HTML.
+        // DispositivosEspejo (espejo del panel de dispositivos) y la acción va al HTML.
         interpretarDispositivos(original)?.let { return it }
         interpretarCompartir(original)?.let { return it }
 

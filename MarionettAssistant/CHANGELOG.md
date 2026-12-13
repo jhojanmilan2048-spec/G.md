@@ -61,11 +61,11 @@ warning, no error).
 ### Orden hasta hoy
 | Paso | Estado |
 |---|---|
-|1-4 Catálogo, llamadas, programación, prompts | ✅ v1.64.28-31 |
-|5 G7 barge-in (VAD) | ✅ v1.64.32 |
-|6 G7 KWS «Marionett» | ✅ v1.64.33 |
-|7 Cerrar voz (M12, esta) | ✅ |
-|8 Pruebas en dispositivo + afinar | ⏳ tuyo |
+|1-4 Catálogo, llamadas, programación, prompts | OK v1.64.28-31 |
+|5 G7 barge-in (VAD) | OK v1.64.32 |
+|6 G7 KWS «Marionett» | OK v1.64.33 |
+|7 Cerrar voz (M12, esta) | OK |
+|8 Pruebas en dispositivo + afinar | pendiente tuyo |
 
 ## 1.64.33 — G7 rebanada2: KWS «Marionett» con sherpa (absorbe openWakeWord)
 
@@ -108,10 +108,10 @@ reconocedor completo. Al decir «Marionett» → se activa igual que siempre.
 ### Orden hasta hoy
 | Paso | Estado |
 |---|---|
-|1-4 Catálogo, llamadas, programación, prompts | ✅ v1.64.28-31 |
-|5 G7 barge-in (VAD) | ✅ v1.64.32 |
-|6 G7 KWS «Marionett» (esta) | ✅ primera pasada |
-|7 Cerrar voz / afinar en dispositivo | ⏳ |
+|1-4 Catálogo, llamadas, programación, prompts | OK v1.64.28-31 |
+|5 G7 barge-in (VAD) | OK v1.64.32 |
+|6 G7 KWS «Marionett» (esta) | OK primera pasada |
+|7 Cerrar voz / afinar en dispositivo | pendiente |
 
 ## 1.64.32 — G7 (primera rebanada): barge-in con VAD de sherpa
 
@@ -148,12 +148,12 @@ roadmap, «conversación natural total»).
 ### Orden hasta hoy
 | Paso | Estado |
 |---|---|
-|1 Catálogo unificado (v1.64.28) | ✅ |
-|2 LlamadasFlow (v1.64.29) | ✅ |
-|3 ProgramacionWhatsAppUi (v1.64.30) | ✅ |
-|4 ContextoPrompt (v1.64.31) | ✅ |
-|5 G7 barge-in (esta) | ✅ primera rebanada |
-|6 G7 restante + cerrar voz / KWS | ⏳ |
+|1 Catálogo unificado (v1.64.28) | OK |
+|2 LlamadasFlow (v1.64.29) | OK |
+|3 ProgramacionWhatsAppUi (v1.64.30) | OK |
+|4 ContextoPrompt (v1.64.31) | OK |
+|5 G7 barge-in (esta) | OK primera rebanada |
+|6 G7 restante + cerrar voz / KWS | pendiente |
 
 ## 1.64.31 — Orden paso4: prompts duplicados Groq/local unificados
 
@@ -175,11 +175,11 @@ roadmap, «conversación natural total»).
 ### Orden hasta hoy
 | Paso | Estado |
 |---|---|
-|1 Catálogo unificado (v1.64.28) | ✅ |
-|2 LlamadasFlow (v1.64.29) | ✅ |
-|3 ProgramacionWhatsAppUi (v1.64.30) | ✅ |
-|4 Prompts duplicados Groq/local (esta) | ✅ |
-|5 sherpa VAD/KWS (G7) | ⏳ |
+|1 Catálogo unificado (v1.64.28) | OK |
+|2 LlamadasFlow (v1.64.29) | OK |
+|3 ProgramacionWhatsAppUi (v1.64.30) | OK |
+|4 Prompts duplicados Groq/local (esta) | OK |
+|5 sherpa VAD/KWS (G7) | pendiente |
 
 ## 1.64.30 — Orden paso3: la programación de WhatsApp sale de ChatActivity
 
@@ -200,10 +200,10 @@ roadmap, «conversación natural total»).
 ### Balance del orden hasta hoy
 | Paso | Estado |
 |---|---|
-|1 Catálogo unificado (v1.64.28) | ✅ |
-|2 LlamadasFlow (v1.64.29) | ✅ |
-|3 Programación WhatsApp (esta) | ✅ |
-|4 Prompts duplicados Groq/local | ⏳ |
+|1 Catálogo unificado (v1.64.28) | OK |
+|2 LlamadasFlow (v1.64.29) | OK |
+|3 Programación WhatsApp (esta) | OK |
+|4 Prompts duplicados Groq/local | pendiente |
 
 ## 1.64.29 — Orden paso2: el flujo de llamadas sale de ChatActivity
 

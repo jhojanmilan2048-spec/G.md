@@ -64,8 +64,8 @@ class AvatarController(
     var onObjetoTocado: ((json: String) -> Unit)? = null
     var onCuerpoEvento: ((json: String) -> Unit)? = null
     var onPensamiento: ((json: String) -> Unit)? = null   // M7.9
-    var onDispositivos: ((json: String) -> Unit)? = null  // M18-bis: espejo 🔌
-    // M19 — memoria viva: el panel 🧠 (reenvío de AvatarView a la Activity).
+    var onDispositivos: ((json: String) -> Unit)? = null  // M18-bis: espejo de dispositivos
+    // M19 — memoria viva: el panel de memoria (reenvío de AvatarView a la Activity).
     var onMemoriaPedir: (() -> Unit)? = null                    // pide el mapa
     var onMemoriaOperacion: ((json: String) -> Unit)? = null    // editar/borrar/fijar
     var onLeerDocumento: (() -> Unit)? = null                   // «lee un documento» (SAF)
@@ -178,7 +178,7 @@ class AvatarController(
             onDispositivos?.invoke(json)
         }
 
-        // M19 — memoria viva: el panel 🧠 pide/edita/borra/fija y abre SAF.
+        // M19 — memoria viva: el panel de memoria pide/edita/borra/fija y abre SAF.
         avatarView.onMemoriaPedir = {
             onMemoriaPedir?.invoke()
         }
@@ -402,7 +402,7 @@ class AvatarController(
         avatarView.repososAutomaticos(activo)
     }
 
-    // ─── M18-bis — voz → panel 🔌 y compartir ─────────────────────────
+    // ─── M18-bis — voz → panel de dispositivos y compartir ─────────────────────────
     // Sin gate avatarListo: el documento puede estar listo antes que el VRM
     // (el guard de `if(window.__…)` en el HTML cubre el caso contrario).
 
@@ -414,7 +414,7 @@ class AvatarController(
         avatarView.compartirPorVoz(objeto)
     }
 
-    /** M19 — pinta el mapa de recuerdos en el panel 🧠 (JSON → HTML). */
+    /** M19 — pinta el mapa de recuerdos en el panel de memoria (JSON → HTML). */
     fun pintarMemoria(json: String) {
         avatarView.pintarMemoria(json)
     }

@@ -37,7 +37,7 @@ object HechosStore {
         val texto: String,
         val veces: Int,
         val retomado: Boolean = false,
-        val fijado: Boolean = false, // M19: estrella del panel 🧠 (prioridad)
+        val fijado: Boolean = false, // M19: estrella del panel de memoria (prioridad)
         val ultEv: Long = 0          // M19: cuándo resurgió por última vez (0 = nunca)
     )
 
@@ -187,9 +187,9 @@ object HechosStore {
     }
 
     // ── M19 · MEMORIA VIVA (v1.64.62) — mapa mental editable en el panel
-    // 🧠 + recuerdos que resurgen solos. Todo local, determinista, sin azar.
+    // memoria + recuerdos que resurgen solos. Todo local, determinista, sin azar.
 
-    /** Lo que sabe de él, como JSON para empujar al panel 🧠. */
+    /** Lo que sabe de él, como JSON para empujar al panel de memoria. */
     fun paraPanel(context: Context): String {
         val raiz = JSONObject()
         if (!CofreStore.abierto) {
@@ -250,7 +250,7 @@ object HechosStore {
         }
     }
 
-    /** Borra un hecho desde el panel 🧠 (él es dueño de su propia memoria). */
+    /** Borra un hecho desde el panel de memoria (él es dueño de su propia memoria). */
     fun borrar(context: Context, texto: String): Boolean = try {
         val arr = JsonListStore.leer(context, PREFS, CLAVE)
         val norm = normalizar(texto)

@@ -20,7 +20,7 @@ const origError = console.error;
 console.error = (...a) => { origError('[console.error]', ...a); };
 function registrar(origen, msg, stack) {
     errores.push({ origen, msg: String(msg), stack: String(stack || '') });
-    origError(`\n‼ [${origen}] ${msg}`);
+    origError(`\n!! [${origen}] ${msg}`);
     if (stack) origError(String(stack).split('\n').slice(0, 6).join('\n'));
 }
 process.on('uncaughtException', e => registrar('uncaughtException', e.message, e.stack));

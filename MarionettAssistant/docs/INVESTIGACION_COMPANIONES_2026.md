@@ -1,4 +1,4 @@
-# 🔬 Investigación exhaustiva — ¿qué funciones totalmente nuevas necesita Marionett?
+#  Investigación exhaustiva — ¿qué funciones totalmente nuevas necesita Marionett?
 
 > **Fecha**: 2026-12-12 · **Método**: 8 búsquedas web en vivo (compañeros
 > virtuales, agentes asistente, proactividad, on-device, embodiment,

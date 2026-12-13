@@ -8,7 +8,7 @@
 
 ## Las10, por orden de impacto
 
-### G1 — 🎵 Baile sincronizado con la música real («baila con esto»)
+### G1 — música Baile sincronizado con la música real («baila con esto»)
 **Qué es:** cuando suena música (por cualquier app o la micrófono), ella
 **elige el baile cuyo BPM medida coincide con la canción** y lo baila en
 loop mientras suena; al parar, vuelve al reposo.
@@ -19,7 +19,7 @@ una compañera que baile TEMPO A TEMPO con tu música.
 **Tamaño:** G — el match BPM ya está calculado; falta el detector de
 música ambiente (micrófono) y el bucle de control.
 
-### G2 — 🌅 El día con ella (rutina viva)
+### G2 — rutina El día con ella (rutina viva)
 **Qué es:** su día tiene horario: mañana → estirón + «buenos días»
 (`Stretch` + voz), tarde → actividad según lo tuyo, noche → bostezo y
 sueño (`yawn`, `Sleepy`). Ella **vive contigo**, no espera.
@@ -28,7 +28,7 @@ Apalancado en alarmas exactas (ya exactas), rutinas (`rutinas.json`) y el
 pack (31 gestos ya fichados para cada momento).
 **Tamaño:** M — la coreografía del día es diseño; la maquinaria existe.
 
-### G3 — 🧠 Memoria autobiográfica (recuerda tu vida)
+### G3 — memoria Memoria autobiográfica (recuerda tu vida)
 **Qué es:** de tus conversaciones extrae **hechos** — gente, gustos,
 planes, fechas — a un almacén local; y los usa: «¿cómo te fue con lo de
 la cita?», «sé que odias el chocolate». El diario (`DiarioStore`) deja de
@@ -38,7 +38,7 @@ Todo local (regla de la casa: nada sale del teléfono).
 **Tamaño:** G — extracción con el modelo local + búsqueda + disparadores
 de recuerdo en las respuestas.
 
-### G4 — 🎓 Entrenamiento en vivo (aprende de ti)
+### G4 — entrenamiento Entrenamiento en vivo (aprende de ti)
 **Qué es:** le dices «cuando te diga X, haz Y» o «nunca hagas Z» y **se
 queda** (reglas locales con prioridad sobre sus programas). Correcciones
 visibles con XP de confianza.
@@ -47,7 +47,7 @@ extremo»: ella se moldea con tus órdenes, sin reentrenar modelos.
 **Tamaño:** M — `LocalAgentToolCatalog` y habilidades ya son catálogos;
 falta el alta/baja de reglas por voz y su peso en las decisiones.
 
-### G5 — 🖥️ Ojos locales («mira mi pantalla»)
+### G5 — pantalla Ojos locales («mira mi pantalla»)
 **Qué es:** captura de pantalla → Gemma4 la describe, resume o encuentra
 algo («¿dónde está el botón?») — y ella **señala** con
 `tutorial-apunta-*`. Anunciado en la cabecera de la app; falta
@@ -57,7 +57,7 @@ sin subir nada.
 **Tamaño:** M — el modelo ya está; falta el flujo (captura → prompt →
 respuesta + señalar).
 
-### G6 — 🤚 Manos Shizuku gigantes (automatiza el teléfono)
+### G6 — manos Manos Shizuku gigantes (automatiza el teléfono)
 **Qué es:** una frase → **cadena de acciones reales** con plan visible y
 confirmación: «apaga el WiFi, pon alarma a las7 y avísame si hay
 actualizaciones». Hoy hay ejecutor puntual; esto es **plan multi-paso**.
@@ -66,7 +66,7 @@ no solo en quien las dice.
 **Tamaño:** G — Shizuku ya controla el sistema; falta planificador +
 pasos + confirmación deshacer.
 
-### G7 — 💬 Conversación natural total (interrúmpela)
+### G7 — charla Conversación natural total (interrúmpela)
 **Qué es:** hablas mientras ella habla → **se calla y te escucha**
 (barge-in), pausas naturales, turnos fluidos en modo conversación.
 **Por qué es gigante:** es la diferencia entre «hablas con un botón» y
@@ -74,7 +74,7 @@ pasos + confirmación deshacer.
 **Tamaño:** M — `ListeningMode.CONVERSATION` ya existe; falta
 detección de voz durante TTS + micro abierto selectivo.
 
-### G8 — 🏋️ Gimnasio con entrenadora (programa de verdad)
+### G8 — gimnasio Gimnasio con entrenadora (programa de verdad)
 **Qué es:** plan semanal con metas, **Daniela cuenta las repeticiones en
 voz alta**, XP y racha, y el panel semanal lo refleja. Hoy: misiones
 sueltas.
@@ -82,7 +82,7 @@ sueltas.
 próximo objetivo, con ella encima contando.
 **Tamaño:** M-G — motor de misiones + voz + persistencia de programa.
 
-### G9 — 🎁 Regalos y rituales («compañera, no chatbot»)
+### G9 — regalo Regalos y rituales («compañera, no chatbot»)
 **Qué es:** fechas que importan (cumpleaños, aniversarios) → carta leída
 en voz alta, clip especial (`JumpForJoy`, `Cheers`) y **lo guarda**: el
 año que viene lo recuerda.
@@ -91,7 +91,7 @@ celebración, no solo utilidad.
 **Tamaño:** M — alarmas + memoria + coreografía existen; el valor está
 en el diseño.
 
-### G10 — 🔐 Cofre del diario (cifrado local)
+### G10 — cofre Cofre del diario (cifrado local)
 **Qué es:** el diario y la memoria cifrados con tu clave; apertura con
 huella. Los datos sensibles, blindados incluso dentro del teléfono.
 **Por qué es gigante:** es la base de confianza de todo lo anterior.
@@ -160,7 +160,7 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 
 
 ## v1.64.44 — G8: gimnasio con programa (M15)
-- «gimnasio lunes: sentadillas3 por10» → plan semanal; «¿qué toca hoy?» → ✅/⏳ + racha.
+- «gimnasio lunes: sentadillas3 por10» → plan semanal; «¿qué toca hoy?» → hecho/pendiente + racha.
 - «cuenta10 sentadillas» → Daniela cuenta en voz (uno, dos…); «para» la corta.
 
 
@@ -243,15 +243,15 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 - Batería201 ok. **M11–M16 completos** (roadmap actualizado).
 
 ## v1.64.56 — G14+G15: compartir archivos y dispositivos (M18)
-- **G14 Compartir archivos (bidireccional)**: dock 📦 → panel con ENTRADA
+- **G14 Compartir archivos (bidireccional)**: dock de compartir → panel con ENTRADA
   (arrastrar-soltar o selector; catálogo con id secuencial en localStorage,
   tope50, re-envío de lo recibido) y SALIDA (Web Share API con `canShare`
   previo → hoja nativa; fallback: descarga + portapapeles). Regalos suyos:
   captura de su mundo (render + toDataURL en un tick), enlace de la casa y
   su mensaje. **Android WebView no expone `navigator.share`** → dentro de
   la app usa el fallback (honesto y documentado).
-- **G15 Dispositivos**: dock 🔌 → panel con3 motores: **DEMO** (5 simulados
-  rotulados:2luces, enchufe, tablet con🔔 Avisar, sensor), **MQTT3.1.1
+- **G15 Dispositivos**: dock de dispositivos → panel con3 motores: **DEMO** (5 simulados
+  rotulados:2luces, enchufe, tablet conaviso Avisar, sensor), **MQTT3.1.1
   sobre WebSocket** (códec puro: CONNECT/SUBSCRIBE/PUBLISH/PINGREQ +
   parseo, topics `casa/#` y `casa/<id>/set`, backoff fijo1-2-5 s) y
   **Home Assistant** (auth_required → auth → get_states/subscribe_events →
@@ -272,7 +272,7 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
   el espejo `DispositivosEspejo` (el HTML empuja su estado real por
   `AndroidBridge.onDispositivos`); sin conexión lo dice claro.
 - **«comparte los planos / la captura / mis archivos / tu mensaje»** →
-  ejecuta ese regalo del panel 📦 en el HTML (cadena canShare→share→
+  ejecuta ese regalo del panel de compartir en el HTML (cadena canShare→share→
   descarga de v1.64.56) con frase honesta: «por donde este navegador me
   deje» (WebView sin `navigator.share`).
 - Frases SUyas sin modelo (estilo G13), cadena DESPUÉS de rituales en el
@@ -291,7 +291,7 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
   (Gradle8.13 deprecado, AGP8.13.2) son WARNINGS — no bloquean.
 
 ## v1.64.59 — UX: dock arriba y clima de vez en cuando
-- **Dock 📦🔌** movido a la esquina SUPERIOR derecha y en pequeño
+- **Dock compartirdispositivos** movido a la esquina SUPERIOR derecha y en pequeño
   (34 px, esquinas redondeadas): la barra de chat lo tapaba abajo —
   petición de Jhojan. Los paneles colgán debajo (`top:52px`).
 - **El clima ya no sale en cada saludo** — petición: «que no lo haga
@@ -328,9 +328,9 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 - Batería255 ok (test del dock actualizado al valor nuevo).
 
 ## v1.64.62 — M19: MEMORIA VIVA — los tres de una (mapa + resurgen + leer)
-- **Panel 🧠 — mapa mental editable**: agrupa sus hechos por tipo (gente/
-  gusto/plan/fecha/lugar/trabajo/salud/otro) y él **corrige (✎), borra (🗑)
-  y fija (⭐ = recordarlo primero)** — `HechosStore.paraPanel/operaPanel`
+- **Panel memoria — mapa mental editable**: agrupa sus hechos por tipo (gente/
+  gusto/plan/fecha/lugar/trabajo/salud/otro) y él **corrige (editar), borra (borrar)
+  y fija (fijo = recordarlo primero)** — `HechosStore.paraPanel/operaPanel`
   por AndroidBridge; G10: cofre cerrado → el panel también (mismo aviso).
 - **Recuerdos que resurgen solos**: `HechosStore.paraSaludo` es la puerta
   única del saludo — primero el fresco (≤48 h) o, si no, un viejo ≥7 días
@@ -338,7 +338,7 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
   **sin azar**) → «hace semanas me dijiste…» (bloque RECUERDO VIEJO con
   framing propio; sección «Y me acordé —» en el saludo determinista).
   Cubre las3 vías (local, Groq, determinista).
-- **Leer sus archivos**: «📖 Leer un documento» (panel 📦) → SAF →
+- **Leer sus archivos**: «leer Leer un documento» (panel de compartir) → SAF →
   `LocalDocumentReader` (txt/md/csv/json/docx/xlsx) → resumen con el
   modelo **LOCAL** (`PROMPT_RESUMEN_DOC`) + hechos vía
   `HechosStore.ingerir` (mismo embudo G3). PDF/imagen → respuesta
@@ -402,9 +402,9 @@ está — ver **su estado y el aviso de hoy SIN abrir la app**; mismo
 contenido en widget y lock screen (cero ruido nuevo).
 
 - **`WidgetEstado`** (nueva, pura, sin azar): `vista(animo, paciencia,
-  hora, aviso)` → emoji + frase (`EstadoTsundere` — regla16 intacta) +
-  aviso truncado a90. Emoji determinista: 😤 cortante · 😴 agotada ·
-  🥱 cansada · 😕 apagada · 😪 adormilada · ✨ animada · 🙂 neutral.
+  hora, aviso)` → frase de estado (`EstadoTsundere` — regla16 intacta)
+  + aviso truncado a90. v1.64.69: SIN emojis — el estado va en palabra
+  (regla «cero emojis en todo el proyecto, incluido el código»).
 - **`MarionettWidgetProvider`** (AppWidgetProvider): ánimo de
   `MemoriaAfectiva`, paciencia de **Room en Dispatchers.IO**, hora y
   aviso del día; toque → abre el chat. `actualizar()` se llama: (1) al
@@ -451,7 +451,7 @@ puente es practicar, no quedarse hablando con ella.
 `Unresolved reference` en `ChatActivity` — `onMemoriaPedir`,
 `pintarMemoria` ×2, `onMemoriaOperacion` + «explicit type required».
 
-**Causa**: M19 (v1.64.62) declaró los callbacks del panel 🧠 en
+**Causa**: M19 (v1.64.62) declaró los callbacks del panel de memoria en
 `AvatarView`, pero `ChatActivity` los asigna en `AvatarController` —
 que **no los reenviaba**. La batería no lo vio (no compila Kotlin; la
 regla19 dice que solo TU build valida) y desde v1.64.62 nadie había
@@ -472,7 +472,7 @@ EXIT=0**.
 ## v1.64.68 (v160) — M24: DOCK → HERRAMIENTAS RÁPIDAS (13/12/2026)
 
 **Síntoma** (usuario): «los iconos de la derecha superior no se pueden
-acceder y oprimir» — el dock 📦🔌🧠 (`top:48px`) quedaba **debajo del
+acceder y oprimir» — el dock de compartir, dispositivos y memoria (`top:48px`) quedaba **debajo del
 `headerCard` nativo** (la cabecera lo tapa: los toques iban a la
 cabecera, no al dock).
 
@@ -481,7 +481,7 @@ cabecera, no al dock).
   la Activity lo abra por `window.__m18AbrirPanel(nombre)` (whitelist
   en Kotlin Y en JS).
 - **3 entradas nuevas** en la hoja «Herramientas rápidas» (categoría
-  Avatar): 📦 Compartir archivos · 🔌 Dispositivos inteligentes · 🧠
+  Avatar): compartir Compartir archivos · dispositivos Dispositivos inteligentes · memoria
   Mapa mental → `avatarController.abrirPanelDock(...)`.
 - **Cierre**: cada panel ahora tiene **✕** (`cerrarPaneles`) y tocar
   el mismo panel otra vez lo cierra (`mostrar()` con toggle real) —
@@ -490,3 +490,30 @@ cabecera, no al dock).
   `avatarController` (57 refs, `::lateinit` excluido).
 - Batería **318 ok EXIT=0** (8 tests M24 + contrato v1.64.61
   actualizado).
+
+---
+
+## v1.64.69 (v161) — REGLA CERO EMOJIS en todo el proyecto (13/12/2026)
+
+**Regla del usuario** (recordada): **cero emojis en todo el proyecto,
+incluido el código** — se había incumplido (widget M22, strings M24,
+HTML, comentarios .kt, docs). Barrido completo:
+
+- **Widget**: `WidgetEstado.Vista(frase, aviso)` — el estado va en
+  PALABRA (sale de `EstadoTsundere`), no en pictograma; el layout
+  muestra título «Marionett» + frase + aviso (`widget_titulo`).
+- **Strings/UI**: entradas de Herramientas rápidas sin prefijo; HTML:
+  dock, paneles (entradas/salidas, leer, captura, enlace, mensaje),
+  sala, «Avisar», lista de recuerdos (`*` para fijado, `×` para
+  borrar).
+- **Código**: `ProgramaGimnasio` usa «listo/pendiente» (antes
+  pictogramas en el resumen hablado); Toast del cofre y prompts sin
+  símbolos; comentarios .kt limpios (19 archivos tocados en total).
+  Regla aplicada con reglas de frase primero («panel» + símbolo →
+  «panel de dispositivos») y después carácter a carácter.
+- **Docs**: bitácoras y guías sin pictogramas (las flechas tipográficas
+  → ↔ ↗ se conservan: son tipografía, no emoji).
+- **Test de regresión**: la batería barre **353 archivos de texto**
+  con `\p{Extended_Pictographic}` (excluyendo flechas U+2190-21FF) —
+  cualquier emoji futuro rompe el build de pruebas.
+- Batería **319 ok EXIT=0**.
