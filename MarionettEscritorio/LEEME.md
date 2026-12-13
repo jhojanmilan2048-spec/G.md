@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.47.0 (E13: VIDA PROPIA + CONCIENCIA)
+# Marionett Escritorio — v0.48.0 (E13: VIDA PROPIA · E14 fase1: SU MUNDO EN EL PC)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -322,7 +322,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro)
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    697 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    711 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 
@@ -339,4 +339,5 @@ vision/     los ojos: servidor OmniParser local + instalador verificado
 | E5b | Voz: Whisper local + wake word | Hecha ✓ |
 | E5c | Vínculo teléfono↔PC (LAN + QR, sin nube) | Hecha ✓ (E8a) |
 | E6–E12 | Editora de vídeo, guardaespaldas, buscador profundo, pulso E11c, navegador con Gmail/contraseñas E12j–l (ver COMO_APLICAR.txt) | Hechas ✓ |
-| E13 | **Vida propia + conciencia**: pulso autónomo, emoción sentida en el cuerpo (25 s), ella PRIMERA con burbuja y voz | **Esta entrega** |
+| E13 | **Vida propia + conciencia**: pulso autónomo, emoción sentida en el cuerpo (25 s), ella PRIMERA con burbuja y voz | Hecha ✓ (v0.47.0) |
+| E14 fase1 | **Su mundo en el PC**: port del cuarto 3D (cámara con el ratón, día/noche con la hora real, HUD) + «ve a tu mundo» / «vuelve conmigo» | **Esta entrega** |

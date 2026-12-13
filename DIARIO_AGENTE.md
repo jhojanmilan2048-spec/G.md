@@ -1442,3 +1442,38 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   (sigue sin `npm install` para aplicar).
 - **Aplicar en su PC**: extraer SOBRE `D:\app\MarionettEscritorio-E1`
   (reemplazar todo), sin npm install; `npm start`.
+
+## E14 FASE1 — SU MUNDO EN EL PC (v0.48.0, 13/12/2026)
+
+- **Qué es**: port del cuarto 3D de Android al escritorio, fase1
+  (acordado conmigo: «E14» = portar el MUNDO de Android a mi app de PC;
+  sin gimnasio/misiones/pelota/deambular — esos van en fase2).
+- **Qué trajo el port** (todo desde `MarionettAssistant/.../AvatarWebView.html`,
+  rangos verificados uno a uno): estado del mundo (`mundoOn`, `instinto`,
+  `cuerpo`, `MUNDO_PALETAS`, límites), texturas procedurales + reloj de
+  manecillas + cielo por la ventana, `construirMundo()` entero (muebles de
+  la habitación), `aplicarFranja()` (paleta por hora REAL, cada 30 s),
+  cámara suave, `setMundo()` con saludo por franja, HUD dinámico
+  («ESTOY CANSAADA · QUIERO DESCANSAR» con la hora) y `hudMundo`.
+- **Adaptaciones al PC (quirúrgicas)**: `luzAmbienteBase` ahora tiene
+  nombre (la página la creaba anónima); `hudNodo` CREA el div `#hud-gim`
+  si no existe (Android lo trae en el HTML); cámara con el RATÓN
+  (arrastrar orbita, rueda acerca/aleja, apagados fuera del modo mundo);
+  `actualizarMundo` podado a fase1 (sin gimnasio/evolución/física);
+  `actualizarCamaraMundo` simplificado (sin foto fija ni vista sala);
+  `aplicarLuzManual` fuera (definición no portada); `getMundoState` mínimo.
+- **Órdenes**: `main/orden/mundoOrden.js` = port de `OrdenDeMundo.kt`
+  (frase entera, ≤7 palabras, conservador — «vuelve» pelado NO cuenta).
+  Se intercepta en `atenderChat` ANTES de la oficinista; responde
+  «Marionett entró a su cuarto» / «Marionett volvió contigo» y apaga/enciende
+  el mundo con `window.setMundo(true|false)`.
+- **Puente**: `preload.js` añade `onCuerpoEvento` y
+  `solicitarEntrenamientoAutonomo` como no-op (fase2 los usará);
+  `renderer/js/mundo_juego.js` (Gimnasio) copiado de Android + importado.
+- **Tests**: nuevo `pruebas/mundo.test.mjs` (14 pruebas: port, podas,
+  input, HUD, luz, órdenes conservadoras, precedencia en main). Total
+  **711/711 ×2 EXIT=0** (la aserción de versión de E13 pasó a «≥0.47.0»).
+- **NO tocado**: Android (pausado por decisión suya), E12l/E12k, E13.
+- **Pendiente honesto**: fase2 del mundo = gimnasio/misiones/pelota con
+  física, deambular/paseo y evolución; probar en SU PC el mundo real
+  (cámara con ratón + «ve a tu mundo» por texto y por voz).

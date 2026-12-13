@@ -61,6 +61,7 @@ const buscadora = require('./navegante/buscadora');
 const pilotoWeb = require('./navegante/piloto');
 const webera = require('./oficina/webera');
 const enrutadora = require('./mente/enrutadora');
+const mundoOrden = require('./orden/mundoOrden');
 const cronista = require('./mente/cronista');
 const pulso = require('./mente/pulso');
 const iniciativa = require('./mente/iniciativa');
@@ -1974,6 +1975,15 @@ function registrarIpc() {
             if (deWeb !== null) return responderLocal(deWeb);
         }
 
+        // E14: «ve a tu mundo» / «vuelve conmigo» — entra o sale del cuarto 3D.
+        // Port conservador de OrdenDeMundo.kt: frase entera; lo dudoso va al modelo.
+        const deMundo = mundoOrden.interpretar(pulido);
+        if (deMundo !== null) {
+            enMotor('if (window.setMundo) window.setMundo(' + deMundo + ')');
+            return responderLocal(deMundo
+                ? 'Marionett entró a su cuarto'
+                : 'Marionett volvió contigo');
+        }
         // ¿Oficinista? (E13a: «hazme un word sobre X», «guarda tu última
         // respuesta en un pdf», «convierte notas.txt a word»)
         const deOficina = oficinista.procesarMensaje(dirDatos, leerConfig(dirDatos), pulido, ioOficinista());

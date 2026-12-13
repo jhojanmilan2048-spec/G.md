@@ -117,7 +117,7 @@ test('E13: los hooks de prueba (__vida*/__conc*) están completos', () => {
 });
 
 test('E13: versión y puente sin regresiones', () => {
-    assert.equal(pkg.version, '0.47.0', 'versión E13 en package.json');
+    assert.ok(pkg.version >= '0.47.0', 'versión E13+ en package.json (hoy ' + pkg.version + ')');
     assert.ok(preload.includes("exposeInMainWorld('AndroidBridge'"),
         'el puente AndroidBridge sigue íntegro');
     assert.ok(html.includes('window.setSpeaking'), 'setSpeaking sigue (burbuja con voz)');

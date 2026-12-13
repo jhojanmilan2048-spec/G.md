@@ -37,7 +37,10 @@ contextBridge.exposeInMainWorld('AndroidBridge', {
     onFoto: () => { },
     // E13: su pensamiento propio viaja al proceso principal, que lo
     // muestra como burbuja y lo dice con la voz (decirEspontaneo).
-    onPensamiento: (json) => ipcRenderer.send('motor:pensamiento', String(json || ''))
+    onPensamiento: (json) => ipcRenderer.send('motor:pensamiento', String(json || '')),
+    // E14: la vida del cuerpo (fase2) avisa desde el mundo sin romper si falta.
+    onCuerpoEvento: () => {},
+    solicitarEntrenamientoAutonomo: () => {}
 });
 
 /* ------------------------------------------------------------------ */
