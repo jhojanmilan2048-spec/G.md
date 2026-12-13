@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.78** (versionCode **170**) |
+| Versión entregada | **v1.64.79** (versionCode **171**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.78.zip` (SHA en `SHA256-v1.64.78.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.79.zip` (SHA en `SHA256-v1.64.79.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1357,3 +1357,24 @@ batería **359 ok EXIT=0 ×2** (9 tests M32) · cero emojis ✓.
 **Aviso honesto**: el Galaxy A12 (SM-A127M) puede no estar en la
 lista de ARCore — ArFragment mostrará su mensaje; si pasa eso, pedir
 captura y se conecta la vía ligera (cámara + FastVLM sin planos).
+
+## v1.64.79 (v171) — M33: AUTONOMÍA RESTAURADA + rsvg-convert (13/12/2026)
+
+**Petición**: «¿cómo funciona rsvg-convert y podríamos implementarlo?»
++ «siento que Marionett es menos autónoma y consciente de sí misma».
+
+1. **Autonomía**: la maquinaria M7.8/M7.9 estaba intacta pero
+   congestionada — el reconocedor de voz permanente dejaba
+   `isListening` casi siempre en true y `vidaPulso`/`concienciaPulso`
+   lo tomaban como «ocupada» (ni micro-vida ni pensamientos); además
+   `setMundo(false)` no limpiaba `cuerpo.caida` (gate pegado tras
+   salir de una sala con caída). Arreglado en `AvatarWebView.html`;
+   la seguridad la mantiene `pausarVoiceService` al hablar ella.
+2. **rsvg-convert**: librsvg (C) + Cairo rasterizan SVG→PNG. NO se
+   portó a la app (glib/cairo/pango por NDK = inútil; Android y el
+   WebView ya renderizan SVG). Como script del PC:
+   `docs/planos/svg_a_png.sh` → PNG de1600 px de los 4 planos
+   (graceful si no está instalado).
+
+**Verificación**: balance ChatActivity 0,0 ×2 · batería **363 ok
+EXIT=0 ×2** (4 tests M33) · cero emojis ✓ (358 archivos barridos).

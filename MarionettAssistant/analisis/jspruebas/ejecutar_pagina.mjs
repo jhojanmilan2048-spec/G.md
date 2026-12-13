@@ -1589,5 +1589,29 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M32: burbujas honestas (sin perceptor / no pude verlo)');
 })();
 
+// ── M33 · AUTONOMÍA RESTAURADA: el reconocedor permanente no la
+//    congelaba + rsvg-convert solo en el PC ──
+(async () => {
+    const html33 = readFileSync(join(raiz,
+        'app/src/main/assets/AvatarWebView.html'), 'utf8');
+    ok(!/isSpeaking \|\| isListening \|\| danceStyle/.test(html33) &&
+        !/isSpeaking \|\|\s+isListening \|\| danceStyle/.test(html33) &&
+        html33.includes('M33: NO se gatea por `isListening`'),
+        'M33: vidaPulso y concienciaPulso ya no se congelan por isListening');
+    ok(html33.includes('M33: la caída también'),
+        'M33: salir de la sala limpia cuerpo.caida (gate que quedaba pegado)');
+    const ca33 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'), 'utf8');
+    ok(ca33.includes('if (voiceServiceStarted) pausarVoiceService()'),
+        'M33: ella habla → Kotlin pausa el servicio de voz (seguridad del gate)');
+    const script33 = join(raiz, 'MarionettAssistant/docs/planos/svg_a_png.sh');
+    const scriptOk = existsSync(script33) ?
+        readFileSync(script33, 'utf8') : (existsSync(join(raiz, 'docs/planos/svg_a_png.sh')) ?
+            readFileSync(join(raiz, 'docs/planos/svg_a_png.sh'), 'utf8') : '');
+    ok(scriptOk.includes('command -v rsvg-convert') &&
+        scriptOk.includes('CASA_*.svg'),
+        'M33: rsvg-convert como script del PC (no en la app) para los planos');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

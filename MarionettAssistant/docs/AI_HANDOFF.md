@@ -2249,3 +2249,18 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
 - **Dispositivo**: el Galaxy A12 (SM-A127M) puede NO estar en la lista
   de ARCore — ArFragment mostrará su mensaje; si el usuario lo ve,
   ofrecer la vía ligera (cámara + FastVLM sin planos).
+
+## v1.64.79 (v171) — M33: Autonomía restaurada (13/12/2026)
+
+- **Causa real de «menos autónoma»**: `isListening` (reconocedor
+  permanente) casi siempre en true congestionaba `vidaPulso` y
+  `concienciaPulso`; `setMundo(false)` no limpiaba `cuerpo.caida`.
+  Fix en `AvatarWebView.html` (2 gates + 1 limpieza). La maquinaria
+  M7.8/M7.9 sigue intacta desde v1.50 — no había código perdido.
+- **Seguridad**: al hablar ella, `ChatActivity` llama
+  `pausarVoiceService()` en el TTS — quitar `isListening` de los
+  gates no provoca que se escuche a sí misma.
+- **rsvg-convert**: NO en la app; script del PC
+  `docs/planos/svg_a_png.sh` para los 4 planos.
+- **Tests**: 4 nuevos (batería **363**). `git log -S isListening` es
+  la forma de auditar este gate en el futuro.

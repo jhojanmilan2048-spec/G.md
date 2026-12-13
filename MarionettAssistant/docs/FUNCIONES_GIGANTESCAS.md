@@ -703,4 +703,26 @@ ligera).
    Sin perceptor o poca RAM → burbuja honesta con el motivo.
 4. Entrada **«Realidad aumentada»** en Herramientas → Avatar.
 
-**Batería**: **360 ok EXIT=0** (10 tests M32).
+**Batería**: **359 ok EXIT=0** (9 tests M32).
+
+### v1.64.79 (v171) — M33: AUTONOMÍA RESTAURADA + rsvg-convert (13/12/2026)
+
+**Petición doble**: «cómo funciona rsvg-convert y podríamos
+implementarlo» + «siento que Marionett es menos autónoma».
+
+1. **La autonomía no estaba rota — estaba congestionada**: el
+   reconocedor de voz permanente dejaba `isListening` casi siempre en
+   true y `vidaPulso` + `concienciaPulso` lo usaban como gate
+   «ocupada» → su micro-vida y sus pensamientos propios no arrancaban.
+   Además `setMundo(false)` no limpiaba `cuerpo.caida` (tras salir de
+   una sala donde cayó, el gate la bloqueaba para siempre en el chat).
+   Fix: ambos pulsos sin `isListening` (seguridad: si ella habla,
+   Kotlin pausa el servicio con `pausarVoiceService`) + `cuerpo.caida
+   = null` al salir de la sala.
+2. **rsvg-convert**: librsvg (C) parsea SVG y lo rasteriza con
+   Cairo/Pango → PNG/PDF. NO se portó a la app (glib+cairo+pango por
+   NDK para algo que Android+WebView ya hacen con VectorDrawable y
+   `<svg>`); sí como script del PC `docs/planos/svg_a_png.sh`
+   (graceful si no está instalado) para los 4 planos CASA_*.svg.
+
+**Batería**: **363 ok EXIT=0** (4 tests M33).

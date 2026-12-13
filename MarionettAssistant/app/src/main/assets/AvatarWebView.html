@@ -6441,9 +6441,13 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         }
         if (VIDA.proxima > 0) { VIDA.proxima -= delta; return; }
         // Libre de verdad: sin habla, gesto, pose, misión, baile, clip o toque.
+        // M33: NO se gatea por `isListening` — el reconocedor de la voz
+        // permanente lo mantiene casi siempre en true (espera de turno),
+        // y eso congelaba su vida autónoma. Seguridad: al hablar ella,
+        // Kotlin pausa el servicio de voz (pausarVoiceService en TTS).
         const ocupada = vidaPropiaPausada || vrma.activo || gestureName ||
             (cuerpo && (cuerpo.pose || cuerpo.mision || cuerpo.caida)) ||
-            isSpeaking || isListening || danceStyle || partyMode ||
+            isSpeaking || danceStyle || partyMode ||
             tapExpressionTimer > 0 || juego.fase !== 'reposo';
         if (ocupada) { VIDA.proxima = 2; return; }
         vidaElegir();
@@ -6653,8 +6657,11 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         CONC.reloj += delta;
         CONC.silencio += delta;
         // Libre de verdad: sin habla, clip, baile, gym, pose ni caída.
+        // M33: `isListening` NO bloquea — con el reconocedor permanente
+        // estaba casi siempre en true y ella dejaba de INICIAR (hablar
+        // primera). Si ella habla, Kotlin pausa el servicio de voz.
         const ocupada = vidaPropiaPausada || vrma.activo || isSpeaking ||
-            isListening || danceStyle || partyMode ||
+            danceStyle || partyMode ||
             tapExpressionTimer > 0 || juego.fase !== 'reposo' ||
             (cuerpo && (cuerpo.pose || cuerpo.caida));
         if (ocupada) return;
@@ -6898,6 +6905,10 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             cuerpo.mision = null;
             cuerpo.pose = null;
             cuerpo.react = null;
+            // M33: la caída también — si salías mientras estaba en el
+            // suelo, `caida` quedaba pegada y bloqueaba su vida en el
+            // chat para siempre.
+            cuerpo.caida = null;
             cuerpo.caida = null;
             if (cuerpo.practicaLibre >= 1 && typeof AndroidBridge !== 'undefined' &&
                 AndroidBridge.onCuerpoEvento) {
