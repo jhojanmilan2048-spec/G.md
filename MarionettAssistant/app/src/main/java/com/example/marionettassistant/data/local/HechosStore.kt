@@ -36,7 +36,9 @@ object HechosStore {
         val tipo: String,
         val texto: String,
         val veces: Int,
-        val retomado: Boolean = false
+        val retomado: Boolean = false,
+        val fijado: Boolean = false, // M19: estrella del panel 🧠 (prioridad)
+        val ultEv: Long = 0          // M19: cuándo resurgió por última vez (0 = nunca)
     )
 
     private fun prefs(context: Context) =
@@ -102,7 +104,9 @@ object HechosStore {
                     o.optString("tipo", "otro"),
                     o.optString("texto", ""),
                     o.optInt("veces", 1),
-                    o.optBoolean("retomado", false)
+                    o.optBoolean("retomado", false),
+                    o.optBoolean("fijado", false),
+                    o.optLong("ultEv", 0L)
                 )
             }
         } catch (t: Throwable) {
@@ -180,6 +184,164 @@ object HechosStore {
             Log.w(TAG, "No pude marcar el retomado: ${t.message}")
             false
         }
+    }
+
+    // ── M19 · MEMORIA VIVA (v1.64.62) — mapa mental editable en el panel
+    // 🧠 + recuerdos que resurgen solos. Todo local, determinista, sin azar.
+
+    /** Lo que sabe de él, como JSON para empujar al panel 🧠. */
+    fun paraPanel(context: Context): String {
+        val raiz = JSONObject()
+        if (!CofreStore.abierto) {
+            raiz.put("cerrado", true).put("hechos", JSONArray())
+            return raiz.toString()
+        }
+        val arr = JSONArray()
+        for (h in hechos(context)) {
+            arr.put(
+                JSONObject()
+                    .put("t", h.texto)
+                    .put("tipo", h.tipo)
+                    .put("veces", h.veces)
+                    .put("fecha", h.fecha)
+                    .put("fijado", h.fijado)
+                    .put("evocado", h.ultEv > 0)
+            )
+        }
+        raiz.put("cerrado", false).put("hechos", arr)
+        return raiz.toString()
+    }
+
+    /** Operación del panel: {"op":"editar|borrar|fijar","t":…,"n":…,"f":…}. */
+    fun operaPanel(context: Context, json: String): Boolean = try {
+        val o = JSONObject(json)
+        when (o.optString("op")) {
+            "editar" -> editar(context, o.optString("t"), o.optString("n"), o.optString("tipo"))
+            "borrar" -> borrar(context, o.optString("t"))
+            "fijar" -> fijar(context, o.optString("t"), o.optBoolean("f", true))
+            else -> false
+        }
+    } catch (t: Throwable) {
+        Log.w(TAG, "operaPanel ilegible: ${t.message}")
+        false
+    }
+
+    /** Corrige el texto (y opcionalmente el tipo) de un hecho existente. */
+    fun editar(context: Context, textoViejo: String, textoNuevo: String, tipo: String = ""): Boolean {
+        val nuevo = textoNuevo.trim().take(200)
+        if (nuevo.length < 4) return false
+        return try {
+            val arr = JsonListStore.leer(context, PREFS, CLAVE)
+            val norm = normalizar(textoViejo)
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                if (normalizar(o.optString("texto")) == norm) {
+                    o.put("texto", nuevo)
+                    if (tipo.isNotBlank()) o.put("tipo", tipo.take(20))
+                    arr.put(i, o)
+                    guardarArr(context, arr)
+                    return true
+                }
+            }
+            false
+        } catch (t: Throwable) {
+            Log.w(TAG, "No pude editar el hecho: ${t.message}")
+            false
+        }
+    }
+
+    /** Borra un hecho desde el panel 🧠 (él es dueño de su propia memoria). */
+    fun borrar(context: Context, texto: String): Boolean = try {
+        val arr = JsonListStore.leer(context, PREFS, CLAVE)
+        val norm = normalizar(texto)
+        var idx = -1
+        for (i in 0 until arr.length()) {
+            if (normalizar(arr.getJSONObject(i).optString("texto")) == norm) { idx = i; break }
+        }
+        if (idx < 0) false else { arr.remove(idx); guardarArr(context, arr); true }
+    } catch (t: Throwable) {
+        Log.w(TAG, "No pude borrar el hecho: ${t.message}")
+        false
+    }
+
+    /** Estrella de prioridad: los fijados se evocan primero en los saludos. */
+    fun fijar(context: Context, texto: String, fijado: Boolean): Boolean = try {
+        val arr = JsonListStore.leer(context, PREFS, CLAVE)
+        val norm = normalizar(texto)
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            if (normalizar(o.optString("texto")) == norm) {
+                o.put("fijado", fijado)
+                arr.put(i, o)
+                guardarArr(context, arr)
+                return true
+            }
+        }
+        false
+    } catch (t: Throwable) {
+        Log.w(TAG, "No pude fijar el hecho: ${t.message}")
+        false
+    }
+
+    private fun guardarArr(context: Context, arr: JSONArray) {
+        prefs(context).edit()
+            .putString(CLAVE, CofreStore.cifrar(arr.toString())).apply()
+    }
+
+    /**
+     * M19 — RECUERDO QUE RESURGE SOLO: candidatos viejos (≥[diasMin] días)
+     * sin evocar en los últimos [descansoDias]; prioridad a los fijados y
+     * al menos evocado. Orden total y determinista — jamás azar.
+     */
+    fun evocadoParaRetomar(context: Context, diasMin: Int = 7, descansoDias: Int = 14): Hecho? {
+        val ahora = System.currentTimeMillis()
+        val minEdad = ahora - diasMin * 86_400_000L
+        val descanso = ahora - descansoDias * 86_400_000L
+        return hechos(context)
+            .filter { it.fecha in 1..minEdad && it.ultEv <= descanso }
+            .sortedWith(
+                compareByDescending<Hecho> { it.fijado }
+                    .thenBy { it.ultEv }
+                    .thenBy { it.fecha }
+            )
+            .firstOrNull()
+    }
+
+    /** Marca la evocación: cada recuerdo duerme [descansoDias] días. */
+    fun marcarEvocado(context: Context, texto: String): Boolean = try {
+        val arr = JsonListStore.leer(context, PREFS, CLAVE)
+        val norm = normalizar(texto)
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            if (normalizar(o.optString("texto")) == norm) {
+                o.put("ultEv", System.currentTimeMillis())
+                arr.put(i, o)
+                guardarArr(context, arr)
+                return true
+            }
+        }
+        false
+    } catch (t: Throwable) {
+        Log.w(TAG, "No pude marcar la evocación: ${t.message}")
+        false
+    }
+
+    data class Retomar(val hecho: Hecho, val evocado: Boolean)
+
+    /**
+     * M19 — UNA sola puerta para el saludo: primero el fresco (≤48 h, sin
+     * retomar); si no hay, un recuerdo viejo que resurge («hace semanas me
+     * dijiste…»). Marca la evocación al devolverla para no repetir.
+     */
+    fun paraSaludo(context: Context): Retomar? {
+        val fresco = try {
+            frescoParaRetomar(context)?.also { marcarRetomado(context, it.texto) }
+        } catch (_: Throwable) { null }
+        if (fresco != null) return Retomar(fresco, false)
+        val viejo = try {
+            evocadoParaRetomar(context)?.also { marcarEvocado(context, it.texto) }
+        } catch (_: Throwable) { null }
+        return viejo?.let { Retomar(it, true) }
     }
 
     /** Bloque para el prompt ("" si no hay memoria todavía). */

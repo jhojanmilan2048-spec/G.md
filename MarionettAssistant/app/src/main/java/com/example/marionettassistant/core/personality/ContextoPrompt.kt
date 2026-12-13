@@ -96,7 +96,11 @@ object ContextoPrompt {
     }
 
     /** Datos en vivo del saludo — misma redacción tsundere en ambas rutas. */
-    fun bloqueSaludo(saludoDatos: String?, hechoRetomar: String? = null): String {
+    fun bloqueSaludo(
+        saludoDatos: String?,
+        hechoRetomar: String? = null,
+        evocado: Boolean = false
+    ): String {
         if (saludoDatos.isNullOrEmpty() && hechoRetomar.isNullOrEmpty()) return ""
         // FIX v1.64.45: TODO vive DENTRO de buildString (el if del hecho estaba
         // fuera → append sin receptor →4 errores de compilación en el dispositivo).
@@ -112,7 +116,13 @@ object ContextoPrompt {
                 append("comenta el dato y suelta tu estilo. NO des noticias en el saludo — ")
                 append("los titulares solo si te los piden. NO vuelvas a llamar get_weather/get_news.")
             }
-            if (!hechoRetomar.isNullOrEmpty()) {
+            if (!hechoRetomar.isNullOrEmpty() && evocado) {
+                append("\n\nRECUERDO VIEJO (lo dijo HACE SEMANAS y desde entonces no lo ")
+                append("has mencionado; retómalo UNA vez como quien se acuerda de repente ")
+                append("—p. ej. «hace un tiempo me dijiste que…»—, sin sonar a lista de ")
+                append("pendientes ni a interrogatorio):\n")
+                append(hechoRetomar)
+            } else if (!hechoRetomar.isNullOrEmpty()) {
                 append("\n\nRECUERDO FRESCO (él lo dijo hace poco y todavía no lo has retomado; ")
                 append("hazlo UNA vez en este saludo con tu voz —p. ej. «¿y lo de…?»—, ")
                 append("sin sonar a interrogatorio ni a lista de pendientes):\n")

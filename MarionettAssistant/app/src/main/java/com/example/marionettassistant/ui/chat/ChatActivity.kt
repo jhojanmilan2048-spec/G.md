@@ -391,6 +391,13 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (uri != null) procesarImagenElegida(uri)
     }
 
+    // M19 — memoria viva: él elige un documento y ella lo lee en local.
+    private val documentoLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) viewModel.leerDocumento(uri)
+    }
+
     private val importarAnimacionesLauncher = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
@@ -1478,6 +1485,26 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         viewModel.onCompartirVoz = { objeto ->
             avatarController.compartirPorVoz(objeto)
+        }
+        // M19 — memoria viva: el panel 🧠 pide/edita/borra/fija recuerdos y
+        // «lee un documento» abre el selector SAF (todo local, G10 respeta).
+        avatarController.onMemoriaPedir = {
+            runOnUiThread {
+                avatarController.pintarMemoria(
+                    com.example.marionettassistant.data.local.HechosStore
+                        .paraPanel(applicationContext)
+                )
+            }
+        }
+        avatarController.onMemoriaOperacion = { json ->
+            runOnUiThread {
+                val h = com.example.marionettassistant.data.local.HechosStore
+                h.operaPanel(applicationContext, json)
+                avatarController.pintarMemoria(h.paraPanel(applicationContext))
+            }
+        }
+        avatarController.onLeerDocumento = {
+            runOnUiThread { documentoLauncher.launch(arrayOf("*/*")) }
         }
         // M4: eventos de la arena (su código corriendo en el Worker).
         avatarController.onHabilidadEvento = { json ->

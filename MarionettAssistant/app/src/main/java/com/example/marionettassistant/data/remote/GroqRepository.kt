@@ -340,12 +340,14 @@ class GroqRepository(
                 val saludoDatos = try {
                     ClimaNoticias.saludoAutomatico(context)
                 } catch (_: Exception) { null }
-                val hechoFresco = try {
-                    HechosStore.frescoParaRetomar(context)?.also {
-                        HechosStore.marcarRetomado(context, it.texto)
-                    }
+                // M19 — memoria viva: fresco (≤48 h) o recuerdo viejo que
+                // resurge («hace semanas me dijiste…») — una sola puerta.
+                val retomar = try {
+                    HechosStore.paraSaludo(context)
                 } catch (_: Exception) { null }
-                append(ContextoPrompt.bloqueSaludo(saludoDatos, hechoFresco?.texto))
+                append(ContextoPrompt.bloqueSaludo(
+                    saludoDatos, retomar?.hecho?.texto, retomar?.evocado == true
+                ))
             }
             if (ejecutarHerramienta != null) {
                 append(

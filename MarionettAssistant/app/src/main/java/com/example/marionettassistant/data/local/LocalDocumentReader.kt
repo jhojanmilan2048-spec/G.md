@@ -398,6 +398,10 @@ class LocalDocumentReader(private val resolver: ContentResolver) {
         private const val MAX_ZIP_ENTRY_BYTES = 8 * 1024 * 1024
         private const val MAX_ZIP_INFLATED_BYTES = 32L * 1024 * 1024
         private const val MAX_XLSX_SHEETS = 5
+        const val PROMPT_RESUMEN_DOC =
+            "Resume el documento dado en español, en3 a5 frases naturales y " +
+            "sin listas. No inventes nada que no esté escrito; si es solo datos " +
+            "crudos, di qué contiene y para qué serviría. Responde SOLO el resumen."
         private const val MAX_CAPTURED_ZIP_ENTRIES = MAX_XLSX_SHEETS + 1
         private const val MAX_XLSX_SHARED_STRINGS = 20_000
         private const val MIN_BITMAP_SCALE = 0.35f

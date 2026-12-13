@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.61** (versionCode **153**) |
+| Versión entregada | **v1.64.62** (versionCode **154**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.61.zip` (SHA en `SHA256-v1.64.61.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.62.zip` (SHA en `SHA256-v1.64.62.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -852,6 +852,22 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
   proactividad calibrada, embodiment, superficies, puente social, agente
   que hace, voz prosódica, seguridad/leyes) + priorización.
 - **Sin bump ni ZIP** (solo docs; regla18/19 no aplican). Commit `docs:`.
+
+## v1.64.62 (v154) — M19 MEMORIA VIVA: los tres de una (12/12/2026)
+- Elección de Jhojan (ask_user): «los tres de una» de la investigación.
+- **Panel 🧠 mapa mental editable** (agrupado por tipo; ✎ corregir,
+  🗑 borrar con confirmación inline, ⭐ fijar prioridad; cofre G10
+  respetado) — `HechosStore.paraPanel/operaPanel` + puente AndroidBridge
+  + `MemoriaVivaPintar` (render con textContent).
+- **Recuerdos que resurgen solos**: `paraSaludo` (fresco ≤48h o viejo
+  ≥7d sin evocar en14d, fijados primero, orden total SIN azar) →
+  RECUERDO VIEJO en prompt + «Y me acordé —» en saludo determinista.
+- **Leer sus archivos**: 📦 «Lee un documento» → SAF → LocalDocumentReader
+  → resumen LOCAL + hechos a la memoria; PDF/imagen → honesto (pendiente
+  visión). Batería **266 ok EXIT=0** (11 M19 + G3 slice2 actualizado).
+- `.kt` tocados: `HechosStore.kt`, `ContextoPrompt.kt`,
+  `GroqRepository.kt`, `ChatViewModel.kt`, `AvatarView.kt`,
+  `ChatActivity.kt`, `LocalDocumentReader.kt` + HTML + test + gradle + docs.
 
 ## ✅ Checklist PRE-entrega (correr siempre)
 

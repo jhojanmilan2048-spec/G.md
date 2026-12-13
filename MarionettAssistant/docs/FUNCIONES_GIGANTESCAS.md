@@ -326,3 +326,22 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
   e inalcanzable — petición. Ahora `top:48px` (bajo el reloj/batería) y
   los paneles cuelgan de `top:90px`. Botones pequeños (34 px) intactos.
 - Batería255 ok (test del dock actualizado al valor nuevo).
+
+## v1.64.62 — M19: MEMORIA VIVA — los tres de una (mapa + resurgen + leer)
+- **Panel 🧠 — mapa mental editable**: agrupa sus hechos por tipo (gente/
+  gusto/plan/fecha/lugar/trabajo/salud/otro) y él **corrige (✎), borra (🗑)
+  y fija (⭐ = recordarlo primero)** — `HechosStore.paraPanel/operaPanel`
+  por AndroidBridge; G10: cofre cerrado → el panel también (mismo aviso).
+- **Recuerdos que resurgen solos**: `HechosStore.paraSaludo` es la puerta
+  única del saludo — primero el fresco (≤48 h) o, si no, un viejo ≥7 días
+  sin evocar en14 (orden total: fijados → menos evocado → más antiguo;
+  **sin azar**) → «hace semanas me dijiste…» (bloque RECUERDO VIEJO con
+  framing propio; sección «Y me acordé —» en el saludo determinista).
+  Cubre las3 vías (local, Groq, determinista).
+- **Leer sus archivos**: «📖 Leer un documento» (panel 📦) → SAF →
+  `LocalDocumentReader` (txt/md/csv/json/docx/xlsx) → resumen con el
+  modelo **LOCAL** (`PROMPT_RESUMEN_DOC`) + hechos vía
+  `HechosStore.ingerir` (mismo embudo G3). PDF/imagen → respuesta
+  honesta (pendiente: visión). Nada sale del teléfono.
+- Batería **266 ok EXIT=0** (11 tests M19 + G3 slice2 actualizado a
+  `paraSaludo`).

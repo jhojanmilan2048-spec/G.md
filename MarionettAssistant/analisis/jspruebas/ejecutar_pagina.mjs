@@ -449,9 +449,9 @@ ok(hechosSrc.includes('nada sale del teléfono') || hechosSrc.includes('LOCALMEN
 ok(hechosSrc.includes('frescoParaRetomar') && hechosSrc.includes('marcarRetomado') &&
     hechosSrc.includes('retomado'),
     'G3 slice2: recuerdo proactivo — hecho fresco (≤48 h) no retomado');
-ok(vm.includes('seccionHecho') && ctxSrc.includes('RECUERDO FRESCO') &&
-    groqSrc.includes('frescoParaRetomar') && vm.includes('frescoParaRetomar'),
-    'G3 slice2: el saludo retoma UN hecho fresco en las3 vías (determinista, local, Groq)');
+    ok(vm.includes('seccionHecho') && ctxSrc.includes('RECUERDO FRESCO') &&
+        groqSrc.includes('paraSaludo') && vm.includes('paraSaludo'),
+        'G3 slice2: el saludo retoma UN recuerdo en las3 vías (fresco o evocado; local, Groq)');
 ok(ctxSrc.includes('No repitas en turnos seguidos'),
     'G3 slice2: anti-repetición de hechos en la conversación');
 
@@ -1028,6 +1028,53 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(voz60.includes('getBoolean(KEY_ACTIVA, true)') &&
         voz60.includes('fun disponible(context: Context): Boolean'),
         'v1.64.60: la voz por defecto es ACTIVA — el fallo es instalación/entorno, no la preference');
+})();
+
+// ─── M19 — MEMORIA VIVA: mapa mental + recuerdos que resurgen + lectura ──
+(() => {
+    const hs19 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/data/local/HechosStore.kt'), 'utf8');
+    ok(hs19.includes('fun paraPanel') && hs19.includes('fun operaPanel') &&
+        hs19.includes('fun editar') && hs19.includes('fun borrar') &&
+        hs19.includes('fun fijar') && hs19.includes('fijado'),
+        'M19: mapa mental — listar/corregir/borrar/fijar hechos (todo local)');
+    ok(hs19.includes('fun evocadoParaRetomar') && hs19.includes('fun marcarEvocado') &&
+        hs19.includes('ultEv') && hs19.includes('fun paraSaludo'),
+        'M19: recuerdos que resurgen solos — descanso14 días + puerta única al saludo');
+    ok(!/Math\.random/.test(hs19),
+        'M19: la evocación es determinista (sin azar en la memoria)');
+    const ctx19 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/core/personality/ContextoPrompt.kt'), 'utf8');
+    ok(ctx19.includes('RECUERDO VIEJO') && ctx19.includes('evocado: Boolean'),
+        'M19: framing distinto — «hace semanas me dijiste…» vs «¿y lo de…?»');
+    const vm19 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatViewModel.kt'), 'utf8');
+    ok(vm19.includes('HechosStore.paraSaludo') && vm19.includes('retomar?.evocado == true'),
+        'M19: el saludo local usa la puerta única (fresco ?: evocado)');
+    ok(vm19.includes('fun leerDocumento') && vm19.includes('LocalDocumentReader') &&
+        vm19.includes('PROMPT_RESUMEN_DOC') && vm19.includes('HechosStore.ingerir'),
+        'M19: leer archivos — SAF → lector local → resumen LOCAL → hechos a la memoria');
+    const av19 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarView.kt'), 'utf8');
+    ok(av19.includes('fun memoriaPedir') && av19.includes('fun memoriaOperacion') &&
+        av19.includes('fun pintarMemoria') && av19.includes('fun leerDocumento'),
+        'M19: puente del panel 🧠 (pedir/operar/pintar) + «lee un documento»');
+    const act19 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'), 'utf8');
+    ok(act19.includes('onMemoriaPedir') && act19.includes('onMemoriaOperacion') &&
+        act19.includes('documentoLauncher') && act19.includes('leerDocumento(uri)'),
+        'M19: cableado en la Activity — espejo del panel 🧠 + selector de documentos');
+    const html19 = readFileSync(join(raiz,
+        'app/src/main/assets/AvatarWebView.html'), 'utf8');
+    ok(html19.includes('btn-memoria') && html19.includes('panel-memoria') &&
+        html19.includes('MemoriaVivaPintar'),
+        'M19: panel 🧠 en el dock — mapa mental agrupado y editable');
+    ok(html19.includes('comp-leer') && html19.includes('AndroidBridge.leerDocumento'),
+        'M19: «lee un documento» desde el panel 📦 (puente al SAF)');
+    const dr19 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/data/local/LocalDocumentReader.kt'), 'utf8');
+    ok(dr19.includes('PROMPT_RESUMEN_DOC'),
+        'M19: el resumen del documento se pide en local, con prompt propio');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

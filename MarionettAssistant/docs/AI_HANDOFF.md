@@ -1934,3 +1934,27 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
  34 px. Test del dock actualizado al valor nuevo.
 - Lección de UI Android: en edge-to-edge, NUNCA poner targets táctiles
   por debajo de ~44 px desde el borde superior (status bar + holgura).
+
+## v1.64.62 — M19 MEMORIA VIVA: panel 🧠 + evocación + leer documentos
+- **Investigación** (`docs/INVESTIGACION_COMPANIONES_2026.md`) → Jhojan
+  eligió «memoria viva» y pidió **los tres de una**.
+- **Mapa mental (panel 🧠)**: tercer botón del dock; `HechosStore`
+  gana `paraPanel/operaPanel/editar/borrar/fijar` (campos `fijado`,
+  `ultEv`; escritura con el MISMO cifrado G10). Puente:
+  `AndroidBridge.memoriaPedir/memoriaOperacion` → callbacks en
+  `ChatActivity` → `AvatarView.pintarMemoria(json)` (`MemoriaVivaPintar`
+  en el HTML; render con `textContent` — sin innerHTML con datos).
+- **Evocación**: `paraSaludo()` = fresco (≤48 h) o recuerdo viejo
+  (≥7 días, descanso14, fijados primero, orden total SIN azar);
+  `ContextoPrompt.bloqueSaludo(..., evocado)` con framing RECUERDO VIEJO;
+  en el saludo determinista, «Y me acordé — hace semanas me dijiste: …».
+  **Regla**: toda llamada de saludo pasa por `paraSaludo` (3 vías).
+- **Leer documentos**: botón 📦 → `AndroidBridge.leerDocumento` →
+  `documentoLauncher` (OpenDocument SAF) → `ChatViewModel.leerDocumento`
+  = `LocalDocumentReader` + `PROMPT_RESUMEN_DOC` local + `ingerir` a
+  HechosStore; honesto con PDF/imagen («por ahora leo texto»).
+- **Lecciones**: (1) `edit_file` exige el texto EXACTO del disco —
+  grep antes (falló `const val` cuando era `private const val`);
+  (2) actualizar aserciones G3 cuando se refactoriza (`frescoParaRetomar`
+  → `paraSaludo`); (3) `confirm()/alert()` no se confían en WebView —
+  confirmación INLINE en el propio `li`.

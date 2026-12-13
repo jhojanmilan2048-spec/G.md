@@ -108,6 +108,12 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
 <div id="m18-dock">
   <button id="btn-compartir" title="Compartir archivos" aria-label="Compartir archivos">📦</button>
   <button id="btn-dispositivos" title="Dispositivos inteligentes" aria-label="Dispositivos inteligentes">🔌</button>
+  <button id="btn-memoria" title="Mapa mental — lo que recuerdo de ti" aria-label="Mapa mental">🧠</button>
+</div>
+<div id="panel-memoria" class="m18-panel" hidden role="dialog" aria-label="Mapa mental">
+  <h3>Mapa mental</h3>
+  <div class="m18-estado" id="mem-estado">Pidiendo recuerdos…</div>
+  <div id="mem-grupos"></div>
 </div>
 <div id="panel-compartir" class="m18-panel" hidden role="dialog" aria-label="Compartir archivos">
   <h3>Compartir archivos</h3>
@@ -117,6 +123,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     <input type="file" id="comp-input" multiple hidden>
   </div>
   <ul class="m18-list" id="comp-lista"></ul>
+  <button class="act" id="comp-leer" type="button">📖 Leer un documento (y recordarlo)</button>
   <h4>📤 De Marionett</h4>
   <button class="act" id="comp-captura" type="button">📸 Captura de su mundo</button>
   <button class="act" id="comp-enlace" type="button">🔗 Enlace de la casa</button>
@@ -7894,6 +7901,107 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         },
     };
 
+    // ── M19 · MEMORIA VIVA: mapa mental editable — el Kotlin empuja el
+    // JSON (MemoriaVivaPintar) y las operaciones vuelven por AndroidBridge.
+    const MemoriaViva = {
+        cerrado: false,
+        hechos: [],
+        pintar(json) {
+            try {
+                const d = JSON.parse(json);
+                this.cerrado = !!d.cerrado;
+                this.hechos = Array.isArray(d.hechos) ? d.hechos : [];
+            } catch (e) { this.cerrado = true; this.hechos = []; }
+            this.hechos.sort((a, b) =>
+                (b.fijado ? 1 : 0) - (a.fijado ? 1 : 0) || b.fecha - a.fecha);
+            this.render();
+        },
+        render() {
+            const cont = $('mem-grupos');
+            const est = $('mem-estado');
+            cont.textContent = '';
+            if (this.cerrado) {
+                est.textContent = 'Cofre cerrado — pide «abre el cofre» y muestro lo que recuerdo.';
+                return;
+            }
+            if (!this.hechos.length) {
+                est.textContent = 'Todavía no recuerdo nada de ti — cuéntame cosas y las anoto.';
+                return;
+            }
+            est.textContent = this.hechos.length + ' recuerdo(s) · ✎ corregir · 🗑 borrar · ⭐ primero';
+            const orden = ['gente', 'gusto', 'plan', 'fecha', 'lugar', 'trabajo', 'salud', 'otro'];
+            const grupos = {};
+            for (const h of this.hechos) (grupos[h.tipo] = grupos[h.tipo] || []).push(h);
+            const tipos = orden.filter(t => grupos[t])
+                .concat(Object.keys(grupos).filter(t => orden.indexOf(t) < 0));
+            for (const tipo of tipos) {
+                const h4 = document.createElement('h4');
+                h4.textContent = tipo.toUpperCase() + ' (' + grupos[tipo].length + ')';
+                cont.appendChild(h4);
+                const ul = document.createElement('ul');
+                ul.className = 'm18-list';
+                for (const h of grupos[tipo]) ul.appendChild(this.li(h));
+                cont.appendChild(ul);
+            }
+        },
+        li(h) {
+            const li = document.createElement('li');
+            const span = document.createElement('span');
+            span.textContent = (h.fijado ? '⭐ ' : '') + h.t;
+            const fijar = document.createElement('button');
+            fijar.className = 'act sec'; fijar.type = 'button';
+            fijar.textContent = h.fijado ? '★' : '☆';
+            fijar.title = h.fijado ? 'Quitar prioridad' : 'Recordarlo primero';
+            fijar.addEventListener('click', () => this.op('fijar', h.t, { f: !h.fijado }));
+            const editar = document.createElement('button');
+            editar.className = 'act sec'; editar.type = 'button';
+            editar.textContent = '✎'; editar.title = 'Corregir';
+            editar.addEventListener('click', () => this.editarInline(li, h));
+            const borrar = document.createElement('button');
+            borrar.className = 'act sec'; borrar.type = 'button';
+            borrar.textContent = '🗑'; borrar.title = 'Borrar';
+            borrar.addEventListener('click', () => this.borrarInline(li, h));
+            li.append(span, fijar, editar, borrar);
+            return li;
+        },
+        editarInline(li, h) {
+            li.textContent = '';
+            const input = document.createElement('input');
+            input.type = 'text'; input.value = h.t;
+            const si = document.createElement('button');
+            si.className = 'act'; si.type = 'button'; si.textContent = '✓';
+            si.addEventListener('click', () => {
+                const n = input.value.trim();
+                if (n.length >= 4 && n !== h.t) this.op('editar', h.t, { n: n });
+                else this.render();
+            });
+            const no = document.createElement('button');
+            no.className = 'act sec'; no.type = 'button'; no.textContent = '✗';
+            no.addEventListener('click', () => this.render());
+            li.append(input, si, no);
+            input.focus();
+        },
+        borrarInline(li, h) {
+            li.textContent = '';
+            const q = document.createElement('span');
+            q.textContent = '¿Borrar «' + h.t + '»?';
+            const si = document.createElement('button');
+            si.className = 'act'; si.type = 'button'; si.textContent = 'Sí';
+            si.addEventListener('click', () => this.op('borrar', h.t));
+            const no = document.createElement('button');
+            no.className = 'act sec'; no.type = 'button'; no.textContent = 'No';
+            no.addEventListener('click', () => this.render());
+            li.append(q, si, no);
+        },
+        op(op, t, extra) {
+            const paquete = Object.assign({ op: op, t: t }, extra || {});
+            if (typeof AndroidBridge !== 'undefined' && AndroidBridge.memoriaOperacion) {
+                AndroidBridge.memoriaOperacion(JSON.stringify(paquete));
+            }
+        },
+    };
+    window.MemoriaVivaPintar = (json) => MemoriaViva.pintar(json);
+
     // ── G15 · MQTT3.1.1 (OASIS) sobre WebSocket: códec puro ────────────
     const mqttCodec = {
         /** Remaining Length: varint de7 bits con bit de continuación. */
@@ -8185,14 +8293,27 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         const $ = (id) => document.getElementById(id);
         const panelComp = $('panel-compartir');
         const panelDisp = $('panel-dispositivos');
+        const panelMem = $('panel-memoria');
 
-        function alternar(panel, otro) {
-            const abrir = panel.hasAttribute('hidden');
-            panel.toggleAttribute('hidden', !abrir);
-            if (abrir && otro) otro.setAttribute('hidden', '');
+        // M19: tres paneles — uno solo a la vez.
+        function alternar(...ps) {
+            const abrir = ps.find(p => p.hasAttribute('hidden'));
+            ps.forEach(p => p.toggleAttribute('hidden', p !== abrir));
         }
-        $('btn-compartir').addEventListener('click', () => alternar(panelComp, panelDisp));
-        $('btn-dispositivos').addEventListener('click', () => alternar(panelDisp, panelComp));
+        $('btn-compartir').addEventListener('click', () => alternar(panelComp, panelDisp, panelMem));
+        $('btn-dispositivos').addEventListener('click', () => alternar(panelDisp, panelComp, panelMem));
+        $('btn-memoria').addEventListener('click', () => {
+            alternar(panelMem, panelComp, panelDisp);
+            if (!panelMem.hasAttribute('hidden') &&
+                typeof AndroidBridge !== 'undefined' && AndroidBridge.memoriaPedir) {
+                AndroidBridge.memoriaPedir();
+            }
+        });
+        $('comp-leer').addEventListener('click', () => {
+            if (typeof AndroidBridge !== 'undefined' && AndroidBridge.leerDocumento) {
+                AndroidBridge.leerDocumento();
+            }
+        });
 
         // — G14 entrada: selector + arrastrar-soltar —
         Compartir.cargar();
