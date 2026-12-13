@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.81** (versionCode **173**) |
+| Versión entregada | **v1.64.82** (versionCode **174**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.81.zip` (SHA en `SHA256-v1.64.81.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.82.zip` (SHA en `SHA256-v1.64.82.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1393,6 +1393,17 @@ Además: target **Java 17** obligatorio (Filament 1.72) y manifest con
 `com.google.ar.core = optional` (doc del fork). Verificado contra el
 árbol fuente: `setOnTapArPlaneListener`/`ArFragment`/
 `TransformableNode`/`AnchorNode`/`rendering.ViewRenderable` existen.
+
+**Verificación**: batería **364 ok EXIT=0 ×2** · cero emojis ✓.
+
+## v1.64.82 (v174) — FIX: InflateException al abrir la AR (13/12/2026)
+
+**Su crash**: `Unable to instantiate fragment
+io.github.sceneform.ux.ArFragment` — el layout seguía con el paquete
+viejo (el código Kotlin ya tenía el real). Corregido + test que
+prohíbe `io.github.sceneform` en XML; grep runtime =0. La burbuja
+del «perceptor» que menciona es el aviso honesto de FastVLM (diseño);
+el crash era lo que impedía llegar a esa pantalla.
 
 **Verificación**: batería **364 ok EXIT=0 ×2** · cero emojis ✓.
 

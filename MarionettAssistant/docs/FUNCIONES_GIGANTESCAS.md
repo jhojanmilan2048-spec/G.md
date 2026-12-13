@@ -760,3 +760,19 @@ puntos de `ArMarionettActivity`:
    `perceptor?.close()`.
 
 **Batería**: **364 ok EXIT=0**.
+
+#### v1.64.82 (v174) — FIX: InflateException al abrir la AR (13/12/2026)
+
+**Su crash**: `Unable to instantiate fragment
+io.github.sceneform.ux.ArFragment` — el LAYOUT `activity_ar.xml`
+aún llevaba el paquete viejo (io.github...) mientras el código
+Kotlin ya usaba el real (com.google.ar.sceneform...): al inflar, la
+clase no existía → `InflateException` en línea12. Fix: nombre
+corregido en el layout + test que prohíbe `io.github.sceneform` en
+cualquier XML (grep de runtime quedó en0). Sobre «error al encender
+el perceptor»: esa burbuja es el aviso honesto cuando FastVLM no
+está instalado/listo — el crash era lo que impedía llegar; con el
+fix la pantalla queda en pie y el perceptor responde solo si está
+listo.
+
+**Batería**: **364 ok EXIT=0**.

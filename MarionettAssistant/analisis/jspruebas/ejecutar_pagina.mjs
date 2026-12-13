@@ -1575,10 +1575,11 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(!/Math\.random|\bRandom\b/.test(ar),
         'M32: AR determinista — sin azar');
     const layAr = readFileSync(join(raiz, 'app/src/main/res/layout/activity_ar.xml'), 'utf8');
-    ok(layAr.includes('io.github.sceneform.ux.ArFragment') &&
+    ok(layAr.includes('com.google.ar.sceneform.ux.ArFragment') &&
+        !layAr.includes('io.github.sceneform') &&
         layAr.includes('android:id="@+id/ar_describir"') &&
         layAr.includes('android:id="@+id/ar_burbuja"'),
-        'M32: layout AR con ArFragment, burbuja y botón describir');
+        'M33-fix: layout AR con el paquete REAL de ArFragment (el viejo dio InflateException)');
     const tarjeta = readFileSync(join(raiz,
         'app/src/main/res/layout/ar_tarjeta.xml'), 'utf8');
     ok(tarjeta.includes('@drawable/marionett_chibi'),

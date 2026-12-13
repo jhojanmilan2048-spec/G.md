@@ -2295,3 +2295,13 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
 - **Lección**: no usar constantes de APIs de terceros que no pudiste
   verificar — preferir primitivas geométricas estables (normales,
   poses). `git log -S POSE_UPWARD` para auditar.
+
+## v1.64.82 (v174) — FIX: InflateException de ArFragment (13/12/2026)
+
+- Crash al abrir la AR: `activity_ar.xml` nombraba
+  `io.github.sceneform.ux.ArFragment` (paquete viejo de M32) — en
+  runtime esa clase no existe. Corregido a
+  `com.google.ar.sceneform.ux.ArFragment`; test prohíbe
+  `io.github.sceneform` en XML; grep runtime =0 restos.
+- Tras el fix la pantalla AR queda en pie; la burbuja del perceptor
+  es el aviso honesto si FastVLM no está listo (diseño, no crash).
