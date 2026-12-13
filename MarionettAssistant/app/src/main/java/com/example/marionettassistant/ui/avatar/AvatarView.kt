@@ -184,17 +184,18 @@ class AvatarView @JvmOverloads constructor(
     /**
      * Cambia la expresión del avatar según Emotion
      */
-    fun setEmotion(emotion: String) {
+    fun setEmotion(emotion: String, intensidad: Int = 50) {
         if (released) return
         if (emotion !in VALID_EMOTIONS) {
             Log.w(TAG, "Emoción rechazada: valor no permitido")
             return
         }
         val emotionJson = JSONObject.quote(emotion)
+        val i = intensidad.coerceIn(0, 95)
         post {
             if (released) return@post
             evaluateJavascript(
-                "if(window.setEmotion) window.setEmotion($emotionJson)",
+                "if(window.setEmotion) window.setEmotion($emotionJson, $i)",
                 null
             )
         }

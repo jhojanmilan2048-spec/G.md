@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.63** (versionCode **155**) |
+| Versión entregada | **v1.64.64** (versionCode **156**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.63.zip` (SHA en `SHA256-v1.64.63.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.64.zip` (SHA en `SHA256-v1.64.64.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -927,3 +927,39 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
 | `memex-lab/memex` |870 | Diario local-first con agentes (G3 memoria, G10 cifrado) |
 | `DenisovAV/flutter_edge_ai` |673 | Gemma on-device: function calling + embeddings + RAG |
 | `youichi-uda/droidpilot` |12 | Accessibility + MCP: agentes IA controlando Android (nuestro dominio exacto) |
+
+---
+
+## v1.64.64 (v156) — M21: CUERPO CON EMOCIÓN (13/12/2026)
+
+**Investigación §C (CHI'25/26 · EmoShortcuts · LOVOT · arXiv2607.24986)**:
+la intensidad emocional es **CONTINUA** y co-determinada — el espejo
+exacto NO es lo más gustado; **la mirada pesa más que las palabras**;
+LOVOT **a veces ignora y te mira** en vez de reaccionar.
+
+**Qué cambió (5 .kt + HTML, sin assets nuevos):**
+1. **`EmocionIntensidad`** (nueva, pura): baseline por emoción →
+   **anti-espejo** (su ánimo amplifica lo positivo y CONTIENE lo
+   negativo) → fatiga apaga → **0..95**; NEUTRAL = 0. `intensidadDeEmocion`
+   en la VM la alimenta con SU ánimo (`MemoriaAfectiva`) y SU fatiga
+   (`EstadoTsundere`); ChatActivity la pasa en sus **dos** rutas.
+2. **Cara con techo**: `targetTecho =0.35 + i*0.0065` — la expresión
+   sube hacia SU techo (y baja con suavidad si baja); interna sigue a
+   tope (compat). **Gesto a ritmo**: `playGesture(..., intensidad)` →
+   duración ×0.75..1.25. **Mirada a escala**: perfil de emoción ×
+   `(0.4+0.006i)`.
+3. **LOVOT**: durante la ventana (25 s) el `idleGaze` queda fijo al
+   centro — **te mira y no divaga**; al expirar retoma la deriva.
+4. Transporte retrocompatible (`setEmotion(emoción, intensidad=50)`).
+
+**Verificación:** barrido M21 limpio · balance delta0 (AvatarView HEAD
+2,2 = WORK 2,2, KDoc preexistente) · batería **286 ok EXIT=0** (11 tests
+M21 + G11-bis actualizado a la firma nueva) ×2 · sintaxis del módulo vía
+test1 `node --check` ✓.
+
+**Aprendido:** (1) al cambiar la firma de `playGesture`, el test G11-bis
+que la citaba se actualiza en el MISMO commit; (2) `new Function` no
+parsea imports de módulo — para sintaxis del HTML usa el test1 existente
+y confirma que los markers viven en ese módulo; (3) bump con ancho
+mínimo (`versionCode`/`versionName`) cuando el bloque `defaultConfig`
+difiere.

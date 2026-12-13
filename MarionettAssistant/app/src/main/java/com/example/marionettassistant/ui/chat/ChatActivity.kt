@@ -1722,7 +1722,8 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             val em = o.optString("emocion", "NEUTRAL")
             runCatching {
                 avatarController.setEmotion(
-                    com.example.marionettassistant.domain.model.Emotion.valueOf(em)
+                    com.example.marionettassistant.domain.model.Emotion.valueOf(em),
+                    viewModel.intensidadDeEmocion(em)
                 )
             }
             viewModel.pensamientoAutonomo(json)
@@ -4920,7 +4921,9 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 // ── Emoción → Avatar + UI ─────────────────────────────
                 launch {
                     viewModel.emocionActual.collect { emocion ->
-                        avatarController.setEmotion(emocion)
+                        avatarController.setEmotion(
+                            emocion, viewModel.intensidadDeEmocion(emocion.name)
+                        )
                         aplicarEmocionUI(emocion)
                     }
                 }

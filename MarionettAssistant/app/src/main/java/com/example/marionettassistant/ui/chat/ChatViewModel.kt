@@ -316,6 +316,28 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * M21 — intensidad CONTINUA (0..100) de una emoción para su cara y
+     * su cuerpo: regla adaptativa pura (EmocionIntensidad) con SU ánimo
+     * y SU fatiga — no un espejo de nadie. Sin modelo, sin azar.
+     */
+    fun intensidadDeEmocion(emocion: String): Int = try {
+        val animo = memoriaAfectiva.leer()
+        val estado = com.example.marionettassistant.domain.afecto.EstadoTsundere.calcular(
+            animo, _nivelPaciencia.value,
+            java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        )
+        val fatiga01 = when (estado.fatiga) {
+            com.example.marionettassistant.domain.afecto.EstadoTsundere.Fatiga.AGOTADA -> 1.0
+            com.example.marionettassistant.domain.afecto.EstadoTsundere.Fatiga.CANSADA -> 0.8
+            com.example.marionettassistant.domain.afecto.EstadoTsundere.Fatiga.MEDIA -> 0.45
+            com.example.marionettassistant.domain.afecto.EstadoTsundere.Fatiga.DESCANSADA -> 0.15
+            com.example.marionettassistant.domain.afecto.EstadoTsundere.Fatiga.ACTIVA -> 0.0
+        }
+        com.example.marionettassistant.domain.afecto.EmocionIntensidad
+            .calcular(emocion, animo.toDouble(), fatiga01)
+    } catch (_: Throwable) { 50 }
+
     fun enviarMensaje(texto: String) {
         val textoLimpio = texto.trim()
 

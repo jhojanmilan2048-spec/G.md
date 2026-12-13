@@ -1981,3 +1981,26 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   al añadir `Tipo.PLAN` — compila solo si está la rama (su build
   valida); (3) test622/623 G12 actualizado a4 fuentes — actualizar
   labels cuando cambia el contrato, no solo el código.
+
+---
+
+## v1.64.64 (v156) — M21: CUERPO CON EMOCIÓN (13/12/2026)
+
+- **Por qué**: investigación §C — la intensidad emocional debe ser
+  CONTINUA y co-determinada (CHI'25/26), la cara a tope permanente
+  pierde gama, y la mirada pesa más que las palabras (LOVOT).
+- **Política nueva**: `EmocionIntensidad.calcular(emocion, animo,
+  fatiga)` — BASE por emoción + anti-espejo + fatiga →0..95, pura y
+  determinista. La VM la llama desde `intensidadDeEmocion` (ánimo de
+  `MemoriaAfectiva`, fatiga de `EstadoTsundere`) y ChatActivity la
+  pasa en sus DOS rutas de emoción (respuesta y pensamiento).
+- **HTML**: `targetTecho` (cara), `escalaDur` en `playGesture`,
+  `esc` en `EMOTION_PROFILE`, y la rama LOVOT de `idleGaze` que fija
+  la mirada al centro durante la ventana.
+- **Lecciones**: (1) test G11-bis del `playGesture(...)` hay que
+  actualizarlo cuando cambia la firma — el contrato vive en el test;
+  (2) `new Function` NO parsea imports de módulo — para sintaxis del
+  HTML usa el test1 (`node --check` sobre el `<script type="module">`,
+  ya existente) y confirma que los markers M21 viven AHÍ; (3) el bump
+  de versión con ancho largo falla si el bloque difiere — usa el
+  ancho mínimo (`versionCode`/`versionName`).

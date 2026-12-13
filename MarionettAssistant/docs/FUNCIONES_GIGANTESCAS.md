@@ -363,3 +363,32 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
 - **Aviso honesto**: el tope cuenta avisos sociales (contenido + de
   relleno); el worker salta entero si `!puedeAvisar`.
 - Batería **275 ok EXIT=0** (9 tests M20 + G12 actualizado a4 fuentes).
+
+---
+
+## v1.64.64 (v156) — M21: CUERPO CON EMOCIÓN (13/12/2026)
+
+**Ciencia** (CHI'25/26 · EmoShortcuts · LOVOT · arXiv2607.24986):
+intensidad **CONTINUA** co-determinada (no espejo exacto — el espejo no
+es lo más gustado) + **la mirada es el canal principal** (> habla) +
+LOVOT a veces **ignora y te mira** en vez de reaccionar.
+
+- **`EmocionIntensidad`** (nueva, `domain/afecto`, pura y sin azar):
+  baseline por emoción → **anti-espejo** (su ánimo amplifica lo
+  positivo y CONTIENE lo negativo) → la fatiga apaga → clamp **0..95**;
+  NEUTRAL = 0. La VM (`intensidadDeEmocion`) la alimenta con SU ánimo
+  (`MemoriaAfectiva`) y SU fatiga (`EstadoTsundere`).
+- **Cara con techo**: `targetTecho =0.35 + intensidad*0.0065` — la
+  expresión sube hacia SU techo, no a tope (baja con suavidad si el
+  techo baja). La emoción interna sigue llegando a tope (compat).
+- **Gesto a ritmo**: `playGesture(nombre, deVida, intensidad)` —
+  duración ×(0.75..1.25) según intensidad (apagado ↔ seco); se aplica
+  también en la rotación de vida.
+- **Mirada a escala**: `EMOTION_PROFILE` (tilt/gazeX/gazeY) ×
+  `(0.4 +0.006*intensidad)`.
+- **LOVOT**: mientras dura la ventana explícita (25 s) **no divaga** —
+  `idleGaze` fijo al centro (te mira a ti); al expirar, retoma la
+  deriva con naturalidad (hold restante).
+- Transporte **opcional** (`setEmotion(emoción, intensidad)` con
+  default50) — retrocompatible con todos los llamadores.
+- Batería **286 ok EXIT=0** (11 tests M21 + G11-bis actualizado).

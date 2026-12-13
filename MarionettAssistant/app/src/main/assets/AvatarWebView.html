@@ -4783,6 +4783,12 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             targetY = gazeTargetY;
         } else if (isSpeaking || isListening) {
             targetY = 0.08;
+        } else if (emocionExplicitaRestante > 0) {
+            // M21 — LOVOT: mientras siente algo no divaga — te mira a ti.
+            idleGazeTargetX = 0;
+            idleGazeTargetY = 0;
+            targetX = 0;
+            targetY = 0;
         } else {
             idleGazeWait -= delta;
             if (idleGazeWait <= 0) {
@@ -5234,12 +5240,15 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             ? Math.sin(listeningClock * 1.55) * 0.007
             : 0;
         const profile = EMOTION_PROFILE[currentEmotion] || EMOTION_PROFILE.NEUTRAL;
-        head.rotation.y += gazeCurrentX * 0.085 + profile.gazeX * 0.10;
+        // M21: la mirada y la inclinación de la emoción también escalan
+        // con su intensidad (0..95 →0.4..~0.97).
+        const esc = 0.4 + 0.006 * emocionIntensidad;
+        head.rotation.y += gazeCurrentX * 0.085 + profile.gazeX * 0.10 * esc;
         head.rotation.x += -gazeCurrentY * 0.05 + speechNod + listeningNod
             + currentReactionPitch * THREE.MathUtils.DEG2RAD * 0.55
-            + profile.gazeY * 0.16;
+            + profile.gazeY * 0.16 * esc;
         head.rotation.z += idleSwayX * 0.18 + currentReactionRoll * 0.45
-            + profile.tilt;
+            + profile.tilt * esc;
 
         const chest = humanoid.getRawBoneNode('upperChest') || humanoid.getRawBoneNode('chest');
         if (chest) {
@@ -5283,8 +5292,10 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         descontarEmocionExplicita(delta);
         // La pedida sube con suavidad…
         const subiendo = expresionesActivas[targetExpression] || 0;
+        // M21: sube hacia el TECHO de la intensidad (no siempre a tope);
+        // si el techo baja, también baja con suavidad.
         expresionesActivas[targetExpression] =
-            Math.min(1, subiendo + (1 - subiendo) * delta * 2);
+            Math.max(0, Math.min(1, subiendo + (targetTecho - subiendo) * delta * 2));
         // …y todas las demás bajan CADA fotograma hasta apagarse del todo.
         for (const nombre of Object.keys(expresionesActivas)) {
             if (nombre !== targetExpression) {
@@ -6294,6 +6305,10 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     let emocionExplicitaRestante = 0;
     let emocionInterna = 'NEUTRAL';
     const VIDA_EMOCION_EXPLICTA = 25;
+    // M21 — intensidad CONTINUA (0..95) de SU emoción: techo suave en la
+    // cara, ritmo del gesto y escala de la mirada — nunca espejo exacto.
+    let emocionIntensidad = 50;
+    let targetTecho = 1;
 
     // Estado vital (determinista: sin azar; solo reloj, eventos y sin()).
     const VIDA = { animo: 0.5, reloj: 0, proxima: 16, ciclos: 0 };
@@ -6317,8 +6332,17 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         IMPATIENT: -0.04, WORRIED: -0.05, ANGRY: -0.06,
     };
 
-    function fijarEmocion(emotion) {
+    function fijarEmocion(emotion, intensidad) {
         const pedida = EMOTION_MAP[emotion] ? emotion : 'NEUTRAL';
+        // M21: con intensidad explícita el techo de la cara la respeta;
+        // la emoción interna sigue llegando a tope (como siempre).
+        if (Number.isFinite(intensidad)) {
+            emocionIntensidad = Math.max(0, Math.min(95, intensidad));
+            targetTecho = Math.min(1, 0.35 + emocionIntensidad * 0.0065);
+        } else {
+            emocionIntensidad = 50;
+            targetTecho = 1;
+        }
         // M3: el ánimo tiñe la emoción pedida. Se sigue guardando cuál se pidió,
         // para poder volver a modularla si el ánimo cambia mientras dura.
         emocionPedida = pedida;
@@ -6342,16 +6366,21 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     }
 
     /** API pública para Kotlin: la emoción del mensaje MANDA (25 s). */
-    window.setEmotion = function(emotion) {
+    window.setEmotion = function(emotion, intensidad) {
         emocionExplicitaRestante = VIDA_EMOCION_EXPLICTA;
         concienciaContacto(); // M7.9: un mensaje suyo es señal de vida
         const v = VIDA_VALENCIA[emotion];
         if (v) VIDA.animo = Math.max(0, Math.min(1, VIDA.animo + v));
-        fijarEmocion(emotion);
+        fijarEmocion(emotion, Number.isFinite(intensidad) ? intensidad : 50);
+        // M21 — LOVOT: mientras siente algo, no divaga — te MIRA a ti
+        // (la mirada es su canal principal, no las palabras).
+        idleGazeTargetX = 0;
+        idleGazeTargetY = 0;
+        idleGazeHold = 8;
         // G11-bis: si está libre, su cuerpo reacciona a la emoción del mensaje.
         if (currentVrm && EMO_CUERPO[emotion] && !gestureName &&
             !danceStyle && !vrma.activo && !mundoOn && !partyMode) {
-            window.playGesture(EMO_CUERPO[emotion], true);
+            window.playGesture(EMO_CUERPO[emotion], true, emocionIntensidad);
         }
     };
 
@@ -6361,7 +6390,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         // G11-bis: PRIORIDAD de la emoción explícita — durante su ventana de
         // 25 s su cuerpo sigue lo que siente, en vez de otra de la rotación.
         if (emocionExplicitaRestante > 0 && EMO_CUERPO[emocionPedida]) {
-            window.playGesture(EMO_CUERPO[emocionPedida], true);
+            window.playGesture(EMO_CUERPO[emocionPedida], true, emocionIntensidad);
             VIDA.proxima = 26 + Math.sin(VIDA.reloj * 0.09) * 6;
             return;
         }
@@ -7387,12 +7416,16 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     };
 
     // ── API de gestos, baile y fiesta ─────────────────────────────────
-    window.playGesture = function(name, deVida) {
+    window.playGesture = function(name, deVida, intensidad) {
         if (!GESTURES[name]) return false;
         gestureName = name;
         gestoDeVida = !!deVida;
         gestureTime = 0;
-        gestureDuration = GESTURES[name].duration;
+        // M21: intensidad → ritmo del gesto (0 = apagado y lento,95 = seco).
+        const escalaDur = Number.isFinite(intensidad)
+            ? 0.75 + (100 - Math.max(0, Math.min(95, intensidad))) * 0.005
+            : 1;
+        gestureDuration = GESTURES[name].duration * escalaDur;
         gesturePose = gesturePoseFor(name, 0);
         return true;
     };

@@ -43,6 +43,7 @@ class AvatarController(
     private var animoPedido: Float = 0.5f
     private var animoActivo: Boolean = true
     private var emocionActual: Emotion = Emotion.NEUTRAL
+    private var intensidadActual: Int = 50   // M21: intensidad0..95 de la emoción
     private var estaHablando = false
     private var estaEscuchando = false
     /** Última lista de clips conocida; se reenvía cuando el avatar termina de cargar. */
@@ -180,17 +181,18 @@ class AvatarController(
      * Actualiza la expresión del avatar según Emotion del dominio.
      * Llamado desde ChatActivity cuando emocionActual cambia.
      */
-    fun setEmotion(emotion: Emotion) {
+    fun setEmotion(emotion: Emotion, intensidad: Int = 50) {
         emocionActual = emotion
+        intensidadActual = intensidad
         if (!avatarListo) return
         val emotionName = emotion.name
-        Log.d(TAG, "Emoción → $emotionName")
-        avatarView.setEmotion(emotionName)
+        Log.d(TAG, "Emoción → $emotionName ($intensidad)")
+        avatarView.setEmotion(emotionName, intensidad)
     }
 
     private fun aplicarEstadoVisualActual() {
         if (!avatarListo) return
-        avatarView.setEmotion(emocionActual.name)
+        avatarView.setEmotion(emocionActual.name, intensidadActual)
         avatarView.setListening(estaEscuchando && !estaHablando)
         if (estaHablando) avatarView.startSpeaking() else avatarView.stopSpeaking()
     }

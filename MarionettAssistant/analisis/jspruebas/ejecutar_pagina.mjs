@@ -783,8 +783,8 @@ ok(emoCuerpoBlock.includes("SURPRISED: 'sorpresa'") &&
 const valoresEmo = [...emoCuerpoBlock.matchAll(/:\s*'(\w+)'/g)].map(m => m[1]);
 ok(valoresEmo.length >= 13 && valoresEmo.every(n => html.includes(`case '${n}':`)),
     `G11-bis: cada valor de EMO_CUERPO tiene receta (${valoresEmo.length} mapeos)`);
-ok(html.includes('window.playGesture(EMO_CUERPO[emotion], true)'),
-    'G11-bis: setEmotion mueve el cuerpo si está libre');
+ok(html.includes('window.playGesture(EMO_CUERPO[emotion], true, emocionIntensidad)'),
+    'G11-bis: setEmotion mueve el cuerpo si está libre (a su intensidad)');
 ok(html.includes('emocionExplicitaRestante > 0 && EMO_CUERPO[emocionPedida]'),
     'G11-bis: vidaElegir respeta la prioridad de la emoción (25 s)');
 const concGestoBlock = html.slice(html.indexOf('const CONC_GESTO = {'),
@@ -1120,6 +1120,57 @@ ok(!concGestoBlock.includes('Math.random') &&
         'app/src/main/java/com/example/marionettassistant/data/local/HechosStore.kt'), 'utf8');
     ok(hs20.includes('fun planParaRetomar') && hs20.includes('it.tipo == "plan"'),
         'M20: hilos caídos — planes de hace2..14 días, deterministas');
+})();
+
+// ── M21 · CUERPO CON EMOCIÓN: intensidad continua (cara+gesto+mirada) ──
+// CHI'25/26 · EmoShortcuts · LOVOT: intensidad CONTINUA co-determinada
+// (no espejo), la cara con techo suave, el gesto a ritmo y la mirada a
+// escala — más el «a veces te mira y no divaga» de LOVOT.
+(async () => {
+    const e21 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/domain/afecto/EmocionIntensidad.kt'), 'utf8');
+    ok(e21.includes('fun calcular(emocion: String, animo: Double, fatiga: Double)') &&
+        e21.includes('coerceIn(0, 95)'),
+        'M21: EmocionIntensidad — pura,0..95, NEUTRAL =0');
+    ok(e21.includes('0.8 + 0.4 * a') && e21.includes('1.2 - 0.4 * a') &&
+        !e21.includes('Math.random'),
+        'M21: anti-espejo — ánimo amplifica lo positivo y CONTIENE lo negativo');
+    const vm21 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatViewModel.kt'), 'utf8');
+    ok(vm21.includes('fun intensidadDeEmocion(emocion: String): Int') &&
+        vm21.includes('EmocionIntensidad'),
+        'M21: la VM traduce SU ánimo + SU fatiga a intensidad (sin azar)');
+    const ca21 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'), 'utf8');
+    ok((ca21.match(/viewModel\.intensidadDeEmocion/g) || []).length >= 2,
+        'M21: ambas rutas de emoción (respuesta + pensamiento) llevan intensidad');
+    const av21 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarView.kt'), 'utf8');
+    ok(av21.includes('fun setEmotion(emotion: String, intensidad: Int = 50)') &&
+        av21.includes('window.setEmotion($emotionJson, $i)'),
+        'M21: transporte JS→HTML con intensidad (compat con el default)');
+    const h21 = readFileSync(join(raiz, 'app/src/main/assets/AvatarWebView.html'), 'utf8');
+    ok(h21.includes('let targetTecho = 1') &&
+        h21.includes('targetTecho - subiendo'),
+        'M21: la cara sube hacia el TECHO de la intensidad (no a tope)');
+    ok(h21.includes('function(name, deVida, intensidad)') &&
+        h21.includes('escalaDur'),
+        'M21: el gesto va a ritmo según intensidad (apagado ↔ seco)');
+    ok(h21.includes('const esc = 0.4 + 0.006 * emocionIntensidad'),
+        'M21: la mirada/inclinación de la emoción escala con la intensidad');
+    ok(h21.includes('idleGazeHold = 8') &&
+        /emocionExplicitaRestante > 0\) \{[\s\S]{0,200}idleGazeTargetX = 0/.test(h21),
+        'M21: LOVOT — mientras siente, te mira y no divaga');
+    // Sintaxis: el script módulo ya pasa node --check en el test1 — aquí
+    // sólo confirmamos que TODO el motor M21 vive dentro de ese módulo.
+    const m21mod = (h21.match(/<script type="module">([\s\S]*?)<\/script>/) || [])[1] || '';
+    ok(m21mod.includes('targetTecho') && m21mod.includes('escalaDur') &&
+        m21mod.includes('idleGazeHold = 8') && m21mod.includes('emocionIntensidad'),
+        'M21: todo el motor M21 vive en el módulo validado por node --check');
+    const m21bloque = h21.slice(h21.indexOf('window.setEmotion = function'),
+                                 h21.indexOf('Elige la reacción vital de ahora'));
+    ok(m21bloque.length > 200 && !m21bloque.includes('Math.random'),
+        'M21: la puerta de la emoción sigue sin azar');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
