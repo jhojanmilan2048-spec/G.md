@@ -1429,5 +1429,27 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M26: chibi flotante respira10dp + se balancea (movimiento visible)');
 })();
 
+// ── M27 · EXPRESIONES DEL CHIBI: su cara se mueve con la conversación ──
+(async () => {
+    const cv = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatViewModel.kt'), 'utf8');
+    const det = cv.slice(cv.indexOf('private fun detectarEmocionRespuesta'),
+        cv.indexOf('private fun detectarEmocionUsuario'));
+    ok(det.includes('r.contains("jaja")') && det.includes('Emotion.HAPPY') &&
+        det.includes('r.contains("wow")') && det.includes('Emotion.SURPRISED') &&
+        det.includes('r.contains("bostezo")') && det.includes('Emotion.SLEEPY'),
+        'M27: respuesta → cara: reglas ricas (jaja, wow, bostezo…)');
+    ok(det.includes("r.count { it == '!'") &&
+        det.includes('gritos >= 2') && det.includes('gritos >= 3'),
+        'M27: la densidad de exclamación decide el tono (determinista)');
+    ok(!/Math\.random|\bRandom\b|shuffled/.test(det),
+        'M27: detección sin azar — misma respuesta, misma cara');
+    ok(cv.includes('private fun detectarEmocionUsuario(texto: String): Emotion?') &&
+        cv.includes('detectarEmocionUsuario(textoLimpio)?.let { _emocionActual.value = it }'),
+        'M27: empatía — su cara reacciona a lo que él dice (null = no tocar)');
+    ok(det.includes('else                                            -> Emotion.NEUTRAL'),
+        'M27: fallback NEUTRAL intacto');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

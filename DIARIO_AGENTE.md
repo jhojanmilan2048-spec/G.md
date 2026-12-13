@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.71** (versionCode **163**) |
+| Versión entregada | **v1.64.72** (versionCode **164**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.71.zip` (SHA en `SHA256-v1.64.71.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.72.zip` (SHA en `SHA256-v1.64.72.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1175,3 +1175,26 @@ no aparecen en Herramientas».
    v1.64.71.
 
 **Verificación**: balance0,0 ×2 · batería **328 ok EXIT=0 ×2**.
+
+---
+
+## v1.64.72 (v164) — M27: EXPRESIONES DEL CHIBI (13/12/2026)
+
+**Reporte**: «falta expresiones para el chibi». Diagnóstico: el sistema
+COMPLETO ya existía (14 emociones → cara VRM + inclinación de cabeza +
+gesto + postura + ánimo) — **lo que faltaba eran disparos**: la
+detección tenía reglas tan estrechas que casi todo caía en NEUTRAL y
+la cara no se movía nunca.
+
+1. **Detección rica de SU respuesta** (~40 reglas ordenadas,
+   deterministas): «jaja» → HAPPY, «wow/no puede ser» → SURPRISED,
+   «bostezo/cansad» → SLEEPY, «preocup» → WORRIED, tsundere clásico →
+   EMBARRASSED/TSUNDERE… **la densidad de signos de exclamación cuenta
+  **: ≥2 → EXCITED, ≥3 → IMPATIENT.
+2. **Empatía inmediata** (`detectarEmocionUsuario`): su cara reacciona
+   a LO QUE TÚ DICES antes de responder (triste → WORRIED, insulto →
+   ANGRY, halago → SHY, risa → HAPPY). `null` cuando no hay matiz: un
+   «hola» no le borra la cara.
+
+**Verificación**: balance0,0 ✓ · batería **333 ok EXIT=0 ×2** (5 tests
+M27) · cero emojis ✓.

@@ -351,6 +351,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         if (textoLimpio.isEmpty()) return
         if (_estado.value is ConversationState.Loading) return
+        // M27 — su cara reacciona a lo que él dice, antes de responder
+        // (solo si hay matiz: un «hola» no le borra la expresión).
+        detectarEmocionUsuario(textoLimpio)?.let { _emocionActual.value = it }
         // Conciencia (v1.64.19): el diario registra lo que hace cada quien.
         com.example.marionettassistant.data.local.DiarioStore.agregar(
             getApplication<android.app.Application>(), "usuario", "Él envió un mensaje al chat"
@@ -3295,44 +3298,87 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     // ─── Detección de emoción ─────────────────────────────────────────
 
+    /**
+     * M27 — EXPRESIONES DEL CHIBI: de SU respuesta a su cara. Reglas
+     * ordenadas (específico → general), deterministas, sin azar. Antes
+     * casi todo caía en NEUTRAL y la cara no se movía; ahora cada matiz
+     * natural de su voz tiene su disparo (y la densidad de signos de
+     * exclamación cuenta para el tono).
+     */
     private fun detectarEmocionRespuesta(respuesta: String): Emotion {
-        val r = respuesta.lowercase()
+        val r = respuesta.lowercase(Locale.ROOT)
+        val gritos = r.count { it == '!' || it == '¡' }
+        val yaSolo = Regex("\\bya\\b").containsMatchIn(r)
         return when {
-            // Estados nuevos: se comprueban primero porque son más específicos.
-            r.contains("sonroj") ||
-                    r.contains("tímid") ||
-                    r.contains("me da vergüenza") -> Emotion.SHY
-            r.contains("no entiendo") ||
-                    r.contains("no me queda claro") ||
-                    r.contains("confundid") ||
-                    r.contains("¿eh?")                -> Emotion.CONFUSED
-            r.contains("déjame pensar") ||
-                    r.contains("mmm") ||
-                    r.contains("pensándolo") ||
-                    r.contains("procesando")          -> Emotion.THINKING
-            r.contains("zzz") ||
-                    r.contains("sueño") ||
-                    r.contains("agotad") ||
-                    r.contains("cansad")              -> Emotion.SLEEPY
-            r.contains("¡genial!") ||
-                    r.contains("¡increíble!") ||
-                    r.contains("¡emoción")            -> Emotion.EXCITED
-            r.contains("n-no")   ||
-                    r.contains("b-baka") ||
-                    r.contains("tonterías")      -> Emotion.EMBARRASSED
-            r.contains("!") && (
-                    r.contains("ugh")    ||
-                            r.contains("increíble") ||
-                            r.contains("ya"))        -> Emotion.ANGRY
-            r.contains("hmph")   ||
-                    r.contains("suspiro") ||
-                    r.contains("qué débil")      -> Emotion.TSUNDERE
-            r.contains("cuidado") ||
-                    r.contains("preocup")        -> Emotion.WORRIED
-            r.contains("gracioso") ||
-                    r.contains("eso sí")         -> Emotion.HAPPY
-            r.contains("...")                    -> Emotion.SARCASTIC
-            else                                 -> Emotion.NEUTRAL
+            // Retención tsundere (lo más específico: antes que el enojo).
+            r.contains("n-no") || r.contains("b-baka") ||
+                    r.contains("no es que quiera") || r.contains("tontería") ||
+                    r.contains("no digas eso")              -> Emotion.EMBARRASSED
+            r.contains("sonroj") || r.contains("tímid") ||
+                    r.contains("me da vergüenza")           -> Emotion.SHY
+            r.contains("no entiendo") || r.contains("no me queda claro") ||
+                    r.contains("confundid") || r.contains("¿eh?") ||
+                    r.contains("qué raro") || r.contains("no sé qué") ->
+                Emotion.CONFUSED
+            r.contains("déjame pensar") || r.contains("mmm") ||
+                    r.contains("pensándolo") || r.contains("procesando") ||
+                    r.contains("déjame revisar")            -> Emotion.THINKING
+            r.contains("zzz") || r.contains("sueño") ||
+                    r.contains("agotad") || r.contains("cansad") ||
+                    r.contains("bostezo")                   -> Emotion.SLEEPY
+            r.contains("cuidado") || r.contains("preocup") ||
+                    r.contains("me asust") ||
+                    r.contains("espero que estés bien")     -> Emotion.WORRIED
+            r.contains("ugh") || r.contains("basta") ||
+                    r.contains("qué fastidio") ||
+                    (yaSolo && gritos >= 1 && r.contains("no")) -> Emotion.ANGRY
+            r.contains("apúrate") || r.contains("uff") ||
+                    r.contains("vamos ya") ||
+                    (yaSolo && gritos >= 3)                 -> Emotion.IMPATIENT
+            r.contains("hmph") || r.contains("suspiro") ||
+                    r.contains("qué débil") ||
+                    r.contains("no es que me importe")      -> Emotion.TSUNDERE
+            r.contains("wow") || r.contains("no puede ser") ||
+                    r.contains("qué sorpresa") ||
+                    (r.contains("en serio") && gritos >= 1) -> Emotion.SURPRISED
+            r.contains("¡genial") || r.contains("¡increíble") ||
+                    r.contains("¡emoción") || gritos >= 2 ||
+                    r.contains("me encanta")                -> Emotion.EXCITED
+            r.contains("jaja") || r.contains("jeje") ||
+                    r.contains("gracioso") || r.contains("me alegra") ||
+                    r.contains("eso sí") || r.contains("qué bien") ->
+                Emotion.HAPPY
+            r.contains("...") || r.contains("claro que sí") ||
+                    r.contains("obvio")                     -> Emotion.SARCASTIC
+            else                                            -> Emotion.NEUTRAL
+        }
+    }
+
+    /**
+     * M27 — EMPATÍA INMEDIATA: ella reacciona a LO QUE TÚ DICES con la
+     * cara, antes de responder (la detección de la respuesta llega
+     * después y la sobreescribe). Devuelve null cuando no hay matiz —
+     * así un «hola» no le borra la cara que ya llevaba.
+     */
+    private fun detectarEmocionUsuario(texto: String): Emotion? {
+        val r = texto.lowercase(Locale.ROOT)
+        return when {
+            r.contains("triste") || r.contains("estoy mal") ||
+                    r.contains("mal día") || r.contains("llorar") ||
+                    r.contains("deprim")                    -> Emotion.WORRIED
+            r.contains("estoy cansad") || r.contains("agotad") ||
+                    r.contains("bostezo")                   -> Emotion.SLEEPY
+            r.contains("gracias") || r.contains("te quiero") ||
+                    r.contains("eres genial") ||
+                    r.contains("me encantas")               -> Emotion.SHY
+            r.contains("idiota") || r.contains("tonta") ||
+                    r.contains("estúpida") ||
+                    r.contains("cállate")                   -> Emotion.ANGRY
+            r.contains("no entiendo") || r.contains("qué raro") ->
+                Emotion.CONFUSED
+            r.contains("jaja") || r.contains("qué bien") ||
+                    r.contains("genial") && r.contains("!") -> Emotion.HAPPY
+            else                                            -> null
         }
     }
 

@@ -558,3 +558,25 @@ no aparecen en Herramientas».
    quieto en el nuevo build, pedir detalle (¿flotante, casa o chat?).
 
 **Batería**:4 tests M26 · **328 ok EXIT=0**.
+
+---
+
+## v1.64.72 (v164) — M27: EXPRESIONES DEL CHIBI (13/12/2026)
+
+**Reporte**: «falta expresiones para el chibi». El sistema YA existía
+(14 emociones → cara VRM + inclinación + gesto + postura) pero casi
+nunca se disparaba: `detectarEmocionRespuesta` tenía reglas tan
+estrechas que todo caía en NEUTRAL — la cara no se movía.
+
+1. **Detección rica (determinista)**: orden específico → general con
+   ~40 disparos: retención tsundere, sonrojo, confusión, pensar,
+   sueño, preocupación, enojo, impaciencia, sorpresa, emoción
+   (¡jaja! → HAPPY, ¡wow! → SURPRISED, ≥2 signos → EXCITED, ≥3 →
+   IMPATIENT), sarcasmo y fallback NEUTRAL.
+2. **Empatía inmediata** (`detectarEmocionUsuario`): su cara reacciona
+   a LO QUE TÚ DICES antes de responder — tristeza → WORRIED, insulto
+   → ANGRY, halago → SHY, risa → HAPPY; `null` = no le borras la cara.
+3. Tests M27 (5): reglas ricas, densidad de signos, sin azar, empatía
+   enganchada en `enviarMensaje`, fallback intacto.
+
+**Batería**: **333 ok EXIT=0**.

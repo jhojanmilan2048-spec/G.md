@@ -2134,3 +2134,18 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   (líneas173-8583 del HTML), luego `console` de WebView (F7): «Clip
   Idle cargado» / «VRM encontrado». Si el APK es anterior a v1.64.68,
   los tools no existen — pedir `versionName` del build instalado.
+
+---
+
+## v1.64.72 (v164) — M27: EXPRESIONES DEL CHIBI (13/12/2026)
+
+- **Causa raíz**: no faltaba maquinaria (EMOTION_MAP, EMOTION_PROFILE,
+  EMO_CUERPO, VIDA_VALENCIA, gestos) — faltaban DISPAROS: la detección
+  casi nunca salía de NEUTRAL.
+- **Piezas**: `detectarEmocionRespuesta` (reglas ordenadas +
+  `gritos = count('!'|'¡')` + regex `\bya\b`), `detectarEmocionUsuario`
+  (`Emotion?`, enganchado en `enviarMensaje` antes del turno).
+- **Lección**: al ampliar reglas de emoción, mantener el orden
+  específico→general y el fallback NEUTRAL; la respuesta del turno
+  SOBRESCRIBE la reacción del usuario (correcto: su cara final cuenta
+  lo que ella dijo).
