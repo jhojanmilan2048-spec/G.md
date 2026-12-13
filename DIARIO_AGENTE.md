@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.80** (versionCode **172**) |
+| Versión entregada | **v1.64.81** (versionCode **173**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.80.zip` (SHA en `SHA256-v1.64.80.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.81.zip` (SHA en `SHA256-v1.64.81.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1393,5 +1393,17 @@ Además: target **Java 17** obligatorio (Filament 1.72) y manifest con
 `com.google.ar.core = optional` (doc del fork). Verificado contra el
 árbol fuente: `setOnTapArPlaneListener`/`ArFragment`/
 `TransformableNode`/`AnchorNode`/`rendering.ViewRenderable` existen.
+
+**Verificación**: batería **364 ok EXIT=0 ×2** · cero emojis ✓.
+
+## v1.64.81 (v173) — FIX:3 errores de Kotlin en la AR (13/12/2026)
+
+**Su build avanzó** (coords nuevas resolvieron) y falló en3 puntos:
+1. `Plane.Type.POSE_UPWARD_FACING_SURFACE` — Unresolved en ARCore
+   1.57 → filtro por **normal del plano**
+   (`centerPose.getYAxis()[1] < 0.9f`, estable desde ARCore 1.0).
+2. `decide(availableRamMb: Long)` recibía Int → sin `.toInt()`.
+3. `::perceptor.isInitialized` con `by lazy` no compila → nullable +
+   `perceptor?.close()` en onDestroy.
 
 **Verificación**: batería **364 ok EXIT=0 ×2** · cero emojis ✓.

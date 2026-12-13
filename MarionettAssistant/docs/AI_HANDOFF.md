@@ -2283,3 +2283,15 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   terceros se comprueban con el `gradle.properties`/README del repo
   fuente, no de memoria.
 - **Tests**: batería **364**.
+
+## v1.64.81 (v173) — FIX:3 errores de Kotlin en la AR (13/12/2026)
+
+- Su build ya RESUELVE dependencias (coords nuevas ✓) y falló solo en
+  `ArMarionettActivity`: (1) `Plane.Type.POSE_UPWARD_FACING_SURFACE`
+  ya no existe en ARCore 1.57 → filtro por normal
+  `centerPose.getYAxis()[1] < 0.9f`; (2) `decide(availableRamMb:Long)`
+  recibía Int → sin `.toInt()`; (3) `::perceptor.isInitialized` con
+  `by lazy` no compila → `perceptor` nullable + `perceptor?.close()`.
+- **Lección**: no usar constantes de APIs de terceros que no pudiste
+  verificar — preferir primitivas geométricas estables (normales,
+  poses). `git log -S POSE_UPWARD` para auditar.

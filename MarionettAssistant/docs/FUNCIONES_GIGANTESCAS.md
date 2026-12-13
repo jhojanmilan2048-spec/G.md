@@ -742,3 +742,21 @@ Verificado contra el repo fuente: `setOnTapArPlaneListener`,
 `rendering.ViewRenderable` existen tal cual.
 
 **Batería**: **364 ok EXIT=0** (coords reales + Java17).
+
+#### v1.64.81 (v173) — FIX: los3 errores de compileDebugKotlin (13/12/2026)
+
+**Su build avanzó** (las coordenadas nuevas resolvieron) y falló en3
+puntos de `ArMarionettActivity`:
+1. `Plane.Type.POSE_UPWARD_FACING_SURFACE` → **Unresolved reference**
+   (las constantes de `Plane.Type` cambiaron en ARCore 1.57). Fix sin
+   depender de constantes: filtrar por la **normal del plano** —
+   `plane.centerPose.getYAxis()[1] < 0.9f` (solo superficies
+   horizontales hacia arriba; API estable desde ARCore 1.0).
+2. `availableRamMb` pasaba Int con `.toInt()` y `ImageAttachmentPlan
+   .decide(availableRamMb: Long)` exige Long → sin `.toInt()`.
+3. `::perceptor.isInitialized` no compila porque `perceptor` era
+   `by lazy` (isInitialized solo existe en lateinit) → ahora es
+   nullable, se crea al primer uso y `onDestroy` hace
+   `perceptor?.close()`.
+
+**Batería**: **364 ok EXIT=0**.

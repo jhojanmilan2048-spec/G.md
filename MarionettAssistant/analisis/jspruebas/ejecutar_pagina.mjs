@@ -1561,15 +1561,17 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M32: manifest — cámara, AR opcional (app sin ARCore sigue) y actividad');
     const ar = readFileSync(join(raiz,
         'app/src/main/java/com/example/marionettassistant/ui/ar/ArMarionettActivity.kt'), 'utf8');
-    ok(ar.includes('Plane.Type.POSE_UPWARD_FACING_SURFACE') &&
+    ok(ar.includes('centerPose.getYAxis()[1] < 0.9f') &&
+        !ar.includes('Plane.Type.POSE_UPWARD') &&
         ar.includes('setOnTapArPlaneListener') &&
         ar.includes('ViewRenderable.builder()'),
-        'M32: toque sobre plano horizontal → su tarjeta en3D');
+        'M33-fix: toque solo en superficie horizontal (normal +Y, sin constantes Plane.Type)');
     ok(ar.includes('PixelCopy.request(window') &&
         ar.includes('ImageAttachmentPlan.decide') &&
         ar.includes('ImageAttachmentPlan.perceptorPrompt(null)') &&
-        ar.includes('perceptor.describe('),
-        'M32: «Describir» usa el MISMO perceptor FastVLM del chat (sin otro camino)');
+        ar.includes('visor.describe(') &&
+        !ar.includes('availableRamMb = (info.availMem / (1024 * 1024)).toInt()'),
+        'M33-fix: «Describir» usa el MISMO perceptor FastVLM (RAM en Long, como decide() exige)');
     ok(!/Math\.random|\bRandom\b/.test(ar),
         'M32: AR determinista — sin azar');
     const layAr = readFileSync(join(raiz, 'app/src/main/res/layout/activity_ar.xml'), 'utf8');

@@ -13,7 +13,6 @@ import com.example.marionettassistant.data.local.ImageAttachmentPlan
 import com.example.marionettassistant.data.local.VisionPerceptorInstaller
 import com.example.marionettassistant.data.local.VisionPerceptorRepository
 import com.google.ar.core.Anchor
-import com.google.ar.core.Plane
 import com.google.ar.sceneform.AnchorNode
 import com.google.ar.sceneform.ux.ArFragment
 import com.google.ar.sceneform.ux.TransformableNode
@@ -46,7 +45,10 @@ class ArMarionettActivity : AppCompatActivity() {
     private lateinit var burbuja: TextView
     private val alcance = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val installer by lazy { VisionPerceptorInstaller(applicationContext) }
-    private val perceptor by lazy { VisionPerceptorRepository(applicationContext, installer) }
+    // Null hasta que se usa: así onDestroy puede cerrarlo con ? sin
+    // crearlo (el by lazy + isInitialized no compila: isInitialized
+    // solo existe en lateinit).
+    private var perceptor: VisionPerceptorRepository? = null
     private var tarjeta: AnchorNode? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
@@ -58,7 +60,12 @@ class ArMarionettActivity : AppCompatActivity() {
 
         // Toca un plano horizontal → su tarjeta ahí (reemplaza la anterior).
         fragment.setOnTapArPlaneListener { hitResult, plane, _ ->
-            if (plane.type != Plane.Type.POSE_UPWARD_FACING_SURFACE) {
+            // Solo superficies horizontales hacia arriba (piso/mesa): la
+            // normal del plano apunta a +Y. Se evita Plane.Type — sus
+            // constantes cambiaron entre versiones de ARCore (su build
+            // dio «Unresolved reference POSE_UPWARD_FACING_SURFACE»);
+            // centerPose.getYAxis() es estable desde ARCore 1.0.
+            if (plane.centerPose.getYAxis()[1] < 0.9f) {
                 return@setOnTapArPlaneListener
             }
             colocarTarjeta(hitResult.createAnchor())
@@ -147,7 +154,7 @@ class ArMarionettActivity : AppCompatActivity() {
             .getMemoryInfo(info)
         val plan = ImageAttachmentPlan.decide(
             perceptorInstalled = installer.isInstalled(),
-            availableRamMb = (info.availMem / (1024 * 1024)).toInt(),
+            availableRamMb = info.availMem / (1024 * 1024),
             lowMemory = info.lowMemory
         )
         if (!plan.usePerceptor) {
@@ -159,8 +166,10 @@ class ArMarionettActivity : AppCompatActivity() {
             return
         }
         alcance.launch {
+            val visor = perceptor ?: VisionPerceptorRepository(applicationContext, installer)
+                .also { perceptor = it }
             val texto = withContext(Dispatchers.IO) {
-                perceptor.describe(
+                visor.describe(
                     imageBytes = bytes,
                     prompt = ImageAttachmentPlan.perceptorPrompt(null)
                 )
@@ -172,7 +181,8 @@ class ArMarionettActivity : AppCompatActivity() {
     override fun onDestroy() {
         alcance.cancel()
         tarjeta?.anchor?.detach()
-        if (::perceptor.isInitialized) perceptor.close()
+        perceptor?.close()
+        perceptor = null
         super.onDestroy()
     }
 }
