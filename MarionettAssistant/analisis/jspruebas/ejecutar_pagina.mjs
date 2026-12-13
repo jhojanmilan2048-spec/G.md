@@ -1527,23 +1527,18 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M29: el aviso se corta en palabra entera con puntos suspensivos');
 })();
 
-// ── M30 · CARGA DEL AVATAR: visible desde el primer pintado + suave ──
+// ── M30/M31 · CARGA DEL AVATAR: sin pantalla de carga + suave ──
 (async () => {
     const html30 = readFileSync(join(raiz,
         'app/src/main/assets/AvatarWebView.html'), 'utf8');
-    const iOverlay = html30.indexOf('id="carga-avatar"');
-    const iModulo = html30.indexOf('<script type="module">');
-    ok(iOverlay > -1 && iOverlay < iModulo,
-        'M30: overlay de carga ANTES del módulo (se ve al primer pintado)');
-    ok(html30.includes('function cargaAvatarListo()') &&
-        (html30.match(/cargaAvatarListo\(\)/g) || []).length >= 4,
-        'M30: el overlay se quita solo (VRM listo +2 rutas de error + definición)');
-    ok(html30.includes("getElementById('carga-avatar-pct')") &&
-        html30.includes('cap.textContent = pct + \'%\''),
-        'M30: el porcentaje real del VRM se pinta en el overlay');
-    ok(html30.includes('src="./chibi_carga.png"') &&
-        existsSync(join(raiz, 'app/src/main/assets/chibi_carga.png')),
-        'M30: su chibi estático acompaña la espera (asset presente)');
+    // M31 — petición: «Elimina la carga del avatar». NO hay overlay,
+    // ni helper, ni asset de carga (rastros =0)…
+    ok(!html30.includes('carga-avatar') &&
+        !html30.includes('cargaAvatarListo') &&
+        !html30.includes('chibi_carga') &&
+        !existsSync(join(raiz, 'app/src/main/assets/chibi_carga.png')),
+        'M31: sin pantalla de carga — cero rastros del overlay');
+    // …pero el arranque suave (calidad inicial1.5) se conserva.
     ok(html30.includes('indice: 1,') &&
         html30.includes('M30 — arranque suave'),
         'M30: calidad inicial1.5 — sube sola si hay fps de sobra');

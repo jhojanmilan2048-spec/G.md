@@ -668,3 +668,16 @@ de mejor calidad) en gama media/baja.
 
 **Batería**: **353 ok EXIT=0** (5 tests M30). NOTA: el ZIP crece
 ~1.1 MB por el chibi de carga.
+
+---
+
+## v1.64.77 (v169) — M31: SIN PANTALLA DE CARGA DEL AVATAR (13/12/2026)
+
+**Petición**: «Elimina la carga del avatar». Se retira TODO lo de
+M31/M30-visual: overlay `#carga-avatar`, CSS, helper
+`cargaAvatarListo()`, actualización de %, y el asset
+`chibi_carga.png` (−1.1 MB en el ZIP). **Se conserva** el arranque
+suave (calidad inicial1.5 — es rendimiento, no pantalla de carga).
+
+Test M31: **cero rastros** del overlay en HTML ni en assets.
+**Batería**: **350 ok EXIT=0**.

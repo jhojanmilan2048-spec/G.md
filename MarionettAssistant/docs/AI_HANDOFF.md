@@ -2217,3 +2217,15 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   servir HTML/JS viejos tras actualizar el APK); reordenar el módulo
   para fetch temprano del VRM (cirugía sobre el camino crítico sin
   poder probar en dispositivo).
+
+---
+
+## v1.64.77 (v169) — M31 (13/12/2026)
+
+- Petición explícita del usuario: sin pantalla de carga — no volver
+  a añadirla (el test M31 lo prohíbe: `carga-avatar`, helper y asset
+  deben dar0 rastros).
+- M30 se reduce a SOLO `CALIDAD.indice:1` (arranque1.5 + adaptador).
+- El usuario percibe la carga larga (three.js + VRM17MB) — si vuelve
+  a quejarse, la vía honesta es OPTIMIZAR el asset (VRM más ligero)
+  o precarga en segundo plano, no una pantalla de espera.

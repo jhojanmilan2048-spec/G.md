@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.76** (versionCode **168**) |
+| Versión entregada | **v1.64.77** (versionCode **169**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.76.zip` (SHA en `SHA256-v1.64.76.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.77.zip` (SHA en `SHA256-v1.64.77.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1307,3 +1307,25 @@ fetch temprano (cirugía sin poder probar en dispositivo).
 
 **Verificación**: sintaxis ✓ · batería **353 ok EXIT=0 ×2** (5 tests
 M30) · cero emojis ✓. ZIP +1.1 MB (asset de carga).
+
+---
+
+## v1.64.77 (v169) — M31: SIN PANTALLA DE CARGA DEL AVATAR (13/12/2026)
+
+**Petición**: «Elimina la carga del avatar». Se retira por completo lo
+visual de M30:
+
+1. Overlay `#carga-avatar` + CSS + helper `cargaAvatarListo()` + % en
+   tiempo real → **fuera**.
+2. Asset `chibi_carga.png` → **borrado** (−1.1 MB en el ZIP).
+3. **Se conserva** `CALIDAD.indice:1` (arranque suave a1.5×) — es
+   rendimiento, no pantalla de carga.
+
+**Test M31 permanente**: cero rastros del overlay en HTML ni assets
+(el test impide que alguien lo vuelva a meter sin querer).
+
+**Batería**: **350 ok EXIT=0 ×2** · cero emojis ✓.
+
+**Nota honesta**: la carga larga sigue siendo three.js + VRM17MB — si
+vuelve a pesar, la vía es aligerar el asset o precargar en segundo
+plano; la pantalla de espera ya no volverá (decisión del usuario).
