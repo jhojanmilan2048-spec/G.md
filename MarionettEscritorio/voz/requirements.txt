@@ -1,0 +1,16 @@
+# El OIDO de Marionett (E5b). Versiones FIJADAS: nada de sorpresas.
+# faster-whisper = Whisper sobre CTranslate2 (rapido en la RTX 4060 y
+# decente en CPU). Trae PyAV para decodificar el webm/opus de Electron.
+# OJO 1: este archivo debe ser ASCII PURO: pip en Windows lo lee con
+#   cp1252 y una sola tilde lo revienta (bug real del 2026-11-15).
+# OJO 2: el huggingface_hub 1.x (2026) solto 'requests' y faster-whisper
+#   1.1.1 lo importa directo -> fijamos hub 0.x Y requests (bug real).
+faster-whisper==1.1.1
+huggingface_hub==0.27.1
+requests==2.32.3
+
+# PyAV 19 (2026) elimino el argumento metadata_errors de av.open() y
+# faster-whisper 1.x todavia lo pasa (issue SYSTRAN/faster-whisper#1589).
+# Sin este pin, pip instala av 19 y toda transcripcion muere con
+# TypeError. av 18.1.0 es la ultima compatible (y trae ruedas cp313).
+av==18.1.0

@@ -1,0 +1,963 @@
+CÓMO APLICAR ESTA ENTREGA (v0.11.5 — «E5b: VOZ local (Whisper + «Marionett, ...»)»)
+=========================================================
+
+PARTE A — Actualizar la app (igual que siempre, 2 minutos)
+----------------------------------------------------------
+1) CIERRA MARIONETT DEL TODO:
+   - icono de la bandeja (junto al reloj, quizá tras la flechita ^) → Salir
+   - o Administrador de tareas → termina electron.exe
+
+2) Extrae ESTE zip DIRECTO en la carpeta de la app:
+   D:\app\MarionettEscritorio-E1
+   (este zip NO trae carpeta envolvente: main/, preload/, renderer/,
+    vision/, package.json caen directo donde deben; acepta REEMPLAZAR todo)
+
+3) Comprueba que ahora existan:
+   D:\app\MarionettEscritorio-E1\main\operadora\piloto.js
+   D:\app\MarionettEscritorio-E1\vision\instalar_vision.ps1
+
+4) npm start
+
+5) En el chat escribe:  ¿qué versión eres?
+   Debe responder al instante: «Marionett Escritorio v0.11.5 …»
+
+NO hagas npm install: no hay dependencias nuevas de Node y podría dañar
+tu instalación manual de Electron (node_modules\electron\dist).
+
+PARTE A.1 — Probar la LIMPIADORA (lo nuevo, 2 minutos)
+------------------------------------------------------
+1) En el chat:  analiza el disco
+   → APARECERÁ UNA VENTANA DE PERMISO (UAC): acéptala. Sin ella Windows
+     no deja medir sus carpetas de sistema y la radiografía saldría casi
+     vacía (ese era el bug de la v0.7.1: «solo aparecen los programas»).
+   → burbuja con la radiografía de C:: basura segura por zona, hibernación,
+     Windows.old y tus programas más pesados, todo con GB reales.
+     (Medir puede tomar ~1 minuto si hay mucha basura acumulada.)
+
+2) En el chat:  limpia el disco
+   → te muestra el PLAN con los GB por zona y pregunta «¿Procedo?».
+
+3) Responde:  sí
+   → limpia. Para temporales de Windows y restos de Windows Update
+     aparecerá UNA ventana de permiso de Windows (UAC): acéptala.
+     Al final te dice cuántos GB liberó DE VERDAD (medido antes/después).
+   → si respondes «no», no borra absolutamente nada.
+
+4) Con tu C: (16.8 GB libres) lo esperable es recuperar varios GB solo de
+   Windows Update + temporales + papelera. La radiografía te dirá además
+   si hiberfil.sys o Windows.old se están comiendo decenas de GB y cómo
+   quitarlos tú con dos clics (eso ella no lo toca sola).
+
+5) NUEVO v0.7.3 — exploración A FONDO con rutas:
+     analiza el disco D:          → carpetas top, archivos gigantes y
+     analiza los discos C y D       basura CON RUTA EXACTA, una burbuja
+                                    por disco (varios minutos cada uno)
+     ¿dónde está ollama?          → carpeta de instalación del programa
+                                    (+ aviso: los modelos están en
+                                    C:\Users\<tú>\.ollama\models)
+
+6) ARREGLO v0.7.3 — el permiso UAC del «analiza el disco» AHORA SÍ sirve:
+   en la v0.7.2 Windows se comía las comillas del guion elevado y la
+   radiografía salía «parcial» aunque aceptaras el permiso. Repite
+   «analiza el disco», acepta el UAC y las zonas deben salir con gigas.
+
+7) NUEVO v0.8.0 — ordenar y limpiar a lo ancho de tus discos:
+     ordena el disco D            → archivos sueltos de la raíz de D:
+                                    (subcarpetas: jamás). Muestra el plan
+                                    y espera tu «sí».
+     ordena la carpeta D:\X       → esa carpeta exacta.
+     (lo de D: queda en D:\Marionett\Ordenado — nada cruza a tu C: lleno)
+     borra esa basura             → tras «analiza el disco D:», manda la
+                                    basura hallada a cuarentena
+                                    (Marionett\Papelera, 30 días reversibles).
+     ¿dónde está <archivo>?       → ahora también consulta el diario del
+                                    Ordenador: si él lo movió, te lo dice.
+
+8) NUEVO — desinstalar programas de verdad:
+     desinstala <nombre>        (ej.: desinstala unity hub)
+   → lo busca, te dice cuánto pesa y pregunta «¿Procedo?» → «sí» lanza
+     el DESINSTALADOR OFICIAL del programa y tú terminas su asistente.
+   → Nota de honestidad: el chat (Groq o Gemma) ya tiene PROHIBIDO fingir
+     acciones tipo «Desinstalando… listo» — si alguna vez lo dijo, era
+     mentira del LLM; ahora esa frase la atiende la parte determinista.
+   → Microsoft Edge: Windows lo protege fuera de la Unión Europea y NO
+     se puede desinstalar; Marionett te lo dice tal cual en vez de fingir.
+
+
+PARTE A.2 — Probar la VOZ (lo nuevo de E5b)
+-------------------------------------------
+1) Instala el oído (una vez, ~0.7 GB, todo verificado por SHA-256):
+     cd D:\app\MarionettEscritorio-E1\voz
+     powershell -ExecutionPolicy Bypass -File instalar_voz.ps1
+2) Enciende el servidor (déjalo abierto, igual que el de visión):
+     venv\Scripts\python.exe servidor_voz.py
+   Primera línea esperada: «[voz] modelo listo en cuda (...)». Si dice
+   «cpu» también sirve (más lento): pasa cuando la VRAM está llena.
+3) En Marionett escribe:  activa la voz   (o toca el botón 🎤)
+   → el botón del micrófono se pinta rojo.
+4) Di en voz alta:  Marionett, ¿qué versión eres?
+   → burbuja con 🎤 y tu frase, y la respuesta de la versión.
+5) Di:  Marionett   (a secas) → «Te escucho.» → tienes 15 segundos:
+   di por ejemplo «analiza el disco».
+6) SI NO ESCUCHA — diagnóstico en 1 paso:  prueba el micrófono
+   → graba 4 segundos SIN filtros y te muestra «PRUEBA — oí: ...» con
+     los ms de Whisper y los KB grabados. Según lo que salga:
+     - no aparece nada → el servidor de voz no corre o el mic no da señal;
+     - «oí: (nada)» con pocos KB → el micrófono equivocado o muy bajo
+       (Configuración de Windows → Sonido → Entrada → sube el volumen);
+     - oye bien en la prueba pero no suelto → ya quedó más sensible en
+       esta versión; además ahora TODO lo que oiga aparece como burbuja
+       («Oí: ... — di Marionett para que atienda»), nunca más silencio mudo.
+
+7) «apaga la voz» o el botón 🎤 lo apagan. La conversación ajena sin
+   la palabra «Marionett» SE IGNORA y JAMÁS sale de tu PC.
+
+PARTE B — Instalar los OJOS (una sola vez, ~4.5 GB, 15-30 min)
+--------------------------------------------------------------
+Los ojos son OmniParser corriendo LOCAL en tu RTX 4060. Sin esto la app
+sigue funcionando igual que la v0.4.1; solo las «misiones» piden los ojos.
+
+1) Necesitas Python 3.10 a 3.13 instalado (python.org, marca
+   «Add to PATH»). Comprueba:  python --version
+
+2) En PowerShell:
+   cd D:\app\MarionettEscritorio-E1\vision
+   powershell -ExecutionPolicy Bypass -File .\instalar_vision.ps1
+
+   El instalador te muestra TODO lo que va a descargar (tamaños y
+   procedencia exactos) y pide tu confirmación antes de bajar un byte.
+   Cada modelo se verifica con SHA-256: si no coincide, se borra y avisa.
+
+3) Arrancar los ojos (cada vez que quieras usar misiones):
+   - desde vision\:            venv\Scripts\python.exe servidor_vision.py
+   - o desde la raíz de la app: vision\venv\Scripts\python.exe vision\servidor_vision.py
+   Déjalo abierto. La primera carga tarda ~20-40 s (sube los modelos a la GPU).
+
+PARTE C — Probar una misión
+---------------------------
+Con los ojos corriendo, en el chat de Marionett:
+
+   misión: abre el bloc de notas y escribe hola
+
+- Te pedirá permiso la primera vez (sí / no / siempre / nunca).
+- Verás burbujas con cada turno (máximo 20: jamás se queda en bucle).
+- «detente» la frena en seco en cualquier momento. «pausa todo» también.
+- Si terminó bien: «guarda esto como <nombre>» crea una receta que se
+  repite después CON LOS OJOS pero SIN gastar tokens de Groq
+  («haz la receta <nombre>», tras aprobarla como siempre).
+
+PRIVACIDAD (importante y mejor de lo pactado)
+---------------------------------------------
+Autorizaste mandar capturas a Groq, pero el diseño final NO lo necesita:
+la imagen de tu pantalla se analiza 100 % EN TU PC (OmniParser local) y a
+Groq solo viajan TEXTOS («[3] Botón Guardar @ 912,487»). Tu pantalla
+nunca sale de tu computadora.
+
+DESINSTALAR LOS OJOS
+--------------------
+Borra las carpetas vision\venv y vision\modelos. Listo, ~4.5 GB libres.
+
+PARTE D — Cerebro LOCAL (opcional, una vez, ~3.4 GB)
+----------------------------------------------------
+1) Instala Ollama (gratis): https://ollama.com/download/windows
+2) En cualquier consola:  ollama pull gemma4:e2b    (4.6 GB, una vez)
+3) En el chat de Marionett:  usa el modelo gemma4:e2b  y luego
+   usa el cerebro local
+   Desde ahí TODO (chat, mascota, misiones) piensa dentro de tu PC.
+   «usa groq» te devuelve a la nube; «¿qué cerebro usas?» lo consulta.
+   Guía de tamaños para 8 GB de VRAM (RTX 4060):
+     gemma4:e2b  4.6 GB  → rápido SIEMPRE, incluso con los ojos prendidos
+     gemma4:e4b  6.6 GB  → equilibrio, con la visión apagada
+     gemma4:12b  7.7-8 GB → NO cabe entero: se derrama a RAM (lento)
+
+
+=====================================================================
+NOVEDAD v0.11.5 (EL MAYORDOMO): SE ACABARON LAS CONSOLAS
+=====================================================================
+Marionett ahora enciende y cuida SOLA sus servidores locales:
+  - ojos  (vision, puerto 8765)  -> al abrir la app, si estan instalados
+  - oido  (voz, puerto 8777)     -> al abrir si la voz estaba activa,
+                                    o al decirle "activa la voz"
+  - cerebro local (Ollama 11434) -> si tu motor es el local
+La consola queda SOLO para instalar (instalar_voz.ps1 /
+instalar_vision.ps1, una unica vez). Despues: nunca mas cmd.
+
+Ordenes nuevas de chat:
+  "como estan tus servicios"  -> reporte vivo/apagado/sin instalar
+  "enciende tus servicios"    -> arranque manual en segundo plano
+
+Si un servidor se cae, ella lo reenciende (hasta 3 veces por hora) y
+te avisa. Lo que cada servidor escupe queda en:
+  %APPDATA%\marionett-escritorio\registros\voz.log / vision.log
+Al cerrar Marionett, ella apaga SOLO los procesos que encendio.
+
+=====================================================================
+NOVEDAD v0.11.5 (DETECTIVE DE OLLAMA): API vs DISCO
+=====================================================================
+Tu captura del 15/11 mostro la pista: el servidor de Ollama respondia
+VIVO pero con lista de modelos VACIA. Ahora Marionett mira DIRECTO en
+tu disco (%USERPROFILE%\.ollama\models\manifests y OLLAMA_MODELS) y
+compara con lo que dice el servidor:
+  - "que cerebro usas"  ->  te dice que modelos hay EN DISCO y cuales
+    reporta el SERVIDOR. Si el disco tiene y el servidor dice cero:
+    hay DOS Ollamas corriendo o OLLAMA_MODELS apunta a otra carpeta.
+    Remedio: icono de Ollama en la bandeja -> Quit, abrirlo de nuevo.
+  - El mensaje de rechazo del chat incluye la misma comparacion.
+
+=====================================================================
+NOVEDAD v0.11.5: CARPETA REAL DE MODELOS + PACIENCIA DEL MAYORDOMO
+=====================================================================
+Causa probable de tu "(vacia)": la app de Ollama guarda su
+"Model location" aparte (y PISA a OLLAMA_MODELS). Ahora Marionett:
+  1. Lee %LOCALAPPDATA%\Ollama\server.log para saber que carpeta de
+     modelos usa de verdad tu Ollama (ultima linea OLLAMA_MODELS:...).
+  2. Cuando ella misma arranca `ollama serve`, lo hace apuntando a ESA
+     carpeta (o a la que tenga manifests con modelos). Ya no nacen
+     servidores ciegos con cero modelos.
+  3. "que cerebro usas" y el chat local ESPERAN a que el mayordomo
+     termine de encender Ollama: se acabo el "(Ollama ahora mismo no
+     responde)" por preguntar demasiado rapido.
+
+=====================================================================
+NOVEDAD v0.11.5: RASTREADOR PROFUNDO DE MODELOS
+=====================================================================
+Tu burbuja del 15/11 dijo: servidor vivo con CERO modelos y nada en
+las carpetas estandar del disco. Nueva orden de chat:
+
+  "busca mis modelos de ollama"
+
+Marionett recorre C: y D: enteros (podando Windows, Program Files,
+etc.) buscando el par manifests+blobs de Ollama VIVA DONDE VIVA.
+  - Si encuentra bodegas: te da ruta, peso en GB y modelos, y el
+    remedio exacto (app de Ollama -> Settings -> Model location).
+  - Si no encuentra nada: conclusion honesta, los modelos ya no
+    estan en esta PC y toca  ollama pull gemma4:e2b  una sola vez.
+
+=====================================================================
+NOVEDAD v0.11.5: AUTO-ARREGLO DEL CEREBRO (caso resuelto 15/11)
+=====================================================================
+El rastreador hallo tus modelos en D:\.ollama\models (12.6 GB:
+gemma4:12b y gemma4:e2b). Causa: la app de Ollama guarda su propio
+"Model location" (apuntando a C:) y PISA a OLLAMA_MODELS.
+Ahora "busca mis modelos de ollama" ADEMAS arregla solo:
+  1. Anota la bodega hallada en la config (ollamaDirModelos).
+  2. Cierra todo Ollama (taskkill) y renace su propio `ollama serve`
+     apuntando a esa bodega.
+  3. Te muestra el veredicto final con la lista de modelos ya visible.
+En cada arranque futuro, el mayordomo usa SIEMPRE la bodega anotada.
+Opcional: app de Ollama -> Settings -> Model location -> D:\.ollama\models
+para que la app tambien los vea (si no, Marionett se basta sola).
+
+=====================================================================
+NOVEDAD v0.11.5: MUDANZA DE PUERTO (fin de la guerra por el 11434)
+=====================================================================
+Lo que paso el 15/11: mate a Ollama para renacerlo con la bodega
+buena, pero su app de bandeja REVIVE SOLA y acapara el puerto 11434
+mirando la carpeta vacia de C:. Mi serve bueno moria con codigo 1
+(puerto ocupado) una y otra vez.
+Arreglo definitivo: SIN taskkill, SIN pelea. "busca mis modelos de
+ollama" ahora:
+  1. Anota la bodega hallada (ollamaDirModelos).
+  2. MUDA el cerebro de Marionett a su PROPIO puerto (11500) con
+     OLLAMA_HOST, apuntando a esa bodega con OLLAMA_MODELS.
+  3. La app de Ollama puede quedarse con su 11434: ya no estorba.
+Ademas: el informe "en tu disco veo..." ahora SIEMPRE incluye la
+bodega anotada en la config (antes mentia diciendo que no habia nada
+justo despues de encontrarla).
+
+=====================================================================
+NOVEDAD v0.11.5: LA CLAVE BOTADA (el verdadero culpable final)
+=====================================================================
+guardarConfig() tiene un filtro que solo persiste claves conocidas...
+y ollamaDirModelos NO estaba en la lista: la bodega hallada se
+"anotaba" AL VACIO. Por eso la mudanza al 11500 nacia sin modelos.
+Arreglo: ollamaDirModelos ya es clave oficial de la config, con
+prueba de ida-y-vuelta y un GUARDIAN que revisa todo el codigo:
+cualquier clave que se intente guardar DEBE existir en los defaults.
+Con esto, "busca mis modelos de ollama" por fin completa el ciclo:
+hallar bodega -> recordarla -> serve propio en 11500 apuntando a
+D:\.ollama\models -> veredicto con gemma4:12b y gemma4:e2b visibles.
+
+=====================================================================
+NOVEDAD v0.11.5: OIDO AUTOCURABLE
+=====================================================================
+El mensaje fosil "esta corriendo voz\venv\...?" vivia en preload.js
+(el guardian solo vigilaba main.js: ya vigila ambos).
+Ahora, si llega audio y el servidor de oido esta dormido:
+  1. Marionett avisa "lo estoy encendiendo yo misma..."
+  2. El mayordomo lo enciende (y espera a que cargue whisper).
+  3. Se reintenta la transcripcion UNA vez, sola.
+  4. Si de verdad no puede (no instalado / no levanta), la burbuja
+     dice la verdad exacta y donde esta el registro (registros\voz.log).
+Para probar el oido: "activa la voz" -> hablar "Marionett, ..." o
+"prueba el microfono" (graba 4 s sin filtros y muestra lo oido).
+
+=====================================================================
+NOVEDAD v0.11.5: CAUSA A LA VISTA (el oido ya no falla en secreto)
+=====================================================================
+Antes: "sigue sin responder, mira registros\voz.log" (a buscar
+archivos tu). Ahora:
+  - La burbuja de fallo dice la CAUSA exacta que dio el servidor
+    Python (p.ej. "RuntimeError: ..." o "fetch failed: ...").
+  - Nueva orden:  "muestrame el registro de voz"  (tambien: de
+    ollama / de vision) -> Marionett pega las ultimas 25 lineas de
+    su propio registro en el chat. Cero busqueda de archivos.
+
+=====================================================================
+NOVEDAD v0.11.5: PIN DE av + "REPARA MI OIDO"
+=====================================================================
+Causa hallada del oido sordo: PyAV 19 (2026) elimino el argumento
+metadata_errors de av.open() y faster-whisper 1.x aun lo pasa
+(SYSTRAN/faster-whisper issue #1589). Como av no estaba fijado,
+pip instalo la 19 y toda transcripcion moria con TypeError.
+  - voz/requirements.txt ahora fija av==18.1.0 (la ultima buena).
+  - Nueva orden:  "repara mi oido"  -> Marionett corre pip ELLA MISMA
+    (segundo plano, ~1 min), reinstala las piezas con los pins buenos
+    y reenciende el oido. Cero consolas.
+  - Si una transcripcion falla por piezas (metadata_errors, Module-
+    NotFoundError, ImportError, DLL), la burbuja te sugiere la orden.
+PASOS: extraer ZIP -> npm start -> "repara mi oido" -> esperar aviso
+-> "prueba el microfono" y hablar 4 segundos.
+
+=====================================================================
+NOVEDAD v0.11.5: REPARACION VERIFICADA
+=====================================================================
+IMPORTANTE: extraer el ZIP NO repara el venv de voz. La reparacion
+corre cuando le escribes  "repara mi oido"  en el chat.
+Mejoras:
+  - "repara mi oido" ahora usa pip --no-cache-dir y VERIFICA las
+    versiones instaladas antes de decir exito: la burbuja buena dice
+    "Oido reparado, VERIFICADO... Piezas: faster-whisper 1.1.1 | av 18.1.0 ..."
+    Si av sigue en 19+, lo dice claro en vez de mentir.
+  - Nueva orden:  "que piezas tiene tu oido"  -> muestra las
+    versiones reales del venv y senala si av es el culpable.
+PASOS EXACTOS: extraer ZIP -> npm start -> "que piezas tiene tu oido"
+(si av >= 19) -> "repara mi oido" -> esperar burbuja VERIFICADO ->
+"prueba el microfono" y hablar.
+
+=====================================================================
+NOVEDAD v0.11.5: GPU LLENA -> FUGA A CPU + ORDENES SIN TILDES
+=====================================================================
+Las piezas ya estan sanas (av 18.1.0 verificado). Lo que quedaba:
+  1. El oido VIVO pero tardando 30s+: cerebro (gemma) + ojos + oido
+     pelean por los 8 GB de la RTX. Ahora el servidor de voz:
+       - transcribe UNA frase a la vez (candado), y
+       - si la GPU tarda mas de 8s, se pasa SOLO a CPU int8
+         (1-2s por frase, estable aunque la GPU este llena).
+  2. "muestrame el registro de voz" con tilde se iba al LLM: las
+     ordenes internas ahora ignoran tildes y signos.
+  3. El mensaje de timeout dice la verdad (vivo pero lento) en vez
+     de "estaba apagado".
+PASOS: extraer ZIP -> npm start -> "prueba el microfono" -> hablar.
+La PRIMERA frase puede tardar (GPU llena -> se pasa a CPU y avisa en
+el registro); de ahi en adelante ~1-2s. "muestrame el registro de
+voz" ya funciona para ver su diario.
+
+=====================================================================
+NOVEDAD v0.11.5: VRAM MEDIDA ANTES DE ELEGIR + REGISTROS SIN BUFER
+=====================================================================
+Tu registro del 20/11 revelo dos cosas:
+  1. Los "forrtl: error (200)" son solo el ruido de muerte del
+     servidor al apagarse (MKL quejandose del cierre). NO es la falla.
+  2. El log salia casi vacio: los print de Python se quedaban en el
+     bufer. Ahora: line_buffering en el servidor + python -u en el
+     mayordomo -> cada linea llega al instante.
+Y el arreglo de fondo: el oido pregunta a nvidia-smi la VRAM LIBRE
+antes de elegir. Con gemma + ojos ocupando la RTX (< 2000 MB libres),
+arranca DIRECTO en CPU int8: 1-2 s por frase, estable, sin timeouts
+de 30 s, y la GPU queda entera para el cerebro y los ojos.
+PASOS: extraer ZIP -> npm start -> "prueba el microfono" -> hablar.
+"muestrame el registro de voz" ahora si muestra el diario completo
+(VRAM medida, dispositivo elegido, demoras).
+
+=====================================================================
+NOVEDAD v0.11.5: PEAJE CUDNN PAGADO AL ARRANCAR + DIARIO POR PETICION
+=====================================================================
+Tu diario del 20/11 desmintio la teoria de la GPU llena: VRAM libre
+7860 MB, modelo cargado en cuda en 1.9s... y aun asi timeout. El
+sospechoso real: la PRIMERA transcripcion en GPU inicializa cuDNN
+(30-60s en Windows). Arreglos:
+  1. CALENTAMIENTO al arrancar: el servidor transcribe medio segundo
+     de silencio ANTES de abrir el puerto. Si calentar la GPU tarda
+     mas de 8s, se pasa a CPU de una vez. Tu primera frase ya no paga
+     ningun peaje.
+  2. DIARIO POR PETICION: cada audio que llega queda anotado
+     ([voz] peticion: N bytes / transcrito en X ms / ERROR ...).
+     Si vuelve a atorarse, el diario dira exactamente donde.
+PASOS: extraer ZIP -> npm start (el arranque del oido tardara unos
+segundos mas: esta calentando) -> "prueba el microfono" -> hablar.
+
+=====================================================================
+NOVEDAD v0.11.5: CULPABLE FINAL DEL OIDO — cublas64_12.dll AUSENTE
+=====================================================================
+Tu diario del 20/11 lo canto clarito:
+  calentamiento fallo (RuntimeError: Library cublas64_12.dll is not
+  found or cannot be loaded)
+A esta PC le falta la libreria cuBLAS de CUDA 12 que CTranslate2
+necesita para la GPU (pip no la trae en Windows). El modelo "cargaba"
+pero TODA transcripcion en GPU se colgaba: ese era el origen de todos
+los timeouts.
+Arreglos:
+  1. Si el calentamiento falla -> CPU int8 AL INSTANTE (cpu(dll)),
+     nunca mas "sigo igual" con la GPU rota.
+  2. Red por peticion: si la GPU revienta en caliente (cublas/cudnn/
+     cuda/memoria), CPU int8 y reintento de la MISMA frase.
+En esta PC el oido correra en CPU: 1-2 s por frase, estable.
+(GPU opcional a futuro: instalar las DLLs de CUDA 12 o el oido.exe
+en Rust de E6.)
+PASOS: extraer ZIP -> npm start -> "prueba el microfono" -> hablar.
+El registro debe decir: "me paso a CPU int8" y luego
+"transcrito en XXXX ms (cpu...)".
+
+=====================================================================
+NOVEDAD v0.11.5: HOTWORD "Marionett" (el oido YA FUNCIONA — 20/11)
+=====================================================================
+El usuario confirmo: "ya escucha" (en CPU, 1-2 s por frase). Para
+afinar la punteria sin perder velocidad, whisper ahora recibe
+"Marionett" como hotword: el nombre-llamado se reconoce mejor.
+Si algo se oye mal, recordar:
+  - es whisper-small (el equilibrio velocidad/peso para CPU);
+  - hablar a ritmo normal, a ~30 cm del microfono;
+  - el llamado tolera variantes (mario net, marioneta...).
+
+=====================================================================
+NOVEDAD v0.11.5 — E5c: VINCULO TELEFONO <-> PC (LAN, SIN NUBE)
+=====================================================================
+Tu PC, en tu mano, sin instalar nada en el celular:
+  1. En el chat de la PC:  "vincula mi telefono"
+     -> Marionett crea una LLAVE secreta y te da una URL como
+        http://192.168.x.x:8790/v/<llave>
+     -> Si Windows pregunta por el firewall: PERMITIR (redes privadas).
+  2. En el telefono (MISMA Wi-Fi): abre esa URL en el navegador.
+     Aparece un chat movil: todo lo que escribas ahi lo atiende tu
+     Marionett de escritorio (limpiar, ordenar, misiones, cerebro...).
+     Las burbujas espontaneas de la PC tambien llegan al telefono.
+  3. "estado del vinculo" muestra la URL; "desvincula el telefono"
+     rompe la llave y cierra la puerta.
+Seguridad: token de 128 bits en la URL; sin token todo responde 403;
+solo red local (jamas internet); la llave vive en tu config.
+La app Android lo integrara nativo mas adelante (QR incluido).
+
+=====================================================================
+NOVEDAD v0.11.5: PUERTA PUBLICADA (fix del "(sin respuesta)")
+=====================================================================
+El vinculo del telefono llamaba a atenderChat... que vive encerrado
+dentro de registrarIpc(): ReferenceError silencioso -> 500 -> y la
+pagina del telefono lo escondia como "(sin respuesta)".
+  1. La unica puerta ahora se PUBLICA (atenderDesdeFuera) y el
+     vinculo la usa; antes de despertar responde honesto.
+  2. La pagina del telefono muestra los errores con su detalle:
+     nunca mas un fallo mudo.
+PASOS: extraer ZIP -> npm start -> en el telefono recarga la pagina
+del vinculo (misma URL) -> escribe "que version eres" -> debe
+responder v0.11.5.
+
+=====================================================================
+NOVEDAD v0.11.5: COSECHA DEL TELEFONO (5 bugs del 20/11, cazados)
+=====================================================================
+La primera sesion real por el vinculo destapo 5 fallas; todas listas:
+ 1. "abririr" -> conjugacion de verdad ("No pude abrir vroid").
+ 2. "Abre VRoid / VS Code / Cursor...": ahora busco en TU MENU INICIO
+    (todo lo instalado), ademas del comando clasico. "vroid" encuentra
+    "VRoidStudio" aunque el nombre no calce exacto.
+ 3. "Abre YouTube": las webs conocidas (youtube, gmail, netflix,
+    wikipedia, drive, maps...) se abren en tu navegador.
+ 4. Cerebro mudo: si gemma devuelve vacio, REINTENTO solo una vez;
+    si falla doble, lo confieso con pista (registro de ollama).
+    Y la Operadora ya no culpa a "Groq" cuando el cerebro es local.
+ 5. "No eran 1GB": si libero mas de 10% menos de lo prometido, doy
+    las cuentas (prometido vs. medido y por que difieren).
+
+=====================================================================
+NOVEDAD v0.11.5 — E6a: OPERADORA TOTAL (manos completas)
+=====================================================================
+E5b y E5c quedaron ACEPTADAS el 21/11 ("todo funciona"). Arranca E6.
+La Operadora gana DOS manos nuevas y ordenes directas de chat:
+
+1. SCROLL (rueda de verdad): en misiones, el cerebro puede responder
+   {"accion":"scroll","direccion":"abajo"} cuando lo que busca esta
+   fuera de la vista. Por chat: "scroll abajo", "baja la pantalla",
+   "sube", "desplazate hacia arriba".
+2. ARRASTRAR (drag & drop real, viaje suave de 12 paradas): el
+   cerebro agarra un elemento y lo suelta sobre otro
+   ({"accion":"arrastrar","id":3,"destino":8}). Las recetas lo
+   guardan por DESCRIPCION (sobrevive a cambios de pantalla).
+3. ORDENES DIRECTAS (sin mision, sin tokens):
+   - "escribe Hola Peru"  -> teclea donde este el foco
+     (conserva mayusculas y tildes)
+   - "pulsa ctrl+s" / "presiona enter"
+   - "scroll abajo" / "sube"
+   Primera vez pregunta permiso (clase nueva TECLADO); responde
+   "siempre" y no vuelve a preguntar.
+PRUEBA SUGERIDA: abre el bloc de notas -> "escribe Hola desde
+Marionett" -> "pulsa enter" -> y una mision con drag & drop:
+"mision: arrastra <un archivo del escritorio> a la papelera".
+
+=====================================================================
+NOVEDAD v0.11.5: EL CEREBRO CHICO YA NO TUMBA LAS MISIONES (21/11)
+=====================================================================
+Tu mision de drag & drop murio 2 veces: gemma4:e2b (modelo chico)
+devolvio respuestas vacias o sin el JSON pedido. Cura en 4 capas:
+ 1. Mas aire: el presupuesto de tokens de mision subio 400 -> 800
+    (los modelos chicos "piensan" antes del JSON y 400 los cortaba
+    a media frase -> por eso las respuestas vacias).
+ 2. Parser tolerante: acepto JSON con cercas markdown, con proza
+    alrededor o escoltado por bloques basura (escaneo balanceado).
+ 3. TRES OPORTUNIDADES por turno: cerebro configurado -> el mismo
+    con regano "SOLO JSON" -> respaldo Groq en la nube (si tienes
+    clave y cerebro local; tu lo autorizaste para la Operadora).
+    Cada cambio de cerebro se avisa con honestidad.
+ 4. Si el objetivo trae [corchetes de plantilla], te lo advierto
+    (dime el nombre REAL del archivo).
+PRUEBA: mision: arrastra <nombre real de un archivo tuyo> a la
+papelera de reciclaje
+
+=====================================================================
+NOVEDAD v0.11.5: EL JUEZ CON OJOS (la captura image-12 no miente)
+=====================================================================
+Tu captura del 20/11 me pillo en el peor pecado: cante "Mision
+cumplida" DOS veces... con basura.txt AUN en el escritorio. La
+"evidencia" de la primera fue el propio archivo visible (prueba de
+FRACASO) y la segunda un checkmark alucinado. Dos curas:
+ 1. GESTO HUMANO: el arrastre ahora agarra, hace un MENEO corto
+    (Windows solo inicia el drag tras unos pixeles de movimiento:
+    el gesto seco soltaba sin arrastrar), viaja suave en 16 paradas
+    y espera 400 ms antes de soltar (el destino debe resaltarse).
+ 2. JUEZ CON OJOS: si la mision incluyo arrastres, el "terminado"
+    del modelo NO basta. Tomo una captura FRESCA y verifico que lo
+    agarrado DESAPARECIO. Si sigue en pantalla: "NO canto victoria;
+    sigo trabajando" — y el modelo recibe el regano en su proximo
+    turno. Jamas se destila receta de una victoria falsa.
+PRUEBA: mision: arrastra basura.txt a la papelera de reciclaje
+-> ahora la burbuja final solo dira "cumplida" si el archivo YA NO
+esta. Si el drag fallara, veras al juez rechazarlo en vivo.
+
+=====================================================================
+NOVEDAD v0.11.5: GUARDIA + VERIFICACION + PLAN B + FRENO (21/11)
+=====================================================================
+Tu reporte de campo destapo 3 fallas graves; las 4 curas:
+ 1. GUARDIA DEL ARCHIVO CORRECTO: la mision decia "basura.txt" y
+    mande COMO_APLICAR.txt a la papelera (!). Ahora la Operadora SE
+    NIEGA a agarrar lo que no se parece al objetivo ("me negue a
+    agarrar..."). Las extensiones (txt, pdf...) no cuentan como
+    identificacion. >> Si COMO_APLICAR.txt sigue en tu papelera,
+    restauralo (click derecho -> Restaurar) o usa el de este ZIP.
+ 2. VERIFICACION INSTANTANEA: tras CADA arrastre miro con mis ojos
+    si lo agarrado desaparecio. Nada de 19 intentos a ciegas: el
+    cerebro se entera del fracaso EN EL ACTO.
+ 3. PLAN B INFALIBLE: si 2 arrastres no surten efecto y el objetivo
+    es la papelera/eliminar -> clic de seleccion + tecla SUPRIMIR +
+    verificacion con ojos. (Windows manda a la papelera, no borra
+    definitivo.) El drag sintetico que Windows ignora deja de ser
+    una pared.
+ 4. FRENO ANTI-BUCLE: la misma accion puntual fallida 3 veces
+    seguidas = me rindo con dignidad y te pido otro camino (scroll
+    y esperar quedan exentos: repetirlos es legitimo).
+PRUEBA: mision: arrastra basura.txt a la papelera de reciclaje
+-> veras: arrastre -> "no surtio efecto" -> arrastre -> plan B
+(Suprimir) -> "Plan B cumplido... ya no esta" en ~5 turnos.
+
+=====================================================================
+NOVEDAD v0.11.5: LA VIA DIRECTA (el disco antes que los pixeles)
+=====================================================================
+Dos presupuestos quemados y 6 planes B mudos ensenaron la leccion:
+"manda X a la papelera" es una operacion de ARCHIVOS, no de mouse.
+ 1. VIA DIRECTA: "mision: arrastra basura.txt a la papelera" ahora
+    BUSCA basura.txt en tus carpetas (Escritorio, Descargas,
+    Documentos, Imagenes, Videos, Musica) y lo manda a la papelera
+    por el sistema de archivos (recuperable). Verificacion contra
+    el DISCO, no contra una captura. Dura ~2 segundos y no gasta
+    ni un token. Los pixeles solo si el disco no lo encuentra.
+    - Varios archivos con el mismo nombre -> te lista las rutas.
+    - Tambien acepta ruta completa: mision: manda D:\x\y.txt a la
+      papelera.
+ 2. El nombre sobrevive INTACTO: "mision:" ya no pierde los puntos
+    ("basura.txt" llegaba como "basura txt"); y si el punto ya se
+    perdio, lo reconstruyo (basura txt -> basura.txt).
+ 3. Plan B honesto: tras Suprimir pulso Enter (confirma el dialogo
+    "mover a la papelera?" si tu Windows lo muestra) y si fracasa
+    LO CONFIESO en burbuja ("El plan B tampoco pudo..."), sin
+    reintentos en spam.
+PRUEBA: mision: arrastra basura.txt a la papelera de reciclaje
+-> burbuja esperada en segundos: "Mision cumplida por la VIA
+DIRECTA, sin mover un solo pixel: encontre C:\...\basura.txt ..."
+
+=====================================================================
+NOVEDAD v0.11.5: CARPETAS REALES (el cartero tenia el mapa viejo)
+=====================================================================
+basura.txt estaba EN tu Escritorio y la via directa dijo "no lo
+encontre". Causa: buscaba en C:\Users\tu\Desktop, pero Windows
+REDIRIGE las carpetas conocidas (OneDrive muda el Escritorio a
+OneDrive\Escritorio; Documentos e Imagenes igual). Cura:
+ 1. Le PREGUNTO a Windows donde estan de verdad:
+    [Environment]::GetFolderPath (Escritorio, Documentos, Imagenes,
+    Videos, Musica) + el registro para Descargas + las rutas
+    OneDrive\Escritorio y OneDrive\Desktop.
+ 2. Si aun no aparece: rastreo tu perfil hasta 4 niveles de
+    profundidad (sin AppData).
+ 3. Si no lo encuentro, te CONFIESO la lista exacta de carpetas
+    donde mire, para que el error se vea al instante.
+PRUEBA: mision: arrastra basura.txt a la papelera de reciclaje
+-> "Mision cumplida por la VIA DIRECTA... encontre <ruta real>".
+Si vuelve a decir "no lo encontre", pegame la lista de carpetas
+que confiesa: ahi estara el ultimo secreto de tu Escritorio.
+
+
+=====================================================================
+v0.12.0 - E6b: LA PROGRAMADORA POTENTE (nubes SambaNova y Coarena)
+=====================================================================
+QUE CAMBIA
+1) DOS CEREBROS NUEVOS, con TUS claves (capa gratuita):
+   - Dile en el chat:   clave sambanova TU_CLAVE
+                        clave coarena TU_CLAVE
+     (La orden se intercepta ANTES del historial: ni la clave ni la
+     frase quedan anotadas; la confirmacion sale enmascarada. La clave
+     vive solo en tu config.json de %APPDATA%, que jamas se empaqueta.)
+   - "usa sambanova" / "usa coarena" cambian el cerebro del chat;
+     "usa groq" o "usa el cerebro local" te regresan.
+   - "modelos de coarena" / "modelos de sambanova" lista los modelos
+     REALES de tu cuenta; "modelo de sambanova gpt-oss-120b" lo fija.
+   - "estado de nubes" muestra claves (enmascaradas) y modelos.
+2) LA PROGRAMADORA:  programa: una app de lista de tareas bonita
+   - Elige SOLA el cerebro mas potente con clave disponible
+     (Coarena -> SambaNova -> Groq -> Gemma local).
+   - Escribe el proyecto COMPLETO en su carpeta taller (jaula dentro
+     de %APPDATA%\marionett-escritorio\taller\), lo EJECUTA (solo
+     node o python, 60 s de tope), LEE el error y SE CORRIGE sola,
+     hasta 3 rondas, avisando ronda por ronda.
+   - Jaula con doble candado: rutas relativas verificadas dos veces,
+     sin .., sin C:, sin cmd; nada se escribe fuera de la jaula.
+   - Al terminar con exito ABRE la carpeta para que lo veas; si la app
+     es web, doble clic al index.html y listo.
+ARCHIVOS NUEVOS: main/nubes.js, main/programadora/programadora.js,
+main/programadora/taller.js. TOCADOS: cerebro.js (4 motores),
+config.js (campos nuevos), main.js (ordenes + lanzarPrograma).
+PRUEBAS: 268/268 (antes 251) - incluye un ciclo REAL donde la
+Programadora falla a la 1ra ronda, lee su stderr y compila a la 2da.
+
+
+=====================================================================
+v0.12.1 - E6b arreglos de CAMPO (reporte del 402 y el modelo fantasma)
+=====================================================================
+TRES BUGS DEL REPORTE, CAZADOS:
+1) El 402 de Coarena ahora dice la VERDAD: "ese modelo NO entra en tu
+   capa gratuita (claude-fable-5 es de pago)" - antes mentia con
+   "no acepta el modelo" y te mandaba a buscar un nombre que si existia.
+2) "modelo de coarena  gpt-6-luna" (doble espacio) y
+   "modelo de coarena <gpt-6-luna>" (con <>) YA se entienden: la orden
+   tolera espacios de mas, <>, comillas y corchetes, y CONSERVA las
+   mayusculas del modelo (SambaNova usa DeepSeek-V3.1 tal cual).
+   Antes caia al cerebro chico, que FABULABA "Entendido, usaremos
+   gpt-6-luna" sin guardar NADA - por eso el siguiente "programa:"
+   seguia con claude-fable-5. Ahora confirma "GUARDADO de verdad".
+3) RESPALDO AUTOMATICO: si el primer cerebro falla (402, clave mala,
+   lo que sea), la Programadora AVISA y sigue con el siguiente
+   (Coarena -> SambaNova -> Groq -> Gemma local) en el MISMO encargo,
+   en vez de rendirse a la primera.
+PARA ESTRENAR: di "modelo de coarena gpt-6-luna" (o el que prefieras
+de tu lista) y repite tu "programa: ...".
+PRUEBAS: 272/272 - incluye las dos frases EXACTAS de tu reporte.
+
+
+=====================================================================
+v0.13.0 - E6b-2: EL EQUIPO DE LA PROGRAMADORA (tu diagrama, en Node)
+=====================================================================
+Mismo comando de siempre:   programa: <lo que quieras>
+Pero ahora trabaja un EQUIPO (main/programadora/agentes.js):
+  PLANIFICADORA (cerebro de apoyo): descompone en 3-7 tareas con
+    criterios de aceptacion medibles.
+  ARQUITECTA (apoyo): decide la estructura mas simple que cumpla.
+  CODER (cerebro POTENTE): escribe el proyecto completo.
+  EXECUTOR (la jaula de siempre): node/python, captura stdout/stderr.
+  DOCTORA (POTENTE): si fallo, diagnostica la causa raiz y parcha;
+    si el error se REPITE identico, cambia de enfoque radicalmente.
+  REVISORA (apoyo): calidad y seguridad; puede pedir UNA ronda de
+    cambios (sin perfeccionismo); si esta muda, vale la ejecucion.
+  MEMORIA DE ERRORES: taller/memoria-errores.json - las lecciones
+    (error + cura) persisten ENTRE encargos y entran al prompt del
+    Coder; tope 30, las viejas se van.
+  BITACORA: cada proyecto lleva _bitacora.md adentro con el rastro
+    completo de decisiones del equipo (el "reasoning trace").
+REPARTO ACORDADO (cuida tu capa gratuita): la nube potente SOLO para
+Coder y Doctora (max 1 llamada potente por ronda); Planificadora,
+Arquitecta y Revisora van con Groq o Gemma local. REGLA DE HIERRO:
+si un cerebro de apoyo calla o fabula, el encargo SIGUE (lo confiesa
+en una burbuja); jamas muere por culpa de un rol de apoyo.
+El orquestador vive en Node (Marionett ya era el director); Rust
+queda reservado para oido.exe (E6e), como acordamos.
+PRUEBAS: 280/280 (antes 272): equipo feliz, Doctora con diagnostico,
+Revisora que rechaza y se corrige, apoyos muertos que no matan nada,
+anti-bucle "cambia de enfoque", memoria entre encargos con tope.
+
+
+=====================================================================
+v0.14.0 - E6b-3: OPENROUTER + CLAVES DOBLES + MODELOS GRATIS REALES
+=====================================================================
+1) COARENA ARREGLADA SOLA: al arrancar, si tu modelo era gpt-6-luna o
+   claude-fable-5, pasa UNA vez a deepseek-v4-1-flash-1017 (el que
+   pediste). Si despues eliges otro, nadie te lo vuelve a pisar.
+2) OPENROUTER, nube nueva (openrouter.ai/keys, 300+ modelos, ~50 gratis):
+   clave openrouter TU_CLAVE  /  usa openrouter  /  modelos gratis de
+   openrouter. Modelo por defecto: qwen/qwen3-coder:free (el mejor
+   gratis para programar). La Programadora la usa sola en su orden:
+   Coarena -> SambaNova -> OpenRouter -> Groq -> Gemma local.
+3) CLAVES DOBLES (o triples) POR EMPRESA: repite "clave groq OTRA" y
+   la nueva SE SUMA (ya no pisa). Con 2+ cuentas Marionett ROTA entre
+   ellas en cada llamada (mas velocidad) y si una choca con el limite
+   429 pasa a la otra EN LA MISMA llamada (menos esperas). "borra
+   claves de <nube>" las quita todas. "estado de nubes" muestra
+   cuantas cuentas hay por empresa (enmascaradas).
+4) PANEL DE CONFIGURACION NUEVO (bandeja -> Configuracion): apartado
+   de claves para LAS 4 EMPRESAS (Groq, SambaNova, Coarena,
+   OpenRouter); varias claves separadas por coma en cada campo.
+5) MODELOS GRATIS MAS POTENTES, SIN FABULAS: "modelos gratis de
+   openrouter" filtra los de precio 0 publicado (ordenados por
+   contexto); "modelos gratis de coarena/sambanova" los PRUEBA uno
+   por uno con tu clave (1 token cada uno) y te da el veredicto real:
+   GRATIS para ti / DE PAGO (402) / sin veredicto.
+6) CLAVES DESDE EL TELEFONO: en el vinculo (E5c) escribe
+   "clave openrouter TU_CLAVE" y llega al mismo guardian de la PC:
+   ni la clave ni la orden quedan en el historial.
+PRUEBAS: 292/292 (antes 280).
+
+
+=====================================================================
+v0.14.1 - arreglos de CAMPO: el vinculo sordo y la Gemma "vacia"
+=====================================================================
+1) EL VINCULO YA TE ENTIENDE: "vinculo telefono", "vincular mi
+   telefono", "Vincular telefono", "conectar el celular"... todas
+   encienden el puente (antes solo "vincula mi telefono" exacto y
+   el resto caia al cerebro chico).
+2) LA GEMMA "VACIA" NO ESTABA VACIA: tu registro mostro 260 tokens
+   generados con 200 OK y aun asi "respuesta vacia". El Ollama nuevo
+   puede devolver el texto en message.thinking (content vacio) o
+   incrustado entre <think>...</think>. Ahora Marionett rescata el
+   texto de donde venga: content -> thinking -> dentro de <think>.
+   Un vacio DE VERDAD se sigue confesando como vacio.
+PRUEBAS: 294/294 - incluyen tus TRES frases exactas del reporte y
+los tres formatos de respuesta del Ollama nuevo.
+
+
+=====================================================================
+v0.14.2 - arreglo de CAMPO: el "Thinking Process" que se filtro
+=====================================================================
+En tu prueba (exitosa: el equipo entrego la lista de tareas en ronda 2
+con la Revisora corrigiendo al Coder), una burbuja espontanea mostro
+el MONOLOGO INTERNO en ingles de un modelo razonador. Defensa en 3 capas:
+1) main/razonamiento.js (nuevo): quita los bloques <think>...</think>
+   y detecta el CoT crudo ("Thinking Process", "Analyze the Request"...).
+2) Groq y TODAS las nubes (DeepSeek incluido) limpian el <think> antes
+   de entregar cualquier respuesta.
+3) El comentario espontaneo tiene guardia propia: si lo que volvio es
+   monologo o un ensayo de mas de 40 palabras (pedi 25), MEJOR CALLA
+   - nadie espera una burbuja espontanea, no hay que asustar con una rara.
+PRUEBAS: 296/296 - incluye el texto EXACTO que se te filtro.
+
+
+=====================================================================
+v0.14.3 - CIRUGIA DE RAIZ: el monologo interno en el CHAT ("hola")
+=====================================================================
+La 2da fuga (el "Thinking Process" respondiendo a tu "hola") revelo el
+agujero de fondo: el modelo gasta sus tokens RAZONANDO en ingles y se
+corta antes de responder. Tres arreglos de raiz:
+1) OLLAMA: se le pide think:false (la respuesta, no el ensayo). Si tu
+   Ollama no conoce ese campo, se detecta y se repite sin el (una vez,
+   y se recuerda). El rescate desde message.thinking ahora FILTRA: si
+   lo que hay ahi es monologo crudo, vacia honesta en vez de fuga.
+2) GROQ: gpt-oss en el CHAT va con reasoning_effort=low (antes solo
+   las misiones lo usaban) - deja presupuesto para hablar.
+3) GUARDIAN DE LA BURBUJA (cerebro.responder): si CUALQUIER cerebro
+   devuelve monologo como respuesta, se intercepta y te dice "mi
+   cerebro se puso a razonar en voz alta, repiteme" - al chat JAMAS
+   llega CoT, venga de donde venga.
+PRUEBAS: 299/299 - con los textos EXACTOS de tus dos fugas.
+
+
+=====================================================================
+v0.15.0 - TSUNDERE V1: corazon determinista con memoria de verdad
+=====================================================================
+Marionett cambia de personalidad: TSUNDERE (seca y burlona por fuera,
+leal por dentro; se ablanda con HECHOS, no con palabras). Lo clave:
+el LLM NO decide que siente - un motor afectivo en Node (puro, sin
+dependencias, cero costo por turno) lleva 4 ejes (calidez, afinidad,
+vulnerabilidad, energia) con decaimiento asimetrico: el carino se
+enfria con el tiempo, el RENCOR solo se repara con disculpas o
+promesas cumplidas. Arranca 70:30 tsun:dere y con meses de buen trato
+llega a lo sumo a 45:55 - jamas empalagosa.
+
+QUE HAY NUEVO (main/persona/ + main/memoria/ledger.js):
+1) afecto.js    - motor determinista (port del diseno tsundere-arch):
+                  regimenes GLACIAL/TSUNDERE/BALANCED/SOFT_DERE/OPEN
+                  con histeresis, tope +-12 por turno, saturacion de
+                  rachas, jailbreak NO toca afinidad.
+2) eventos.js   - clasificador por REGLAS es-PE (sin LLM): cada
+                  deteccion guarda su PISTA; nada de cajas negras.
+3) nucleo.js    - LA VOZ UNICA: Groq, Ollama y las 4 nubes reciben el
+                  MISMO sistema (se pago el bug de las 3 personalidades
+                  divergentes). REGLA DE HIERRO intacta letra a letra.
+4) seguridad.js - CRISIS => texto FIJO con Linea 113 MINSA opcion 5 y
+                  SAMU 106 (jamas generado por un modelo); "ya basta"
+                  => un turno neutral sin teatro.
+5) lint.js      - filtro de salida AP01-AP09: romper personaje,
+                  fabular acciones, filtrar prompt/estado o crueldad
+                  real NO llegan a la burbuja.
+6) ledger.json  - apodos, promesas y agravios: "me prometiste X" ahora
+                  tiene memoria. Los agravios NO caducan solos.
+7) Persistencia - afecto.json (escritura atomica) + afecto-eventos.jsonl
+                  (bitacora para recalibrar deltas a las 2 semanas).
+8) Misiones     - modo TRABAJO pegado a la mision REAL (cero teatro
+                  mientras trabaja); exito/fracaso VERIFICADO puntua.
+
+ORDENES NUEVAS DE CHAT:
+  "como te sientes?"      -> transparencia total (regimen, ratio y QUE
+                             evento la movio - mecanica, no numerito fugado)
+  "borra tu rencor"       -> perdon explicito: deficits al baseline
+  "personalidad calida"   -> vuelve la voz clasica pre-V1
+  "personalidad tsundere" -> regresa el corazon nuevo (es el defecto)
+
+PRUEBAS: 346/346 (47 nuevas: 15 invariantes del motor + clasificador +
+seguridad + lint + ledger + persistencia + integracion cerebro).
+Config nueva: personalidad ('tsundere' por defecto). Sin dependencias
+nuevas, sin costo extra por turno, todo offline salvo el chat de siempre.
+
+
+=====================================================================
+v0.16.0 - E6c LA EDITORA DE VIDEOS: ffmpeg determinista por chat/voz
+=====================================================================
+Marionett edita video SIN que el LLM toque nada: ordenes por regex
+es-PE, argumentos de ffmpeg como ARRAY (cero shell, cero inyeccion),
+y verificacion contra el disco antes de cantar victoria.
+
+ORDENES NUEVAS (nombre a secas o ruta completa; el nombre lo busca
+en tus carpetas de usuario, como las misiones):
+  "corta <video> de 0:10 a 1:30"  - recorte instantaneo sin recodificar
+                                    (stream copy; el inicio cae en el
+                                    fotograma clave mas cercano)
+  "une <video1> y <video2>"       - concat sin perdida (mismos codecs)
+  "extrae el audio de <video>"    - a mp3 (lame q2)
+  "convierte <x> a mp4|mp3|gif|webm|wav|m4a"  (gif: 12fps, 480px)
+  "comprime <video>"              - H.264 CRF 28 + aac 128k
+  "subtitula <video>"             - SU PROPIO oido whisper genera el
+                                    .srt CON tiempos, 100% en tu PC
+  "que sabes editar?"             - la ayuda
+
+REGLAS DE LA CASA:
+ - JAMAS pisa tu original: salida nueva con sufijo (-corte, -audio,
+   -comprimido, -subtitulos...; si existe, -2, -3...) y ffmpeg con -n.
+ - Trabajo pesado en SEGUNDO PLANO: el chat responde al toque y el
+   resultado llega por burbuja, ya verificado (existe y pesa > 0).
+   Si ffmpeg falla, te enseno su codigo y la cola de su stderr.
+ - Sin ffmpeg instalado te dicta la receta exacta:
+     winget install Gyan.FFmpeg
+   (gratis, 1 minuto; lo busca en PATH y en las carpetas tipicas).
+
+SUBTITULOS (el plato fuerte): ffmpeg saca el audio a wav mono 16kHz,
+el servidor de voz local gana el endpoint /subtitular (faster-whisper
+ya traia los tiempos de cada frase; antes se botaban) y Marionett arma
+el .srt junto al video. VLC lo agarra solo. Video mudo => NO escribe
+un .srt vacio, te lo dice de frente.
+
+CODIGO: main/editora/editora.js (puro, io inyectado), voz/servidor_voz.py
+(+/subtitular con beam 2 y contexto arrastrado), main/voz/voz.js
+(+subtitular, timeout 10 min), main.js (io real: spawn con array,
+deteccion de ffmpeg con cache, oido via mayordomo).
+PRUEBAS: 366/366 (20 nuevas de la Editora, con io falso: sin ffmpeg real).
+
+
+=====================================================================
+v0.17.0 - E6c-2 LA EDITORA COMPLETA + LA EDITORA CON CEREBRO
+=====================================================================
+Tu critica fue justa: 6 verbos era un esqueleto. Ahora la cocina
+completa (todo ffmpeg local, arrays sin shell, -n sin pisar nada,
+verificacion contra el disco):
+
+CORTES:  quita de 2:00 a 3:00 de <v> (2 cortes + re-union, copy)
+         une <a> y <b> con fundido (xfade + acrossfade de 1s)
+         une <a> y <b> ahora PRE-CHEQUEA codecs con ffprobe: si no
+         casan NO pega a ciegas (te ofrece el fundido o convertir)
+AUDIO:   silencia <v> / normaliza <v> (EBU R128 -16 LUFS, el arreglo
+         del 90% de videos caseros) / sube|baja el volumen de <v>
+         [al doble|a la mitad] / ponle la musica <m> a <v> (mezcla 25%)
+RITMO:   acelera|ralentiza <v> [al doble|a la mitad|a 1.5] - atempo
+         encadenado: el tono de la voz se conserva (cero chipmunks)
+IMAGEN:  rota <v> 90|180|270 / voltea <v> / escala <v> a 480|720|1080
+         haz <v> vertical (crop 9:16 centrado: WhatsApp/TikTok)
+         ponle fundido a <v> (in/out 0.7s; mide duracion con ffprobe)
+         ponle marca de agua <logo> a <v> / ponle el texto "..." a <v>
+         saca una foto de <v> en 1:23 (jpg calidad alta)
+FORMATO: el GIF ahora lleva PALETA PROPIA (palettegen/paletteuse:
+         colores de verdad, no lavados)
+INFO:    "que tiene <v>?" - radiografia ffprobe: duracion, codecs,
+         resolucion, peso, Mbps, y si es MUDO te lo dice
+VOZ:     "incrusta los subtitulos en <v>" - genera el .srt con el oido
+         (o REUTILIZA el ya hecho: no transcribe dos veces) y lo quema
+         con force_style legible; ruta Windows escapada para el filtro
+
+LA EDITORA CON CEREBRO (el salto):
+  "edita <pedido libre>" -> el LLM arma un plan usando SOLO ordenes
+  del catalogo; CADA paso se valida con el parser real (un paso
+  inventado = plan ENTERO descartado ensenandote que propuso); el
+  plan se te muestra numerado y NADA corre sin tu "si". La ejecucion
+  encadena: paso 2 trabaja sobre la salida del paso 1 (palabra clave
+  "resultado"), cada paso verificado; si uno falla, parte honesto y
+  lo avanzado NO se bota. El cerebro PROPONE, el catalogo DISPONE,
+  tu firmas - misma filosofia del equipo E6b.
+
+CODIGO: main/editora/editora.js (cocina + ejecutarOrden + planes),
+main/editora/chef.js (planificadora: prompt catalogo + validacion),
+main.js (ffprobe JSON, fuente del sistema para drawtext, consultar).
+PRUEBAS: 380/380 (34 de la editora: parser completo, args, escapes
+de filtros Windows, quitar=3 pasadas, pre-chequeo de codecs, chef
+con cerebro falso, encadenado real, "no" sin tocar nada, fallo a
+mitad de plan con parte honesto).
+
+
+=====================================================================
+v0.17.1 - BUSQUEDA PROFUNDA: todo el almacenamiento, no solo el perfil
+=====================================================================
+Pregunta justa del usuario: "puede buscar en TODO el almacenamiento?"
+Respuesta honesta de v0.17.0: NO - solo carpetas de usuario y 4
+niveles bajo el perfil (un video en D:\grabaciones era invisible).
+Ahora:
+ - "busca a fondo <nombre>" (o "busca en todos los discos ...")
+   rastrea TODOS los discos fijos (C:, D:, lo que haya) via
+   Get-PSDrive, saltando Windows/Program Files/AppData/node_modules/
+   papelera. Sin extension busca nombre.* . Corre EN FONDO (avisa
+   antes que toma minutos) y entrega rutas con peso + la orden lista
+   para copiar ("comprime D:\...\charla.mp4").
+ - Cuando una orden normal no encuentra el archivo en tus carpetas,
+   la propia Marionett te sugiere la busqueda profunda.
+ - El chef NO puede meter "busca a fondo" en un plan (el plan edita,
+   no rastrea).
+CODIGO: win32.guionBuscarTodosDiscos (puro, testeado) +
+buscarArchivoEnTodosLosDiscos (timeout 10 min); editora tipo 'buscar'.
+PRUEBAS: 385/385 (5 nuevas).
+
+=== v0.18.0 (E6d: GUARDAESPALDAS) ===
+Qué llega:
+  - NUEVO main/guardia/guardaespaldas.js: tu guardaespaldas digital.
+    HONESTIDAD PRIMERO: es COMPLEMENTO de Windows Defender, jamás su
+    reemplazo. Él es el músculo; Marionett son los ojos y la voz.
+  - Vigilancia EN VIVO de Descargas (fs.watch + 3 s de calma por archivo):
+      * disfraces de nombre: doble extensión (factura.pdf.exe), truco
+        RLO U+202E (nombre al revés), colchón de espacios antes del .exe,
+        extensiones raras (.scr .pif .hta .vbs .cmd ...);
+      * hash SHA-256 contra base local de firmas (incluye EICAR para que
+        pruebes la alarma en vivo SIN malware real: baja eicar.com de
+        eicar.org y mira la burbuja saltar).
+  - Línea base del ARRANQUE (Run/RunOnce + carpeta Inicio + tareas no
+    Microsoft): «¿qué hay nuevo en el arranque?» compara; nada se vuelve
+    "normal" sin tu «acepta el arranque». Revisión silenciosa 30 s después
+    de abrir la app: solo habla si apareció algo nuevo.
+  - Defender como músculo: «estado del guardaespaldas» lee
+    Get-MpComputerStatus de verdad; «escanea <archivo>» lanza MpCmdRun
+    -Scan -ScanType 3 (0=limpio, 2=amenaza, tal cual).
+  - Reparto de territorio: «escanea el disco / a fondo / D» sigue siendo
+    de la Limpiadora; el guardaespaldas solo toma archivos concretos.
+  - «analiza mis descargas»: barrido de los últimos 7 días (máx 25).
+  - «activa/desactiva el guardaespaldas» (persistido en config.json;
+    apagar NO apaga Defender y la app te lo dice).
+Cómo aplicar: reemplaza main/ completo y package.json. Sin dependencias
+nuevas, sin tocar voz/ ni visión/. Suite: 401/401.
+Prueba sugerida: abre la app, escribe «¿qué hay nuevo en el arranque?»
+(primera foto), luego baja eicar.com a Descargas y espera la burbuja.

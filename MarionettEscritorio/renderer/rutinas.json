@@ -1,0 +1,55 @@
+{
+  "presentate": {
+    "titulo": "Presentarse",
+    "pasos": [
+      { "accion": "giro", "grados": 18, "ms": 400 },
+      { "accion": "emocion", "nombre": "HAPPY", "ms": 400 },
+      { "accion": "gesto", "nombre": "saludar", "ms": 1500 },
+      { "accion": "emocion", "nombre": "NEUTRAL", "ms": 300 },
+      { "accion": "reset", "ms": 400 }
+    ]
+  },
+  "saludo_corto": {
+    "titulo": "Saludo rápido",
+    "pasos": [
+      { "accion": "emocion", "nombre": "HAPPY", "ms": 250 },
+      { "accion": "gesto", "nombre": "saludar", "ms": 1200 },
+      { "accion": "emocion", "nombre": "NEUTRAL" }
+    ]
+  },
+  "celebracion": {
+    "titulo": "Celebración",
+    "pasos": [
+      { "accion": "emocion", "nombre": "EXCITED", "ms": 300 },
+      { "accion": "baile", "estilo": "fiesta", "bpm": 128, "ms": 3500 },
+      { "accion": "gesto", "nombre": "reir", "ms": 1200 },
+      { "accion": "emocion", "nombre": "HAPPY" }
+    ]
+  },
+  "pensando": {
+    "titulo": "Pensando la respuesta",
+    "pasos": [
+      { "accion": "emocion", "nombre": "THINKING", "ms": 300 },
+      { "accion": "gesto", "nombre": "pensar", "ms": 2200 },
+      { "accion": "emocion", "nombre": "NEUTRAL" }
+    ]
+  },
+  "avergonzada": {
+    "titulo": "Le da vergüenza",
+    "pasos": [
+      { "accion": "emocion", "nombre": "EMBARRASSED", "ms": 300 },
+      { "accion": "gesto", "nombre": "avergonzar", "ms": 1800 },
+      { "accion": "giro", "grados": -10, "ms": 300 },
+      { "accion": "reset", "ms": 400 }
+    ]
+  },
+  "despedida": {
+    "titulo": "Despedida",
+    "pasos": [
+      { "accion": "emocion", "nombre": "SHY", "ms": 300 },
+      { "accion": "gesto", "nombre": "saludar", "ms": 1500 },
+      { "accion": "reset", "ms": 300 },
+      { "accion": "emocion", "nombre": "NEUTRAL" }
+    ]
+  }
+}

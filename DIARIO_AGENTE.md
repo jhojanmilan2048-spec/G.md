@@ -1418,3 +1418,27 @@ el crash era lo que impedía llegar a esa pantalla.
    `perceptor?.close()` en onDestroy.
 
 **Verificación**: batería **364 ok EXIT=0 ×2** · cero emojis ✓.
+
+## Escritorio v0.47.0 (E13) — VIDA PROPIA + CONCIENCIA (13/12/2026)
+
+**Él lo pidió**: «dejaré de lado Android, sigamos con el Escritorio» —
+se revierte la pausa del traspaso (§3). Localización: el fuente estaba
+dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
+`MarionettEscritorio-fuente-v0.46.1.zip` (leído su
+`TRASPASO_PARA_LA_SIGUIENTE_IA.md` entero).
+
+- **Línea base**: v0.46.1 (E12l),688/688 pruebas con
+  `node --test pruebas/*.test.mjs` (el modo directorio NO funciona).
+- **E13 — lo que el PC no tenía**: port de Android al
+  `renderer/AvatarWebView.html` — `vidaPulso`/`vidaElegir` (21 ociosas
+  por hora, sin azar), `concienciaPulso`/`concienciaPensar` (ella
+  PRIMERA:60-108 s, silencio>300 s, eventos del día), `EMO_CUERPO`
+  (la emoción del chat se SIENTE en el cuerpo, ventana25 s),
+  `VIDA_VALENCIA`, gates M33 (sin `isListening`), +23 gestos
+  portados (OCIOSAS+llorar+suspirar), `franjaDeHora`.
+- **Cableado nuevo**: `AndroidBridge.onPensamiento` →
+  `motor:pensamiento` → `decirEspontaneo` (burbuja + voz + historial).
+- **Tests**: +9 → **697/697 ×2 EXIT=0**; sin dependencias nuevas
+  (sigue sin `npm install` para aplicar).
+- **Aplicar en su PC**: extraer SOBRE `D:\app\MarionettEscritorio-E1`
+  (reemplazar todo), sin npm install; `npm start`.

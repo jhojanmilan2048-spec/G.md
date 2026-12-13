@@ -1,0 +1,178 @@
+/**
+ * Configuración persistente de Marionett Escritorio.
+ *
+ * Se guarda como JSON plano en la carpeta de datos del usuario
+ * (`%APPDATA%/marionett-escritorio/config.json` en Windows). La clave de
+ * Groq la pone el usuario a mano o desde la interfaz: NUNCA viaja en el
+ * paquete de la app, igual que en la versión Android (`local.properties`).
+ *
+ * El módulo es puro Node (sin dependencias de Electron) para poder
+ * probarlo con `node --test` pasándole un directorio temporal.
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+/** Valores por defecto de toda la configuración. */
+const CONFIG_POR_DEFECTO = Object.freeze({
+    /** Clave de la API de Groq aportada por el usuario (vacía = sin nube). */
+    groqApiKey: '',
+    /** Modelo de Groq para el chat. */
+    groqModelo: 'openai/gpt-oss-20b',
+    /** La ventana del avatar permanece sobre las demás. */
+    siempreEncima: true,
+    /** Posición y tamaño recordados de la ventana del avatar. */
+    ventana: { x: null, y: null, ancho: 420, alto: 640 },
+    /** Nivel de autonomía del Ordenador: 'sugerir' | 'confirmar' | 'automatico'. */
+    autonomia: 'confirmar',
+    /** Personalidad de la voz (V1): 'tsundere' (motor afectivo) | 'calida' (clásica). */
+    personalidad: 'tsundere',
+    /** E6d: vigilancia de descargas del guardaespaldas (Defender aparte). */
+    guardiaActiva: true,
+    /** Carpetas a ordenar (vacío = Descargas y Escritorio del usuario). */
+    carpetasOrden: [],
+    /** Modo mascota: vida propia en el escritorio (pasea, persigue, se trepa). */
+    modoMascota: true,
+    /** Carácter de la mascota: 'tranquila' | 'juguetona' | 'salvaje'. */
+    intensidadMascota: 'salvaje',
+    /** Comentarios espontáneos sobre la ventana activa (solo el título viaja a Groq). */
+    comentariosMascota: true,
+    /** Puerto del servidor local de visión (OmniParser, E4). */
+    visionPuerto: 8765,
+    /** Puerto del servidor local de voz (faster-whisper, E5b). */
+    vozPuerto: 8777,
+    /** El oído está encendido (se cambia por chat: «activa/apaga la voz»). */
+    vozActiva: false,
+    /** E6e: motor del oído: 'python' (clásico, faster-whisper en venv) o
+     *  'cpp' (oido.exe: whisper.cpp oficial, sin Python). Se cambia por
+     *  chat: «usa el oído nuevo» / «usa el oído clásico». */
+    oidoMotor: 'python',
+    /** E11: el Pulso — saludos e iniciativa espontánea de compañera.
+     *  Se apaga por chat: «no comentes sola» / vuelve con «comenta cuando quieras». */
+    pulsoActivo: true,
+    /** E12: proyectos propios — Marionett inicia trabajo sola cuando el
+     *  usuario está tranquilo. «No inicies proyectos» lo apaga por chat. */
+    iniciativaPropia: true,
+    /** E6e: ruta de whisper-server.exe tras «instala mi oído nuevo». */
+    oidoExe: '',
+    /** E6e: modelo ggml del oído nuevo (vive junto al exe). */
+    oidoModelo: 'ggml-small-q5_1.bin',
+    /** P1: habla en voz alta (Piper local). Apagada hasta que él la pida. */
+    hablaActiva: false,
+    /** P1: ruta de piper.exe tras «instala tu voz». */
+    hablaExe: '',
+    /** P1: voz instalada (es_AR-daniela-high = Daniela, femenina, latam). */
+    hablaModelo: 'es_AR-daniela-high',
+    /** Tope duro de turnos por misión con ojos (el «juez con presupuesto»). */
+    presupuestoMision: 20,
+    /** Motor del cerebro: 'groq' (nube) u 'ollama' (local, E5a).
+     *  Se cambia por chat: «usa el cerebro local» / «usa groq». */
+    motor: 'groq',
+    /** Modelo local de Ollama (gemma4:e2b, 4.6 GB: cabe junto a los ojos). */
+    ollamaModelo: 'gemma4:e2b',
+    /** Puerto del servidor local de Ollama. */
+    ollamaPuerto: 11434,
+    /** Bodega de modelos hallada por el rastreador («busca mis modelos
+     *  de ollama»): el mayordomo arranca su serve apuntando AQUÍ.
+     *  Vacía = usar las carpetas estándar. */
+    ollamaDirModelos: '',
+    /** Nubes potentes del usuario (E6b): claves y modelos. */
+    sambanovaApiKey: '',
+    sambanovaModelo: 'DeepSeek-V3.1',
+    coarenaApiKey: '',
+    coarenaModelo: 'deepseek-v4-1-flash-1017',
+    openrouterApiKey: '',
+    openrouterModelo: 'qwen/qwen3-coder:free',
+    /** Claves EXTRA por empresa (2da cuenta, 3ra…): se ROTA entre ellas
+     *  para esquivar los límites de la capa gratuita. */
+    groqApiKeys: [],
+    sambanovaApiKeys: [],
+    coarenaApiKeys: [],
+    openrouterApiKeys: [],
+    /** Migraciones one-shot ya aplicadas (jamás pisar al usuario dos veces). */
+    migracionesHechas: [],
+    /** Cerebro de la Programadora: 'auto' elige el más potente con clave. */
+    programadoraMotor: 'auto',
+    /** Rondas máximas del ciclo escribir→ejecutar→corregir. */
+    programadoraRondas: 3,
+    /** Puerto del vínculo teléfono↔PC (E5c, LAN sin nube). */
+    vinculoPuerto: 8790,
+    /** Token secreto del vínculo ('' = teléfono sin vincular). */
+    vinculoToken: '',
+    /** Decisión del usuario (2026-11-14): capturas a la nube permitidas.
+     *  Hoy el flujo manda SOLO textos de elementos a Groq; este permiso
+     *  habilita adjuntar capturas si algún día hay modelo de visión. */
+    capturasANube: true
+});
+
+/** Ruta del archivo de configuración dentro de `dirDatos`. */
+function rutaConfig(dirDatos) {
+    return path.join(dirDatos, 'config.json');
+}
+
+/**
+ * Lee la configuración fusionada con los valores por defecto.
+ * Un archivo corrupto o ausente nunca tumba la app: se vuelve al defecto.
+ */
+function leerConfig(dirDatos) {
+    try {
+        const crudo = fs.readFileSync(rutaConfig(dirDatos), 'utf8');
+        const datos = JSON.parse(crudo);
+        return {
+            ...CONFIG_POR_DEFECTO,
+            ...datos,
+            ventana: { ...CONFIG_POR_DEFECTO.ventana, ...(datos.ventana || {}) }
+        };
+    } catch (_e) {
+        return { ...CONFIG_POR_DEFECTO, ventana: { ...CONFIG_POR_DEFECTO.ventana } };
+    }
+}
+
+/**
+ * Guarda la configuración (escritura atómica: tmp + rename) y la devuelve
+ * ya fusionada. Solo persiste claves conocidas para no acumular basura.
+ */
+function guardarConfig(dirDatos, cambios) {
+    const actual = leerConfig(dirDatos);
+    const nueva = {
+        ...actual,
+        ...filtrarClavesConocidas(cambios),
+        ventana: { ...actual.ventana, ...((cambios && cambios.ventana) || {}) }
+    };
+    fs.mkdirSync(dirDatos, { recursive: true });
+    const tmp = rutaConfig(dirDatos) + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(nueva, null, 2), 'utf8');
+    fs.renameSync(tmp, rutaConfig(dirDatos));
+    return nueva;
+}
+
+/** Deja pasar únicamente claves que existen en la configuración por defecto. */
+function filtrarClavesConocidas(cambios) {
+    const limpio = {};
+    if (!cambios || typeof cambios !== 'object') return limpio;
+    for (const clave of Object.keys(CONFIG_POR_DEFECTO)) {
+        if (clave in cambios && clave !== 'ventana') limpio[clave] = cambios[clave];
+    }
+    return limpio;
+}
+
+/**
+ * Migraciones ONE-SHOT al arrancar. 2026-11: el defecto viejo de Coarena
+ * (claude-fable-5) resultó DE PAGO (402) y el usuario pidió pasar de
+ * gpt-6-luna a deepseek-v4-1-flash-1017. Se corrige UNA vez y se anota:
+ * si después él elige otro modelo, nadie se lo vuelve a pisar.
+ */
+function migrarConfig(dirDatos) {
+    const actual = leerConfig(dirDatos);
+    const hechas = Array.isArray(actual.migracionesHechas) ? actual.migracionesHechas : [];
+    const MARCA = 'coarena-flash-1017';
+    if (hechas.includes(MARCA)) return actual;
+    const cambios = { migracionesHechas: hechas.concat(MARCA) };
+    if (actual.coarenaModelo === 'claude-fable-5' || actual.coarenaModelo === 'gpt-6-luna') {
+        cambios.coarenaModelo = 'deepseek-v4-1-flash-1017';
+    }
+    return guardarConfig(dirDatos, cambios);
+}
+
+module.exports = { CONFIG_POR_DEFECTO, leerConfig, guardarConfig, rutaConfig, migrarConfig };

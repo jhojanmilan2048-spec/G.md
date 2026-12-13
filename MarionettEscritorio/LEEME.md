@@ -1,0 +1,342 @@
+# Marionett Escritorio — v0.47.0 (E13: VIDA PROPIA + CONCIENCIA)
+
+## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
+
+Marionett ahora puede pensar DENTRO de tu PC con Gemma 4 vía
+[Ollama](https://ollama.com) (gratis). El LLM es una capa reemplazable:
+chat, comentarios de mascota y misiones con ojos usan el motor que elijas.
+
+- **«usa el cerebro local»** → Gemma vía Ollama. Nada de lo que hablamos
+  sale de tu computadora: ni chat, ni memoria, ni misiones. Solo cambia
+  si Ollama está realmente corriendo y con el modelo descargado (si no,
+  te da los pasos exactos y se queda como estaba — jamás un chat muerto).
+- **«usa groq»** → vuelve a la nube cuando quieras.
+- **«¿qué cerebro usas?»** → te lo dice sin rodeos.
+- **«usa el modelo gemma4:12b»** → cambia el modelo local (el que tengas).
+
+Instalación (una vez): instala Ollama de ollama.com (Windows) y corre
+`ollama pull gemma4:e2b` (4.6 GB). El e2b convive bien con los ojos en
+los 8 GB de la RTX 4060; `gemma4:e4b` (6.6 GB) es el equilibrio si la
+visión está apagada; `gemma4:12b` (7.7-8 GB) razona mejor pero NO cabe
+entero en 8 GB — Ollama lo derrama a RAM y se siente lento.
+
+
+## La VOZ (nuevo en v0.9, E5b) — Whisper 100 % en tu PC
+
+Marionett ahora tiene OÍDO, y es local de verdad: el micrófono se
+transcribe con faster-whisper en tu RTX 4060 (o en CPU si la VRAM anda
+llena). **Ni un byte de audio sale de tu computadora.**
+
+Instalación (una vez, ~0.7 GB, commit fijado y SHA-256 verificado):
+
+    cd voz
+    powershell -ExecutionPolicy Bypass -File instalar_voz.ps1
+    venv\Scripts\python.exe servidor_voz.py      ← déjalo abierto
+
+Uso:
+
+- **«activa la voz»** (o el botón 🎤 del avatar) → el oído se enciende
+  (solo si el servidor de voz responde; si no, te doy los pasos).
+- Di **«Marionett, limpia el disco»** → el nombre es la llave; la orden
+  entra por LA MISMA puerta que el chat (Operadora, Limpiadora,
+  Ordenador, cerebro… todo responde a la voz igual que al teclado).
+- **«Marionett»** a secas → «Te escucho» y te doy 15 segundos de
+  atención para la orden.
+- **«apaga la voz»** / 🎤 → micrófono libre. «¿me escuchas?» → estado.
+
+Detalles honestos: entiende «marioneta», «mario net» y otras grafías
+con las que Whisper escribe mi nombre; filtra las alucinaciones
+clásicas del silencio («Subtítulos realizados por…», «Gracias.»); y la
+conversación ajena SIN mi nombre se ignora siempre.
+
+## La Limpiadora (nuevo en v0.7) — recupera tu disco C:
+
+Cuando C: se pone rojo, Marionett te ayuda en dos movimientos:
+
+- **«analiza el disco»** (o «¿por qué está lleno el disco C?») → la
+  radiografía: cuánta basura segura hay (papelera, temporales, descargas
+  viejas de Windows Update, caché de Delivery Optimization), más lo que
+  SOLO TE INFORMA con cifras — hibernación, Windows.old y tus 10
+  programas más pesados — con la instrucción exacta por si decides
+  actuar tú. Para MIRAR las carpetas de sistema Windows exige permiso:
+  acepta la ventana UAC que aparece (si la cancelas, mide lo que puede
+  y te avisa que las cifras son parciales). La medición se recuerda
+  5 minutos: analizar y luego limpiar no pide permiso dos veces.
+- **«analiza el disco D:»** (o «revisa todos mis archivos», «analiza los
+  discos C y D») → exploración A FONDO, archivo por archivo: las carpetas
+  que más pesan, los archivos gigantes (≥200 MB) y la basura reconocible
+  (.tmp, .old, .bak, .dmp, instaladores olvidados en Descargas…), todo
+  **con su ruta exacta** para que borres con el dedo en el mapa. Toma
+  varios minutos por disco; llega una burbuja por unidad. Ella solo
+  señala: no borra archivos tuyos jamás.
+- **«¿dónde está <programa o archivo>?»** → primero busca el programa en
+  el registro de Windows (te da su carpeta de instalación) y si no, busca
+  por nombre en D:\ y C:\Users. Con Ollama además te recuerda que los
+  MODELOS (los gigas de verdad) viven en C:\Users\<tú>\.ollama\models
+  y se liberan con «ollama rm <modelo>».
+- **«borra esa basura»** (después de una exploración) → la basura que te
+  señalé NO se destruye: se muda a `Marionett\Papelera\<fecha>` DEL MISMO
+  disco, reversible 30 días (luego se purga sola; «vacía la papelera» lo
+  adelanta). Siempre con tu «sí» por delante.
+- **«desinstala <programa>»** → lo busca entre tus programas instalados,
+  te dice cuánto pesa y, con tu «sí», LANZA SU DESINSTALADOR OFICIAL:
+  tú terminas el asistente que aparece. Ella jamás dirá «ya lo quité»
+  sin que sea verdad — y te habla claro cuando Windows no deja (p. ej.
+  Microsoft Edge está protegido fuera de la Unión Europea).
+- **«limpia el disco»** (o «libera espacio») → mide, te muestra el plan
+  con los GB por zona y espera tu **«sí»**. Solo entonces borra. Si
+  alguna zona es de sistema, Windows te mostrará UNA ventana de permiso
+  (UAC): acéptala y ella sigue sola.
+
+Reglas de hierro de la Limpiadora:
+
+1. **Solo basura universalmente segura.** Jamás toca tus documentos,
+   fotos, programas ni nada del sistema vivo. Antes de borrar las
+   descargas de Windows Update detiene el servicio y lo rearranca al
+   terminar, como manda el manual.
+2. **Nada sin tu «sí».** El plan siempre llega primero; «no» lo cancela
+   sin borrar un byte.
+3. **Cifras de verdad.** El «liberé X GB» se mide comparando el espacio
+   libre real antes y después — no es un estimado. Queda apuntado en la
+   bitácora («¿qué has hecho hoy?» lo recuerda).
+4. **Duplicados y archivos personales no son lo suyo**: para eso está el
+   Ordenador («ordena mis descargas»), que clasifica por contenido y
+   manda duplicados a cuarentena, nunca a la nada.
+
+
+## Misiones con ojos (nuevo en E4) — mouse y teclado de verdad
+
+Dile **«misión: abre el bloc de notas y escribe hola»** y Marionett:
+
+1. **Mira** tu pantalla — la captura se analiza 100 % EN TU PC con
+   OmniParser (YOLO + Florence-2 sobre tu RTX 4060). **La imagen jamás
+   sale de tu computadora**: a Groq solo viajan textos como
+   `[3] Botón Guardar @ 912,487`.
+2. **Decide** UNA acción por turno con Groq (clic, doble clic, clic
+   derecho, escribir, tecla, esperar, terminado o rendirse — siempre con
+   su motivo en español).
+3. **Actúa** con mouse y teclado reales (SendInput vía PowerShell,
+   coordenadas fraccionales inmunes al DPI, cero dependencias nuevas).
+
+Reglas duras:
+
+- **Juez con presupuesto**: máximo 20 turnos por misión. Jamás se queda
+  en bucle quemando tu clave de Groq.
+- **Permiso primero**: la primera misión pregunta (sí / no / siempre /
+  nunca), como toda la Operadora.
+- **«detente»** la frena en seco; «pausa todo» también.
+- **Honestidad**: si se rinde o se agota, te dice exactamente por qué y
+  hasta dónde llegó.
+
+### Destilado misión → receta (aprende de verdad)
+
+Si la misión se cumplió, **«guarda esto como <nombre>»** la destila a una
+receta de visión: los clics se guardan por **descripción del elemento**
+(«Botón Guardar»), no por coordenadas. Repetirla («haz la receta
+<nombre>», tras aprobar la cuarentena) usa los ojos locales y **cero
+tokens de Groq**. Si la pantalla cambió y un elemento ya no está, la
+receta se detiene y te lo dice: degradación honesta, nunca clics a ciegas.
+
+### Instalación de los ojos (opcional, una vez)
+
+`vision\instalar_vision.ps1` — descarga ~4.5 GB (PyTorch CUDA + modelos
+de OmniParser v2 y Florence-2, commits fijos, SHA-256 verificado) tras
+mostrarte todo y pedir confirmación. Luego: `venv\Scripts\python.exe
+servidor_vision.py` y a volar. Sin los ojos instalados, todo lo demás de
+la app funciona igual. Desinstalar = borrar `vision\venv` y `vision\modelos`.
+
+## La Operadora (E3b) — tus ventanas, por chat
+
+## La Operadora (nuevo en E3b) — tus ventanas, por chat
+
+Marionett ahora **opera la PC** con órdenes deterministas (cero LLM: regex y
+Win32 vía PowerShell, igual de auditable que el Ordenador):
+
+- **Abrir apps**: «abre spotify», «ábreme el bloc de notas», «lanza chrome».
+  Conoce alias en español (bloc de notas, calculadora, explorador, navegador…).
+- **Organizar ventanas**: «pon chrome a la izquierda», «maximiza spotify»,
+  «minimiza el navegador», «lleva word al centro».
+- **Secuencias**: «abre spotify y ponlo a la derecha» (entiende el pronombre).
+- **Ver**: «¿qué ventanas hay abiertas?».
+- **Confirmación con memoria**: la primera vez pregunta; responde «siempre» y
+  esa clase de acción (abrir / cerrar / mover) no vuelve a preguntar; «nunca»
+  la bloquea. «¿Qué permisos tienes?» muestra el estado.
+- **Bitácora**: todo queda apuntado (TSV, como el diario del Ordenador).
+  «¿Qué hiciste mientras no estaba?» responde desde ahí, con horas.
+
+### Recetas (el learning loop, a nuestra escala)
+
+Ejecuta un flujo y dile **«guarda esto como modo música»**: los pasos quedan
+grabados como receta determinista. Nace EN CUARENTENA; «aprueba la receta
+modo música» la activa y «haz la receta modo música» la repite al instante,
+sin LLM. «¿Qué recetas tienes?» las lista.
+
+### Tareas programadas
+
+«**Cada noche a las 10 ordena mis descargas**» agenda la orden: corre sola
+todos los días (aunque la PC estuviera apagada a esa hora: se dispara al
+prenderla), con contexto fresco. «¿Qué tareas tienes?» · «cancela la tarea 1».
+
+### Memoria acotada (MEMORIA.md + USUARIO.md)
+
+«**Recuerda que** prefiero respuestas cortas» → va a tu perfil (1 375
+caracteres máx). «Recuerda que el proyecto está en D:\app» → va a sus notas
+(2 200 máx). Si no cabe, LO DICE y pide «olvida lo de…» (jamás bota nada en
+silencio). El snapshot viaja al prompt de Groq UNA vez por sesión (congelado).
+«¿Qué recuerdas?» lo muestra. Archivos legibles en
+`%APPDATA%\marionett-escritorio\memorias\`.
+
+### Pausa global («modo torneo»)
+
+«**Pausa todo**» (o bandeja → ⏸ Pausar todo): se queda quieta, sin
+comentarios, sin tareas, sin tocar ventanas — ideal antes de jugar con
+anticheat. «Continúa» la revive.
+
+## El modo mascota (nuevo en E3a) — encendido por defecto, a lo salvaje
+
+Marionett ya no es una ventana: es un ser que vive en tu pantalla.
+
+- **Click-through real**: los clics solo son suyos donde ella está (cuerpo,
+  barra, chat). En el resto, atraviesan al escritorio — ya no estorba nunca.
+- **Vida propia**: pasea sola por la pantalla, persigue tu cursor cuando lo
+  mueves rápido, y de vez en cuando **se trepa a la ventana activa** y se
+  queda sentada en su borde.
+- **Comenta lo que haces**: mira el título de tu ventana activa y suelta un
+  comentario pícaro espontáneo. (Privacidad: SOLO el título viaja a Groq,
+  jamás capturas de pantalla.)
+- **Duerme si te vas** (>5 min sin mouse): baja la calidad de render para no
+  calentar la laptop, y te saluda al volver.
+- **Recordatorios encarnados**: «recuérdame sacar el pollo en 20 minutos» o
+  «recuérdame la reunión a las 3:30 pm» → a la hora, se planta al CENTRO de
+  tu pantalla y te lo dice. Imposible ignorarla.
+
+El carácter se gradúa en `%APPDATA%\marionett-escritorio\config.json`:
+- `"intensidadMascota"`: `"salvaje"` (defecto: vive su vida), `"juguetona"`
+  (término medio), `"tranquila"` (casi quieta).
+- `"modoMascota": false` o la bandeja → «Modo mascota» la apagan del todo.
+- `"comentariosMascota": false` la calla (lo demás sigue).
+
+**Advertencia gamer**: ciérrala antes de jugar títulos con anticheat
+(Valorant, etc.): una ventana siempre-encima que lee geometría de ventanas
+puede dar falsos positivos.
+
+---
+
+
+Versión para Windows (tu laptop: i7-12650H, 16 GB, RTX 4060) construida sobre
+**el mismo motor del avatar de la app Android** — la página probada con el
+banco de 154 pruebas corre aquí sin cambios, dentro de una ventana flotante
+transparente.
+
+## Qué hace esta fase
+
+- **Avatar residente**: ventana sin marco, fondo transparente, siempre encima
+  (configurable), arrastrable desde la franja superior, posición recordada.
+- **Chat**: burbuja flotante sobre el avatar; responde Groq con **tu** clave
+  (ninguna clave viaja con la app). Marionett piensa/habla con el avatar.
+- **Bandeja del sistema**: mostrar/ocultar, siempre encima, importar
+  animaciones, configuración, salir.
+- **Tus animaciones**: importa tus `.vrma` desde la bandeja (van a la carpeta
+  de datos local; el pack nunca se redistribuye, igual que en Android).
+- Clic sobre el avatar = caricia (reacciona como en el teléfono).
+
+## El Ordenador de archivos (nuevo en E2)
+
+### Ordenar cualquier carpeta o disco (nuevo en v0.8)
+
+- **«ordena el disco D»** → ordena los archivos SUELTOS de la raíz de D:
+  (las subcarpetas son organización tuya y jamás se tocan).
+- **«ordena la carpeta D:\Clips\Viejos»** → esa carpeta exacta, primer nivel.
+- Regla de territorio: lo que se ordena en D: se queda en D:
+  (`D:\Marionett\Ordenado`, papelera en `D:\Marionett\Papelera`) — nunca
+  se arrastran gigas hacia tu C: ahogado. «¿qué hay en la papelera?» y
+  «vacía la papelera» cuentan AMBAS papeleras (la de tu perfil y la de D:).
+- Y «¿dónde está <archivo>?» ahora también consulta mi diario de orden:
+  si yo lo moví, te digo exactamente a dónde.
+
+El mismo diseño que amas del teléfono (1.29), portado a tu PC. Por chat:
+
+- **«ordena mis archivos»** / «organiza el escritorio» / «limpia mis descargas»
+  → escanea el primer nivel de **Descargas y Escritorio**, te muestra el plan
+  y espera tu «sí» (autonomía por niveles; ver abajo).
+- **«deshaz el orden»** → cada movimiento vuelve a su casa (diario TSV).
+- **«¿qué hay en la papelera?»** / **«vacía la papelera»**.
+
+Qué hace: archiva sueltos en `C:\Users\<tú>\Marionett\Ordenado\<Categoría>\<año-mes>\`
+(Documentos, Imágenes, Vídeos, Audio, Instaladores .exe/.msi, Comprimidos);
+duplicados exactos por SHA-256 → papelera; temporales/descargas rotas/vacíos
+fríos → papelera. **Nada se borra directo**: la papelera
+(`Marionett\Papelera\<fecha>\`) purga sola a los 30 días.
+
+Vedas de seguridad: subcarpetas jamás; accesos directos (.lnk/.url),
+ocultos y archivos de sistema intactos; nada modificado hace <1 hora;
+colisiones resueltas como `nombre (2).ext`.
+
+Autonomía en `%APPDATA%\marionett-escritorio\config.json`:
+`"autonomia": "confirmar"` (por defecto pide tu «sí») · `"sugerir"` (solo
+muestra) · `"automatico"` (ejecuta de frente). En `"carpetasOrden"` puedes
+listar otras carpetas (p. ej. `["D:/Descargas"]`).
+
+## Botones sobre el avatar
+
+En la franja superior del avatar: **⚙** abre la configuración, **🎬** importa
+tus animaciones y **—** la oculta. En Windows 11 el icono de la bandeja suele
+quedar detrás de la flechita `^` junto al reloj (puedes arrastrarlo a la barra
+para fijarlo). Si la ocultaste y no encuentras el icono: `npm start` de nuevo
+la hace reaparecer.
+
+## Cómo correrla (primera vez)
+
+1. Instala **Node.js LTS** desde <https://nodejs.org> (botón verde, siguiente,
+   siguiente). Esto trae `npm`.
+2. Descomprime esta carpeta donde quieras (ej. `C:\Marionett`).
+3. Abre la carpeta, clic en la barra de direcciones del Explorador, escribe
+   `cmd` y Enter.
+4. En la consola:
+   ```
+   npm install
+   npm start
+   ```
+   La primera vez `npm install` descarga Electron (~100 MB); después arranca al toque.
+
+   **Si `npm start` dice «Electron failed to install correctly»** (pasa con
+   npm/Node muy nuevos, que bloquean o cortan la descarga del binario):
+   1. Baja con el navegador
+      `https://github.com/electron/electron/releases/download/v33.4.11/electron-v33.4.11-win32-x64.zip`
+   2. Extrae **TODO** el contenido del ZIP (Ctrl+A: el .exe, las DLL y las
+      carpetas `resources` y `locales`) dentro de `node_modules\electron\dist`.
+   3. Crea el apuntador:
+      `powershell -Command "Set-Content -Path node_modules\electron\path.txt -Value 'electron.exe' -NoNewline"`
+   4. `npm start`.
+5. Clic derecho en el icono de la bandeja → **Configuración…** → pega tu clave
+   de Groq (gratis en console.groq.com → API Keys) → Guardar.
+6. Bandeja → **Importar animaciones (.vrma)…** → selecciona los clips de tu pack.
+
+## Estructura
+
+```
+main/       Proceso principal: ventanas, bandeja, IPC, Groq, animaciones
+main/orden/     Ordenador de archivos (dominio puro + ejecutor)
+main/operadora/ Operadora: intérprete, win32, allowlist, recetas, bitácora, tareas
+main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
+main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro)
+preload/    Puente seguro + interfaz flotante (no toca el motor)
+renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
+pruebas/    697 pruebas unitarias (node --test pruebas/*.test.mjs)
+vision/     los ojos: servidor OmniParser local + instalador verificado
+```
+
+## Hoja de ruta
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| E1 | Avatar residente + chat + biblioteca de clips | Hecha ✓ |
+| E2 | Ordenador de archivos para la PC (diseño 1.29 portado) | Hecha ✓ |
+| E3a | Modo mascota: click-through, vida propia, recordatorios | Hecha ✓ |
+| E3b | Operadora + memoria acotada + recetas + tareas + pausa global | Hecha ✓ |
+| E4 | Ojos locales (OmniParser) + manos reales + misiones + destilado a recetas | Hecha ✓ |
+| E5a | Cerebro local: Gemma vía Ollama, motor conmutable por chat | Hecha ✓ |
+| E5b | Voz: Whisper local + wake word | Hecha ✓ |
+| E5c | Vínculo teléfono↔PC (LAN + QR, sin nube) | Hecha ✓ (E8a) |
+| E6–E12 | Editora de vídeo, guardaespaldas, buscador profundo, pulso E11c, navegador con Gmail/contraseñas E12j–l (ver COMO_APLICAR.txt) | Hechas ✓ |
+| E13 | **Vida propia + conciencia**: pulso autónomo, emoción sentida en el cuerpo (25 s), ella PRIMERA con burbuja y voz | **Esta entrega** |

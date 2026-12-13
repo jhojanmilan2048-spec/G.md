@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Marionett — Configuración</title>
+<style>
+    body { font-family: "Segoe UI", system-ui, sans-serif; background:#15151d; color:#eee;
+           margin:0; padding:22px; }
+    h1 { font-size:17px; margin:0 0 16px; color:#b39dff; }
+    h2 { font-size:13px; margin:22px 0 2px; color:#8ce99a; text-transform:uppercase;
+         letter-spacing:.5px; }
+    label { display:block; font-size:13px; margin:12px 0 4px; color:#bbb; }
+    input, select { width:100%; box-sizing:border-box; padding:9px 11px; border:none;
+            border-radius:8px; background:#262633; color:#fff; font-size:13px; outline:none; }
+    .fila { display:flex; align-items:center; gap:8px; margin-top:16px; font-size:13px; }
+    .fila input { width:auto; }
+    button { margin-top:20px; width:100%; padding:11px; border:none; border-radius:10px;
+             background:#7c4dff; color:#fff; font-size:14px; cursor:pointer; }
+    button:hover { background:#8f66ff; }
+    .nota { font-size:11.5px; color:#888; margin-top:6px; line-height:1.4; }
+    #aviso { margin-top:12px; font-size:12.5px; color:#8ce99a; min-height:16px; }
+</style>
+</head>
+<body>
+    <h1>Configuración de Marionett</h1>
+
+    <div class="nota">CLAVES DE API — todas se guardan SOLO en esta computadora.
+    ¿Tienes DOS cuentas de la misma empresa? Pega las dos claves separadas por coma:
+    Marionett rota entre ellas en cada llamada para esquivar los límites gratuitos
+    y acelerar el desarrollo de apps.</div>
+
+    <h2>Groq</h2>
+    <label for="clave-groq">Clave(s) — gratis en console.groq.com</label>
+    <input id="clave-groq" type="password" placeholder="gsk_…, gsk_… (una o varias, separadas por coma)" autocomplete="off">
+    <label for="modelo">Modelo de chat de Groq</label>
+    <input id="modelo" type="text" placeholder="openai/gpt-oss-20b">
+
+    <h2>SambaNova</h2>
+    <label for="clave-sambanova">Clave(s) — gratis en cloud.sambanova.ai</label>
+    <input id="clave-sambanova" type="password" placeholder="una o varias, separadas por coma" autocomplete="off">
+
+    <h2>Coarena</h2>
+    <label for="clave-coarena">Clave(s) — coarena.ai</label>
+    <input id="clave-coarena" type="password" placeholder="una o varias, separadas por coma" autocomplete="off">
+
+    <h2>OpenRouter</h2>
+    <label for="clave-openrouter">Clave(s) — openrouter.ai/keys</label>
+    <input id="clave-openrouter" type="password" placeholder="sk-or-…, sk-or-… (una o varias)" autocomplete="off">
+
+    <div class="nota">Los modelos se eligen por chat: «modelos gratis de openrouter» (o
+    sambanova / coarena) muestra los más potentes que TU cuenta puede usar, y
+    «modelo de &lt;nube&gt; &lt;nombre&gt;» lo fija. También puedes pegar claves por chat o desde
+    el teléfono vinculado: «clave openrouter TU_CLAVE».</div>
+
+    <div class="fila">
+        <input id="encima" type="checkbox">
+        <label for="encima" style="margin:0">Avatar siempre encima de las demás ventanas</label>
+    </div>
+
+    <button id="guardar">Guardar</button>
+    <div id="aviso"></div>
+
+<script>
+    // Varias claves por empresa: se muestran unidas por coma y se guardan
+    // como lista (campo plural) + la primera en el campo clásico (compat).
+    const NUBES = ['groq', 'sambanova', 'coarena', 'openrouter'];
+
+    function juntar(config, id) {
+        const lista = [config[id + 'ApiKey']].concat(config[id + 'ApiKeys'] || [])
+            .map((c) => String(c || '').trim()).filter(Boolean);
+        return [...new Set(lista)].join(', ');
+    }
+
+    function partir(idCampo) {
+        const crudo = document.getElementById(idCampo).value;
+        const lista = crudo.split(/[\s,;]+/).map((c) => c.trim()).filter(Boolean);
+        return [...new Set(lista)];
+    }
+
+    (async () => {
+        const config = await window.escritorio.configLeer();
+        for (const id of NUBES) document.getElementById('clave-' + id).value = juntar(config, id);
+        document.getElementById('modelo').value = config.groqModelo || '';
+        document.getElementById('encima').checked = !!config.siempreEncima;
+    })();
+
+    document.getElementById('guardar').addEventListener('click', async () => {
+        const cambios = {
+            groqModelo: document.getElementById('modelo').value.trim() || 'openai/gpt-oss-20b',
+            siempreEncima: document.getElementById('encima').checked
+        };
+        for (const id of NUBES) {
+            const claves = partir('clave-' + id);
+            cambios[id + 'ApiKey'] = claves[0] || '';
+            cambios[id + 'ApiKeys'] = claves;
+        }
+        await window.escritorio.configGuardar(cambios);
+        document.getElementById('aviso').textContent = 'Guardado ✓ (las claves viven solo en esta PC)';
+        setTimeout(() => { document.getElementById('aviso').textContent = ''; }, 2500);
+    });
+</script>
+</body>
+</html>

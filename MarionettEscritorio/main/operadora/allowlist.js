@@ -1,0 +1,64 @@
+/**
+ * Allowlist aprendida (el «/approve always» de Hermes a nuestra manera):
+ * cuando pido confirmación y respondes «siempre», esa CLASE de acción no
+ * vuelve a preguntar; «nunca» la bloquea. Se consulta ANTES de cualquier
+ * LLM (capa determinista) y se edita por chat.
+ *
+ * Persistencia: <dirDatos>/operadora/permisos.json
+ */
+'use strict';
+
+const fs = require('fs');
+const path = require('path');
+
+const CLASES = Object.freeze({
+    ABRIR_APP: 'abrir aplicaciones',
+    CERRAR_APP: 'cerrar ventanas',
+    MOVER_VENTANA: 'mover y organizar ventanas',
+    TECLADO: 'teclear, pulsar teclas y desplazar (manos directas)',
+    RECETA: 'ejecutar recetas',
+    MISION: 'misiones con ojos (mouse y teclado reales)'
+});
+
+function rutaPermisos(dirDatos) {
+    return path.join(dirDatos, 'operadora', 'permisos.json');
+}
+
+function leerTodos(dirDatos) {
+    try {
+        return JSON.parse(fs.readFileSync(rutaPermisos(dirDatos), 'utf8')) || {};
+    } catch (_e) { return {}; }
+}
+
+/** Veredicto para una clase: 'preguntar' (defecto) | 'siempre' | 'nunca'. */
+function decidir(dirDatos, clase) {
+    const v = leerTodos(dirDatos)[clase];
+    return v === 'siempre' || v === 'nunca' ? v : 'preguntar';
+}
+
+function registrar(dirDatos, clase, veredicto) {
+    if (!CLASES[clase]) return false;
+    if (!['siempre', 'nunca', 'preguntar'].includes(veredicto)) return false;
+    const todos = leerTodos(dirDatos);
+    if (veredicto === 'preguntar') delete todos[clase];
+    else todos[clase] = veredicto;
+    const ruta = rutaPermisos(dirDatos);
+    fs.mkdirSync(path.dirname(ruta), { recursive: true });
+    fs.writeFileSync(ruta, JSON.stringify(todos, null, 2) + '\n', 'utf8');
+    return true;
+}
+
+/** Texto legible del estado de permisos. */
+function describir(dirDatos) {
+    const todos = leerTodos(dirDatos);
+    const lineas = Object.entries(CLASES).map(([clase, nombre]) => {
+        const v = todos[clase] === 'siempre' ? 'siempre (sin preguntar)'
+                : todos[clase] === 'nunca' ? 'NUNCA (bloqueado)'
+                : 'preguntar cada vez';
+        return '• ' + nombre + ': ' + v;
+    });
+    return 'Mis permisos contigo:\n' + lineas.join('\n') +
+           '\nCuando te pida confirmación, responde «siempre» o «nunca» para cambiarlos.';
+}
+
+module.exports = { CLASES, decidir, registrar, describir };

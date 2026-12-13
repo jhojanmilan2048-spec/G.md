@@ -1,0 +1,121 @@
+/** Pruebas del modo mascota: zonas, vida propia, recordatorios, geometría. */
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
+const zonas = require('../main/mascota/zonas.js');
+const vida = require('../main/mascota/vidaPropia.js');
+const recordatorios = require('../main/mascota/recordatorios.js');
+const geometria = require('../main/mascota/geometriaVentanas.js');
+
+/* --- Zonas (click-through) ------------------------------------------ */
+
+test('zonas: barra y pie son sólidos, esquinas son fantasma', () => {
+    const ANCHO = 420, ALTO = 640;
+    assert.ok(zonas.esSolido(400, 10, ANCHO, ALTO, null));          // barra
+    assert.ok(zonas.esSolido(200, ALTO - 20, ANCHO, ALTO, null));   // pie
+    assert.ok(zonas.esSolido(210, 320, ANCHO, ALTO, null));         // cuerpo del avatar
+    assert.ok(!zonas.esSolido(10, 320, ANCHO, ALTO, null));         // borde izq: fantasma
+    assert.ok(!zonas.esSolido(410, 100, ANCHO, ALTO, null));        // borde der: fantasma
+    assert.ok(zonas.esSolido(10, 320, ANCHO, ALTO, 'ui'));          // un botón siempre captura
+});
+
+/* --- Vida propia ------------------------------------------------------ */
+
+const CTX_BASE = {
+    cursorVelocidadPxS: 0,
+    msSinActividadUsuario: 1000,
+    msDesdeUltimaAccion: 0,
+    ventana: { x: 100, y: 100, ancho: 420, alto: 640 },
+    areaTrabajo: { x: 0, y: 0, ancho: 1920, alto: 1040 },
+    cursor: { x: 960, y: 500 },
+    ventanaActiva: null,
+    intensidad: 'salvaje',
+    aleatorio: 0.999
+};
+
+test('vida: se duerme sin actividad y despierta al volver el mouse', () => {
+    const duerme = vida.decidir('despierta', { ...CTX_BASE, msSinActividadUsuario: vida.MS_PARA_DORMIR + 1 });
+    assert.equal(duerme.accion, 'dormir');
+    const sigue = vida.decidir('dormida', { ...CTX_BASE, msSinActividadUsuario: 60000 });
+    assert.equal(sigue.accion, 'nada');
+    const despierta = vida.decidir('dormida', { ...CTX_BASE, msSinActividadUsuario: 500 });
+    assert.equal(despierta.accion, 'despertar');
+});
+
+test('vida: cursor frenético = persecución (salvo tranquila)', () => {
+    const caza = vida.decidir('despierta', { ...CTX_BASE, cursorVelocidadPxS: 2000 });
+    assert.equal(caza.accion, 'perseguir');
+    assert.ok(caza.destino.x >= 0 && caza.destino.y >= 0);
+    const pasiva = vida.decidir('despierta',
+        { ...CTX_BASE, cursorVelocidadPxS: 2000, intensidad: 'tranquila' });
+    assert.notEqual(pasiva.accion, 'perseguir');
+});
+
+test('vida: salvaje pasea con azar favorable; tranquila casi nunca', () => {
+    const pasea = vida.decidir('despierta', { ...CTX_BASE, aleatorio: 0.05 });
+    assert.ok(['pasear', 'posarse'].includes(pasea.accion));
+    const quieta = vida.decidir('despierta', { ...CTX_BASE, intensidad: 'tranquila', aleatorio: 0.5 });
+    assert.equal(quieta.accion, 'nada');
+});
+
+test('vida: se posa en la ventana activa y el destino queda en pantalla', () => {
+    const activa = { x: 500, y: 300, ancho: 800, alto: 500, titulo: 'Notepad' };
+    const r = vida.decidir('despierta', { ...CTX_BASE, ventanaActiva: activa, aleatorio: 0.01 });
+    assert.equal(r.accion, 'posarse');
+    assert.equal(r.estado, 'posada');
+    assert.ok(r.destino.x >= 0 && r.destino.x <= 1920 - 420);
+    assert.ok(r.destino.y >= 0 && r.destino.y <= 1040 - 640);
+});
+
+test('vida: sujetar nunca deja la ventana fuera del área', () => {
+    const lejos = vida.sujetar({ x: -500, y: 99999 },
+        { ancho: 420, alto: 640 }, { x: 0, y: 0, ancho: 1920, alto: 1040 });
+    assert.equal(lejos.x, 0);
+    assert.equal(lejos.y, 1040 - 640);
+});
+
+/* --- Recordatorios ----------------------------------------------------- */
+
+const MEDIODIA = new Date(2026, 10, 12, 12, 0, 0).getTime();
+
+test('recordatorio relativo: «en 20 minutos»', () => {
+    const r = recordatorios.parsear('recuérdame sacar el pollo en 20 minutos', MEDIODIA);
+    assert.equal(r.texto, 'sacar el pollo');
+    assert.equal(r.cuandoMs, MEDIODIA + 20 * 60000);
+});
+
+test('recordatorio absoluto: «a las 3:30 pm» y el salto a mañana', () => {
+    const r = recordatorios.parsear('recuérdame la reunión a las 3:30 pm', MEDIODIA);
+    assert.equal(new Date(r.cuandoMs).getHours(), 15);
+    assert.equal(new Date(r.cuandoMs).getMinutes(), 30);
+    const ayer = recordatorios.parsear('recuérdame tomar agua a las 9 am', MEDIODIA);
+    assert.ok(ayer.cuandoMs > MEDIODIA); // las 9 am ya pasaron → mañana
+});
+
+test('frases que no son recordatorios devuelven null', () => {
+    assert.equal(recordatorios.parsear('¿me recuerdas?', MEDIODIA), null);
+    assert.equal(recordatorios.parsear('hola, ¿cómo estás?', MEDIODIA), null);
+    assert.equal(recordatorios.parsear('recuérdame en 0 minutos', MEDIODIA), null);
+});
+
+test('vencidos separa bien y confirma con hora legible', () => {
+    const lista = [
+        { texto: 'ya', cuandoMs: MEDIODIA - 1 },
+        { texto: 'luego', cuandoMs: MEDIODIA + 60000 }
+    ];
+    const { listos, pendientes } = recordatorios.vencidos(lista, MEDIODIA);
+    assert.equal(listos.length, 1);
+    assert.equal(pendientes.length, 1);
+    assert.match(recordatorios.confirmacion(lista[1]), /12:01/);
+});
+
+/* --- Geometría (el parser puro del PowerShell) -------------------------- */
+
+test('geometría: salida válida, título con tabs ausentes y basura', () => {
+    const v = geometria.interpretarSalida('Mi Documento - Word\t100\t50\t900\t700\n');
+    assert.deepEqual(v, { titulo: 'Mi Documento - Word', x: 100, y: 50, ancho: 800, alto: 650 });
+    assert.equal(geometria.interpretarSalida('basura sin tabs'), null);
+    assert.equal(geometria.interpretarSalida('t\t0\t0\t0\t0'), null); // rect vacío
+});
