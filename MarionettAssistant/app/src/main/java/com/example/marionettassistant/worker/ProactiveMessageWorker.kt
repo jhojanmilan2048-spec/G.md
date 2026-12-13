@@ -73,8 +73,14 @@ class ProactiveMessageWorker(
         private const val CLAVE_C_HECHO = "contenido_hecho_ms"
         private const val CLAVE_C_FECHA = "contenido_fecha_ms"
         private const val CLAVE_C_AUSENCIA = "contenido_ausencia_ms"
+        private const val CLAVE_C_PLAN = "contenido_plan_ms"
         private const val CLAVE_C_CLAVE = "contenido_ultima_clave"
         private const val CLAVE_C_CLAVE_MS = "contenido_ultima_clave_ms"
+        // M20: aviso preparado en la noche para el amanecer.
+        private const val CLAVE_C_PEND_MS = "contenido_pend_ms"
+        private const val CLAVE_C_PEND_TIPO = "contenido_pend_tipo"
+        private const val CLAVE_C_PEND_MENSAJE = "contenido_pend_mensaje"
+        private const val CLAVE_C_PEND_CLAVE = "contenido_pend_clave"
 
         // ── Claves de InputData ───────────────────────────────────────
         private const val KEY_PATIENCE_LEVEL = "patience_level"
@@ -176,11 +182,37 @@ class ProactiveMessageWorker(
                     // 6. M16 G12 — CONTENIDO primero (si la iniciativa vital no
                     // avisó en este ciclo): algo real de su vida; sin contenido,
                     // el de siempre (PatienceLevel).
-                    val contenido = if (vitalAviso) null
-                        else try { decidirContenido(transcurrido) } catch (_: Exception) { null }
-                    val mensaje = contenido?.mensaje
-                        ?: PatienceLevel.getMensajeAleatorio(nivelTiempo)
-                    enviarNotificacion(mensaje, nivelTiempo)
+                    // M20 — presupuesto diario (AvisosStore: «silencia tus
+                    // avisos» / «máximo N avisos») y silencio nocturno REAL:
+                    // la noche PREPARA el aviso y la mañana lo entrega.
+                    val puedeAvisar = com.example.marionettassistant.data.local
+                        .AvisosStore.puedeAvisar(context)
+                    val horaSocial = java.util.Calendar.getInstance()
+                        .get(java.util.Calendar.HOUR_OF_DAY)
+                    val enSilencio = horaSocial < ContenidoProactivo.HORA_SILENCIO_HASTA ||
+                        horaSocial >= ContenidoProactivo.HORA_SILENCIO_DESDE
+                    val contenido = if (vitalAviso || !puedeAvisar) null
+                        else try { decidirContenido(transcurrido, enSilencio) }
+                            catch (_: Exception) { null }
+                    when {
+                        contenido != null -> {
+                            enviarNotificacion(contenido.mensaje, nivelTiempo)
+                            com.example.marionettassistant.data.local
+                                .AvisosStore.registrarAviso(context)
+                        }
+                        enSilencio || !puedeAvisar -> {
+                            // M20 — saber cuándo NO hablar también es cariño
+                            // (y el presupuesto es suyo: lo pone él por voz).
+                        }
+                        else -> {
+                            enviarNotificacion(
+                                PatienceLevel.getMensajeAleatorio(nivelTiempo),
+                                nivelTiempo
+                            )
+                            com.example.marionettassistant.data.local
+                                .AvisosStore.registrarAviso(context)
+                        }
+                    }
                 }
 
                 // Solo reemplaza el trabajo si cambia la cadencia o su input falta/es inválido.
@@ -250,12 +282,19 @@ class ProactiveMessageWorker(
 
     /**
      * M16 G12 — CONTENIDO PROACTIVO: hechos medidos (hora, días sin
-     * hablar, hecho fresco G3, fechas G9) → política pura
+     * hablar, hecho fresco G3, fechas G9, hilo caído M20) → política pura
      * `ContenidoProactivo` decide UNO o ninguno; la memoria antispam se
      * persiste en prefs. Si el contenido es un HECHO, se marca como
      * retomado (mención única junto al saludo G3-slice2).
+     *
+     * M20 — con [enSilencio] (0-6 /23+) NO se notifica: si hay candidato
+     * se PREPARA (`preparar`) y la primera pasada de la mañana lo entrega
+     * (≤10 h). El tope diario lo pone AvisosStore antes de llegar aquí.
      */
-    private fun decidirContenido(transcurrido: Long): ContenidoProactivo.Aviso? {
+    private fun decidirContenido(
+        transcurrido: Long,
+        enSilencio: Boolean = false
+    ): ContenidoProactivo.Aviso? {
         val ahora = System.currentTimeMillis()
         val hora = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
         val prefs = context.getSharedPreferences(PREFS_CONTENIDO, Context.MODE_PRIVATE)
@@ -263,27 +302,57 @@ class ProactiveMessageWorker(
             hechoMs = prefs.getLong(CLAVE_C_HECHO, 0L),
             fechaMs = prefs.getLong(CLAVE_C_FECHA, 0L),
             ausenciaMs = prefs.getLong(CLAVE_C_AUSENCIA, 0L),
+            planMs = prefs.getLong(CLAVE_C_PLAN, 0L),
             ultimaClave = prefs.getString(CLAVE_C_CLAVE, "") ?: "",
-            ultimaClaveMs = prefs.getLong(CLAVE_C_CLAVE_MS, 0L)
+            ultimaClaveMs = prefs.getLong(CLAVE_C_CLAVE_MS, 0L),
+            pendMs = prefs.getLong(CLAVE_C_PEND_MS, 0L),
+            pendTipo = prefs.getString(CLAVE_C_PEND_TIPO, "") ?: "",
+            pendMensaje = prefs.getString(CLAVE_C_PEND_MENSAJE, "") ?: "",
+            pendClave = prefs.getString(CLAVE_C_PEND_CLAVE, "") ?: ""
         )
-        val hechoFresco = try {
-            com.example.marionettassistant.data.local.HechosStore
-                .frescoParaRetomar(context)?.texto
-        } catch (_: Exception) { null }
-        val fechas = try {
-            com.example.marionettassistant.data.local.RitualesStore.listar(context)
-                .map { ContenidoProactivo.Fecha(it.mes, it.dia, it.tipo, it.nombre) }
-        } catch (_: Exception) { emptyList() }
-        val aviso = ContenidoProactivo.decidir(
-            ContenidoProactivo.Hechos(
+
+        // M20 — la mañana entrega lo que la noche preparó (≤10 h).
+        val pendiente = if (!enSilencio)
+            ContenidoProactivo.pendienteVigente(memoria, ahora) else null
+        val aviso: ContenidoProactivo.Aviso
+        var base = memoria
+        if (pendiente != null) {
+            aviso = pendiente
+            base = ContenidoProactivo.limpiarPendiente(memoria)
+        } else {
+            val hechoFresco = try {
+                com.example.marionettassistant.data.local.HechosStore
+                    .frescoParaRetomar(context)?.texto
+            } catch (_: Exception) { null }
+            val planPendiente = try {
+                com.example.marionettassistant.data.local.HechosStore
+                    .planParaRetomar(context)
+            } catch (_: Exception) { null }
+            val fechas = try {
+                com.example.marionettassistant.data.local.RitualesStore.listar(context)
+                    .map { ContenidoProactivo.Fecha(it.mes, it.dia, it.tipo, it.nombre) }
+            } catch (_: Exception) { emptyList() }
+            val h = ContenidoProactivo.Hechos(
                 hora = hora,
                 diasSinHablar = (transcurrido / 86_400_000L).toInt(),
                 hechoFresco = hechoFresco,
-                fechas = fechas
-            ),
-            memoria,
-            ahora
-        ) ?: return null
+                fechas = fechas,
+                planPendiente = planPendiente
+            )
+            val candidato = if (enSilencio) ContenidoProactivo.preparar(h, memoria, ahora)
+                else ContenidoProactivo.decidir(h, memoria, ahora)
+            if (candidato == null) return null
+            if (enSilencio) {
+                // M20 — PREPARACIÓN EN SILENCIO: se guarda para la mañana
+                // y esta noche no se notifica nada.
+                guardarContenido(
+                    prefs,
+                    ContenidoProactivo.guardarPendiente(memoria, candidato, ahora)
+                )
+                return null
+            }
+            aviso = candidato
+        }
 
         // Mención única: el primero que lo cuenta (saludo o notificación)
         // lo marca como retomado.
@@ -293,16 +362,36 @@ class ProactiveMessageWorker(
                     .marcarRetomado(context, aviso.clave)
             } catch (_: Exception) { }
         }
+        // M20 — el hilo caído duerme14 días tras contarse (evocación).
+        if (aviso.tipo == ContenidoProactivo.Tipo.PLAN) {
+            try {
+                com.example.marionettassistant.data.local.HechosStore
+                    .marcarEvocado(context, aviso.clave.removePrefix("plan:"))
+            } catch (_: Exception) { }
+        }
 
-        val nueva = ContenidoProactivo.registrar(memoria, aviso, ahora)
-        prefs.edit()
-            .putLong(CLAVE_C_HECHO, nueva.hechoMs)
-            .putLong(CLAVE_C_FECHA, nueva.fechaMs)
-            .putLong(CLAVE_C_AUSENCIA, nueva.ausenciaMs)
-            .putString(CLAVE_C_CLAVE, nueva.ultimaClave)
-            .putLong(CLAVE_C_CLAVE_MS, nueva.ultimaClaveMs)
-            .apply()
+        val nueva = ContenidoProactivo.registrar(base, aviso, ahora)
+        guardarContenido(prefs, nueva)
         return aviso
+    }
+
+    /** M20 — un solo sitio que escribe la memoria del contenido. */
+    private fun guardarContenido(
+        prefs: android.content.SharedPreferences,
+        n: ContenidoProactivo.MemoriaContenido
+    ) {
+        prefs.edit()
+            .putLong(CLAVE_C_HECHO, n.hechoMs)
+            .putLong(CLAVE_C_FECHA, n.fechaMs)
+            .putLong(CLAVE_C_AUSENCIA, n.ausenciaMs)
+            .putLong(CLAVE_C_PLAN, n.planMs)
+            .putString(CLAVE_C_CLAVE, n.ultimaClave)
+            .putLong(CLAVE_C_CLAVE_MS, n.ultimaClaveMs)
+            .putLong(CLAVE_C_PEND_MS, n.pendMs)
+            .putString(CLAVE_C_PEND_TIPO, n.pendTipo)
+            .putString(CLAVE_C_PEND_MENSAJE, n.pendMensaje)
+            .putString(CLAVE_C_PEND_CLAVE, n.pendClave)
+            .apply()
     }
 
     /**

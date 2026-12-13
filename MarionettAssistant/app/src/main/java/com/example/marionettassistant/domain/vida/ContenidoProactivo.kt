@@ -21,10 +21,17 @@ import java.time.LocalDate
  *  - El hecho fresco comparte «mención única» con el saludo G3-slice2:
  *    quien lo menciona primero lo marca (el worker llama a
  *    `HechosStore.marcarRetomado`), así nunca se cuenta dos veces.
+ *
+ * M20 — PROACTIVIDAD CALIBRada (ciencia2025-26):
+ *  - **Presupuesto diario** (`AvisosStore`, voz: «máximo N avisos»).
+ *  - **Hilo caído (PLAN)**: lo dijo y nunca lo retomamos → lo pregunta.
+ *  - **Preparación en silencio**: de noche se PREPARA (`preparar`) y se
+ *    entrega al amanecer — la ayuda nocturna se acepta97.8% de las veces
+ *    frente al26.7% cuando compite con tu foco.
  */
 object ContenidoProactivo {
 
-    enum class Tipo { HECHO, FECHA, AUSENCIA }
+    enum class Tipo { HECHO, PLAN, FECHA, AUSENCIA }
 
     /** Fecha guardada en G9, en forma pura (mes1..12, día1..31). */
     data class Fecha(
@@ -38,15 +45,22 @@ object ContenidoProactivo {
         val hora: Int,                    // 0..23
         val diasSinHablar: Int,           // desde la última interacción
         val hechoFresco: String?,         // texto ≤48 h aún no retomado (G3)
-        val fechas: List<Fecha>           // las guardadas por voz (G9)
+        val fechas: List<Fecha>,          // las guardadas por voz (G9)
+        val planPendiente: String? = null // M20: hilo caído (G3 tipo plan)
     )
 
     data class MemoriaContenido(
         val hechoMs: Long = 0L,
         val fechaMs: Long = 0L,
         val ausenciaMs: Long = 0L,
+        val planMs: Long = 0L,            // M20: último hilo caído contado
         val ultimaClave: String = "",
-        val ultimaClaveMs: Long = 0L
+        val ultimaClaveMs: Long = 0L,
+        // M20: aviso preparado en silencio (noche) para el amanecer.
+        val pendMs: Long = 0L,
+        val pendTipo: String = "",
+        val pendMensaje: String = "",
+        val pendClave: String = ""
     )
 
     /**
@@ -66,14 +80,24 @@ object ContenidoProactivo {
     const val COOLDOWN_AUSENCIA_MS = 48 * 3600_000L
     const val COOLDOWN_CLAVE_MS = 3 * 24 * 3600_000L   // mismo hecho/fecha:3 días
     const val DIAS_AUSENCIA_MIN = 3
+    const val COOLDOWN_PLAN_MS = 24 * 3600_000L        // M20: hilo caído:1 día
+    const val MAX_AVISOS_DIA = 2                       // M20: presupuesto (voz lo cambia)
+    const val PENDIENTE_VIGENCIA_MS = 10 * 3600_000L   // M20: noche → mañana (≤10 h)
 
     private val MESES = arrayOf(
         "enero", "febrero", "marzo", "abril", "mayo", "junio",
         "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
     )
 
-    fun decidir(h: Hechos, memoria: MemoriaContenido, ahoraMs: Long): Aviso? {
-        if (h.hora < HORA_SILENCIO_HASTA || h.hora >= HORA_SILENCIO_DESDE) return null
+    fun decidir(
+        h: Hechos,
+        memoria: MemoriaContenido,
+        ahoraMs: Long,
+        respetarSilencio: Boolean = true
+    ): Aviso? {
+        if (respetarSilencio &&
+            (h.hora < HORA_SILENCIO_HASTA || h.hora >= HORA_SILENCIO_DESDE)
+        ) return null
 
         //1) HECHO FRESCO — lo que él dijo hace poco y aún no se ha retomado.
         val hecho = h.hechoFresco?.trim()?.replace(Regex("""\s+"""), " ")
@@ -121,7 +145,24 @@ object ContenidoProactivo {
             }
         }
 
-        //3) AUSENCIA — se fue y ni cuenta se da.
+        //3) HILO CAÍDO (M20) — lo dijo, pasaron días y nadie lo retomó.
+        val plan = h.planPendiente?.trim()?.takeIf { it.length in 8..160 }
+        if (plan != null) {
+            val clave = "plan:$plan"
+            if (ahoraMs - memoria.planMs >= COOLDOWN_PLAN_MS &&
+                !(memoria.ultimaClave == clave &&
+                    ahoraMs - memoria.ultimaClaveMs < COOLDOWN_CLAVE_MS)
+            ) {
+                return Aviso(
+                    Tipo.PLAN,
+                    "Hilo suelto: dijiste «$plan». ¿Qué pasó con eso? " +
+                        "No te apuro… bueno, un poco.",
+                    clave
+                )
+            }
+        }
+
+        //4) AUSENCIA — se fue y ni cuenta se da.
         if (h.diasSinHablar >= DIAS_AUSENCIA_MIN) {
             if (ahoraMs - memoria.ausenciaMs >= COOLDOWN_AUSENCIA_MS) {
                 val d = h.diasSinHablar
@@ -143,9 +184,41 @@ object ContenidoProactivo {
             Tipo.HECHO -> memoria.copy(hechoMs = ahoraMs)
             Tipo.FECHA -> memoria.copy(fechaMs = ahoraMs)
             Tipo.AUSENCIA -> memoria.copy(ausenciaMs = ahoraMs)
+            Tipo.PLAN -> memoria.copy(planMs = ahoraMs)
         }
         return conTipo.copy(ultimaClave = aviso.clave, ultimaClaveMs = ahoraMs)
     }
+
+    // ── M20 — PREPARACIÓN EN SILENCIO (noche → amanecer) ──────────────
+
+    /**
+     * Como [decidir] pero IGNORA la ventana de silencio: el worker la usa
+     * de noche para guardar el aviso y entregarlo al amanecer (la ayuda
+     * que no compite con tu foco se acepta el97.8% de las veces).
+     */
+    fun preparar(h: Hechos, memoria: MemoriaContenido, ahoraMs: Long): Aviso? =
+        decidir(h, memoria, ahoraMs, respetarSilencio = false)
+
+    /** Guarda el aviso nocturno para la mañana (uno a la vez). */
+    fun guardarPendiente(memoria: MemoriaContenido, aviso: Aviso, ahoraMs: Long): MemoriaContenido =
+        memoria.copy(
+            pendMs = ahoraMs,
+            pendTipo = aviso.tipo.name,
+            pendMensaje = aviso.mensaje,
+            pendClave = aviso.clave
+        )
+
+    /** El aviso guardado si aún está vigente (≤10 h); null si no. */
+    fun pendienteVigente(memoria: MemoriaContenido, ahoraMs: Long): Aviso? {
+        if (memoria.pendMs <= 0L || memoria.pendMensaje.isBlank()) return null
+        if (ahoraMs - memoria.pendMs > PENDIENTE_VIGENCIA_MS) return null
+        val tipo = runCatching { Tipo.valueOf(memoria.pendTipo) }.getOrNull() ?: return null
+        return Aviso(tipo, memoria.pendMensaje, memoria.pendClave)
+    }
+
+    /** Borra el pendiente (tras entregarlo o al caducar). */
+    fun limpiarPendiente(memoria: MemoriaContenido): MemoriaContenido =
+        memoria.copy(pendMs = 0L, pendTipo = "", pendMensaje = "", pendClave = "")
 
     /**
      * La fecha más próxima cuya ocurrencia (este año o el que viene) está

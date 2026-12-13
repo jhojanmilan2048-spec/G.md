@@ -617,14 +617,15 @@ ok(vm.includes('iniciarConteo') && vm.includes('VozDaniela.hablar') &&
         contSrc.includes('fun decidir') && contSrc.includes('fun registrar') &&
         !contSrc.includes('import android'),
         'G12: ContenidoProactivo — política PURA (estilo IniciativaVital, sin Android)');
-    ok(contSrc.includes('enum class Tipo { HECHO, FECHA, AUSENCIA }') &&
+    ok(contSrc.includes('enum class Tipo { HECHO, PLAN, FECHA, AUSENCIA }') &&
         contSrc.includes('hechoFresco') && contSrc.includes('fechas') &&
-        contSrc.includes('diasSinHablar'),
-        'G12:3 fuentes de contenido: hecho fresco (G3), fechas (G9) y ausencia');
+        contSrc.includes('diasSinHablar') && contSrc.includes('planPendiente'),
+        'G12:4 fuentes de contenido: hecho (G3), fechas (G9), hilo caído (M20) y ausencia');
     ok(contSrc.indexOf('Tipo.HECHO') < contSrc.indexOf('Tipo.FECHA') &&
-        contSrc.indexOf('Tipo.FECHA') < contSrc.indexOf('Tipo.AUSENCIA') &&
+        contSrc.indexOf('Tipo.FECHA') < contSrc.indexOf('Tipo.PLAN') &&
+        contSrc.indexOf('Tipo.PLAN') < contSrc.indexOf('Tipo.AUSENCIA') &&
         contSrc.includes('COOLDOWN_CLAVE_MS'),
-        'G12: prioridad hecho > fecha > ausencia + antispam por clave (3 días)');
+        'G12: prioridad hecho > fecha > hilo caído > ausencia + antispam por clave (3 días)');
     ok(contSrc.includes('HORA_SILENCIO_HASTA') && contSrc.includes('HORA_SILENCIO_DESDE') &&
         contSrc.includes('proximaFecha') && contSrc.includes('LocalDate'),
         'G12: silencio0-6 y23+ · próxima fecha ≤7 días con java.time');
@@ -1075,6 +1076,50 @@ ok(!concGestoBlock.includes('Math.random') &&
         'app/src/main/java/com/example/marionettassistant/data/local/LocalDocumentReader.kt'), 'utf8');
     ok(dr19.includes('PROMPT_RESUMEN_DOC'),
         'M19: el resumen del documento se pide en local, con prompt propio');
+})();
+
+// ─── M20 — PROACTIVIDAD CALIBRada: presupuesto + hilo caído + silencio ──
+(() => {
+    const cont20 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/domain/vida/ContenidoProactivo.kt'), 'utf8');
+    ok(cont20.includes('MAX_AVISOS_DIA') &&
+        cont20.includes('planPendiente') && cont20.includes('Tipo.PLAN') &&
+        cont20.includes('COOLDOWN_PLAN_MS'),
+        'M20: presupuesto diario +4ª fuente (hilo caído) en la política pura');
+    ok(cont20.includes('respetarSilencio') && cont20.includes('fun preparar') &&
+        cont20.includes('fun guardarPendiente') && cont20.includes('fun pendienteVigente'),
+        'M20: preparación en silencio — la noche guarda, la mañana entrega (≤10 h)');
+    ok(!/Math\.random/.test(cont20),
+        'M20: la política sigue determinista (sin azar)');
+    const avStore = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/data/local/AvisosStore.kt'), 'utf8');
+    ok(avStore.includes('fun puedeAvisar') && avStore.includes('fun registrarAviso') &&
+        avStore.includes('fun setActivo') && avStore.includes('fun setTope') &&
+        avStore.includes('toEpochDay'),
+        'M20: AvisosStore — activo + tope diario + contador que rueda al cambiar de día');
+    const avPol = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/domain/vida/AvisosPolicy.kt'), 'utf8');
+    ok(avPol.includes('object AvisosPolicy') && avPol.includes('SILENCIAR') &&
+        avPol.includes('REACTIVAR') && avPol.includes('TOPE') && avPol.includes('ESTADO') &&
+        !avPol.includes('import android'),
+        'M20: AvisosPolicy — órdenes por voz puras (silenciar/reactivar/tope/estado)');
+    const wk20 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/worker/ProactiveMessageWorker.kt'), 'utf8');
+    ok(wk20.includes('AvisosStore.puedeAvisar') && wk20.includes('AvisosStore.registrarAviso') &&
+        wk20.includes('enSilencio') && wk20.includes('ContenidoProactivo.preparar'),
+        'M20: worker — presupuesto + silencio nocturno REAL (sin relleno0-6/23+)');
+    ok(wk20.includes('planParaRetomar') && wk20.includes('marcarEvocado') &&
+        wk20.includes('pendienteVigente'),
+        'M20: worker — trae el hilo caído, lo marca al contarlo y entrega el pendiente matutino');
+    const vm20 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatViewModel.kt'), 'utf8');
+    ok(vm20.includes('fun interpretarOrdenDeAvisos') &&
+        vm20.includes('interpretarOrdenDeAvisos(original)'),
+        'M20: órdenes por voz conectadas al dispatcher de comandos rápidos');
+    const hs20 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/data/local/HechosStore.kt'), 'utf8');
+    ok(hs20.includes('fun planParaRetomar') && hs20.includes('it.tipo == "plan"'),
+        'M20: hilos caídos — planes de hace2..14 días, deterministas');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

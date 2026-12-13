@@ -345,3 +345,21 @@ huella. Los datos sensibles, blindados incluso dentro del teléfono.
   honesta (pendiente: visión). Nada sale del teléfono.
 - Batería **266 ok EXIT=0** (11 tests M19 + G3 slice2 actualizado a
   `paraSaludo`).
+
+## v1.64.63 — M20: PROACTIVIDAD CALIBRada (ciencia, no azar)
+- **Presupuesto diario en su voz**: `AvisosStore` (activo + tope, default
+  `MAX_AVISOS_DIA=2`, contador que rueda solo al cambiar de día) —
+  «silencia tus avisos» · «reactiva tus avisos» · «máximo N avisos» ·
+  «¿cuántos avisos me queda hoy?» (`AvisosPolicy`, política pura, entra
+  antes que G4 para que «nunca me avises» no se vuelva regla). La
+  iniciativa vital (batería/manos) NUNCA se silencia desde aquí.
+- **Hilo caído (4ª fuente)**: planes dichos hace2..14 días sin retomar
+  → «Hilo suelto: dijiste «X». ¿Qué pasó con eso?» — cooldown24 h,
+  clave3 días, y duerme14 días al contarse (`marcarEvocado`).
+- **Preparación en silencio real**: de noche (0-6/23+) el worker NO
+  manda relleno — `preparar` guarda UN aviso (≤10 h) y la primera
+  pasada de la mañana lo entrega. Dato: ayuda nocturna aceptada97.8%
+  vs26.7% cuando compite con el foco (KAIST).
+- **Aviso honesto**: el tope cuenta avisos sociales (contenido + de
+  relleno); el worker salta entero si `!puedeAvisar`.
+- Batería **275 ok EXIT=0** (9 tests M20 + G12 actualizado a4 fuentes).

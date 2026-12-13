@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.62** (versionCode **154**) |
+| Versión entregada | **v1.64.63** (versionCode **155**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.62.zip` (SHA en `SHA256-v1.64.62.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.63.zip` (SHA en `SHA256-v1.64.63.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -868,6 +868,20 @@ vivo + memoria) — SHAs y detalles en `docs/AI_HANDOFF.md` y CHANGELOG.
 - `.kt` tocados: `HechosStore.kt`, `ContextoPrompt.kt`,
   `GroqRepository.kt`, `ChatViewModel.kt`, `AvatarView.kt`,
   `ChatActivity.kt`, `LocalDocumentReader.kt` + HTML + test + gradle + docs.
+
+## v1.64.63 (v155) — M20 PROACTIVIDAD CALIBRada (13/12/2026)
+- Sigue la prioridad de la investigación (A memoria → **B proactividad**).
+- **Presupuesto en SU voz** («silencia/reactiva tus avisos», «máximo N»,
+  «¿cuántos me queda?») — `AvisosStore` + `AvisosPolicy` (pura, entra
+  antes que G4). Vital (batería/manos) exento del silencio.
+- **Hilo caído**:4ª fuente PLAN — «dijiste «X»… ¿qué pasó?» (planes de
+  2..14 días; cooldown24 h; duerme14 días).
+- **Preparación en silencio**: de noche NADA de relleno — `preparar`
+  guarda el aviso (≤10 h) y la mañana lo entrega (97.8% vs26.7%).
+- Batería **275 ok EXIT=0** (9 M20 + G12 a4 fuentes).
+- `.kt` tocados: `ContenidoProactivo.kt`, `AvisosStore.kt` (NUEVO),
+  `AvisosPolicy.kt` (NUEVO), `ProactiveMessageWorker.kt`,
+  `HechosStore.kt`, `ChatViewModel.kt` + test + gradle + docs.
 
 ## ✅ Checklist PRE-entrega (correr siempre)
 

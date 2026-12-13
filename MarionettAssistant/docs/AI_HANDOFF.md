@@ -1958,3 +1958,26 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   (2) actualizar aserciones G3 cuando se refactoriza (`frescoParaRetomar`
   → `paraSaludo`); (3) `confirm()/alert()` no se confían en WebView —
   confirmación INLINE en el propio `li`.
+
+## v1.64.63 — M20 PROACTIVIDAD CALIBRada: presupuesto + hilo caído + noche
+- **Nuevos**: `data/local/AvisosStore.kt` (activo/tope/contador diario
+  con `toEpochDay`) y `domain/vida/AvisosPolicy.kt` (órdenes por voz
+  puras: SILENCIAR/REACTIVAR/TOPE/ESTADO, vocabulario anticolisión).
+- **`ContenidoProactivo`**: `Tipo.PLAN` (4ª fuente), `planPendiente` en
+  Hechos, `planMs`+pendiente en MemoriaContenido, `decidir(...,
+  respetarSilencio)`, `preparar/guardarPendiente/pendienteVigente/
+  limpiarPendiente`, `MAX_AVISOS_DIA=2`, `COOLDOWN_PLAN_MS=24h`,
+  `PENDIENTE_VIGENCIA_MS=10h`.
+- **Worker**: gate `AvisosStore.puedeAvisar` alrededor del bloque social
+  (vital EXENTO); `enSilencio` → `preparar` y return (nada de relleno
+  nocturno); mañana → pendiente primero; PLAN → `marcarEvocado`;
+  `guardarContenido` centraliza la escritura de prefs.
+- **`HechosStore.planParaRetomar`**: tipo `plan`,2..14 días, descanso3
+  días, fijados→menos evocado→más reciente (sin azar).
+- **VM**: `interpretarOrdenDeAvisos` — cadena tras la voz de Daniela y
+  ANTES de G4 («nunca me avises» = silenciar, no una regla).
+- **Lecciones**: (1) el gate de presupuesto va FUERA de `decidir` (si
+  el worker salta, no hay efectos colaterales); (2) `when` exhaustivo
+  al añadir `Tipo.PLAN` — compila solo si está la rama (su build
+  valida); (3) test622/623 G12 actualizado a4 fuentes — actualizar
+  labels cuando cambia el contrato, no solo el código.

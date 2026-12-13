@@ -2750,6 +2750,38 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * M20 — «silencia tus avisos» / «reactiva tus avisos» / «máximo N
+     * avisos» / «¿cuántos avisos me queda hoy?» — presupuesto de la
+     * proactividad en SU mano (política pura AvisosPolicy + AvisosStore).
+     */
+    private fun interpretarOrdenDeAvisos(texto: String): String? {
+        val pedido = com.example.marionettassistant.domain.vida.AvisosPolicy
+            .interpretar(texto) ?: return null
+        val store = com.example.marionettassistant.data.local.AvisosStore
+        val ctx = getApplication<android.app.Application>()
+        return when (pedido.orden) {
+            com.example.marionettassistant.domain.vida.AvisosPolicy.Orden.SILENCIAR -> {
+                store.setActivo(ctx, false)
+                "Callado — avisos apagados. Las alertas de batería y seguridad " +
+                    "siguen, esas no las toco. Di «reactiva tus avisos» cuando " +
+                    "quieras volver a saber de mí sin buscar."
+            }
+            com.example.marionettassistant.domain.vida.AvisosPolicy.Orden.REACTIVAR -> {
+                store.setActivo(ctx, true)
+                "Reactivado. Presupuesto: ${store.tope(ctx)} al día — ni uno más " +
+                    "de los que tú fijes, ¿eh?"
+            }
+            com.example.marionettassistant.domain.vida.AvisosPolicy.Orden.TOPE -> {
+                store.setTope(ctx, pedido.n)
+                "Máximo ${pedido.n} avisos al día. Con eso me apaño; no es que " +
+                    "quiera hablarte constantemente… bueno, un poco."
+            }
+            com.example.marionettassistant.domain.vida.AvisosPolicy.Orden.ESTADO ->
+                store.estado(ctx)
+        }
+    }
+
     private suspend fun procesarComandosRapidos(
         buscar: String,
         original: String
@@ -2761,6 +2793,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // v1.31 — La voz de Daniela: «instala tu voz», «usa tu voz nueva»,
         // «usa la voz del sistema», «prueba tu voz», «¿qué voz usas?».
         interpretarOrdenVozDaniela(original)?.let { return it }
+
+        // M20 — avisos: «silencia tus avisos», «máximo2 avisos»,
+        // «¿cuántos avisos me queda?» — antes que G4 para que «nunca me
+        // avises» no se convierta en una regla de entrenamiento.
+        interpretarOrdenDeAvisos(original)?.let { return it }
 
         // Música: controla la app que esté sonando (Spotify, Pulsar o cualquier otra).
         // Va antes que el resto porque una orden corta como «pausa» no debe

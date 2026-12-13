@@ -326,6 +326,30 @@ object HechosStore {
         false
     }
 
+    /**
+     * M20 — HILO CAÍDO: un PLAN dicho hace [diasMin]..[diasMax] días que
+     * no se ha retomado como plan en3 días — el worker lo pregunta
+     * («¿qué pasó con eso?»). Prioridad a fijados y al menos evocado.
+     * Determinista, sin azar.
+     */
+    fun planParaRetomar(context: Context, diasMin: Int = 2, diasMax: Int = 14): String? {
+        val ahora = System.currentTimeMillis()
+        val bordeViejo = ahora - diasMax * 86_400_000L
+        val bordeNuevo = ahora - diasMin * 86_400_000L
+        val descansoPlan = ahora - 3 * 86_400_000L
+        return hechos(context)
+            .filter {
+                it.tipo == "plan" && it.fecha in bordeViejo..bordeNuevo &&
+                    it.ultEv <= descansoPlan
+            }
+            .sortedWith(
+                compareByDescending<Hecho> { it.fijado }
+                    .thenBy { it.ultEv }
+                    .thenByDescending { it.fecha }
+            )
+            .firstOrNull()?.texto
+    }
+
     data class Retomar(val hecho: Hecho, val evocado: Boolean)
 
     /**
