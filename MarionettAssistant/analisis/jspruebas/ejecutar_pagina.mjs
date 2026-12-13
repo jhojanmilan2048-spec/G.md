@@ -1281,5 +1281,28 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M23: la ruta online (Groq) también interpreta el rol');
 })();
 
+// ── v1.64.67 · HOTFIX: el wiring de ChatActivity debe EXISTIR en AvatarController ──
+// El build del usuario (12/12) falló con6 errores: M19 declaró los callbacks
+// en AvatarView pero ChatActivity los asigna en AvatarController. Este test
+// cruza referencias para que nunca más llegue un «Unresolved reference».
+(async () => {
+    const caH = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'), 'utf8');
+    const ctH = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarController.kt'), 'utf8');
+    const refsH = new Set([...caH.matchAll(/avatarController\.((?:on|pintar)\w+)/g)]
+        .map(m => m[1]));
+    const faltanH = [...refsH]
+        .filter(r => !new RegExp(`(var|fun)\\s+${r}\\b`).test(ctH));
+    ok(faltanH.length === 0,
+        `v1.64.67: cada avatarController.on*/pintar* de ChatActivity existe en el controller` +
+        (faltanH.length ? ` — FALTAN: ${faltanH.join(', ')}` : ` (${refsH.size} refs)`));
+    ok(ctH.includes('avatarView.onMemoriaPedir =') &&
+        ctH.includes('avatarView.onMemoriaOperacion =') &&
+        ctH.includes('avatarView.onLeerDocumento =') &&
+        ctH.includes('fun pintarMemoria(json: String)'),
+        'v1.64.67: reenvío AvatarView → Controller → Activity de los3 callbacks M19');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

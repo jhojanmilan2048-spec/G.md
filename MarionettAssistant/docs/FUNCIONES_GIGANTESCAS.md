@@ -442,3 +442,27 @@ puente es practicar, no quedarse hablando con ella.
   y da SU apertura; cada turno se cuenta; «ya está» → **debrief** con
   los tips del guion. El ensayo entra en la cadena ANTES que música.
 - Batería **308 ok EXIT=0** (11 tests M23).
+
+---
+
+## v1.64.67 (v159) — HOTFIX: build del usuario roto desde M19 (13/12/2026)
+
+**Síntoma** (captura del usuario, Android Studio12/1220:57):6 errores
+`Unresolved reference` en `ChatActivity` — `onMemoriaPedir`,
+`pintarMemoria` ×2, `onMemoriaOperacion` + «explicit type required».
+
+**Causa**: M19 (v1.64.62) declaró los callbacks del panel 🧠 en
+`AvatarView`, pero `ChatActivity` los asigna en `AvatarController` —
+que **no los reenviaba**. La batería no lo vio (no compila Kotlin; la
+regla19 dice que solo TU build valida) y desde v1.64.62 nadie había
+compilado.
+
+**Fix** (patrón existente del controller):3 `var` (onMemoriaPedir,
+onMemoriaOperacion, onLeerDocumento) +3 reenvíos `avatarView.onX → onX`
++ `fun pintarMemoria(json)` que delega en la vista.
+
+**Test nuevo (regresión)**: la batería CRUZA todas las referencias
+`avatarController.on*/pintar*` de `ChatActivity` contra las
+declaraciones del controller (18 refs) — un «Unresolved reference» de
+este tipo no puede volver a llegar a tu build. Batería **310 ok
+EXIT=0**.

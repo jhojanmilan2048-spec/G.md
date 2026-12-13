@@ -2047,3 +2047,21 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   no existe allí) — grep de la zona ANTES de pegar y verificar después
   las3 zonas; (3) «ya» suelto NO cierra el ensayo (es turno del rol):
   los cierres son frases enteras.
+
+---
+
+## v1.64.67 (v159) — HOTFIX: wiring M19 inexistente en AvatarController (13/12/2026)
+
+- **Por qué**: el build del usuario falló con6 `Unresolved reference`
+  en ChatActivity (M19 declaró callbacks en AvatarView; ChatActivity
+  los pone en AvatarController, que no los reenviaba). Desde v1.64.62
+  sin compilar.
+- **Fix**:3 `var` +3 reenvíos `avatarView.onX → onX` +
+  `fun pintarMemoria` delegando en la vista (mismo patrón que
+  onHabilidadEvento et al.).
+- **Lecciones**: (1) la batería NO compila Kotlin — para reglas de
+  «que exista lo que se referencia» haz tests de CRUCE estático
+  (refs en A vs declaraciones en B): ya está, con18 refs; (2) al
+  tocar el cableado Activity↔Controller, revisar el receptor: la vista
+  recibe del HTML, el controller reenvía a la activity; (3) un hotfix
+  también lleva bump+batería+docs+ZIP+release con --target.

@@ -65,6 +65,10 @@ class AvatarController(
     var onCuerpoEvento: ((json: String) -> Unit)? = null
     var onPensamiento: ((json: String) -> Unit)? = null   // M7.9
     var onDispositivos: ((json: String) -> Unit)? = null  // M18-bis: espejo 🔌
+    // M19 — memoria viva: el panel 🧠 (reenvío de AvatarView a la Activity).
+    var onMemoriaPedir: (() -> Unit)? = null                    // pide el mapa
+    var onMemoriaOperacion: ((json: String) -> Unit)? = null    // editar/borrar/fijar
+    var onLeerDocumento: (() -> Unit)? = null                   // «lee un documento» (SAF)
 
     /** Error del motor de dibujo (no de un clip): el avatar puede no verse. */
     var onErrorMotor: ((String) -> Unit)? = null
@@ -172,6 +176,19 @@ class AvatarController(
 
         avatarView.onDispositivos = { json ->
             onDispositivos?.invoke(json)
+        }
+
+        // M19 — memoria viva: el panel 🧠 pide/edita/borra/fija y abre SAF.
+        avatarView.onMemoriaPedir = {
+            onMemoriaPedir?.invoke()
+        }
+
+        avatarView.onMemoriaOperacion = { json ->
+            onMemoriaOperacion?.invoke(json)
+        }
+
+        avatarView.onLeerDocumento = {
+            onLeerDocumento?.invoke()
         }
     }
 
@@ -395,6 +412,11 @@ class AvatarController(
 
     fun compartirPorVoz(objeto: String) {
         avatarView.compartirPorVoz(objeto)
+    }
+
+    /** M19 — pinta el mapa de recuerdos en el panel 🧠 (JSON → HTML). */
+    fun pintarMemoria(json: String) {
+        avatarView.pintarMemoria(json)
     }
 
     /**

@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.66** (versionCode **158**) |
+| Versión entregada | **v1.64.67** (versionCode **159**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.66.zip` (SHA en `SHA256-v1.64.66.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.67.zip` (SHA en `SHA256-v1.64.67.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1038,3 +1038,31 @@ hilvanar parámetros; (2) el primer intento pegó la cadena de comandos
 DENTRO del builder de prompt (`original` no existe allí) — grep de la
 zona antes y verificación de las3 zonas después; (3) al recountar
 tests para la doc, contar los `ok(` del bloque, no de memoria.
+
+---
+
+## v1.64.67 (v159) — HOTFIX: build del usuario roto desde M19 (13/12/2026)
+
+**Síntoma** (captura, Android Studio12/1220:57):6 errores
+`Unresolved reference` en ChatActivity — `onMemoriaPedir`,
+`pintarMemoria`×2, `onMemoriaOperacion` + «explicit type required».
+
+**Causa**: M19 (v1.64.62) declaró los callbacks del panel 🧠 en
+`AvatarView`, pero `ChatActivity` los asigna en `AvatarController`,
+que no los reenviaba. La batería no compila Kotlin (regla19: solo el
+build del usuario valida) y desde v1.64.62 nadie había compilado.
+
+**Fix** (patrón existente del controller):3 `var` +3 reenvíos
+`avatarView.onX → onX` + `fun pintarMemoria(json)` delegando en la
+vista. Barrido completo: las18 refs `avatarController.on*/pintar*` de
+ChatActivity existen; MusicReactionController (5 refs) también ✓;
+falsos positivos (`::x.isInitialized`) descartados.
+
+**Regresión nueva**: test que CRUZA referencias A↔B en la batería —
+un «Unresolved reference» de este tipo no vuelve a llegar al build.
+Batería **310 ok EXIT=0** ×2 · balance0,0 =0,0 · barrido limpio.
+
+**Aprendido**: (1) tests de cruce estático (refs vs declaraciones)
+para todo cableado Activity↔Controller; (2) el receptor importa: la
+vista recibe del HTML, el controller reenvía a la activity; (3) el
+hotfix lleva el proceso completo: bump+batería+docs+ZIP+release --target.
