@@ -75,7 +75,7 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
 #m18-dock button{width:34px;height:34px;border:none;border-radius:10px;font-size:15px;cursor:pointer;
 background:rgba(42,51,70,.92);color:#eaf2ff;box-shadow:0 2px 8px rgba(0,0,0,.4);padding:0}
 #m18-dock button:active{transform:scale(.94)}
-.m18-panel{position:fixed;right:10px;top:90px;z-index:41;width:min(360px,92vw);max-height:74vh;overflow:auto;
+.m18-panel{position:fixed;right:10px;top:50%;transform:translateY(-50%);z-index:41;width:min(360px,92vw);max-height:74vh;overflow:auto;
 background:rgba(14,18,28,.96);color:#eaf2ff;border:1px solid rgba(255,255,255,.16);border-radius:14px;
 padding:14px;font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 10px 34px rgba(0,0,0,.5)}
 .m18-panel[hidden]{display:none}
@@ -8337,18 +8337,39 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             const todos = [panelComp, panelDisp, panelMem];
             if (!panel.hasAttribute('hidden')) {
                 todos.forEach(p => p.setAttribute('hidden', ''));
+                avisarPanelEstado();
                 return;
             }
             todos.forEach(p => p.toggleAttribute('hidden', p !== panel));
+            avisarPanelEstado();
         }
         function cerrarPaneles() {
             [panelComp, panelDisp, panelMem].forEach(p => p.setAttribute('hidden', ''));
+            avisarPanelEstado();
+        }
+        // M28: el Kotlin necesita saber si hay panel abierto para darle
+        // los toques al WebView (sin panel, el avatar es capa visual).
+        function avisarPanelEstado() {
+            const abierto = !panelComp.hasAttribute('hidden') ||
+                !panelDisp.hasAttribute('hidden') ||
+                !panelMem.hasAttribute('hidden');
+            if (window.AndroidBridge && AndroidBridge.panelEstado) {
+                AndroidBridge.panelEstado(abierto);
+            }
         }
         // M24: los botones del dock viven en «Herramientas rápidas» (nativo);
         // la Activity llega aquí. El whitelist también está en Kotlin.
         window.__m18AbrirPanel = function(nombre) {
             if (nombre === 'compartir') mostrar(panelComp);
-            else if (nombre === 'dispositivos') mostrar(panelDisp);
+            else if (nombre === 'dispositivos') {
+                mostrar(panelDisp);
+                // M28 — primero ESCANEA la red real; la demo ya no
+                // se auto-carga (petición de Jhojan).
+                estadoDisp('Escaneando tu red — buscando dispositivos compatibles…');
+                if (window.AndroidBridge && AndroidBridge.dispositivosEscanear) {
+                    AndroidBridge.dispositivosEscanear();
+                }
+            }
             else if (nombre === 'memoria') {
                 mostrar(panelMem);
                 if (!panelMem.hasAttribute('hidden') &&
@@ -8520,6 +8541,63 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             }
         }
         window.__dispPintar = pintarDisp;
+        // M28 — resultado del escaneo REAL (Kotlin → avisarEscaneo):
+        // la lista del panel se llena solo con lo encontrado; los
+        // compatibles (MQTT/HA) ofrecen «Usar» con la URL precargada.
+        window.__dispEscaneo = function (json) {
+            let lista = [];
+            try { lista = JSON.parse(json) || []; } catch (e) { lista = []; }
+            if (Disp.conectado && Disp.modo !== 'demo') {
+                estadoDisp('Escaneo terminado: ' + lista.length + ' encontrado(s).');
+                return;
+            }
+            const cont = $('disp-lista');
+            cont.innerHTML = '';
+            if (!lista.length) {
+                estadoDisp('Escaneo terminado: sin dispositivos compatibles en tu red. Elige Demo o configura a mano.');
+                return;
+            }
+            estadoDisp('Escaneo: ' + lista.length + ' encontrado(s) — elige uno compatible.');
+            lista.forEach(d => {
+                const fila = document.createElement('div');
+                fila.className = 'm18-dev';
+                const nom = document.createElement('div');
+                nom.className = 'm18-nom';
+                const b = document.createElement('b');
+                b.textContent = d.nombre || 'Dispositivo';
+                const s = document.createElement('span');
+                s.textContent = d.compatible
+                    ? ('Compatible · ' + (d.detalle || d.motor))
+                    : (d.detalle || 'Detectado');
+                nom.append(b, s);
+                fila.appendChild(nom);
+                if (d.compatible && d.host) {
+                    const btn = document.createElement('button');
+                    btn.className = 'act';
+                    btn.type = 'button';
+                    btn.textContent = 'Usar';
+                    btn.addEventListener('click', () => {
+                        if (d.motor === 'ha') {
+                            $('disp-modo').value = 'ha';
+                            $('disp-cfg-ha').removeAttribute('hidden');
+                            $('disp-cfg-mqtt').setAttribute('hidden', '');
+                            $('disp-haurl').value = 'ws://' + d.host + ':' +
+                                (d.puerto || 8123) + '/api/websocket';
+                            estadoDisp('Home Assistant detectado — pulsa Conectar.');
+                        } else if (d.motor === 'mqtt') {
+                            $('disp-modo').value = 'mqtt';
+                            $('disp-cfg-mqtt').removeAttribute('hidden');
+                            $('disp-cfg-ha').setAttribute('hidden', '');
+                            $('disp-url').value = 'ws://' + d.host + ':' +
+                                (d.puerto || 1884) + '/mqtt';
+                            estadoDisp('Broker MQTT detectado — pulsa Conectar.');
+                        }
+                    });
+                    fila.appendChild(btn);
+                }
+                cont.appendChild(fila);
+            });
+        };
         $('disp-modo').addEventListener('change', () => {
             const modo = $('disp-modo').value;
             $('disp-cfg-mqtt').toggleAttribute('hidden', modo !== 'mqtt');
@@ -8532,9 +8610,10 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             estadoDisp(res.frase || '');
             if (res.ok && Disp.modo === 'demo') pintarDisp(res.frase);
         });
-        // Arranque: demo rotulada (sin broker no hay nada real que mostrar).
-        Disp.conectar({ modo: 'demo' });
-        pintarDisp(vozDe(DISP_FRASES.demo, 0));
+        // M28 — SIN demo automática: la lista se llena solo con el
+        // escaneo real («primero debe escanear hasta encontrar
+        // dispositivos compatibles»). Demo queda como opción manual.
+        pintarDisp('Abre el panel para escanear tu red — o elige Demo.');
 
         // — APIs para Kotlin/chat (M18-bis: órdenes por voz) —
         window.__compartirEstado = function () {
@@ -8574,7 +8653,13 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             pintarDisp(res.frase);
             return { ok: res.ok, modo: Disp.modo, frase: res.frase };
         };
-        window.__dispComandar = function (id, accion, valor) { return Disp.comandar(id, accion, valor); };
+        window.__dispComandar = function (id, accion, valor) {
+            // M28: la VOZ sigue funcionando con demo (rotulada) si no
+            // hay conexión real; el panel, en cambio, ya no arranca
+            // con dispositivos de mentira.
+            if (!Disp.conectado) Disp.conectar({ modo: 'demo' });
+            return Disp.comandar(id, accion, valor);
+        };
         window.__dispCerrar = function () { Disp.cerrar(); pintarDisp('Desconectado.'); };
     })();
 

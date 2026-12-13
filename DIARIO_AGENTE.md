@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.73** (versionCode **165**) |
+| Versión entregada | **v1.64.74** (versionCode **166**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.73.zip` (SHA en `SHA256-v1.64.73.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.74.zip` (SHA en `SHA256-v1.64.74.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1221,3 +1221,38 @@ regresar al error) · docs corregidos.
 **Aprendido**: para pintar widgets solo APIs de RemoteViews
 confirmadas — `setTextViewText`, `setTextColor`, `setViewVisibility`,
 `setInt`, `setImageViewColorFilter`. El resto no compila.
+
+---
+
+## v1.64.74 (v166) — M28: WIDGET + PANELES + ESCÁNER REAL (13/12/2026)
+
+**Reporte**: «el widget no se carga; Compartir/Dispositivos/Memoria
+están totalmente bugueados; dispositivos es más falso — primero debe
+escanear hasta encontrar compatibles».
+
+1. **Widget (causa raíz encontrada)**: M25 puso la barra de color
+   como `<View>` plano — **RemoteViews solo infla una lista blanca de
+   clases y View no está** → `InflateException` → «Can't load widget».
+   Barra ahora = `<TextView>` vacío de5dp + test que prohíbe `<View>`
+   plano (regla permanente).
+2. **Paneles** (dos bugs reales):
+   - `onTouchEvent=false` permanente → **los toques nunca llegaban
+     al WebView** → botones internos muertos. Ahora `panelAbierto`
+     (bridge `panelEstado`): con panel, el WebView responde; sin
+     panel, sigue siendo capa visual.
+   - «Elegir…» sin `onShowFileChooser` → **no hacía nada**. Ahora
+     picker nativo que devuelve los URIs al input.
+   - Paneles centrados (`top:50%`) para no quedar bajo la cabecera.
+3. **Escáner REAL** (`DispositivosEscaneo`): ventana fija de6s —
+   mDNS (HA/Chromecast/MQTT) + SSDP/UPnP multicast. El panel **ya no
+   arranca con demo**: escanea al abrir, pinta lo encontrado, los
+   COMPATIBLES traen «Usar» con URL precargada; Demo queda como
+   opción manual (la voz conserva su fallback demo rotulado).
+
+**Verificación**: balance0,0 ×4 · sintaxis del módulo HTML ✓ ·
+batería **342 ok EXIT=0 ×2** (9 tests M28) · cero emojis ✓.
+
+**Lecciones**: (1) lista blanca de RemoteViews — sin `<View>` plano;
+(2) un WebView con `onTouchEvent=false` no recibe NINGÚN toque: los
+paneles necesitan un flag; (3) los inputs file exigen
+`onShowFileChooser`; (4) al mover CSS de paneles, actualizar su test.

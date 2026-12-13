@@ -69,6 +69,7 @@ class AvatarController(
     var onMemoriaPedir: (() -> Unit)? = null                    // pide el mapa
     var onMemoriaOperacion: ((json: String) -> Unit)? = null    // editar/borrar/fijar
     var onLeerDocumento: (() -> Unit)? = null                   // «lee un documento» (SAF)
+    var onFileChooserPedir: (() -> Unit)? = null                // M28: picker de archivos
 
     /** Error del motor de dibujo (no de un clip): el avatar puede no verse. */
     var onErrorMotor: ((String) -> Unit)? = null
@@ -190,6 +191,16 @@ class AvatarController(
         avatarView.onLeerDocumento = {
             onLeerDocumento?.invoke()
         }
+
+        // M28 — escáner REAL: el panel pide, aquí corre el escáner y el
+        // JSON de vuelta al HTML (avisarEscaneo).
+        avatarView.onDispositivosEscanear = {
+            com.example.marionettassistant.domain.dispositivos
+                .DispositivosEscaneo.escanear(avatarView.context) { json ->
+                    avatarView.avisarEscaneo(json)
+                }
+        }
+        avatarView.onFileChooserPedir = { onFileChooserPedir?.invoke() }
     }
 
     // ─── API pública ──────────────────────────────────────────────────

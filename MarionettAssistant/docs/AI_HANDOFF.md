@@ -2164,3 +2164,25 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
 - **Regla**: al pintar widgets, solo APIs de RemoteViews confirmadas:
   setTextViewText, setTextColor, setViewVisibility, setInt,
   setImageViewColorFilter. El test M25 exige el setInt.
+
+---
+
+## v1.64.74 (v166) — M28 (13/12/2026)
+
+- **Regla widget**: NUNCA `<View>`/`<Space>` en layouts RemoteViews —
+  solo la lista blanca (LinearLayout, TextView, ImageView…). Causa
+  raíz de «El Widget no se carga».
+- **Toques del avatar**: `panelAbierto` en AvatarView + JS
+  `AndroidBridge.panelEstado(bool)` llamado desde `avisarPanelEstado()`
+  (mostrar/cerrar). Sin panel → `onTouchEvent=false` (capa visual).
+- **File chooser**: `WebChromeClient.onShowFileChooser` en AvatarView
+  → `onFileChooserPedir` → ChatActivity `archivoAvatarLauncher`
+  (OpenMultipleDocuments) → `devolverFileChooser(uris)`.
+- **Escáner**: `domain/dispositivos/DispositivosEscaneo` (objeto, ventana
+  `VENTANA_MS=6000`, enCurso para no apilar) → `avatarView.avisarEscaneo`
+  → `window.__dispEscaneo(json)`. JSON: `{nombre, motor, host, puerto,
+  detalle, compatible}` — compatible SOLO para motor ha/mqtt.
+- **Demo**: fuera del arranque del panel; `__dispComandar` (voz) sí
+  mantiene fallback demo si `!Disp.conectado`.
+- **Lección**: al cambiar CSS de posición de paneles, actualizar el
+  test M24 que fija `top:` (aquí → centrado `top:50%`).

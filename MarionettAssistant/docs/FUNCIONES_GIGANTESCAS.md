@@ -598,3 +598,33 @@ para exigir `setInt` (así no se regresa al error).
 **Lección (regla19)**: solo el build de Android Studio valida las APIs
 de RemoteViews — en docs y tests queda anotado por qué NO
 `setBackgroundColor`.
+
+---
+
+## v1.64.74 (v166) — M28: WIDGET CARGA + PANELES VIVOS + ESCÁNER REAL (13/12/2026)
+
+**Reporte**: «el widget no se carga, los3 paneles están bugueados, y
+dispositivos es más falso — primero debe escanear».
+
+1. **Widget no cargaba**: M25 añadió la barra de color como `<View>`
+   plano — **RemoteViews solo infla una lista blanca de clases** (View
+   NO está) → `InflateException: Class not allowed` → «Can't load
+   widget». La barra ahora es un `<TextView>` vacío de5dp. Test que
+   prohíbe `<View>` plano para siempre.
+2. **Paneles bugueados** (2 causas reales):
+   - `onTouchEvent = false` PERMANENTE → los toques nunca llegaban al
+     WebView → botones internos muertos. Ahora: `panelAbierto` (bridge
+     `AndroidBridge.panelEstado`) y con panel se usa `super`.
+   - «Elegir…» (input file) sin `onShowFileChooser` → no hacía nada.
+     Ahora: picker nativo (OpenMultipleDocuments) → URIs de vuelta al
+     WebView.
+   - Paneles centrados (`top:50%`) para no quedar bajo la cabecera.
+3. **Escáner real** (`DispositivosEscaneo`): ventana fija de6s, dos
+   brazos — mDNS (Home Assistant, Chromecast, MQTT) + SSDP/UPnP
+   (multicast239.255.255.250:1900). El panel ya NO arranca con demo
+   automática: escanea al abrir, lista lo compatible con «Usar»
+   (URL precargada) y solo ofrece Demo como opción manual (la voz
+   conserva fallback demo rotulado). Permisos: CHANGE_WIFI_MULTICAST_
+   STATE + ACCESS_WIFI_STATE.
+
+**Batería**: **342 ok EXIT=0** (9 tests M28 + test M24 actualizado).

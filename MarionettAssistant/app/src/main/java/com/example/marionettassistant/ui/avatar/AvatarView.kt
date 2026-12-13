@@ -8,6 +8,7 @@ import android.util.Log
 import android.view.MotionEvent
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -94,6 +95,17 @@ class AvatarView @JvmOverloads constructor(
     /** F4: llega la foto del avatar como data URL PNG. */
     var onFotoLista        : ((String) -> Unit)? = null
 
+    // ─── M28 · paneles vivos + escáner + selector de archivos ────────
+    /** true = hay un panel abierto: entonces SÍ toma los toques. */
+    @Volatile var panelAbierto: Boolean = false
+
+    /** La Activity debe lanzar el picker nativo (onShowFileChooser). */
+    var onFileChooserPedir: (() -> Unit)? = null
+    private var fileChooser: ValueCallback<Array<Uri>>? = null
+
+    /** El panel de Dispositivos pide escanear la red. */
+    var onDispositivosEscanear: (() -> Unit)? = null
+
     init {
         configurarWebView()
         cargarHTML()
@@ -121,6 +133,25 @@ class AvatarView @JvmOverloads constructor(
                 Log.d(TAG, "JS: ${consoleMessage.message()} " +
                         "[${consoleMessage.sourceId()}:" +
                         "${consoleMessage.lineNumber()}]")
+                return true
+            }
+
+            // M28 — sin esto, «Elegir…» (input type=file) no hacía nada:
+            // el WebView pide el picker a la Activity y ésta devuelve
+            // los URIs por devolverFileChooser.
+            override fun onShowFileChooser(
+                view: WebView?,
+                callback: ValueCallback<Array<Uri>>?,
+                params: FileChooserParams?
+            ): Boolean {
+                fileChooser?.onReceiveValue(null)
+                fileChooser = callback
+                val pedido = onFileChooserPedir
+                if (pedido == null || released) {
+                    fileChooser = null
+                    return false
+                }
+                pedido.invoke()
                 return true
             }
         }
@@ -397,10 +428,15 @@ class AvatarView @JvmOverloads constructor(
         }
     }
 
-    /** El avatar es una capa visual; los toques deben llegar a los controles de debajo. */
+    /**
+     * M28 — el avatar es una capa visual: sin panel, los toques
+     * atraviesan (comportamiento de siempre). Con un panel ABIERTO,
+     * los toques son del WebView — si no, los botones de
+     * Compartir/Dispositivos/Memoria no respondían («bugueados»).
+     */
     @SuppressLint("ClickableViewAccessibility")
-    @Suppress("UNUSED_PARAMETER")
-    override fun onTouchEvent(event: MotionEvent): Boolean = false
+    override fun onTouchEvent(event: MotionEvent): Boolean =
+        if (panelAbierto) super.onTouchEvent(event) else false
 
     // ─── JavascriptInterface (JS → Kotlin) ────────────────────────────
 
@@ -458,6 +494,22 @@ class AvatarView @JvmOverloads constructor(
     fun compartirPorVoz(objeto: String) = ejecutarComandoVisual(
         "if(window.__compartirPorVoz) window.__compartirPorVoz(${JSONObject.quote(objeto)})"
     )
+
+    /** M28 — el escáner terminó: la lista viaja al panel en JSON. */
+    fun avisarEscaneo(json: String) = ejecutarComandoVisual(
+        "if(window.__dispEscaneo) window.__dispEscaneo(${JSONObject.quote(json)})"
+    )
+
+    /**
+     * M28 — la Activity devuelve los URIs del picker nativo al WebView
+     * (onShowFileChooser): el input type=file recibe sus archivos y el
+     * flujo de Compartir sigue normal.
+     */
+    fun devolverFileChooser(uris: List<Uri>) {
+        val cb = fileChooser ?: return
+        fileChooser = null
+        cb.onReceiveValue(if (uris.isEmpty()) null else uris.toTypedArray())
+    }
 
     /** M24 — los3 paneles del dock (oculto, bajo la cabecera) viven ahora
      *  en «Herramientas rápidas»; la Activity llega al HTML por aquí. */
@@ -747,6 +799,19 @@ class AvatarView @JvmOverloads constructor(
             // M19: «lee un documento» — SAF en la Activity, todo local.
             if (released) return
             post { if (!released) onLeerDocumento?.invoke() }
+        }
+
+        /** M28 — el HTML avisa si hay panel abierto (para los toques). */
+        @JavascriptInterface
+        fun panelEstado(abierto: Boolean) {
+            panelAbierto = abierto
+        }
+
+        /** M28 — el panel de Dispositivos pide el escaneo de la red. */
+        @JavascriptInterface
+        fun dispositivosEscanear() {
+            if (released) return
+            post { if (!released) onDispositivosEscanear?.invoke() }
         }
 
         @JavascriptInterface

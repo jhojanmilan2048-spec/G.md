@@ -12,12 +12,16 @@
     android:orientation="horizontal"
     android:padding="10dp">
 
-    <!-- Barra lateral: el color del estado (la pinta el provider). -->
-    <View
+    <!-- Barra lateral: el color del estado (la pinta el provider).
+         M28: NUNCA un <View> plano — RemoteViews solo infla una lista
+         blanca de clases (View no está) y el widget no cargaba. -->
+    <TextView
         android:id="@+id/widget_barra"
         android:layout_width="5dp"
         android:layout_height="match_parent"
-        android:background="#C8D0E0" />
+        android:background="#C8D0E0"
+        android:importantForAccessibility="no"
+        android:text="" />
 
     <ImageView
         android:id="@+id/widget_avatar"

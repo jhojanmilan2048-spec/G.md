@@ -398,6 +398,12 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (uri != null) viewModel.leerDocumento(uri)
     }
 
+    // M28 — «Elegir…» del panel Compartir: el WebView pide el picker
+    // (onShowFileChooser) y éste devuelve los URIs al input type=file.
+    private val archivoAvatarLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris -> avatarView.devolverFileChooser(uris) }
+
     private val importarAnimacionesLauncher = registerForActivityResult(
         ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
@@ -1520,6 +1526,9 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         avatarController.onLeerDocumento = {
             runOnUiThread { documentoLauncher.launch(arrayOf("*/*")) }
+        }
+        avatarController.onFileChooserPedir = {
+            runOnUiThread { archivoAvatarLauncher.launch(arrayOf("*/*")) }
         }
         // M4: eventos de la arena (su código corriendo en el Worker).
         avatarController.onHabilidadEvento = { json ->

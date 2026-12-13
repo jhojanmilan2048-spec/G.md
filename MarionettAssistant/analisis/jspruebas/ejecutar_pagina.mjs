@@ -1003,8 +1003,8 @@ ok(!concGestoBlock.includes('Math.random') &&
     // ahora está oculto y sus paneles se abren desde Herramientas rápidas.
     ok(html.includes('#m18-dock{display:none') &&
         html.includes('width:34px;height:34px') &&
-        html.includes('.m18-panel{position:fixed;right:10px;top:90px'),
-        'v1.64.61→M24: dock oculto (bajo la cabecera) — paneles a90px, intactos');
+        html.includes('.m18-panel{position:fixed;right:10px;top:50%;transform:translateY(-50%)'),
+        'v1.64.61→M24/M28: dock oculto — paneles centrados (visibles bajo la cabecera)');
     ok(vm.includes('val ventanaClima = hora in 6..7 || hora in 12..13 || hora in 19..20') &&
         vm.includes('val tiempoNotable') &&
         vm.includes('climaTexto != null && (ventanaClima || tiempoNotable)'),
@@ -1449,6 +1449,56 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M27: empatía — su cara reacciona a lo que él dice (null = no tocar)');
     ok(det.includes('else                                            -> Emotion.NEUTRAL'),
         'M27: fallback NEUTRAL intacto');
+})();
+
+// ── M28 · WIDGET CARGA + PANELES VIVOS + ESCÁNER REAL ──
+(async () => {
+    // 1) Widget: RemoteViews NO infla <View> plano (InflateException
+    //    → «Can't load widget»): la barra es un TextView.
+    const lay28 = readFileSync(join(raiz,
+        'app/src/main/res/layout/widget_marionett.xml'), 'utf8')
+        .replace(/<!--[\s\S]*?-->/g, '');
+    ok(!/<View(?![A-Za-z])/.test(lay28) &&
+        lay28.includes('<TextView') &&
+        lay28.includes('android:id="@+id/widget_barra"'),
+        'M28: widget sin <View> plano — RemoteViews solo infla su lista blanca');
+    // 2) Toques: con panel abierto el WebView responde; sin panel,
+    //    atraviesa (comportamiento de siempre).
+    const av28 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarView.kt'), 'utf8');
+    ok(av28.includes('if (panelAbierto) super.onTouchEvent(event) else false') &&
+        av28.includes('fun panelEstado(abierto: Boolean)'),
+        'M28: los toques van al WebView SOLO con panel abierto');
+    const html28 = readFileSync(join(raiz,
+        'app/src/main/assets/AvatarWebView.html'), 'utf8');
+    ok(html28.includes('AndroidBridge.panelEstado(abierto)') &&
+        (html28.match(/avisarPanelEstado\(\)/g) || []).length >= 3,
+        'M28: el HTML avisa al Kotlin al abrir/cerrar paneles');
+    // 3) Escáner real: primero escanea, la demo no se auto-carga.
+    ok(html28.includes('AndroidBridge.dispositivosEscanear()') &&
+        html28.includes('window.__dispEscaneo = function'),
+        'M28: abrir Dispositivos dispara el escaneo real y su resultado pinta');
+    ok(!html28.includes("Disp.conectar({ modo: 'demo' });\n        pintarDisp(vozDe"),
+        'M28: el panel NO arranca con demo automática');
+    const esc = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/domain/dispositivos/DispositivosEscaneo.kt'), 'utf8');
+    ok(esc.includes('VENTANA_MS') && esc.includes('239.255.255.250') &&
+        esc.includes('NsdManager') && !/Math\.random|\bRandom\b/.test(esc),
+        'M28: escáner (mDNS + SSDP) con ventana fija y sin azar');
+    const man = readFileSync(join(raiz, 'app/src/main/AndroidManifest.xml'), 'utf8');
+    ok(man.includes('CHANGE_WIFI_MULTICAST_STATE') &&
+        man.includes('ACCESS_WIFI_STATE'),
+        'M28: permisos de multicast WiFi para el escáner');
+    // 4) «Elegir…»: el input file necesita onShowFileChooser (antes no
+    //    hacía nada) y la Activity devuelve los URIs.
+    ok(av28.includes('override fun onShowFileChooser') &&
+        av28.includes('fun devolverFileChooser(uris: List<Uri>)'),
+        'M28: selector de archivos nativo en el WebView');
+    const ca28 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'), 'utf8');
+    ok(ca28.includes('archivoAvatarLauncher') &&
+        ca28.includes('avatarView.devolverFileChooser(uris)'),
+        'M28: la Activity lanza el picker y lo devuelve al WebView');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

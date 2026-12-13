@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- M28 — escáner real: mDNS (multicast WiFi) + acceso al estado del WiFi. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
     <!-- M8.1: optimizador de juegos — limpiar segundo plano y No Molestar. -->
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
