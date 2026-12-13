@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.72** (versionCode **164**) |
+| Versión entregada | **v1.64.73** (versionCode **165**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.72.zip` (SHA en `SHA256-v1.64.72.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.73.zip` (SHA en `SHA256-v1.64.73.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1198,3 +1198,26 @@ la cara no se movía nunca.
 
 **Verificación**: balance0,0 ✓ · batería **333 ok EXIT=0 ×2** (5 tests
 M27) · cero emojis ✓.
+
+---
+
+## v1.64.73 (v165) — HOTFIX: RemoteViews sin setBackgroundColor (13/12/2026)
+
+**Error del build de Jhojan** (regla19: solo su build valida Kotlin):
+
+```
+MarionettWidgetProvider.kt:85
+Unresolved reference 'setBackgroundColor' on receiver of type 'RemoteViews'
+```
+
+**Fix**: `views.setInt(R.id.widget_barra, "setBackgroundColor", acento)`
+— RemoteViews no expone `setBackgroundColor`, y `setViewBackgroundColor`
+es API31 (minSdk26). `setInt` invoca el método por reflexión: válido en
+todas las APIs. Test M25 actualizado para exigir `setInt` (impide
+regresar al error) · docs corregidos.
+
+**Batería**: **333 ok EXIT=0 ×2** · balance0,0 ✓ · cero emojis ✓.
+
+**Aprendido**: para pintar widgets solo APIs de RemoteViews
+confirmadas — `setTextViewText`, `setTextColor`, `setViewVisibility`,
+`setInt`, `setImageViewColorFilter`. El resto no compila.

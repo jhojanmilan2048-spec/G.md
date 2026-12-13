@@ -2111,13 +2111,16 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   cero emojis prohibía el pictograma; la respuesta es COLOR + PALABRA
   (titular de estado, acento hex, fatiga · hora).
 - **Piezas**: `WidgetEstado.Vista(titulo, frase, aviso, acento)`
-  (pura), provider pinta `setTextColor`/`setBackgroundColor` en la
+  (pura), provider pinta `setTextColor` + `setInt("setBackgroundColor")`
+  en la
   barra, layout con `widget_barra`.
 - **Lecciones**: (1) cuando un emoji se cae por regla, sustituir la
   función que hacía (marca visual) por color o tipografía — no solo
   borrarlo; (2) el color por estado es determinista y testeable
   (mismo estado → mismo hex); (3) RemoteViews admite
-  `setBackgroundColor` en Views simples.
+  `setInt(viewId, "setBackgroundColor", color)` por reflexión —
+  RemoteViews NO expone `setBackgroundColor` y `setViewBackgroundColor`
+  es API31 (minSdk26): el build de Jhojan falló en M25 hasta usar setInt.
 
 ---
 
@@ -2149,3 +2152,15 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   específico→general y el fallback NEUTRAL; la respuesta del turno
   SOBRESCRIBE la reacción del usuario (correcto: su cara final cuenta
   lo que ella dijo).
+
+---
+
+## v1.64.73 (v165) — HOTFIX RemoteViews (13/12/2026)
+
+- **Error**: `views.setBackgroundColor(...)` no existe en RemoteViews;
+  `setViewBackgroundColor` requiere API31 (minSdk26).
+- **Fix**: `views.setInt(viewId, "setBackgroundColor", color)` —
+  reflexión soportada por RemoteViews desde API1.
+- **Regla**: al pintar widgets, solo APIs de RemoteViews confirmadas:
+  setTextViewText, setTextColor, setViewVisibility, setInt,
+  setImageViewColorFilter. El test M25 exige el setInt.

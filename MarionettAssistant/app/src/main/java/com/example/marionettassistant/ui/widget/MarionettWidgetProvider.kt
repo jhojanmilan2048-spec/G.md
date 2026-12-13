@@ -82,7 +82,10 @@ class MarionettWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.widget_titulo, vista.titulo)
                 views.setTextViewText(R.id.widget_frase, vista.frase)
                 views.setTextColor(R.id.widget_frase, acento)
-                views.setBackgroundColor(R.id.widget_barra, acento)
+                // RemoteViews NO tiene setBackgroundColor (y
+                // setViewBackgroundColor es API31; minSdk26): setInt
+                // invoca el método por reflexión — funciona siempre.
+                views.setInt(R.id.widget_barra, "setBackgroundColor", acento)
                 if (vista.aviso == null) {
                     views.setViewVisibility(R.id.widget_aviso, View.GONE)
                 } else {

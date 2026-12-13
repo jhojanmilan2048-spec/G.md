@@ -580,3 +580,21 @@ estrechas que todo caía en NEUTRAL — la cara no se movía.
    enganchada en `enviarMensaje`, fallback intacto.
 
 **Batería**: **333 ok EXIT=0**.
+
+---
+
+## v1.64.73 (v165) — HOTFIX: RemoteViews y el color de la barra (13/12/2026)
+
+**Error del build de Jhojan (M25)**: `Unresolved reference
+'setBackgroundColor' on receiver of type 'RemoteViews'` — RemoteViews
+no expone ese método, y `setViewBackgroundColor` es API31 (el
+minSdk es26).
+
+**Fix**: `views.setInt(R.id.widget_barra, "setBackgroundColor", acento)`
+— el truco clásico de RemoteViews: invoca el método por reflexión
+sobre la View real, válido en TODAS las APIs. Test M25 actualizado
+para exigir `setInt` (así no se regresa al error).
+
+**Lección (regla19)**: solo el build de Android Studio valida las APIs
+de RemoteViews — en docs y tests queda anotado por qué NO
+`setBackgroundColor`.

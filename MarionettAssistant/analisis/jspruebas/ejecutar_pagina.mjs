@@ -1394,8 +1394,8 @@ ok(!concGestoBlock.includes('Math.random') &&
         'app/src/main/java/com/example/marionettassistant/ui/widget/MarionettWidgetProvider.kt'), 'utf8');
     ok(wp25.includes('views.setTextViewText(R.id.widget_titulo, vista.titulo)') &&
         wp25.includes('views.setTextColor(R.id.widget_frase, acento)') &&
-        wp25.includes('views.setBackgroundColor(R.id.widget_barra, acento)'),
-        'M25: el provider pinta titular y colores del estado');
+        wp25.includes('views.setInt(R.id.widget_barra, "setBackgroundColor", acento)'),
+        'M25: el provider pinta titular y colores (setInt: RemoteViews no expone setBackgroundColor)');
     const lay25 = readFileSync(join(raiz,
         'app/src/main/res/layout/widget_marionett.xml'), 'utf8')
         .replace(/<!--[\s\S]*?-->/g, '');
