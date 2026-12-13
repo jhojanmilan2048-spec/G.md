@@ -681,3 +681,26 @@ suave (calidad inicial1.5 — es rendimiento, no pantalla de carga).
 
 Test M31: **cero rastros** del overlay en HTML ni en assets.
 **Batería**: **350 ok EXIT=0**.
+
+---
+
+## v1.64.78 (v170) — M32: REALIDAD AUMENTADA (13/12/2026)
+
+**Petición**: «Función AR» con ARCore completa (elegida sobre la
+ligera).
+
+1. **ARCore + Sceneform1.2.1** (fork mantenido, versiones fijadas):
+   `ArFragment` en `ArMarionettActivity` trae instalación de ARCore,
+   permiso de cámara y el **aviso honesto en equipos sin soporte** (la
+   app no finge AR que no tiene — hardware AR `required=false`).
+2. **Planos reales**: toque sobre plano horizontal → **tarjeta de
+   Marionett** (chibi + nombre, ViewRenderable) anclada en3D —
+   **una sola a la vez** (determinista: la nueva reemplaza).
+3. **«Describir lo que ves»**: PixelCopy del fotograma → reducido a
+  1280 px → **el MISMO perceptor FastVLM del chat**
+   (`ImageAttachmentPlan.decide` + `perceptorPrompt` +
+   `VisionPerceptorRepository.describe`) → su frase en la burbuja.
+   Sin perceptor o poca RAM → burbuja honesta con el motivo.
+4. Entrada **«Realidad aumentada»** en Herramientas → Avatar.
+
+**Batería**: **360 ok EXIT=0** (10 tests M32).

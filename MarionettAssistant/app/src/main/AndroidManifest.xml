@@ -13,6 +13,12 @@
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
+    <!-- M32 — Realidad aumentada: cámara (la pide el ArFragment en
+         tiempo de ejecución) y hardware AR como NO obligatorio — en
+         equipos sin ARCore la app sigue funcionando y AR lo dice. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.ar" android:required="false" />
+
     <!-- M8.1: optimizador de juegos — limpiar segundo plano y No Molestar. -->
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
@@ -268,6 +274,14 @@
             android:enabled="true"
             android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+        <!-- M32 — ARCore opcional (min24): ArFragment gestiona la
+             instalación/actualización del servicio de AR. -->
+        <meta-data
+            android:name="com.google.ar.core.minSdkVersion"
+            android:value="24" />
+        <activity
+            android:name=".ui.ar.ArMarionettActivity"
+            android:exported="false" />
     </application>
 
 </manifest>

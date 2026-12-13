@@ -2229,3 +2229,23 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
 - El usuario percibe la carga larga (three.js + VRM17MB) — si vuelve
   a quejarse, la vía honesta es OPTIMIZAR el asset (VRM más ligero)
   o precarga en segundo plano, no una pantalla de espera.
+
+---
+
+## v1.64.78 (v170) — M32: AR (13/12/2026)
+
+- **Piezas**: `ui/ar/ArMarionettActivity` (AppCompatActivity),
+  `layout/activity_ar.xml` (`<fragment>` ArFragment + burbuja +
+  botones), `layout/ar_tarjeta.xml`, deps
+  `io.github.sceneform:core|uix:1.2.1`, manifest: CAMERA +
+  `camera.ar required=false` + meta `com.google.ar.core.minSdkVersion=24`.
+- **Perceptor**: la AR reutiliza el pipeline del chat SIN duplicarlo —
+  `ImageAttachmentPlan.decide` con `ActivityManager.MemoryInfo` y
+  `perceptorPrompt(null)`. Si describe devuelve null → burbuja
+  «No pude verlo ahora».
+- **Ojo**: `PixelCopy.request(window, …)` incluye la UI propia en la
+  captura — el prompt del perceptor ya prohíbe transcribir texto, así
+  que no se auto describe.
+- **Dispositivo**: el Galaxy A12 (SM-A127M) puede NO estar en la lista
+  de ARCore — ArFragment mostrará su mensaje; si el usuario lo ve,
+  ofrecer la vía ligera (cámara + FastVLM sin planos).

@@ -20,8 +20,8 @@ android {
         applicationId = "com.example.marionettassistant"
         minSdk = 26
         targetSdk = 36
-        versionCode = 169
-        versionName = "1.64.77"
+        versionCode = 170
+        versionName = "1.64.78"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Clave de desarrollo desde local.properties; no es un secreto en el APK.
@@ -99,6 +99,12 @@ dependencies {
     implementation("androidx.biometric:biometric:1.1.0")
     implementation("com.google.android.material:material:1.11.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
+
+    // M32 — REALIDAD AUMENTADA: ARCore + Sceneform (fork mantenido).
+    // ArFragment trae la instalación de ARCore, el permiso de cámara y
+    // el aviso honesto en equipos sin soporte.
+    implementation("io.github.sceneform:core:1.2.1")
+    implementation("io.github.sceneform:uix:1.2.1")
 
     // Corrutinas y ciclo de vida
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")

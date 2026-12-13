@@ -812,6 +812,13 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             getString(R.string.tools_cat_avatar) to listOf(
                 // M24/M26 — los3 paneles del dock viven ya en la primera
                 // categoría («Herramientas rápidas»); aquí no se duplican.
+                // M32 — realidad aumentada: planos reales + FastVLM.
+                Herramienta(getString(R.string.tools_ar)) {
+                    startActivity(
+                        Intent(this, com.example.marionettassistant
+                            .ui.ar.ArMarionettActivity::class.java)
+                    )
+                },
                 Herramienta(getString(R.string.tools_dance_gestures)) { mostrarBaileYGestos() },
                 Herramienta(getString(R.string.tools_my_player)) { abrirReproductor() },
                 Herramienta(getString(R.string.tools_music_reactions)) { mostrarMusicaYReacciones() },

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M32 — la tarjeta que se coloca sobre el plano: su chibi + nombre.
+     Es una ViewRenderable (texto/imagen reales en3D), no un modelo. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="#CC0E121C"
+    android:gravity="center_horizontal"
+    android:orientation="vertical"
+    android:padding="10dp">
+
+    <ImageView
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:contentDescription="@string/app_name"
+        android:src="@drawable/marionett_chibi" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:paddingTop="4dp"
+        android:text="@string/app_name"
+        android:textColor="#F0C9A0"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+</LinearLayout>

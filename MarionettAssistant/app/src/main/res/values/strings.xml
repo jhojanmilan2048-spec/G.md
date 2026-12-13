@@ -597,6 +597,14 @@
     <string name="vista_modo_avatar">Modo avatar: la conversación se esconde</string>
     <string name="vista_modo_chat">Modo chat: la conversación por delante</string>
     <string name="tools_fast_access_title">Herramientas rápidas</string>
+    <!-- M32 — Realidad aumentada -->
+    <string name="tools_ar">Realidad aumentada</string>
+    <string name="ar_btn_describir">Describir lo que ves</string>
+    <string name="ar_btn_cerrar">Cerrar</string>
+    <string name="ar_bubble_intro">Toca un plano para colocarme y pulsa «Describir lo que ves»: lo miro con el perceptor.</string>
+    <string name="ar_bubble_describiendo">Mirando…</string>
+    <string name="ar_bubble_instalar">Necesito el perceptor visual: descárgalo en Herramientas → Perceptor visual rápido.</string>
+    <string name="ar_bubble_fallo">No pude verlo ahora (perceptor ocupado o poca memoria).</string>
     <string name="tools_cat_conversacion">Conversación</string>
     <string name="tools_cat_ia">Inteligencia local</string>
     <string name="tools_cat_avatar">Avatar, baile y música</string>

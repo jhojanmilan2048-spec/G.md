@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M32 — Realidad aumentada: ArFragment de Sceneform (planos reales)
+     + burbuja donde FastVLM cuenta lo que la cámara AR ve. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <fragment
+        android:id="@+id/ar_fragment"
+        android:name="io.github.sceneform.ux.ArFragment"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView
+            android:id="@+id/ar_burbuja"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="#E6111826"
+            android:padding="12dp"
+            android:text="@string/ar_bubble_intro"
+            android:textColor="#F0C9A0"
+            android:textSize="13sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:paddingTop="8dp">
+
+            <Button
+                android:id="@+id/ar_describir"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/ar_btn_describir" />
+
+            <Button
+                android:id="@+id/ar_cerrar"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="@string/ar_btn_cerrar" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

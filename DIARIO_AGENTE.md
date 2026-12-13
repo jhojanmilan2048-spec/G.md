@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.77** (versionCode **169**) |
+| Versión entregada | **v1.64.78** (versionCode **170**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.77.zip` (SHA en `SHA256-v1.64.77.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.78.zip` (SHA en `SHA256-v1.64.78.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1329,3 +1329,31 @@ visual de M30:
 **Nota honesta**: la carga larga sigue siendo three.js + VRM17MB — si
 vuelve a pesar, la vía es aligerar el asset o precargar en segundo
 plano; la pantalla de espera ya no volverá (decisión del usuario).
+
+---
+
+## v1.64.78 (v170) — M32: REALIDAD AUMENTADA (13/12/2026)
+
+**Petición**: «Función AR» — eligió **ARCore completa** (planos y3D)
+sobre la vía ligera.
+
+1. **ARCore + Sceneform1.2.1** (versiones fijadas): `ArFragment` en
+   `ArMarionettActivity` — trae instalación de ARCore, permiso de
+   cámara y **el aviso del sistema en equipos sin soporte** (hardware
+   AR `required=false`: la app nunca finge AR que no tiene).
+2. **Planos reales**: toque en plano horizontal → **tarjeta de
+   Marionett** (chibi + nombre) anclada en3D y movible — **una sola**
+   (la nueva reemplaza a la anterior: determinista, sin acumular
+   anclas).
+3. **«Describir lo que ves»**: PixelCopy del fotograma →1280 px →
+   **el MISMO FastVLM del chat** (`ImageAttachmentPlan.decide` +
+   `perceptorPrompt` + `VisionPerceptorRepository.describe`) → su
+   frase en la burbuja. Sin perceptor o poca RAM → burbuja honesta.
+4. Entrada **«Realidad aumentada»** en Herramientas → Avatar.
+
+**Verificación**: balance0,0 ×2 (ArMarionettActivity nuevo) ·
+batería **359 ok EXIT=0 ×2** (9 tests M32) · cero emojis ✓.
+
+**Aviso honesto**: el Galaxy A12 (SM-A127M) puede no estar en la
+lista de ARCore — ArFragment mostrará su mensaje; si pasa eso, pedir
+captura y se conecta la vía ligera (cámara + FastVLM sin planos).

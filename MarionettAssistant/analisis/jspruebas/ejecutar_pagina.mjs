@@ -1544,5 +1544,50 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M30: calidad inicial1.5 — sube sola si hay fps de sobra');
 })();
 
+// ── M32 · REALIDAD AUMENTADA: ARCore + Sceneform + FastVLM ──
+(async () => {
+    const gradle = readFileSync(join(raiz, 'app/build.gradle.kts'), 'utf8');
+    ok(gradle.includes('io.github.sceneform:core:1.2.1') &&
+        gradle.includes('io.github.sceneform:uix:1.2.1'),
+        'M32: dependencias ARCore/Sceneform fijadas a versión');
+    const man32 = readFileSync(join(raiz, 'app/src/main/AndroidManifest.xml'), 'utf8');
+    ok(man32.includes('android.permission.CAMERA') &&
+        man32.includes('android.hardware.camera.ar" android:required="false"') &&
+        man32.includes('com.google.ar.core.minSdkVersion') &&
+        man32.includes('.ui.ar.ArMarionettActivity'),
+        'M32: manifest — cámara, AR opcional (app sin ARCore sigue) y actividad');
+    const ar = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/ar/ArMarionettActivity.kt'), 'utf8');
+    ok(ar.includes('Plane.Type.POSE_UPWARD_FACING_SURFACE') &&
+        ar.includes('setOnTapArPlaneListener') &&
+        ar.includes('ViewRenderable.builder()'),
+        'M32: toque sobre plano horizontal → su tarjeta en3D');
+    ok(ar.includes('PixelCopy.request(window') &&
+        ar.includes('ImageAttachmentPlan.decide') &&
+        ar.includes('ImageAttachmentPlan.perceptorPrompt(null)') &&
+        ar.includes('perceptor.describe('),
+        'M32: «Describir» usa el MISMO perceptor FastVLM del chat (sin otro camino)');
+    ok(!/Math\.random|\bRandom\b/.test(ar),
+        'M32: AR determinista — sin azar');
+    const layAr = readFileSync(join(raiz, 'app/src/main/res/layout/activity_ar.xml'), 'utf8');
+    ok(layAr.includes('io.github.sceneform.ux.ArFragment') &&
+        layAr.includes('android:id="@+id/ar_describir"') &&
+        layAr.includes('android:id="@+id/ar_burbuja"'),
+        'M32: layout AR con ArFragment, burbuja y botón describir');
+    const tarjeta = readFileSync(join(raiz,
+        'app/src/main/res/layout/ar_tarjeta.xml'), 'utf8');
+    ok(tarjeta.includes('@drawable/marionett_chibi'),
+        'M32: la tarjeta colocada lleva su chibi');
+    const strs32 = readFileSync(join(raiz, 'app/src/main/res/values/strings.xml'), 'utf8');
+    const ca32 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'), 'utf8');
+    ok(strs32.includes('tools_ar">Realidad aumentada<') &&
+        ca32.includes('ArMarionettActivity::class.java'),
+        'M32: entrada «Realidad aumentada» en Herramientas');
+    ok(strs32.includes('ar_bubble_instalar') &&
+        strs32.includes('ar_bubble_fallo'),
+        'M32: burbujas honestas (sin perceptor / no pude verlo)');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);
