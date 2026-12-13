@@ -419,6 +419,11 @@ class AvatarController(
         avatarView.pintarMemoria(json)
     }
 
+    /** M24 — abre/cierra un panel del dock desde «Herramientas rápidas». */
+    fun abrirPanelDock(panel: String) {
+        avatarView.abrirPanelDock(panel)
+    }
+
     /**
      * Cambia el ritmo del clip en curso (transición suave, sin reiniciar).
      * `0` devuelve el clip a su velocidad natural: es lo que se manda cuando el

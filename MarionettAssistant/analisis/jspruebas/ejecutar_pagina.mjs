@@ -999,10 +999,12 @@ ok(!concGestoBlock.includes('Math.random') &&
 // ─── v1.64.59 — UX: dock arriba (lo tapaba el chat) + clima de vez en ───
 // ─── cuando en el saludo (peticiones de Jhojan,12/12/2026). ──────────────
 (() => {
-    ok(html.includes('#m18-dock{position:fixed;right:10px;top:48px') &&
+    // M24: el dock a48px quedaba BAJO la cabecera nativa (inaccesible) —
+    // ahora está oculto y sus paneles se abren desde Herramientas rápidas.
+    ok(html.includes('#m18-dock{display:none') &&
         html.includes('width:34px;height:34px') &&
         html.includes('.m18-panel{position:fixed;right:10px;top:90px'),
-        'v1.64.61: dock a48px — ni bajo la barra de chat ni bajo la barra de estado');
+        'v1.64.61→M24: dock oculto (bajo la cabecera) — paneles a90px, intactos');
     ok(vm.includes('val ventanaClima = hora in 6..7 || hora in 12..13 || hora in 19..20') &&
         vm.includes('val tiempoNotable') &&
         vm.includes('climaTexto != null && (ventanaClima || tiempoNotable)'),
@@ -1290,18 +1292,61 @@ ok(!concGestoBlock.includes('Math.random') &&
         'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'), 'utf8');
     const ctH = readFileSync(join(raiz,
         'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarController.kt'), 'utf8');
-    const refsH = new Set([...caH.matchAll(/avatarController\.((?:on|pintar)\w+)/g)]
+    // M24: cruce a TODOS los miembros (el `::avatarController.x` de
+    // lateinit se excluye con el lookbehind de ':').
+    const refsH = new Set([...caH.matchAll(/(?<!:)avatarController\.(\w+)/g)]
         .map(m => m[1]));
     const faltanH = [...refsH]
-        .filter(r => !new RegExp(`(var|fun)\\s+${r}\\b`).test(ctH));
+        .filter(r => !new RegExp(`(var|val|fun)\\s+${r}\\b`).test(ctH));
     ok(faltanH.length === 0,
-        `v1.64.67: cada avatarController.on*/pintar* de ChatActivity existe en el controller` +
+        `v1.64.67: cada miembro de avatarController usado en ChatActivity existe en el controller` +
         (faltanH.length ? ` — FALTAN: ${faltanH.join(', ')}` : ` (${refsH.size} refs)`));
     ok(ctH.includes('avatarView.onMemoriaPedir =') &&
         ctH.includes('avatarView.onMemoriaOperacion =') &&
         ctH.includes('avatarView.onLeerDocumento =') &&
         ctH.includes('fun pintarMemoria(json: String)'),
         'v1.64.67: reenvío AvatarView → Controller → Activity de los3 callbacks M19');
+})();
+
+// ── M24 · DOCK → HERRAMIENTAS RÁPIDAS: los3 paneles inaccesibles ──
+// El dock (📦🔌🧠) quedaba BAJO la cabecera nativa (top:48px) — no se
+// podía oprimir. Ahora viven en la hoja «Herramientas rápidas», con ✕
+// de cierre en cada panel (antes solo se cambiaba de panel).
+(async () => {
+    const h24 = readFileSync(join(raiz, 'app/src/main/assets/AvatarWebView.html'), 'utf8');
+    ok(/#m18-dock\{display:none\}/.test(h24),
+        'M24: el dock oculto — sus botones ya no compiten con la cabecera');
+    ok(h24.includes('window.__m18AbrirPanel = function(nombre)') &&
+        h24.includes("nombre === 'compartir'") &&
+        h24.includes("nombre === 'dispositivos'") &&
+        h24.includes("nombre === 'memoria'"),
+        'M24: API __m18AbrirPanel con whitelist de los3 paneles');
+    ok((h24.match(/class="m18-x"/g) || []).length === 3 &&
+        h24.includes('function cerrarPaneles()'),
+        'M24: cada panel tiene ✕ y hay cierre total (ya no se queda pegado)');
+    ok(h24.includes('function mostrar(panel)') &&
+        h24.includes("todos.forEach(p => p.setAttribute('hidden', ''))"),
+        'M24: tocar el mismo panel otra vez lo cierra (toggle real)');
+    const av24 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarView.kt'), 'utf8');
+    ok(av24.includes('fun abrirPanelDock(panel: String)') &&
+        av24.includes('setOf("compartir", "dispositivos", "memoria")') &&
+        av24.includes('__m18AbrirPanel'),
+        'M24: la vista abre paneles con whitelist en Kotlin');
+    const ct24 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarController.kt'), 'utf8');
+    ok(ct24.includes('fun abrirPanelDock(panel: String)') &&
+        ct24.includes('avatarView.abrirPanelDock(panel)'),
+        'M24: el controller delega abrirPanelDock en la vista');
+    const ca24 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'), 'utf8');
+    ok((ca24.match(/abrirPanelDock\("/g) || []).length === 3,
+        'M24: la hoja Herramientas rápidas tiene las3 entradas');
+    const st24 = readFileSync(join(raiz, 'app/src/main/res/values/strings.xml'), 'utf8');
+    ok(st24.includes('tools_panel_compartir') &&
+        st24.includes('tools_panel_dispositivos') &&
+        st24.includes('tools_panel_memoria'),
+        'M24: strings de las3 entradas nuevas');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

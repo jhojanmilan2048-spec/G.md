@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.67** (versionCode **159**) |
+| Versión entregada | **v1.64.68** (versionCode **160**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.67.zip` (SHA en `SHA256-v1.64.67.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.68.zip` (SHA en `SHA256-v1.64.68.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1066,3 +1066,34 @@ Batería **310 ok EXIT=0** ×2 · balance0,0 =0,0 · barrido limpio.
 para todo cableado Activity↔Controller; (2) el receptor importa: la
 vista recibe del HTML, el controller reenvía a la activity; (3) el
 hotfix lleva el proceso completo: bump+batería+docs+ZIP+release --target.
+
+---
+
+## v1.64.68 (v160) — M24: DOCK → HERRAMIENTAS RÁPIDAS (13/12/2026)
+
+**Síntoma** (usuario): «los iconos de la derecha superior no se pueden
+acceder y oprimir». **Causa raíz**: el dock 📦🔌🧠 del HTML estaba en
+`top:48px` — **debajo del `headerCard` nativo** (la cabecera dibuja
+SOBRE el WebView; `position:fixed` no protege de la jerarquía de vistas
+de Android): los toques iban a la cabecera.
+
+**Cambio** (su pedido: moverlos a Herramientas rápidas):
+1. `#m18-dock{display:none}` — el DOM queda para `__m18AbrirPanel`.
+2. **3 entradas** en la hoja (categoría Avatar): 📦 Compartir · 🔌
+   Dispositivos · 🧠 Mapa mental → `abrirPanelDock` (whitelist en
+   Kotlin + JS) vía `ejecutarComandoVisual`.
+3. **Cierre nuevo**: ✕ por panel (`cerrarPaneles`) + `mostrar()` con
+   toggle real — antes el `alternar` viejo siempre abría el primero
+   oculto y NO había forma de cerrar los paneles.
+4. Test de cruce ampliado a TODOS los miembros del controller
+   (57 refs, `::x.isInitialized` excluido con lookbehind); contrato
+   v1.64.61 actualizado (dock oculto).
+
+**Verificación:** barrido limpio · balance deltas0 · batería **318 ok
+EXIT=0 ×2** (8 tests M24).
+
+**Aprendido**: (1) un view nativo superpuesto tapa lo que el WebView
+crea fijo — si un botón HTML queda bajo la cabecera, muévelo a UI
+nativa; (2) al ocultar el ÚNICO control de cierre, añade otro antes de
+ocultarlo; (3) los tests de contratos viejos («dock a48px») se
+actualizan en el MISMO commit del cambio de contrato.

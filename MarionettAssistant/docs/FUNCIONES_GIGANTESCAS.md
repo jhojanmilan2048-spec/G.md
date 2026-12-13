@@ -466,3 +466,27 @@ onMemoriaOperacion, onLeerDocumento) +3 reenvíos `avatarView.onX → onX`
 declaraciones del controller (18 refs) — un «Unresolved reference» de
 este tipo no puede volver a llegar a tu build. Batería **310 ok
 EXIT=0**.
+
+---
+
+## v1.64.68 (v160) — M24: DOCK → HERRAMIENTAS RÁPIDAS (13/12/2026)
+
+**Síntoma** (usuario): «los iconos de la derecha superior no se pueden
+acceder y oprimir» — el dock 📦🔌🧠 (`top:48px`) quedaba **debajo del
+`headerCard` nativo** (la cabecera lo tapa: los toques iban a la
+cabecera, no al dock).
+
+**Cambio** (pedido: ponerlos en Herramientas rápidas):
+- **Dock oculto** (`#m18-dock{display:none}`); el DOM queda para que
+  la Activity lo abra por `window.__m18AbrirPanel(nombre)` (whitelist
+  en Kotlin Y en JS).
+- **3 entradas nuevas** en la hoja «Herramientas rápidas» (categoría
+  Avatar): 📦 Compartir archivos · 🔌 Dispositivos inteligentes · 🧠
+  Mapa mental → `avatarController.abrirPanelDock(...)`.
+- **Cierre**: cada panel ahora tiene **✕** (`cerrarPaneles`) y tocar
+  el mismo panel otra vez lo cierra (`mostrar()` con toggle real) —
+  antes solo se cambiaba de panel y no había forma de cerrarlos.
+- Test de cruce **ampliado** a TODOS los miembros de
+  `avatarController` (57 refs, `::lateinit` excluido).
+- Batería **318 ok EXIT=0** (8 tests M24 + contrato v1.64.61
+  actualizado).

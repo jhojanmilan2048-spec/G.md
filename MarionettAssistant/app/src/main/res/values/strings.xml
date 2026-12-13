@@ -599,6 +599,10 @@
     <string name="tools_cat_conversacion">Conversación</string>
     <string name="tools_cat_ia">Inteligencia local</string>
     <string name="tools_cat_avatar">Avatar, baile y música</string>
+    <!-- M24 — los paneles del dock viven aquí (el dock quedaba bajo la cabecera). -->
+    <string name="tools_panel_compartir">📦 Compartir archivos</string>
+    <string name="tools_panel_dispositivos">🔌 Dispositivos inteligentes</string>
+    <string name="tools_panel_memoria">🧠 Mapa mental</string>
     <string name="tools_cat_diagnostico">Diagnóstico</string>
 
     <!-- 1.29: Ordenador de archivos -->

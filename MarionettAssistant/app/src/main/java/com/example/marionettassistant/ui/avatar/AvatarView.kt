@@ -459,6 +459,15 @@ class AvatarView @JvmOverloads constructor(
         "if(window.__compartirPorVoz) window.__compartirPorVoz(${JSONObject.quote(objeto)})"
     )
 
+    /** M24 — los3 paneles del dock (oculto, bajo la cabecera) viven ahora
+     *  en «Herramientas rápidas»; la Activity llega al HTML por aquí. */
+    fun abrirPanelDock(panel: String) {
+        if (panel !in setOf("compartir", "dispositivos", "memoria")) return
+        ejecutarComandoVisual(
+            "if(window.__m18AbrirPanel) window.__m18AbrirPanel(${JSONObject.quote(panel)})"
+        )
+    }
+
     /** F5: una reacción pequeña a un aviso del sistema. Solo viaja el tipo. */
     fun reaccionarAviso(tipo: String) {
         if (released) return

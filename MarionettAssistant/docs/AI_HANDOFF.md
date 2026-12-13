@@ -2065,3 +2065,23 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   tocar el cableado Activity↔Controller, revisar el receptor: la vista
   recibe del HTML, el controller reenvía a la activity; (3) un hotfix
   también lleva bump+batería+docs+ZIP+release con --target.
+
+---
+
+## v1.64.68 (v160) — M24: DOCK → HERRAMIENTAS RÁPIDAS (13/12/2026)
+
+- **Por qué**: el dock del HTML vivía en `top:48px` — ZONA CUBIERTA
+  por el `headerCard` nativo (la cabecera dibuja SOBRE el WebView):
+  visible parcialmente, pero los toques no llegaban. Usuario pidió
+  moverlos a «Herramientas rápidas» (la hoja inferior nativa).
+- **Piezas**: dock CSS → `display:none`; `window.__m18AbrirPanel`
+  (whitelist doble); `AvatarView.abrirPanelDock` vía
+  `ejecutarComandoVisual`;3 `Herramienta(...)` en `tools_cat_avatar`;
+  ✕ por panel + `mostrar()` con toggle real (antes no se podían cerrar
+  — el `alternar` viejo siempre abría el primero oculto).
+- **Lecciones**: (1) **un elemento fijo del WebView puede quedar bajo
+  un view nativo superpuesto** — `position:fixed` no protege de la
+  jerarquía de vistas de Android; (2) al ocultar un control que era
+  el ÚNICO cierre, añade otro (aquí ✕ + toggle); (3) el test de cruce
+  ahora cubre todos los miembros del controller (57 refs) con
+  lookbehind para `::x.isInitialized`.

@@ -67,7 +67,11 @@ box-shadow:0 3px 10px rgba(0,0,0,.35)}
 /* v1.64.59: arriba y PEQUEÑOS (la barra de chat tapaba el dock abajo).
    v1.64.61: top:48px — a los10px quedaba BAJO la barra de estado del
    sistema (edge-to-edge) y no se podía tocar (petición de Jhojan). */
-#m18-dock{position:fixed;right:10px;top:48px;z-index:40;display:flex;gap:6px}
+/* M24: el dock quedaba BAJO la cabecera nativa (inaccesible al toque)
+   — sus tres botones viven ahora en «Herramientas rápidas». El DOM se
+   conserva para que la Activity los abra vía __m18AbrirPanel. */
+#m18-dock{display:none}
+.m18-x{float:right;background:none;border:none;color:#f0c9a0;font-size:14px;cursor:pointer;padding:0 4px;line-height:1}
 #m18-dock button{width:34px;height:34px;border:none;border-radius:10px;font-size:15px;cursor:pointer;
 background:rgba(42,51,70,.92);color:#eaf2ff;box-shadow:0 2px 8px rgba(0,0,0,.4);padding:0}
 #m18-dock button:active{transform:scale(.94)}
@@ -111,12 +115,12 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
   <button id="btn-memoria" title="Mapa mental — lo que recuerdo de ti" aria-label="Mapa mental">🧠</button>
 </div>
 <div id="panel-memoria" class="m18-panel" hidden role="dialog" aria-label="Mapa mental">
-  <h3>Mapa mental</h3>
+  <h3>Mapa mental<button class="m18-x" type="button" aria-label="Cerrar">✕</button></h3>
   <div class="m18-estado" id="mem-estado">Pidiendo recuerdos…</div>
   <div id="mem-grupos"></div>
 </div>
 <div id="panel-compartir" class="m18-panel" hidden role="dialog" aria-label="Compartir archivos">
-  <h3>Compartir archivos</h3>
+  <h3>Compartir archivos<button class="m18-x" type="button" aria-label="Cerrar">✕</button></h3>
   <h4>📥 Para Marionett</h4>
   <div class="m18-drop" id="comp-drop">Arrastra un archivo aquí o
     <button class="act" id="comp-elegir" type="button">Elegir…</button>
@@ -131,7 +135,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
   <div class="m18-estado" id="comp-estado"></div>
 </div>
 <div id="panel-dispositivos" class="m18-panel" hidden role="dialog" aria-label="Dispositivos inteligentes">
-  <h3>Dispositivos</h3>
+  <h3>Dispositivos<button class="m18-x" type="button" aria-label="Cerrar">✕</button></h3>
   <span class="m18-demo" id="disp-demo-badge" hidden>MODO DEMO — dispositivos simulados</span>
   <h4>Motor</h4>
   <select id="disp-modo">
@@ -8328,20 +8332,36 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         const panelDisp = $('panel-dispositivos');
         const panelMem = $('panel-memoria');
 
-        // M19: tres paneles — uno solo a la vez.
-        function alternar(...ps) {
-            const abrir = ps.find(p => p.hasAttribute('hidden'));
-            ps.forEach(p => p.toggleAttribute('hidden', p !== abrir));
-        }
-        $('btn-compartir').addEventListener('click', () => alternar(panelComp, panelDisp, panelMem));
-        $('btn-dispositivos').addEventListener('click', () => alternar(panelDisp, panelComp, panelMem));
-        $('btn-memoria').addEventListener('click', () => {
-            alternar(panelMem, panelComp, panelDisp);
-            if (!panelMem.hasAttribute('hidden') &&
-                typeof AndroidBridge !== 'undefined' && AndroidBridge.memoriaPedir) {
-                AndroidBridge.memoriaPedir();
+        // M19: tres paneles — uno solo a la vez; tocar el mismo otra vez cierra.
+        function mostrar(panel) {
+            const todos = [panelComp, panelDisp, panelMem];
+            if (!panel.hasAttribute('hidden')) {
+                todos.forEach(p => p.setAttribute('hidden', ''));
+                return;
             }
-        });
+            todos.forEach(p => p.toggleAttribute('hidden', p !== panel));
+        }
+        function cerrarPaneles() {
+            [panelComp, panelDisp, panelMem].forEach(p => p.setAttribute('hidden', ''));
+        }
+        // M24: los botones del dock viven en «Herramientas rápidas» (nativo);
+        // la Activity llega aquí. El whitelist también está en Kotlin.
+        window.__m18AbrirPanel = function(nombre) {
+            if (nombre === 'compartir') mostrar(panelComp);
+            else if (nombre === 'dispositivos') mostrar(panelDisp);
+            else if (nombre === 'memoria') {
+                mostrar(panelMem);
+                if (!panelMem.hasAttribute('hidden') &&
+                    typeof AndroidBridge !== 'undefined' && AndroidBridge.memoriaPedir) {
+                    AndroidBridge.memoriaPedir();
+                }
+            }
+        };
+        document.querySelectorAll('.m18-x').forEach(b =>
+            b.addEventListener('click', cerrarPaneles));
+        $('btn-compartir').addEventListener('click', () => mostrar(panelComp));
+        $('btn-dispositivos').addEventListener('click', () => mostrar(panelDisp));
+        $('btn-memoria').addEventListener('click', () => window.__m18AbrirPanel('memoria'));
         $('comp-leer').addEventListener('click', () => {
             if (typeof AndroidBridge !== 'undefined' && AndroidBridge.leerDocumento) {
                 AndroidBridge.leerDocumento();

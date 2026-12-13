@@ -791,6 +791,16 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 Herramienta(getString(R.string.tools_fast_vision)) { abrirControlVisionRapida() }
             ),
             getString(R.string.tools_cat_avatar) to listOf(
+                // M24 — los3 paneles del dock (inaccesible bajo la cabecera).
+                Herramienta(getString(R.string.tools_panel_compartir)) {
+                    avatarController.abrirPanelDock("compartir")
+                },
+                Herramienta(getString(R.string.tools_panel_dispositivos)) {
+                    avatarController.abrirPanelDock("dispositivos")
+                },
+                Herramienta(getString(R.string.tools_panel_memoria)) {
+                    avatarController.abrirPanelDock("memoria")
+                },
                 Herramienta(getString(R.string.tools_dance_gestures)) { mostrarBaileYGestos() },
                 Herramienta(getString(R.string.tools_my_player)) { abrirReproductor() },
                 Herramienta(getString(R.string.tools_music_reactions)) { mostrarMusicaYReacciones() },
