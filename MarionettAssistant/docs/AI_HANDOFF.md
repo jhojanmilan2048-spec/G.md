@@ -2186,3 +2186,17 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   mantiene fallback demo si `!Disp.conectado`.
 - **Lección**: al cambiar CSS de posición de paneles, actualizar el
   test M24 que fija `top:` (aquí → centrado `top:50%`).
+
+---
+
+## v1.64.75 (v167) — M29: PULIDO (13/12/2026)
+
+- CSS paneles: `.m18-panel:not([hidden])` + keyframes `m18in` —
+  OJO: cualquier animación de `transform` en los paneles DEBE
+  conservar `translateY(-50%)` (si no, salen del centrado).
+- Cierre por toque exterior: listener capture en `document`, verifica
+  `abierto.contains(ev.target)` (los ✕ y botones internos no lo
+  disparan).
+- `disp-rescan` → mismo pipeline que `__m18AbrirPanel('dispositivos')`.
+- `WidgetEstado`: corte de aviso con `substringBeforeLast(' ')` +
+  `ifEmpty` (strings sin espacios) + "…".

@@ -628,3 +628,22 @@ dispositivos es más falso — primero debe escanear».
    STATE + ACCESS_WIFI_STATE.
 
 **Batería**: **342 ok EXIT=0** (9 tests M28 + test M24 actualizado).
+
+---
+
+## v1.64.75 (v167) — M29: PULIDO GENERAL (13/12/2026)
+
+**Petición**: «pule todas las funciones». Barrido de refinamiento en
+las superficies recientes (revisión incluida: la hoja de Herramientas
+YA se cierra al elegir — sin tocar):
+
+1. **Paneles**: entran con fundido-escala suave (`@keyframes m18in`
+   conserva el `translateY(-50%)` del centrado), **tocar FUERA los
+   cierra**, ✕ con área de toque de40px.
+2. **Dispositivos**: botón **«Escanear de nuevo»** (re-escanea sin
+   cerrar el panel; si no estás en la app, avisa).
+3. **Widget**: minWidth180→**220dp** (titular + frase + aviso sin
+   apretarse); el aviso se corta en **palabra entera con puntos
+   suspensivos** (antes `take(90)` partía palabras).
+
+**Batería**: **348 ok EXIT=0** (6 tests M29).

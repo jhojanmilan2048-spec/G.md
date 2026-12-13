@@ -1501,5 +1501,31 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M28: la Activity lanza el picker y lo devuelve al WebView');
 })();
 
+// ── M29 · PULIDO: paneles suaves, re-escaneo, widget y avisos ──
+(async () => {
+    const html29 = readFileSync(join(raiz,
+        'app/src/main/assets/AvatarWebView.html'), 'utf8');
+    ok(html29.includes('@keyframes m18in') &&
+        html29.includes('from{opacity:0;transform:translateY(-50%) scale(.96)}'),
+        'M29: los paneles entran con fundido-escala sin romper el centrado');
+    ok(html29.includes("document.addEventListener('click'") &&
+        html29.includes('cerrarPaneles();'),
+        'M29: tocar fuera del panel lo cierra');
+    ok(html29.includes('id="disp-rescan"') &&
+        html29.includes("$('disp-rescan').addEventListener") &&
+        html29.includes('AndroidBridge.dispositivosEscanear()'),
+        'M29: botón «Escanear de nuevo» en el panel de Dispositivos');
+    ok(html29.includes('min-width:40px;min-height:40px'),
+        'M29: el ✕ de cerrar tiene área de toque de40px');
+    const info29 = readFileSync(join(raiz,
+        'app/src/main/res/xml/marionett_widget_info.xml'), 'utf8');
+    ok(info29.includes('android:minWidth="220dp"'),
+        'M29: widget más ancho (220dp) para el titular + frase + aviso');
+    const we29 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/domain/afecto/WidgetEstado.kt'), 'utf8');
+    ok(we29.includes("substringBeforeLast(' ')") && we29.includes('"…"'),
+        'M29: el aviso se corta en palabra entera con puntos suspensivos');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

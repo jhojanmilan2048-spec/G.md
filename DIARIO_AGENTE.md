@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.74** (versionCode **166**) |
+| Versión entregada | **v1.64.75** (versionCode **167**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.74.zip` (SHA en `SHA256-v1.64.74.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.75.zip` (SHA en `SHA256-v1.64.75.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1256,3 +1256,26 @@ batería **342 ok EXIT=0 ×2** (9 tests M28) · cero emojis ✓.
 (2) un WebView con `onTouchEvent=false` no recibe NINGÚN toque: los
 paneles necesitan un flag; (3) los inputs file exigen
 `onShowFileChooser`; (4) al mover CSS de paneles, actualizar su test.
+
+---
+
+## v1.64.75 (v167) — M29: PULIDO GENERAL (13/12/2026)
+
+**Petición**: «pule todas las funciones». Revisión + refinamiento de
+las superficies recientes:
+
+1. **Paneles**: entran con **fundido-escala** suave (keyframe que
+   conserva el `translateY(-50%)` del centrado — si no, salen
+   disparados); **tocar fuera cierra** el panel (el avatar vuelve a
+   ser capa visual); ✕ con **área de toque de40px**.
+2. **Dispositivos**: botón **«Escanear de nuevo»** — re-escanea la
+   red sin cerrar el panel (dentro de la app; fuera avisa).
+3. **Widget**: **minWidth180→220dp** (titular + frase + aviso sin
+   apretarse) y el aviso se corta en **palabra entera con puntos
+   suspensivos** (antes `take(90)` dejaba palabras a media).
+4. Revisado sin cambio: la hoja de Herramientas ya se cierra sola al
+   elegir una función (`hoja.dismiss()`), buscador con «sin
+   resultados», saludo/voz (pendiente SU).
+
+**Verificación**: sintaxis HTML ✓ · balance0,0 ✓ · batería **348 ok
+EXIT=0 ×2** (6 tests M29) · cero emojis ✓.

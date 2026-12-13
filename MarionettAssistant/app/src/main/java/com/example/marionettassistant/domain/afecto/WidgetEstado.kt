@@ -50,7 +50,13 @@ object WidgetEstado {
             else -> "#C8D0E0"
         }
         val frase = "${e.fatiga.etiqueta} · ${hora}h"
-        val avisoLimpio = aviso?.trim()?.takeIf { it.isNotEmpty() }?.take(90)
+        // M29 — pulido: cortar en palabra entera con puntos suspensivos
+        // (take(90) dejaba palabras a media).
+        val avisoLimpio = aviso?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            if (it.length <= 90) it
+            else it.take(89).substringBeforeLast(' ')
+                .ifEmpty { it.take(89) } + "…"
+        }
         return Vista(titulo, frase, avisoLimpio, acento)
     }
 }
