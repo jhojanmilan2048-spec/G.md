@@ -2200,3 +2200,20 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
 - `disp-rescan` → mismo pipeline que `__m18AbrirPanel('dispositivos')`.
 - `WidgetEstado`: corte de aviso con `substringBeforeLast(' ')` +
   `ifEmpty` (strings sin espacios) + "…".
+
+---
+
+## v1.64.76 (v168) — M30: CARGA DEL AVATAR (13/12/2026)
+
+- **Overlay** `#carga-avatar` en HTML puro (sin JS para aparecer);
+  helper `cargaAvatarListo()` en el módulo llamado en éxito +2
+  errores; progreso en `#carga-avatar-pct`.
+- **Asset**: `assets/chibi_carga.png` (copia de
+  `res/drawable-nodpi/marionett_chibi.png` — PIL no disponible en el
+  sandbox, va a tamaño completo1.1 MB).
+- **CALIDAD.indice:1** (arranque1.5) — el adaptador existente lo
+  sube/baja; NO tocar la histéresis.
+- **No hacer**: cambiar `cacheMode` de LOAD_NO_CACHE (riesgo de
+  servir HTML/JS viejos tras actualizar el APK); reordenar el módulo
+  para fetch temprano del VRM (cirugía sobre el camino crítico sin
+  poder probar en dispositivo).

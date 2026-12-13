@@ -4,7 +4,7 @@
 // (1) que el script módulo del documento SINTÁCTICAMENTE válido (node --check)
 // y (2) la presencia de las APIs del mundo/gimnasio y del bucle animate.
 // Los renders (121 frames) los verifica el dispositivo — ver INSTRUCCIONES.
-import { readFileSync, writeFileSync, mkdtempSync, rmSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdtempSync, rmSync, readdirSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -1525,6 +1525,28 @@ ok(!concGestoBlock.includes('Math.random') &&
         'app/src/main/java/com/example/marionettassistant/domain/afecto/WidgetEstado.kt'), 'utf8');
     ok(we29.includes("substringBeforeLast(' ')") && we29.includes('"…"'),
         'M29: el aviso se corta en palabra entera con puntos suspensivos');
+})();
+
+// ── M30 · CARGA DEL AVATAR: visible desde el primer pintado + suave ──
+(async () => {
+    const html30 = readFileSync(join(raiz,
+        'app/src/main/assets/AvatarWebView.html'), 'utf8');
+    const iOverlay = html30.indexOf('id="carga-avatar"');
+    const iModulo = html30.indexOf('<script type="module">');
+    ok(iOverlay > -1 && iOverlay < iModulo,
+        'M30: overlay de carga ANTES del módulo (se ve al primer pintado)');
+    ok(html30.includes('function cargaAvatarListo()') &&
+        (html30.match(/cargaAvatarListo\(\)/g) || []).length >= 4,
+        'M30: el overlay se quita solo (VRM listo +2 rutas de error + definición)');
+    ok(html30.includes("getElementById('carga-avatar-pct')") &&
+        html30.includes('cap.textContent = pct + \'%\''),
+        'M30: el porcentaje real del VRM se pinta en el overlay');
+    ok(html30.includes('src="./chibi_carga.png"') &&
+        existsSync(join(raiz, 'app/src/main/assets/chibi_carga.png')),
+        'M30: su chibi estático acompaña la espera (asset presente)');
+    ok(html30.includes('indice: 1,') &&
+        html30.includes('M30 — arranque suave'),
+        'M30: calidad inicial1.5 — sube sola si hay fps de sobra');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

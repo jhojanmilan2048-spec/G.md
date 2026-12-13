@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.75** (versionCode **167**) |
+| Versión entregada | **v1.64.76** (versionCode **168**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.75.zip` (SHA en `SHA256-v1.64.75.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.76.zip` (SHA en `SHA256-v1.64.76.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1279,3 +1279,31 @@ las superficies recientes:
 
 **Verificación**: sintaxis HTML ✓ · balance0,0 ✓ · batería **348 ok
 EXIT=0 ×2** (6 tests M29) · cero emojis ✓.
+
+---
+
+## v1.64.76 (v168) — M30: CARGA DEL AVATAR VISIBLE Y SUAVE (13/12/2026)
+
+**Reporte**: «tarda de más al renderizar el avatar».
+
+**Diagnóstico honesto**: la cadena ES larga (módulos three.js ~3.5 MB
++ VRM de17 MB a traer y parsear; el `setContentView` ya es temprano,
+sin splash). Lo que sí estaba mal era la EXPERIENCIA: pantalla vacía
+sin ningún feedback, y arranque a `pixelRatio2` (calidad máxima) en
+gama media/baja — los primeros segundos iban a tirones.
+
+1. **Overlay de carga** — HTML+CSS puro, ANTES del módulo → **se ve
+   desde el primer pintado**: su chibi estático (132px) latiendo +
+   «Cargando a Marionett…» + **porcentaje real** del VRM. Se quita
+   **solo** cuando el VRM está listo o en las2 rutas de error (nunca
+   deja pantalla bloqueada).
+2. **Calidad inicial1.5** (`CALIDAD.indice:1`): menos píxeles desde
+   el primer fotograma; el adaptador existente la **sube sola** en10 s
+   si el dispositivo da más de58 fps.
+
+**Descartado con razón**: cambiar `cacheMode` (riesgo de servir
+código viejo tras actualizar el APK) y reordenar el módulo para
+fetch temprano (cirugía sin poder probar en dispositivo).
+
+**Verificación**: sintaxis ✓ · batería **353 ok EXIT=0 ×2** (5 tests
+M30) · cero emojis ✓. ZIP +1.1 MB (asset de carga).

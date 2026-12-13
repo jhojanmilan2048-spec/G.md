@@ -52,6 +52,25 @@
 </head>
 <body>
 
+<!-- M30 — carga VISIBLE desde el primer pintado: mientras el módulo y
+     el VRM (17 MB) llegan, se ve su chibi con latido y el porcentaje
+     real — antes: pantalla vacía y «parecía que no renderizaba». -->
+<style>
+#carga-avatar{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;
+align-items:center;justify-content:center;gap:10px;background:#0e121c;
+font:13px/1.4 system-ui,-apple-system,sans-serif;color:#f0c9a0}
+#carga-avatar img{width:132px;height:132px;object-fit:contain;
+animation:cargaLatido1.7s ease-in-out infinite}
+@keyframes cargaLatido{0%,100%{transform:scale(1);opacity:.85}
+50%{transform:scale(1.06);opacity:1}}
+#carga-avatar-pct{color:#9fb4d8;font-size:12px;min-height:14px}
+</style>
+<div id="carga-avatar" role="status" aria-live="polite">
+  <img src="./chibi_carga.png" alt="Marionett">
+  <div>Cargando a Marionett…</div>
+  <div id="carga-avatar-pct"></div>
+</div>
+
 <div id="canvas-container"></div>
 <div id="hud-gim" role="status" aria-live="polite"></div>
 <style>
@@ -4528,6 +4547,11 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     );
 
     // ── Cargar VRM ────────────────────────────────────────────────────
+    // M30 — el overlay de carga se quita solo: VRM listo o error.
+    function cargaAvatarListo() {
+        const c = document.getElementById('carga-avatar');
+        if (c) c.remove();
+    }
     console.log('Iniciando carga de VRM...');
 
     const loader = new GLTFLoader();
@@ -4540,6 +4564,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             const vrm = gltf.userData.vrm;
             if (!vrm) {
                 console.error('VRM no encontrado en userData');
+                cargaAvatarListo();
                 if (window.AndroidBridge)
                     window.AndroidBridge.onAvatarError('VRM no encontrado');
                 return;
@@ -4568,6 +4593,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
                 console.warn('[Avatar] No se pudo capturar la pose de reposo: ' + e.message);
             }
             attachIdleAnimation(vrm);
+            cargaAvatarListo();
             if (window.AndroidBridge)
                 window.AndroidBridge.onAvatarLoaded();
         },
@@ -4575,12 +4601,15 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             if (progress.total > 0) {
                 const pct = Math.round((progress.loaded / progress.total) * 100);
                 console.log('Progreso VRM: ' + pct + '%');
+                const cap = document.getElementById('carga-avatar-pct');
+                if (cap) cap.textContent = pct + '%';
                 if (window.AndroidBridge)
                     window.AndroidBridge.onLoadProgress(pct);
             }
         },
         (error) => {
             console.error('ERROR cargando VRM: ' + error.message);
+            cargaAvatarListo();
             if (window.AndroidBridge)
                 window.AndroidBridge.onAvatarError(error.message);
         }
@@ -6159,7 +6188,10 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     // resolución de dibujo: se nota mucho menos que un tirón.
     const CALIDAD = {
         escalones: [2, 1.5, 1],
-        indice: 0,          // empieza en el mejor
+        // M30 — arranque suave: empieza en1.5 (menos píxeles desde el
+        // primer fotograma en gama media/baja) y SUBE sola en10 s si
+        // hay fps de sobra.
+        indice: 1,
         fps: 60,
         cuenta: 0,
         acumulado: 0,

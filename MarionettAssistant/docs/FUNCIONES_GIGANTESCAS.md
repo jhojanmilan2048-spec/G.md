@@ -647,3 +647,24 @@ YA se cierra al elegir — sin tocar):
    suspensivos** (antes `take(90)` partía palabras).
 
 **Batería**: **348 ok EXIT=0** (6 tests M29).
+
+---
+
+## v1.64.76 (v168) — M30: CARGA DEL AVATAR VISIBLE Y SUAVE (13/12/2026)
+
+**Reporte**: «tarda de más al renderizar el avatar». Diagnóstico: la
+cadena es larga de verdad (módulos three.js ~3.5 MB + VRM de17 MB a
+parsear) y el setContentView YA es temprano — el problema era
+PERCIBIDO: pantalla vacía sin feedback, y arranque a pixelRatio2 (el
+de mejor calidad) en gama media/baja.
+
+1. **Overlay de carga** (HTML+CSS, ANTES del módulo → se ve al
+   primer pintado): su chibi estático (`chibi_carga.png`,132px) con
+   latido + «Cargando a Marionett…» + **% real** del VRM (lo pinta el
+   propio loader). Se quita SOLO: VRM listo o error (2 rutas).
+2. **Calidad inicial1.5** (`CALIDAD.indice:1`): menos píxeles desde
+   el primer fotograma; **sube sola** en10 s si hay fps de sobra
+   (histéresis existente intacta).
+
+**Batería**: **353 ok EXIT=0** (5 tests M30). NOTA: el ZIP crece
+~1.1 MB por el chibi de carga.
