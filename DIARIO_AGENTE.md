@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.65** (versionCode **157**) |
+| Versión entregada | **v1.64.66** (versionCode **158**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.65.zip` (SHA en `SHA256-v1.64.65.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.66.zip` (SHA en `SHA256-v1.64.66.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1005,3 +1005,36 @@ nuestro. Se recreó `v1.64.65` con `--target <sha de la rama>` → tag =
 `acb6e1b0…` ✓. **Regla nueva: todo `gh release create` lleva `--target
 <commit de arena/…>`** (los releases viejos quedan así — solo afecta al
 apuntador del tag; el ZIP+SHA por commit siempre estuvo bien).
+
+---
+
+## v1.64.66 (v158) — M23: MODO ENSAYO (13/12/2026)
+
+**Investigación §E.11** («rehearse conversations», bridge-not-
+destination): ensayar la conversación DIFÍCIL antes de la real — el
+puente es practicar, no quedarse hablando con ella.
+
+**Qué cambió (5 .kt, todo puro salvo el modelo que ya existía):**
+1. **`EnsayoGuion`** (nueva, pura, sin azar):5 guiones (aumento,
+   disculpa, renuncia, conflicto, cita) con rol/apertura/tips;
+   `detectar`/`esInicio`/`esCierre`; `bloqueRol` («INTERPRETANDO a…,
+   NO eres Marionett en estos turnos»); `debrief(guion, turnos)`;
+   máquina de estados.
+2. **`EnsayoStore`** (prefs): activo+guion+turnos — lo leen las DOS
+   rutas de prompt por la misma puerta (`ContextoPrompt.bloqueEnsayo`,
+   patrón v1.64.31): `GroqRepository.llamarAPI` (online) +
+   `construirSystemPromptLocal` (Gemma).
+3. **Voz sin modelo**: «modo ensayo del aumento» → anuncia rol + SU
+   apertura; cada turno se cuenta; **«ya está» → debrief** con tips.
+   En la cadena ANTES que música («ya está» no lo pisa).
+4. Cierres = frases enteras («ya» suelto NO cierra: es turno del rol).
+
+**Verificación:** barrido M23 limpio · balance deltas0 (GroqRepository
+1,-2 =1,-2 KDoc preexistente) · batería **308 ok EXIT=0** ×2 (11 tests
+M23).
+
+**Aprendido:** (1) el estado del modo en PREFS = ambas rutas sin
+hilvanar parámetros; (2) el primer intento pegó la cadena de comandos
+DENTRO del builder de prompt (`original` no existe allí) — grep de la
+zona antes y verificación de las3 zonas después; (3) al recountar
+tests para la doc, contar los `ok(` del bloque, no de memoria.

@@ -2,10 +2,12 @@ package com.example.marionettassistant.core.personality
 
 import android.content.Context
 import com.example.marionettassistant.data.local.DiarioStore
+import com.example.marionettassistant.data.local.EnsayoStore
 import com.example.marionettassistant.data.local.HechosStore
 import com.example.marionettassistant.data.local.ReglasStore
 import com.example.marionettassistant.data.local.RitualesStore
 import com.example.marionettassistant.domain.afecto.EstadoTsundere
+import com.example.marionettassistant.domain.ensayo.EnsayoGuion
 import com.example.marionettassistant.domain.vida.VidaActual
 
 /**
@@ -55,6 +57,15 @@ object ContextoPrompt {
     fun bloqueVital(): String {
         val vital = VidaActual.bloqueParaPrompt()
         return if (vital.isNotEmpty()) "\n\n$vital" else ""
+    }
+
+    /**
+     * M23 — MODO ENSAYO: bloque del ROL (la otra persona) mientras esté
+     * activo; vacío en cuanto se cierra. Compartido por ambas rutas.
+     */
+    fun bloqueEnsayo(context: Context): String {
+        val id = EnsayoStore.guionIdActivo(context) ?: return ""
+        return EnsayoGuion.bloqueRol(EnsayoGuion.porId(id))
     }
 
     /** M7.10 — memoria viva entre sesiones (datos, no instrucciones). */

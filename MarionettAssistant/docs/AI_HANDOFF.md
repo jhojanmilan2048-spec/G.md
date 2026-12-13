@@ -2027,3 +2027,23 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
 - **(4) `gh release create` SIEMPRE con `--target <sha>`**: sin él
   etiqueta `main` (stale) — todos los tags viejos apuntan al mismo
   commit ajeno. Verificado: tag v1.64.65 = `acb6e1b0…` ✓.
+
+---
+
+## v1.64.66 (v158) — M23: MODO ENSAYO (13/12/2026)
+
+- **Por qué**: investigación §E.11 — puente al mundo real: practicar
+  ANTES reduce la ansiedad de la conversación real (bridge, no
+  destino). Esfuerzo S-M respetado: todo puro excepto el modelo que
+  ya existía (el rol es solo un bloque más en el prompt).
+- **Piezas**: `EnsayoGuion` (política pura + catálogo + debrief),
+  `EnsayoStore` (prefs compartidas), `ContextoPrompt.bloqueEnsayo`
+  (inyección online+local), `interpretarEnsayo` en la cadena de
+  comandos (antes que música).
+- **Lecciones**: (1) el estado del modo vive en PREFS precisamente
+  para que GroqRepository y ChatViewModel lo lean por la misma puerta
+  (patrón ContextoPrompt desde v1.64.31); (2) ancla de edición: el
+  primer intento metió la cadena en el builder de prompt (`original`
+  no existe allí) — grep de la zona ANTES de pegar y verificar después
+  las3 zonas; (3) «ya» suelto NO cierra el ensayo (es turno del rol):
+  los cierres son frases enteras.

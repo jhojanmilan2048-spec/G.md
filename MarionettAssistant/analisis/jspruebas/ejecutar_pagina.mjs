@@ -1231,5 +1231,55 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M22: el widget se refresca al cambiar su paciencia');
 })();
 
+// ── M23 · MODO ENSAYO: ella interpreta a la otra persona + debrief ──
+// Propuesta E.11 («rehearse conversations», bridge-not-destination):
+// ensayar la conversación DIFÍCIL antes de la real; el puente es
+// practicar, no quedarse hablando con ella. Puro, sin azar, sin modelo
+// para abrir ni para cerrar.
+(async () => {
+    const eg23 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/domain/ensayo/EnsayoGuion.kt'), 'utf8');
+    ok(eg23.includes('val GUIONES: List<Guion>') &&
+        ['aumento', 'disculpa', 'renuncia', 'conflicto', 'cita']
+            .every(id => eg23.includes(`"${id}"`)),
+        'M23: catálogo de5 guiones (aumento, disculpa, renuncia, conflicto, cita)');
+    ok(eg23.includes('fun detectar(texto: String)') &&
+        eg23.includes('fun esInicio(texto: String)') &&
+        eg23.includes('fun esCierre(texto: String)'),
+        'M23: detección de tema, inicio y cierre — todo puro');
+    ok(!eg23.includes('Math.random') && eg23.includes('fun debrief(guion: Guion, turnos: Int)'),
+        'M23: debrief determinista con los tips del guion (sin azar)');
+    ok(eg23.includes('estás INTERPRETANDO a') && eg23.includes('NO eres Marionett'),
+        'M23: el bloque de rol la pone en la otra persona (y lo dice)');
+    ok(!/import[^\n]*TsunderePersonality/.test(eg23),
+        'M23: regla16 — el rol no toca TsunderePersonality');
+    const es23 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/data/local/EnsayoStore.kt'), 'utf8');
+    ok(es23.includes('fun iniciar') && es23.includes('fun avanzarTurno') &&
+        es23.includes('fun cerrar') && es23.includes('fun guionIdActivo'),
+        'M23: estado persistido (activo, guion, turnos) para AMBAS rutas');
+    const cp23 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/core/personality/ContextoPrompt.kt'), 'utf8');
+    ok(cp23.includes('fun bloqueEnsayo(context: Context)') &&
+        cp23.includes('EnsayoStore.guionIdActivo(context) ?: return ""'),
+        'M23: bloque de rol compartido online+local (vacío si apagado)');
+    const vm23 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/chat/ChatViewModel.kt'), 'utf8');
+    ok(vm23.includes('private fun interpretarEnsayo(texto: String): String?') &&
+        (vm23.match(/interpretarEnsayo\(original\)/g) || []).length === 1,
+        'M23: la cadena de comandos tiene UNA entrada de ensayo');
+    ok(vm23.indexOf('interpretarEnsayo(original)') <
+        vm23.indexOf('interpretarOrdenDeMusica(original)'),
+        'M23: el ensayo entra ANTES que la música (comando corto no lo pisa)');
+    ok(vm23.includes('append(ContextoPrompt.bloqueEnsayo(getApplication()))') &&
+        vm23.includes('store.iniciar(ctx, guion.id)') &&
+        vm23.includes('ensayo.debrief(guion, turnos)'),
+        'M23: prompt local con rol + abrir/cerrar sin modelo');
+    const gr23 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/data/remote/GroqRepository.kt'), 'utf8');
+    ok(gr23.includes('append(ContextoPrompt.bloqueEnsayo(context))'),
+        'M23: la ruta online (Groq) también interpreta el rol');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

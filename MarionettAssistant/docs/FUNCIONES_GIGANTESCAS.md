@@ -419,3 +419,26 @@ contenido en widget y lock screen (cero ruido nuevo).
   manifest con `APPWIDGET_UPDATE`.
 - Batería **297 ok EXIT=0** (11 tests M22 + checker de drawables
   ampliado a todas las carpetas `drawable*`).
+
+---
+
+## v1.64.66 (v158) — M23: MODO ENSAYO (13/12/2026)
+
+**Ciencia** (propuesta E.11 — «rehearse conversations», bridge-not-
+destination): ensayar la conversación DIFÍCIL antes de la real; el
+puente es practicar, no quedarse hablando con ella.
+
+- **`EnsayoGuion`** (nueva, pura, sin azar): catálogo de **5 guiones**
+  (aumento, disculpa, renuncia, conflicto, cita) con rol, apertura y
+  tips; `detectar/esInicio/esCierre`; `bloqueRol` («INTERPRETANDO a…,
+  NO eres Marionett»); `debrief(guion, turnos)` puro; máquina de
+  estados iniciar/avanzar/cerrar.
+- **`EnsayoStore`** (prefs): activo + guion + turnos — lo leen AMBAS
+  rutas de prompt sin hilvanar parámetros.
+- **`ContextoPrompt.bloqueEnsayo(context)`**: bloque del rol vacío si
+  el modo está apagado; inyectado en `GroqRepository.llamarAPI` (online)
+  y `construirSystemPromptLocal` (Gemma local).
+- **Voz (sin modelo)**: «modo ensayo del aumento» → ella anuncia el rol
+  y da SU apertura; cada turno se cuenta; «ya está» → **debrief** con
+  los tips del guion. El ensayo entra en la cadena ANTES que música.
+- Batería **308 ok EXIT=0** (11 tests M23).
