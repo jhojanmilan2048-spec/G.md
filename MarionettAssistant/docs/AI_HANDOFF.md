@@ -2264,3 +2264,22 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   `docs/planos/svg_a_png.sh` para los 4 planos.
 - **Tests**: 4 nuevos (batería **363**). `git log -S isListening` es
   la forma de auditar este gate en el futuro.
+
+## v1.64.80 (v172) — FIX: Sceneform coordenadas reales (13/12/2026)
+
+- **Su build falló** con «Could not find io.github.sceneform:uix:1.2.1»
+  → esas coordenadas NO existen (error de M32). Correctas, verificadas
+  contra `gradle.properties` del fork (sceneview/sceneform-android):
+  **`com.gorisse.thomas.sceneform:sceneform:1.24.0`** (GROUP/VERSION
+  publicados a Maven Central; un artefacto con core+ux).
+- **Java 17 obligatorio** (Filament 1.72 bytecode17): source/target
+  y jvmTarget a 17. Manifest + `com.google.ar.core = optional`.
+- **Imports de ArMarionettActivity sin cambios**: el fork conserva
+  `com.google.ar.sceneform.ux.*` (verificado en su árbol:
+  `setOnTapArPlaneListener` en BaseArFragment:149).
+- **Lección**: verificar coordenadas ANTES de M-next — en M32 solo
+  comprobé `core` por HTTP y ni siquiera eso quedó confirmado; el
+  usuario lo descubrió al compilar. Regla: coordenadas nuevas de
+  terceros se comprueban con el `gradle.properties`/README del repo
+  fuente, no de memoria.
+- **Tests**: batería **364**.

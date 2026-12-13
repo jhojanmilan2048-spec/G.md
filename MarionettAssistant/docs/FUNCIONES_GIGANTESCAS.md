@@ -726,3 +726,19 @@ implementarlo» + «siento que Marionett es menos autónoma».
    (graceful si no está instalado) para los 4 planos CASA_*.svg.
 
 **Batería**: **363 ok EXIT=0** (4 tests M33).
+
+#### v1.64.80 (v172) — FIX: Sceneform con coordenadas reales (13/12/2026)
+
+**El error de su build** («Could Not Resolve
+io.github.sceneform:uix:1.2.1»): esas coordenadas **no existen** —
+fue error nuestro de M32. El fork mantenido publica en Maven Central
+**`com.gorisse.thomas.sceneform:sceneform:1.24.0`** (un solo
+artefacto con core+ux, mismos paquetes `com.google.ar.sceneform.*`:
+los imports no cambian). Además el fork exige **target Java 17**
+(Filament 1.72) → `compileOptions`/`jvmTarget` a 17, y el manifest
+suma `<meta-data com.google.ar.core = optional>` según su doc.
+Verificado contra el repo fuente: `setOnTapArPlaneListener`,
+`ArFragment`, `TransformableNode`, `AnchorNode` y
+`rendering.ViewRenderable` existen tal cual.
+
+**Batería**: **364 ok EXIT=0** (coords reales + Java17).

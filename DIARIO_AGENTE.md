@@ -76,10 +76,10 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.79** (versionCode **171**) |
+| Versión entregada | **v1.64.80** (versionCode **172**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.79.zip` (SHA en `SHA256-v1.64.79.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.80.zip` (SHA en `SHA256-v1.64.80.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
 | Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
@@ -1378,3 +1378,20 @@ captura y se conecta la vía ligera (cámara + FastVLM sin planos).
 
 **Verificación**: balance ChatActivity 0,0 ×2 · batería **363 ok
 EXIT=0 ×2** (4 tests M33) · cero emojis ✓ (358 archivos barridos).
+
+## v1.64.80 (v172) — FIX: Sceneform con coordenadas REALES (13/12/2026)
+
+**Su build falló**: «Could Not Resolve io.github.sceneform:uix:1.2.1»
+— esas coordenadas **no existen** (error nuestro de M32: no las
+verifiqué de verdad). El fork mantenido (sceneview/sceneform-android)
+publica **`com.gorisse.thomas.sceneform:sceneform:1.24.0`** en Maven
+Central (GROUP/VERSION leídos de su `gradle.properties`); un solo
+artefacto con core+ux y MISMOS paquetes `com.google.ar.sceneform.*`
+— los imports de `ArMarionettActivity` no cambian.
+
+Además: target **Java 17** obligatorio (Filament 1.72) y manifest con
+`com.google.ar.core = optional` (doc del fork). Verificado contra el
+árbol fuente: `setOnTapArPlaneListener`/`ArFragment`/
+`TransformableNode`/`AnchorNode`/`rendering.ViewRenderable` existen.
+
+**Verificación**: batería **364 ok EXIT=0 ×2** · cero emojis ✓.

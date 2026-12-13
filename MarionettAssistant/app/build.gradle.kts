@@ -20,8 +20,8 @@ android {
         applicationId = "com.example.marionettassistant"
         minSdk = 26
         targetSdk = 36
-        versionCode = 171
-        versionName = "1.64.79"
+        versionCode = 172
+        versionName = "1.64.80"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Clave de desarrollo desde local.properties; no es un secreto en el APK.
@@ -62,15 +62,17 @@ android {
     }
 
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
+        // M33-fix: Sceneform 1.24.0 trae Filament 1.72 (bytecode Java
+        // 17) — el fork exige target 17; AGP8 ya corre en JDK 17.
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
 
 }
 
 kotlin {
     compilerOptions {
-        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8)
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
 
@@ -100,11 +102,13 @@ dependencies {
     implementation("com.google.android.material:material:1.11.0")
     implementation("androidx.constraintlayout:constraintlayout:2.1.4")
 
-    // M32 — REALIDAD AUMENTADA: ARCore + Sceneform (fork mantenido).
-    // ArFragment trae la instalación de ARCore, el permiso de cámara y
-    // el aviso honesto en equipos sin soporte.
-    implementation("io.github.sceneform:core:1.2.1")
-    implementation("io.github.sceneform:uix:1.2.1")
+    // M32/M33 — REALIDAD AUMENTADA: ARCore + Sceneform (fork mantenido
+    // por Thomas Gorisse / SceneView). Coordenadas REALES publicadas en
+    // Maven Central (GROUP=... sceneform, VERSION=1.24.0) — las
+    // io.github.sceneform:*:1.2.1 que usé primero NO EXISTEN y su
+    // build falló con «Could not find». Un solo artefacto con core+ux;
+    // conserva los paquetes com.google.ar.sceneform.* (imports intactos).
+    implementation("com.gorisse.thomas.sceneform:sceneform:1.24.0")
 
     // Corrutinas y ciclo de vida
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.7.3")

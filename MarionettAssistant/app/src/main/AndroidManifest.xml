@@ -279,6 +279,11 @@
         <meta-data
             android:name="com.google.ar.core.minSdkVersion"
             android:value="24" />
+        <!-- M33-fix — «optional» según la doc del fork: la app corre
+             sin ARCore en equipos que no lo tienen. -->
+        <meta-data
+            android:name="com.google.ar.core"
+            android:value="optional" />
         <activity
             android:name=".ui.ar.ArMarionettActivity"
             android:exported="false" />

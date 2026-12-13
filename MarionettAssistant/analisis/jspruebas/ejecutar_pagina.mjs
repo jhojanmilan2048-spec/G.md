@@ -1547,9 +1547,12 @@ ok(!concGestoBlock.includes('Math.random') &&
 // ── M32 · REALIDAD AUMENTADA: ARCore + Sceneform + FastVLM ──
 (async () => {
     const gradle = readFileSync(join(raiz, 'app/build.gradle.kts'), 'utf8');
-    ok(gradle.includes('io.github.sceneform:core:1.2.1') &&
-        gradle.includes('io.github.sceneform:uix:1.2.1'),
-        'M32: dependencias ARCore/Sceneform fijadas a versión');
+    ok(gradle.includes('com.gorisse.thomas.sceneform:sceneform:1.24.0') &&
+        !gradle.includes('"io.github.sceneform:'),
+        'M33-fix: Sceneform con las coordenadas REALES de Maven Central');
+    ok(gradle.includes('JavaVersion.VERSION_17') &&
+        gradle.includes('JvmTarget.JVM_17'),
+        'M33-fix: target Java 17 (Filament 1.72 lo exige)');
     const man32 = readFileSync(join(raiz, 'app/src/main/AndroidManifest.xml'), 'utf8');
     ok(man32.includes('android.permission.CAMERA') &&
         man32.includes('android.hardware.camera.ar" android:required="false"') &&
