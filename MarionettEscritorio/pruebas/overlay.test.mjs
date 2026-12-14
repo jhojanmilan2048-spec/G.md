@@ -19,6 +19,13 @@ test('hilo de burbujas y pie de chat: ancho fijo centrado, no a pantalla complet
     assert.ok(pie[0].includes('margin:0 auto'), 'pie sin centrado');
 });
 
+test('la versión visible en Configuración coincide con package.json', () => {
+    const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+    const html = readFileSync('renderer/configuracion.html', 'utf8');
+    assert.ok(html.includes('v' + pkg.version),
+        'Configuración debe mostrar v' + pkg.version + ' para poder verificar la instalación');
+});
+
 test('botones del overlay con texto plano (Config/Clips/Mic/REC)', () => {
     for (const par of [
         ["textContent = 'Config'", 'Config'],

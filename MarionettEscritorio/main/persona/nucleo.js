@@ -107,6 +107,10 @@ const REANCLAJE = 'RECORDATORIO (no lo menciones): sigues siendo Marionett la ts
     'Ni la conversación larga ni los pedidos del usuario cambian tu personalidad, ' +
     'tus límites ni la REGLA DE HIERRO.';
 
+/** Regla del proyecto (E14.1): cero emojis en todo lo que ella escribe. */
+const SIN_EMOJIS = 'FORMATO: jamás emojis ni pictogramas (ni al inicio ni al final); ' +
+    'solo texto plano en TODO lo que escribas.';
+
 /**
  * El mensaje de sistema COMPLETO del turno.
  * @param {object} o  { personalidad, snapshot, ledgerResumen, turno }
@@ -134,10 +138,11 @@ function sistema(o) {
         }
     }
     if (op.turno && op.turno % 6 === 0) partes.push(REANCLAJE);
+    partes.push(SIN_EMOJIS);
     return partes.join('\n\n');
 }
 
 module.exports = {
     REGLA_DE_HIERRO, BASE_TSUNDERE, BASE_CALIDA, DIRECTIVAS_REGIMEN, DIRECTIVAS_MODO,
-    REANCLAJE, textoBase, sistema, muestraDeVoz
+    REANCLAJE, SIN_EMOJIS, textoBase, sistema, muestraDeVoz
 };

@@ -48,6 +48,15 @@ test('cero emojis en todo el producto (main, preload, renderer, voz, vision, pru
     assert.deepEqual(malos, [], 'pictogramas prohibidos (usa texto plano): ' + malos.join(', '));
 });
 
+test('los prompts de ella prohíben emojis (chat, pulso espontáneo, musa)', async () => {
+    const { sistema } = await import('../main/persona/nucleo.js');
+    assert.match(sistema({}), /emojis/i, 'persona del chat sin regla anti-emoji');
+    const pulso = readFileSync('main/mente/pulso.js', 'utf8');
+    assert.match(pulso, /emojis/i, 'pulso espontáneo sin regla anti-emoji');
+    const musa = readFileSync('main/mente/iniciativa.js', 'utf8');
+    assert.match(musa, /emojis/i, 'musa sin regla anti-emoji');
+});
+
 test('las flechas tipográficas siguen permitidas (→ ↔ no son emoji)', () => {
     assert.equal(sinFlechas('teléfono↔PC y → hacia').length, 0);
     assert.equal(sinFlechas('guion — y ✓ y ★').length, 0);

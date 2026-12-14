@@ -1484,9 +1484,9 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   (2) la barra de chat abarca toda la pantalla — la quiere pequeña.
 - **Auditoría honesta**: E14 en sí no metió emojis de color (el port del
   mundo salió limpio), PERO el repositorio venía contaminado desde versiones
-  viejas: 55 pictogramas en pulidora, sistema, guardaespaldas, main (bandeja
-  ▶/⏸), preload (botones ⚙🎬🎤🔴), vínculo (📎📥), mascota (⏰), iniciativa
-  (💡), llavero (🔑), limpieza (⚠), LEEME y COMO_APLICAR. La regla es
+  viejas: 55 pictogramas en pulidora, sistema, guardaespaldas, main (etiquetas
+  de la bandeja), preload (botones del overlay), vínculo, mascota, iniciativa,
+  llavero, limpieza, LEEME y COMO_APLICAR. La regla es
   «cero en todo», así que se purgó TODO (sustituciones quirúrgicas por texto
   plano: Config/Clips/Mic/REC/Adjuntar, «ALTO», «ATENCIÓN» implícito, etc.).
 - **Test guardián permanente**: `pruebas/sinEmojis.test.mjs` recorre todo el
@@ -1500,3 +1500,27 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   arrastre queda como estaba. Test en `pruebas/overlay.test.mjs`.
 - **Tests**: +4 → **715/715 ×2 EXIT=0**; `node --check` de los js tocados.
 - **Versión**: 0.48.1 (parche de la fase1 del mundo, sin tocar Android).
+
+## E14.2 — POR QUÉ «SIGUE IGUAL»: ZIP CON ENVOLVENTE (v0.48.2, 13/12/2026)
+
+- **Su reporte**: «Sigue igual la Version 0.48.1» — ni los emojis ni la
+  barra cambiaron.
+- **Causa raíz (mía)**: los ZIP de E13, E14 y E14.1 traían la carpeta
+  `MarionettEscritorio/` ENVUELTA adentro. Al extraer sobre
+  `D:\app\MarionettEscritorio-E1` los archivos nuevos caen anidados en una
+  subcarpeta y **siguen corriendo los viejos** — violé la regla del traspaso
+  §3 («extraer directo, sin carpeta envolvente»). Nada de lo entregado en
+  esas tres versiones llegó a ejecutarse.
+- **Arreglos de v0.48.2**:
+  1. ZIP reconstruido con el CONTENIDO en la raíz (preload/, main/,
+     package.json… directos) — extraer sobre la carpeta E1 reemplaza de verdad.
+  2. VERSIÓN VISIBLE: la ventana de Configuración muestra `v0.48.2` junto
+     al título (test que la sincroniza con package.json) — ahora se puede
+     VERIFICAR qué versión está instalada sin abrir archivos.
+  3. Regla anti-emoji en los PROMPTS de ella (chat `persona/nucleo.js`,
+     pulso espontáneo, musa de iniciativa): aunque el modelo quiera, su
+     texto sale plano. Test guardián en `sinEmojis.test.mjs`.
+- **Tests**: +2 → **717/717 ×2 EXIT=0**; `node --check` de los js tocados.
+- **Lección**: todo ZIP de entrega se arma con rutas RELATIVAS A LA RAÍZ
+  DEL PROYECTO (sin envoltura) y la instalación se verifica con la versión
+  visible en Configuración.

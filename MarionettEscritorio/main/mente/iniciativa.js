@@ -110,7 +110,8 @@ const SISTEMA_MUSA =
     'Respondes SOLO JSON: {"titulo":"nombre corto","razon":"por qué le sirve, 1 frase que cite ' +
     'el dato del perfil o diario","orden":"<molde relleno>"} — o {"orden":null} si NADA de lo ' +
     'que sabes del usuario justifica un proyecto hoy. PROHIBIDO: repetir proyectos de la lista ' +
-    'de hechos, inventar intereses que no estén en el contexto, salirte de los moldes.';
+    'de hechos, inventar intereses que no estén en el contexto, salirte de los moldes. ' +
+    'FORMATO: jamás emojis ni pictogramas en titulo ni razon; solo texto plano.';
 
 function armarEncargoMusa(ctx) {
     const partes = [];

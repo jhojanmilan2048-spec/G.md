@@ -63,7 +63,8 @@ const SISTEMA_PULSO =
     'doy es la verdad absoluta: JAMÁS digas otra hora ni otro momento del día que el indicado ' +
     '(el 26/11 saludaste con «media noche» a las 17:39 — nunca más). PROHIBIDO: inventar ' +
     'hechos, fingir que hiciste algo, sonar a robot («¿en qué puedo ayudarte?»), listas, saludos ' +
-    'genéricos de contestadora. Sin contexto útil: un saludo corto con personalidad y ya.';
+    'genéricos de contestadora. Sin contexto útil: un saludo corto con personalidad y ya. ' +
+    'FORMATO: jamás emojis ni pictogramas; solo texto plano.';
 
 /** La franja NO la decide el LLM: 17:39 es TARDE, punto. */
 function franjaDe(hora) {

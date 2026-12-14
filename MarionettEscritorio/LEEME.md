@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.48.1 (E14 fase1: SU MUNDO EN EL PC · cero emojis · chat acotado)
+# Marionett Escritorio — v0.48.2 (E14 fase1: SU MUNDO EN EL PC · ZIP sin envoltura · cero emojis · chat acotado)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -322,7 +322,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro)
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    715 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    717 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 
