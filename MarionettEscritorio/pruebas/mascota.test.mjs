@@ -11,14 +11,18 @@ const geometria = require('../main/mascota/geometriaVentanas.js');
 
 /* --- Zonas (click-through) ------------------------------------------ */
 
-test('zonas: barra y pie son sólidos, esquinas son fantasma', () => {
+test('zonas: barra y chat abierto son sólidos, esquinas son fantasma', () => {
     const ANCHO = 420, ALTO = 640;
-    assert.ok(zonas.esSolido(400, 10, ANCHO, ALTO, null));          // barra
-    assert.ok(zonas.esSolido(200, ALTO - 20, ANCHO, ALTO, null));   // pie
-    assert.ok(zonas.esSolido(210, 320, ANCHO, ALTO, null));         // cuerpo del avatar
-    assert.ok(!zonas.esSolido(10, 320, ANCHO, ALTO, null));         // borde izq: fantasma
-    assert.ok(!zonas.esSolido(410, 100, ANCHO, ALTO, null));        // borde der: fantasma
-    assert.ok(zonas.esSolido(10, 320, ANCHO, ALTO, 'ui'));          // un botón siempre captura
+    assert.ok(zonas.esSolido(400, 10, ANCHO, ALTO, null));              // barra
+    assert.ok(zonas.esSolido(200, ALTO - 20, ANCHO, ALTO, null, true)); // pie con chat abierto
+    assert.ok(zonas.esSolido(210, 320, ANCHO, ALTO, null));             // cuerpo del avatar
+    assert.ok(!zonas.esSolido(10, 320, ANCHO, ALTO, null));             // borde izq: fantasma
+    assert.ok(!zonas.esSolido(410, 100, ANCHO, ALTO, null));            // borde der: fantasma
+    assert.ok(zonas.esSolido(10, 320, ANCHO, ALTO, 'ui'));              // un botón siempre captura
+    // E14.3: chat CERRADO → la banda inferior deja de capturar el mouse
+    // (si no, habría una franja muerta sobre el escritorio).
+    assert.ok(!zonas.esSolido(200, ALTO - 20, ANCHO, ALTO, null));
+    assert.ok(!zonas.esSolido(50, ALTO - 10, ANCHO, ALTO, null, false));
 });
 
 /* --- Vida propia ------------------------------------------------------ */

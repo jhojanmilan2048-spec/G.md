@@ -32,11 +32,13 @@ function esSobreAvatar(x, y, ancho, alto) {
  * (el clic atraviesa al escritorio)?
  * @param {string|null} tipoElemento 'ui' si el DOM reporta un control del
  *        overlay (botón, burbuja, caja de texto), cualquier otra cosa si no.
+ * @param {boolean} [chatAbierto] E14.3: la banda inferior solo es sólida
+ *        cuando el panel de chat está visible; cerrado, no estorba.
  */
-function esSolido(x, y, ancho, alto, tipoElemento) {
+function esSolido(x, y, ancho, alto, tipoElemento, chatAbierto) {
     if (tipoElemento === 'ui') return true;          // botones, chat, entrada
     if (y <= ALTO_BARRA) return true;                 // barra de arrastre
-    if (y >= alto - ALTO_PIE) return true;            // caja de texto
+    if (chatAbierto && y >= alto - ALTO_PIE) return true; // panel de chat abierto
     return esSobreAvatar(x, y, ancho, alto);          // el cuerpo de ella
 }
 

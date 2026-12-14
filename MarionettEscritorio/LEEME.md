@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.48.2 (E14 fase1: SU MUNDO EN EL PC · ZIP sin envoltura · cero emojis · chat acotado)
+# Marionett Escritorio — v0.48.3 (E14 fase1: SU MUNDO EN EL PC · overlay nuevo: tira vertical + chat que se cierra solo)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -232,8 +232,9 @@ transparente.
 
 - **Avatar residente**: ventana sin marco, fondo transparente, siempre encima
   (configurable), arrastrable desde la franja superior, posición recordada.
-- **Chat**: burbuja flotante sobre el avatar; responde Groq con **tu** clave
-  (ninguna clave viaja con la app). Marionett piensa/habla con el avatar.
+- **Chat**: panel abajo a la derecha (oculto hasta su botón; se cierra solo);
+  responde Groq con **tu** clave (ninguna clave viaja con la app).
+  Marionett piensa/habla con el avatar.
 - **Bandeja del sistema**: mostrar/ocultar, siempre encima, importar
   animaciones, configuración, salir.
 - **Tus animaciones**: importa tus `.vrma` desde la bandeja (van a la carpeta
@@ -279,11 +280,15 @@ listar otras carpetas (p. ej. `["D:/Descargas"]`).
 
 ## Botones sobre el avatar
 
-En la franja superior del avatar: **Config** abre la configuración, **Clips** importa
-tus animaciones y **—** la oculta. En Windows 11 el icono de la bandeja suele
-quedar detrás de la flechita `^` junto al reloj (puedes arrastrarlo a la barra
-para fijarlo). Si la ocultaste y no encuentras el icono: `npm start` de nuevo
-la hace reaparecer.
+En el **extremo inferior derecho** hay una **tira vertical de botones con
+imágenes**: **Chat** (abre el panel de chat), **Mic** (oído local), **Clips**
+(importa tus animaciones), **Config** (abre la configuración) y **ocultar**.
+La barra superior queda solo para **arrastrar** la ventana. El **chat vive
+abajo a la derecha**: aparece con su botón (y también con cada mensaje de
+ella) y **se cierra solo a los 7 segundos de no usarlo**. En Windows 11 el
+icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
+(puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
+el icono: `npm start` de nuevo la hace reaparecer.
 
 ## Cómo correrla (primera vez)
 
@@ -322,7 +327,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro)
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    717 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    718 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 

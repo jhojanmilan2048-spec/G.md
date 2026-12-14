@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative, extname } from 'node:path';
 
-const EXT = new Set(['.js', '.mjs', '.html', '.md', '.txt', '.json']);
+const EXT = new Set(['.js', '.mjs', '.html', '.md', '.txt', '.json', '.svg']);
 const EXCL = new Set(['node_modules', '__pycache__', '.git']);
 const PICTO = /\p{Extended_Pictographic}/gu;
 

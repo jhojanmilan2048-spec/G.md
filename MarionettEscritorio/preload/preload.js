@@ -66,6 +66,8 @@ window.addEventListener('DOMContentLoaded', () => {
 });
 
 /** Crea la barra de arrastre, el hilo de burbujas y la caja de texto. */
+let chatMostrar = null; // E14.3: cada burbuja abre el panel (se cierra solo)
+
 function construirOverlay() {
     const raiz = document.createElement('div');
     raiz.id = 'marionett-overlay';
@@ -75,48 +77,14 @@ function construirOverlay() {
         'font-family:Segoe UI,system-ui,sans-serif'
     ].join(';');
 
-    // --- Barra superior: zona de arrastre + botón ocultar -------------
+    // --- Barra superior: SOLO zona de arrastre (los botones bajaron) ----
     const barra = document.createElement('div');
     barra.style.cssText = [
-        'pointer-events:auto', '-webkit-app-region:drag', 'height:34px',
+        'pointer-events:auto', '-webkit-app-region:drag', 'height:40px',
         'display:flex', 'align-items:center', 'justify-content:flex-end',
-        'gap:6px', 'padding:4px 8px'
+        'padding:4px 8px'
     ].join(';');
-    const botonConfig = document.createElement('button');
-    botonConfig.textContent = 'Config';
-    botonConfig.title = 'Configuración (clave de Groq, siempre encima…)';
-    botonConfig.style.cssText = botonCss();
-    botonConfig.addEventListener('click', () => ipcRenderer.send('ui:abrirConfig'));
-    barra.appendChild(botonConfig);
-
-    const botonClips = document.createElement('button');
-    botonClips.textContent = 'Clips';
-    botonClips.title = 'Importar animaciones (.vrma)';
-    botonClips.style.cssText = botonCss();
-    botonClips.addEventListener('click', () => ipcRenderer.send('ui:importarAnimaciones'));
-    barra.appendChild(botonClips);
-
-    const botonMic = document.createElement('button');
-    botonMic.textContent = 'Mic';
-    botonMic.title = 'Oído local (Whisper en tu PC): clic = encender/apagar';
-    botonMic.style.cssText = botonCss();
-    botonMic.id = 'marionett-mic';
-    botonMic.addEventListener('click', async () => {
-        const cfg = await ipcRenderer.invoke('config:leer');
-        const texto = cfg && cfg.vozActiva ? 'apaga la voz' : 'activa la voz';
-        const r = await ipcRenderer.invoke('chat:enviar', texto);
-        // La respuesta aparece como burbuja para que se sepa qué pasó.
-        const hiloRef = document.getElementById('marionett-hilo');
-        if (hiloRef && r && r.texto) agregarBurbuja(hiloRef, r.texto, false);
-    });
-    barra.appendChild(botonMic);
-
-    const botonOcultar = document.createElement('button');
-    botonOcultar.textContent = '—';
-    botonOcultar.title = 'Ocultar (vuelvo desde la bandeja o con npm start)';
-    botonOcultar.style.cssText = botonCss();
-    botonOcultar.addEventListener('click', () => ipcRenderer.send('ventana:ocultar'));
-    barra.appendChild(botonOcultar);
+    raiz.appendChild(barra);
 
     // --- Centro: clics que pasan al avatar como caricias ---------------
     const centro = document.createElement('div');
@@ -126,31 +94,34 @@ function construirOverlay() {
         const y = evento.clientY / Math.max(1, window.innerHeight);
         ipcRenderer.send('avatar:toque', x, y);
     });
+    raiz.appendChild(centro);
 
-    // --- Hilo de burbujas ----------------------------------------------
+    // --- Hilo de burbujas + caja de entrada: dentro del PANEL de chat --
     const hilo = document.createElement('div');
     hilo.id = 'marionett-hilo';
     hilo.style.cssText = [
-        'pointer-events:auto', 'max-height:38%', 'overflow-y:auto',
-        'display:flex', 'flex-direction:column', 'gap:6px', 'padding:0 10px 6px',
-        // E14.1: la barra de chat es una sección PEQUEÑA centrada,
-        // no toda la pantalla.
-        'width:min(440px,92vw)', 'margin:0 auto'
+        'pointer-events:auto', 'max-height:190px', 'overflow-y:auto',
+        'display:flex', 'flex-direction:column', 'gap:6px', 'padding:2px 2px 4px'
     ].join(';');
 
-    // --- Caja de entrada -------------------------------------------------
     const pie = document.createElement('div');
-    pie.style.cssText = 'pointer-events:auto;display:flex;gap:6px;padding:0 0 12px;width:min(440px,92vw);margin:0 auto;';
+    pie.style.cssText = 'pointer-events:auto;display:flex;gap:6px;padding:2px 0 0;';
     const entrada = document.createElement('input');
     entrada.type = 'text';
     entrada.placeholder = 'Háblame…';
     entrada.style.cssText = [
-        'flex:1', 'border:none', 'border-radius:18px', 'padding:10px 14px',
-        'background:rgba(30,30,40,0.85)', 'color:#fff', 'outline:none', 'font-size:14px'
+        'flex:1', 'min-width:0', 'border:none', 'border-radius:18px', 'padding:9px 13px',
+        'background:rgba(30,30,40,0.85)', 'color:#fff', 'outline:none', 'font-size:13px'
     ].join(';');
     const botonEnviar = document.createElement('button');
-    botonEnviar.textContent = '➤';
+    botonEnviar.title = 'Enviar';
     botonEnviar.style.cssText = botonCss();
+    const imgEnviar = document.createElement('img');
+    imgEnviar.src = 'iconos/enviar.svg';
+    imgEnviar.alt = 'Enviar';
+    imgEnviar.width = 16; imgEnviar.height = 16;
+    imgEnviar.style.pointerEvents = 'none';
+    botonEnviar.appendChild(imgEnviar);
     pie.appendChild(entrada);
     pie.appendChild(botonEnviar);
 
@@ -171,10 +142,87 @@ function construirOverlay() {
     botonEnviar.addEventListener('click', enviar);
     entrada.addEventListener('keydown', (evento) => { if (evento.key === 'Enter') enviar(); });
 
-    raiz.appendChild(barra);
-    raiz.appendChild(centro);
-    raiz.appendChild(hilo);
-    raiz.appendChild(pie);
+    // --- Panel de chat: ABAJO A LA DERECHA, oculto por defecto ----------
+    const panelChat = document.createElement('div');
+    panelChat.id = 'marionett-chat';
+    panelChat.style.cssText = [
+        'position:fixed', 'right:52px', 'bottom:8px',
+        'width:min(340px,calc(100vw - 68px))',
+        'display:none', 'flex-direction:column', 'gap:4px',
+        'pointer-events:auto', 'background:rgba(12,14,22,0.72)',
+        'border:1px solid rgba(255,255,255,0.10)', 'border-radius:14px',
+        'padding:8px 9px', 'box-shadow:0 8px 26px rgba(0,0,0,0.35)'
+    ].join(';');
+    panelChat.appendChild(hilo);
+    panelChat.appendChild(pie);
+
+    // --- Se cierra SOLO si no se usa (E14.3) ---------------------------
+    const IDLE_MS = 7000;
+    let idleTimer = null;
+    const ocultarChat = () => { panelChat.style.display = 'none'; };
+    const programarOcultar = () => {
+        clearTimeout(idleTimer);
+        idleTimer = setTimeout(ocultarChat, IDLE_MS);
+    };
+    const mostrarChat = () => {
+        if (panelChat.style.display === 'none') panelChat.style.display = 'flex';
+        programarOcultar();
+    };
+    chatMostrar = mostrarChat;
+    panelChat.addEventListener('pointermove', programarOcultar);
+    panelChat.addEventListener('pointerdown', programarOcultar);
+    panelChat.addEventListener('keydown', programarOcultar);
+
+    // --- Tira VERTICAL de botones con IMÁGENES (extremo inferior derecho)
+    const tira = document.createElement('div');
+    tira.style.cssText = [
+        'position:fixed', 'right:8px', 'bottom:8px',
+        'display:flex', 'flex-direction:column', 'gap:6px',
+        'pointer-events:auto'
+    ].join(';');
+
+    function botonImagen(id, nombre, titulo, alPulsar) {
+        const b = document.createElement('button');
+        if (id) b.id = id;
+        b.title = titulo;
+        b.style.cssText = botonCss();
+        const img = document.createElement('img');
+        img.src = 'iconos/' + nombre + '.svg';
+        img.alt = titulo;
+        img.width = 16; img.height = 16;
+        img.style.pointerEvents = 'none';
+        b.appendChild(img);
+        b.addEventListener('click', alPulsar);
+        return b;
+    }
+
+    // Botón ESPECIAL del chat: abre/cierra el panel.
+    tira.appendChild(botonImagen('marionett-chat-btn', 'chat',
+        'Chat (si no lo usas, se cierra solo)', () => {
+            if (panelChat.style.display === 'none') {
+                mostrarChat();
+                entrada.focus();
+            } else {
+                clearTimeout(idleTimer);
+                ocultarChat();
+            }
+        }));
+    tira.appendChild(botonImagen('marionett-mic', 'mic',
+        'Oído local (Whisper en tu PC): clic = encender/apagar', async () => {
+            const cfg = await ipcRenderer.invoke('config:leer');
+            const texto = cfg && cfg.vozActiva ? 'apaga la voz' : 'activa la voz';
+            const r = await ipcRenderer.invoke('chat:enviar', texto);
+            if (r && r.texto) agregarBurbuja(hilo, r.texto, false);
+        }));
+    tira.appendChild(botonImagen(null, 'clips', 'Importar animaciones (.vrma)',
+        () => ipcRenderer.send('ui:importarAnimaciones')));
+    tira.appendChild(botonImagen(null, 'config', 'Configuración (clave de Groq, siempre encima…)',
+        () => ipcRenderer.send('ui:abrirConfig')));
+    tira.appendChild(botonImagen(null, 'ocultar', 'Ocultar (vuelvo desde la bandeja o con npm start)',
+        () => ipcRenderer.send('ventana:ocultar')));
+
+    raiz.appendChild(panelChat);
+    raiz.appendChild(tira);
     document.body.appendChild(raiz);
 
     // --- Burbujas espontáneas del modo mascota -------------------------
@@ -183,13 +231,13 @@ function construirOverlay() {
     });
 
     // --- E5b: el OÍDO (micrófono → Whisper local) ----------------------
-    hilo.id = 'marionett-hilo';
     configurarVoz(hilo);
 
     // --- Click-through dinámico ----------------------------------------
     // La ventana arranca "fantasma": los clics atraviesan al escritorio.
     // Con forward:true seguimos recibiendo mousemove, así que al pasar el
-    // mouse por zona sólida (avatar, barra, chat) volvemos a capturarlo.
+    // mouse por zona sólida (avatar, barra, tira o chat abierto) volvemos
+    // a capturarlo.
     let solidaAhora = null;
     function evaluarZona(evento) {
         const sobreUi = evento.target && evento.target !== document.body &&
@@ -198,7 +246,8 @@ function construirOverlay() {
         const solida = zonas.esSolido(
             evento.clientX, evento.clientY,
             window.innerWidth, window.innerHeight,
-            sobreUi ? 'ui' : null
+            sobreUi ? 'ui' : null,
+            panelChat.style.display !== 'none'
         );
         if (solida !== solidaAhora) {
             solidaAhora = solida;
@@ -218,8 +267,9 @@ function construirOverlay() {
 function botonCss() {
     return [
         'border:none', 'border-radius:16px', 'width:34px', 'height:34px',
-        'background:rgba(30,30,40,0.85)', 'color:#fff', 'cursor:pointer',
-        'font-size:14px', '-webkit-app-region:no-drag'
+        'background:rgba(30,30,40,0.85)', 'cursor:pointer', 'padding:0',
+        'display:flex', 'align-items:center', 'justify-content:center',
+        '-webkit-app-region:no-drag'
     ].join(';');
 }
 
@@ -236,6 +286,8 @@ function agregarBurbuja(hilo, texto, esUsuario) {
     ].join(';');
     hilo.appendChild(burbuja);
     hilo.scrollTop = hilo.scrollHeight;
+    // E14.3: cada mensaje abre el panel (él se cierra solo si no se usa).
+    if (chatMostrar) chatMostrar();
     return burbuja;
 }
 

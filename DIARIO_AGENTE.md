@@ -1524,3 +1524,35 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
 - **Lección**: todo ZIP de entrega se arma con rutas RELATIVAS A LA RAÍZ
   DEL PROYECTO (sin envoltura) y la instalación se verifica con la versión
   visible en Configuración.
+
+## E14.3 — OVERLAY NUEVO: TIRA VERTICAL + CHAT QUE SE CIERRA SOLO (v0.48.3)
+
+- **Su pedido**: barra más pequeña; eliminar todo el chat y conservar solo
+  la barra; el chat con un botón especial; imágenes para los botones;
+  botones organizados VERTICALMENTE; chat abajo a la derecha; desaparece si
+  no se usa.
+- **Diseño entregado** (preload.js, función construirOverlay reescrita):
+  1. **Barra superior SOLO arrastre** (height:40px = ALTO_BARRA de zonas;
+     sin botones — arrastrable como siempre).
+  2. **Tira vertical fija abajo a la derecha** (right:8px, bottom:8px,
+     flex-direction:column) con5 botones de34px: Chat (especial), Mic,
+     Clips, Config, ocultar.
+  3. **Imágenes para los botones**:6 SVG planos propios en
+     `renderer/iconos/` (chat, mic, clips, config, ocultar, enviar) —
+     botones = `<img>`, sin glifos de texto ni pictogramas.
+  4. **Panel de chat** (hilo + caja + enviar): `display:none` por defecto,
+     `position:fixed; right:52px; bottom:8px; width:min(340px,…)` — abajo a
+     la derecha, más angosto que antes (340 vs440).
+  5. **Se cierra SOLO**: `IDLE_MS=7000` sin usar (pointermove/pointerdown/
+     keydown dentro del panel reinician el temporizador). Se abre con el
+     botón especial y **con CADA burbuja** (agregarBurbuja → chatMostrar):
+     si ella habla con el chat cerrado, el panel aparece y luego se va.
+  6. **zonas.js**: `esSolido(..., chatAbierto)` — la banda inferior solo es
+     sólida con el chat ABIERTO; cerrado, no hay franja muerta sobre el
+     escritorio (click-through honesto).
+- **Tests**: `overlay.test.mjs` reescrito (4: tira vertical+imágenes,
+  chat oculto/auto-cierre/botón especial, barra solo arrastre, versión
+  visible), `mascota.test` +2 aserciones de banda con chat cerrado,
+  `sinEmojis` ahora escanea también `.svg`. Total **718/718 ×2 EXIT=0**;
+  `node --check` de preload y zonas.
+- **Versión**: 0.48.3 (visible en Configuración; ZIP SIN envoltura).
