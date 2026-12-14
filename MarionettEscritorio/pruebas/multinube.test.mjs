@@ -212,7 +212,8 @@ test('CAMPO 2026-11-21: el «Thinking Process» del reporte JAMÁS llega a una b
         '3.  **Draft Potential Comments…';
     assert.equal(razonamiento.esRazonamientoCrudo(fuga), true, 'detectado como monólogo crudo');
     // Un comentario legítimo pasa limpio:
-    assert.equal(razonamiento.esRazonamientoCrudo('Ahí estás con tu navegador… ¿otra vez de compras? 👀'), false);
+    assert.equal(razonamiento.esRazonamientoCrudo('Ahí estás con tu navegador… ¿otra vez de compras? ' +
+            String.fromCodePoint(0x1F440)), false);
     // Y el guardia está cableado donde nace la burbuja espontánea:
     const main = fs.readFileSync(new URL('../main/main.js', import.meta.url), 'utf8');
     assert.ok(main.includes('razonamiento.esRazonamientoCrudo(texto)) return'), 'si es monólogo, CALLA');

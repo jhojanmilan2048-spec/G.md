@@ -83,21 +83,21 @@ function construirOverlay() {
         'gap:6px', 'padding:4px 8px'
     ].join(';');
     const botonConfig = document.createElement('button');
-    botonConfig.textContent = '⚙';
+    botonConfig.textContent = 'Config';
     botonConfig.title = 'Configuración (clave de Groq, siempre encima…)';
     botonConfig.style.cssText = botonCss();
     botonConfig.addEventListener('click', () => ipcRenderer.send('ui:abrirConfig'));
     barra.appendChild(botonConfig);
 
     const botonClips = document.createElement('button');
-    botonClips.textContent = '🎬';
+    botonClips.textContent = 'Clips';
     botonClips.title = 'Importar animaciones (.vrma)';
     botonClips.style.cssText = botonCss();
     botonClips.addEventListener('click', () => ipcRenderer.send('ui:importarAnimaciones'));
     barra.appendChild(botonClips);
 
     const botonMic = document.createElement('button');
-    botonMic.textContent = '🎤';
+    botonMic.textContent = 'Mic';
     botonMic.title = 'Oído local (Whisper en tu PC): clic = encender/apagar';
     botonMic.style.cssText = botonCss();
     botonMic.id = 'marionett-mic';
@@ -132,12 +132,15 @@ function construirOverlay() {
     hilo.id = 'marionett-hilo';
     hilo.style.cssText = [
         'pointer-events:auto', 'max-height:38%', 'overflow-y:auto',
-        'display:flex', 'flex-direction:column', 'gap:6px', 'padding:0 10px 6px'
+        'display:flex', 'flex-direction:column', 'gap:6px', 'padding:0 10px 6px',
+        // E14.1: la barra de chat es una sección PEQUEÑA centrada,
+        // no toda la pantalla.
+        'width:min(440px,92vw)', 'margin:0 auto'
     ].join(';');
 
     // --- Caja de entrada -------------------------------------------------
     const pie = document.createElement('div');
-    pie.style.cssText = 'pointer-events:auto;display:flex;gap:6px;padding:0 10px 12px;';
+    pie.style.cssText = 'pointer-events:auto;display:flex;gap:6px;padding:0 0 12px;width:min(440px,92vw);margin:0 auto;';
     const entrada = document.createElement('input');
     entrada.type = 'text';
     entrada.placeholder = 'Háblame…';
@@ -297,7 +300,7 @@ function configurarVoz(hilo) {
         trozos = [];
         hablandoDesde = Date.now();
         const b = document.getElementById('marionett-mic');
-        if (b) b.textContent = '🔴';
+        if (b) b.textContent = 'REC';
         grabador = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
         grabador.ondataavailable = (e) => { if (e.data && e.data.size) trozos.push(e.data); };
         grabador.onstop = enviarFrase;
@@ -306,7 +309,7 @@ function configurarVoz(hilo) {
 
     function cerrarFrase() {
         const b = document.getElementById('marionett-mic');
-        if (b) b.textContent = '🎤';
+        if (b) b.textContent = 'Mic';
         const g = grabador; grabador = null;
         if (Date.now() - hablandoDesde < MIN_FRASE_MS) { try { g.stop(); } catch (_e) {} trozos = []; return; }
         try { g.stop(); } catch (_e) { /* ya parado */ }
@@ -326,12 +329,12 @@ function configurarVoz(hilo) {
             }
             const r = await ipcRenderer.invoke('voz:transcribir', { base64: btoa(bin), formato: 'webm' });
             if (r && r.accion === 'atendida') {
-                agregarBurbuja(hilo, '🎤 ' + r.oido, true);
+                agregarBurbuja(hilo, r.oido, true);
                 if (r.respuesta) agregarBurbuja(hilo, r.respuesta, false);
             } else if (r && r.accion === 'ignorada' && r.oido && r.oido.trim()) {
                 // Te muestro lo que OÍ aunque no fuera para mí: así sabes
                 // que el oído vive (faltó decir «Marionett»).
-                agregarBurbuja(hilo, '🎤 Oí: «' + r.oido.trim() + '» (di «Marionett» para que atienda)', false);
+                agregarBurbuja(hilo, 'Oí: «' + r.oido.trim() + '» (di «Marionett» para que atienda)', false);
             } else if (r && r.accion === 'error') {
                 avisarErrorVoz(r.texto);
             }
@@ -359,12 +362,12 @@ function configurarVoz(hilo) {
         if (grabador) cerrarFrase();
         ocupada = true;
         const b = document.getElementById('marionett-mic');
-        if (b) b.textContent = '🔴';
+        if (b) b.textContent = 'REC';
         const trocitos = [];
         const g = new MediaRecorder(stream, { mimeType: 'audio/webm;codecs=opus' });
         g.ondataavailable = (e) => { if (e.data && e.data.size) trocitos.push(e.data); };
         g.onstop = async () => {
-            if (b) b.textContent = '🎤';
+            if (b) b.textContent = 'Mic';
             try {
                 const blob = new Blob(trocitos, { type: 'audio/webm' });
                 const bytes = new Uint8Array(await blob.arrayBuffer());
@@ -375,7 +378,7 @@ function configurarVoz(hilo) {
                 const r = await ipcRenderer.invoke('voz:transcribir',
                     { base64: btoa(bin), formato: 'webm', prueba: true });
                 if (r && r.ok) {
-                    agregarBurbuja(hilo, '🎤 PRUEBA — oí: «' + (r.oido || '(nada)') + '» (' +
+                    agregarBurbuja(hilo, 'PRUEBA — oí: «' + (r.oido || '(nada)') + '» (' +
                         (r.demoraMs || 0) + ' ms de Whisper, ' + Math.round(blob.size / 1024) + ' KB de audio)', false);
                 } else {
                     avisarErrorVoz();

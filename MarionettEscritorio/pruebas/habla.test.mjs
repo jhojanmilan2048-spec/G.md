@@ -83,8 +83,10 @@ test('limpiar: los *gestos tsundere* se actúan, no se recitan', () => {
 });
 
 test('limpiar: emojis y símbolos fuera; el texto queda', () => {
-    const t = habla.limpiarTextoParaHablar('¡Listo! 🎉📥 Tu archivo está en orden ✅');
-    assert.ok(!/[🎉📥✅]/u.test(t));
+    const sucios = [0x1F389, 0x1F4E5, 0x2705].map((c) => String.fromCodePoint(c));
+    const t = habla.limpiarTextoParaHablar('¡Listo! ' + sucios[0] + sucios[1] +
+        ' Tu archivo está en orden ' + sucios[2]);
+    assert.ok(!new RegExp('[' + sucios.join('') + ']', 'u').test(t));
     assert.ok(t.includes('Tu archivo está en orden'));
 });
 

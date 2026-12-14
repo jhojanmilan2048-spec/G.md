@@ -126,7 +126,7 @@ test('main.js: la orden de mundo se intercepta ANTES de la oficinista', () => {
     assert.match(main, /require\('\.\/orden\/mundoOrden'\)/);
 });
 
-test('versión v0.48.0', () => {
+test('versión v0.48.0 o posterior', () => {
     const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-    assert.equal(pkg.version, '0.48.0');
+    assert.ok(pkg.version >= '0.48.0', 'versión E14+ en package.json (hoy ' + pkg.version + ')');
 });

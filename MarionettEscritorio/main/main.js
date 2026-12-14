@@ -1211,7 +1211,7 @@ function refrescarMenuBandeja() {
             }
         },
         {
-            label: pausaGlobal ? '▶ Reanudar todo' : '⏸ Pausar todo (modo torneo)',
+            label: pausaGlobal ? 'Reanudar todo' : 'Pausar todo (modo torneo)',
             click: () => { if (pausaGlobal) reanudarTodo(); else pausarTodo(); }
         },
         { type: 'separator' },
@@ -1503,7 +1503,7 @@ function registrarIpc() {
                 vinculo.encolarEvento('Te dejé ' + (enviados.length === 1 ? 'un archivo' : enviados.length + ' archivos') +
                     ' en el buzón: toca la tarjeta verde para bajar.');
                 return responderLocal('¡Al buzón del teléfono! ' + enviados.join(', ') +
-                    '. En la página del vínculo le aparece la tarjeta verde 📥 para bajarlo (máximo unos segundos). ' +
+                    '. En la página del vínculo le aparece la tarjeta verde para bajarlo (máximo unos segundos). ' +
                     'El archivo NO se mueve de tu PC: solo viaja una copia por tu red local.');
             }
         }
@@ -2192,7 +2192,7 @@ if (!app.requestSingleInstanceLock()) {
                 if (salida === null) return;
                 const nuevos = guardaespaldas.compararArranque(base.entradas, guardaespaldas.interpretarArranques(salida));
                 if (nuevos.length) {
-                    decirEspontaneo('⚠ Guardaespaldas: ' + nuevos.length + ' entrada' + (nuevos.length === 1 ? '' : 's') +
+                    decirEspontaneo('Guardaespaldas: ' + nuevos.length + ' entrada' + (nuevos.length === 1 ? '' : 's') +
                         ' NUEVA' + (nuevos.length === 1 ? '' : 'S') + ' en tu arranque desde la última línea base:\n' +
                         nuevos.map((e) => '  [' + e.tipo + '] ' + e.nombre).join('\n') +
                         '\n«¿Qué hay nuevo en el arranque?» te da el detalle; «acepta el arranque» lo marca normal.');

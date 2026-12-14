@@ -203,7 +203,7 @@ function revisarRecordatorios() {
             }, 700);
         }
         deps.enMotor('if (window.reaccionarAviso) window.reaccionarAviso("recordatorio")');
-        deps.decir('⏰ ¡Oye! Me pediste que te recuerde: ' + r.texto);
+        deps.decir('¡Oye! Me pediste que te recuerde: ' + r.texto);
     }
 }
 

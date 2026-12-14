@@ -572,7 +572,7 @@ test('flujo crear pptx: electora elige por JSON y solo eso se baja', async () =>
 });
 
 test('flujo crear pptx: electora rota → puntaje determinista decide', async () => {
-    const f = ioPresentacion({ responderElectora: () => 'no soy json 😈' });
+    const f = ioPresentacion({ responderElectora: () => 'no soy json ' + String.fromCodePoint(0x1F608) });
     ofi.procesarMensaje('/tmp', {}, 'hazme una presentación sobre los volcanes', f.io);
     await ofi.esperarTarea();
     // Los candidatos falsos contienen la clave → el puntaje los acepta.

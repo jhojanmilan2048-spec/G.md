@@ -209,7 +209,7 @@ function procesarMensaje(texto, io) {
         const sitios = Object.keys(caja.cuentas).sort();
         const r = sitios.length
             ? 'Mi llavero (cifrado con tu Windows):\n' + sitios.map((s) =>
-                '  🔑 ' + s + ' — usuario ' + (caja.cuentas[s].usuario || '(sin usuario)') + ', clave ' + enmascarar(caja.cuentas[s].clave)).join('\n') +
+                '  ' + s + ' — usuario ' + (caja.cuentas[s].usuario || '(sin usuario)') + ', clave ' + enmascarar(caja.cuentas[s].clave)).join('\n') +
                 (caja.correo ? '\nCorreo para registros: ' + caja.correo : '') +
                 '\n«Muéstrame la contraseña de X» la enseña entera; «inicia sesión en X» la uso yo.'
             : 'Mi llavero está vacío. «Genera una contraseña para <sitio>», «guarda mi cuenta de <sitio> usuario X clave Y» o «regístrate en <sitio>» lo estrenan.';

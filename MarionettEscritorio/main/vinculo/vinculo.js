@@ -84,7 +84,7 @@ function paginaHtml(token) {
 <header><span class="punto"></span>Marionett — tu PC, en tu mano (LAN, sin nube)</header>
 <div id="hilo"></div>
 <form id="f"><input id="arch" type="file" hidden multiple>
-<button type="button" id="clip" title="Mandar un archivo a la PC">📎</button>
+<button type="button" id="clip" title="Mandar un archivo a la PC">Adjuntar</button>
 <input id="t" type="text" placeholder="Ordénale algo a tu PC…" autocomplete="off">
 <button>Enviar</button></form>
 <script>
@@ -98,7 +98,7 @@ function burbuja(texto, mia) {
   hilo.scrollTop = hilo.scrollHeight;
 }
 burbuja('Vínculo activo: todo lo que escribas aquí lo atiende tu Marionett de escritorio. Nada sale de tu red.', false);
-burbuja('📎 manda archivos del teléfono a la PC. Y si en la PC dices «mándale tal archivo al teléfono», te aparece aquí para bajarlo.', false);
+burbuja('Manda archivos del teléfono a la PC. Y si en la PC dices «mándale tal archivo al teléfono», te aparece aquí para bajarlo.', false);
 burbuja('Tip: desde aquí también puedes darme claves de API — escribe «clave openrouter TU_CLAVE» (o groq / sambanova / coarena). Se guardan solo en la PC y no quedan en el historial.', false);
 function tarjetaDescarga(a) {
   const d = document.createElement('div');
@@ -106,7 +106,7 @@ function tarjetaDescarga(a) {
   const enlace = document.createElement('a');
   enlace.href = '/api/bajar?token=' + TOKEN + '&id=' + encodeURIComponent(a.id);
   enlace.download = a.nombre;
-  enlace.textContent = '📥 ' + a.nombre;
+  enlace.textContent = a.nombre;
   d.appendChild(enlace);
   d.appendChild(document.createTextNode(' (' + (a.bytes / 1048576).toFixed(1) + ' MB, desde tu PC)'));
   hilo.appendChild(d);

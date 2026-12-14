@@ -99,25 +99,25 @@ const RE_AYUDA_GLOBAL = /^(?:ayuda|que\s+(?:puedes|sabes)\s+hacer|cuales\s+son\s
 
 const CATALOGO_AYUDA =
     'Esto es lo que sé hacer (dímelo natural, yo entiendo la cortesía):\n' +
-    '🔎 Investigar: «busca la erupción del Ubinas» — 3 fuentes, respuesta con citas. «¿Cómo va la búsqueda?» te digo.\n' +
-    '📖 Leer la web: «lee https://… y dime X» — resumen fiel de la página.\n' +
-    '🌐 Pilotar apps: «abre youtube y busca lofi y pon el primero», «¿qué ves?», «pon el 2», «cierra la ventana». ' +
+    'Investigar: «busca la erupción del Ubinas» — 3 fuentes, respuesta con citas. «¿Cómo va la búsqueda?» te digo.\n' +
+    'Leer la web: «lee https://… y dime X» — resumen fiel de la página.\n' +
+    'Pilotar apps: «abre youtube y busca lofi y pon el primero», «¿qué ves?», «pon el 2», «cierra la ventana». ' +
     'Y hablo con las IA: «abre chatgpt y pídele una imagen de un paisaje» (o «según tus criterios» y yo redacto el pedido).\n' +
-    '📄 Oficina: «hazme un word/excel/pdf/presentación sobre X» (con fotos y fórmulas de verdad).\n' +
-    '🎨 «crea una página web sobre X» (o sobre mí) — la abro en tu navegador.\n' +
-    '🗂️ Archivos: «ordena mis descargas», «¿dónde pusiste X?», «limpia el disco», «escanea mis descargas».\n' +
-    '🎬 Video: «corta X de 0:10 a 1:30», «extrae el audio», «subtitula X».\n' +
-    '⏰ «recuérdame X en 20 minutos», tareas programadas, y misiones de escritorio.\n' +
-    '💻 PC: «sube/baja el volumen», «pausa la música», «siguiente canción», «captura la pantalla», ' +
+    'Oficina: «hazme un word/excel/pdf/presentación sobre X» (con fotos y fórmulas de verdad).\n' +
+    '«crea una página web sobre X» (o sobre mí) — la abro en tu navegador.\n' +
+    'Archivos: «ordena mis descargas», «¿dónde pusiste X?», «limpia el disco», «escanea mis descargas».\n' +
+    'Video: «corta X de 0:10 a 1:30», «extrae el audio», «subtitula X».\n' +
+    '«recuérdame X en 20 minutos», tareas programadas, y misiones de escritorio.\n' +
+    'PC: «sube/baja el volumen», «pausa la música», «siguiente canción», «captura la pantalla», ' +
     '«¿qué hora es?», «¿cómo está la pc?», «bloquea la pantalla», «apaga la pc» (pido confirmación) — ' +
     'dilo como te salga: «ponle mute», «quiero apagar la compu» también funcionan.\n' +
-    '🔑 Cuentas: «genera una contraseña para X», «guarda mi cuenta de X usuario U clave C», «inicia sesión en X» ' +
+    'Cuentas: «genera una contraseña para X», «guarda mi cuenta de X usuario U clave C», «inicia sesión en X» ' +
     '(la escribo yo; encuentro la puerta aunque diga «Acceder» o «Sign in»), «regístrate en X» (lleno el formulario; ' +
     'el botón final es tuyo), «recupera la contraseña de X» u «olvidé mi contraseña de X» (MISIÓN completa: aprieto ' +
     '«olvidé», vigilo tu Gmail, abro el enlace y dejo clave nueva cifrada), «busca el correo de X» / «revisa mi correo», ' +
     '«pon la clave (nueva) de X aquí», «mis cuentas». Todo cifrado con tu Windows; las claves JAMÁS pasan por mis cerebros.\n' +
-    '🎭 Humores: «personalidad tsundere / cálida» (también «modo cálido», «vuelve a ser tsundere»).\n' +
-    '🧠 Memoria: «recuerda que…», «¿qué recuerdas de mí?» — y yo sola aprendo de ti y tramo proyectos ' +
+    'Humores: «personalidad tsundere / cálida» (también «modo cálido», «vuelve a ser tsundere»).\n' +
+    'Memoria: «recuerda que…», «¿qué recuerdas de mí?» — y yo sola aprendo de ti y tramo proyectos ' +
     '(«¿qué estás pensando?», «tus proyectos», «no inicies proyectos» me frena).\n' +
     'Si digo que no entiendo algo que debería saber, pásame la frase exacta: así me enseñan.';
 

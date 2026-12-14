@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.48.0 (E13: VIDA PROPIA · E14 fase1: SU MUNDO EN EL PC)
+# Marionett Escritorio — v0.48.1 (E14 fase1: SU MUNDO EN EL PC · cero emojis · chat acotado)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -35,14 +35,14 @@ Instalación (una vez, ~0.7 GB, commit fijado y SHA-256 verificado):
 
 Uso:
 
-- **«activa la voz»** (o el botón 🎤 del avatar) → el oído se enciende
+- **«activa la voz»** (o el botón Mic del avatar) → el oído se enciende
   (solo si el servidor de voz responde; si no, te doy los pasos).
 - Di **«Marionett, limpia el disco»** → el nombre es la llave; la orden
   entra por LA MISMA puerta que el chat (Operadora, Limpiadora,
   Ordenador, cerebro… todo responde a la voz igual que al teclado).
 - **«Marionett»** a secas → «Te escucho» y te doy 15 segundos de
   atención para la orden.
-- **«apaga la voz»** / 🎤 → micrófono libre. «¿me escuchas?» → estado.
+- **«apaga la voz»** (o botón Mic) → micrófono libre. «¿me escuchas?» → estado.
 
 Detalles honestos: entiende «marioneta», «mario net» y otras grafías
 con las que Whisper escribe mi nombre; filtra las alucinaciones
@@ -188,7 +188,7 @@ silencio). El snapshot viaja al prompt de Groq UNA vez por sesión (congelado).
 
 ### Pausa global («modo torneo»)
 
-«**Pausa todo**» (o bandeja → ⏸ Pausar todo): se queda quieta, sin
+«**Pausa todo**» (o bandeja → «Pausar todo»): se queda quieta, sin
 comentarios, sin tareas, sin tocar ventanas — ideal antes de jugar con
 anticheat. «Continúa» la revive.
 
@@ -279,7 +279,7 @@ listar otras carpetas (p. ej. `["D:/Descargas"]`).
 
 ## Botones sobre el avatar
 
-En la franja superior del avatar: **⚙** abre la configuración, **🎬** importa
+En la franja superior del avatar: **Config** abre la configuración, **Clips** importa
 tus animaciones y **—** la oculta. En Windows 11 el icono de la bandeja suele
 quedar detrás de la flechita `^` junto al reloj (puedes arrastrarlo a la barra
 para fijarlo). Si la ocultaste y no encuentras el icono: `npm start` de nuevo
@@ -322,7 +322,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro)
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    711 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    715 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 

@@ -158,7 +158,7 @@ async function lanzarProyecto(dirDatos, ctx, io) {
     const proyecto = { fecha: Date.now(), titulo, razon, orden };
     anotarProyecto(dirDatos, proyecto);
     ultimoPensamiento = 'Estoy con un proyecto mío: «' + titulo + '». ' + razon;
-    io.avisar('💡 Se me ocurrió un proyecto y me puse sola: «' + titulo + '». ' +
+    io.avisar('Se me ocurrió un proyecto y me puse sola: «' + titulo + '». ' +
         (razon ? razon + ' ' : '') + 'Te aviso apenas esté. («no inicies proyectos» me frena.)');
     try { await io.ejecutar(orden); } catch (_e) { /* el resultado o su error llegan por la cadena */ }
     return proyecto;

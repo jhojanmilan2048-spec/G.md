@@ -1477,3 +1477,26 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
 - **Pendiente honesto**: fase2 del mundo = gimnasio/misiones/pelota con
   física, deambular/paseo y evolución; probar en SU PC el mundo real
   (cámara con ratón + «ve a tu mundo» por texto y por voz).
+
+## E14.1 — CERO EMOJIS + BARRA DE CHAT PEQUEÑA (v0.48.1, 13/12/2026)
+
+- **Su reporte**: (1) algo de esta versión rompía la regla de cero emojis;
+  (2) la barra de chat abarca toda la pantalla — la quiere pequeña.
+- **Auditoría honesta**: E14 en sí no metió emojis de color (el port del
+  mundo salió limpio), PERO el repositorio venía contaminado desde versiones
+  viejas: 55 pictogramas en pulidora, sistema, guardaespaldas, main (bandeja
+  ▶/⏸), preload (botones ⚙🎬🎤🔴), vínculo (📎📥), mascota (⏰), iniciativa
+  (💡), llavero (🔑), limpieza (⚠), LEEME y COMO_APLICAR. La regla es
+  «cero en todo», así que se purgó TODO (sustituciones quirúrgicas por texto
+  plano: Config/Clips/Mic/REC/Adjuntar, «ALTO», «ATENCIÓN» implícito, etc.).
+- **Test guardián permanente**: `pruebas/sinEmojis.test.mjs` recorre todo el
+  producto + docs + DIARIO buscando `\p{Extended_Pictographic}` — las flechas
+  (→ ↔) y tipografía (✓ ★ … —) quedan permitidas por regla explícita; los
+  fixtures de pruebas que necesitaban emojis (habla/multinube/pptx) ahora los
+  construyen con `String.fromCodePoint` (cero literal en el archivo).
+- **Barra de chat**: el hilo de burbujas y la caja de entrada del overlay
+  pasan de pantalla completa a `width:min(440px,92vw)` centrado
+  (`margin:0 auto`) — una sección pequeña en medio; la barra superior de
+  arrastre queda como estaba. Test en `pruebas/overlay.test.mjs`.
+- **Tests**: +4 → **715/715 ×2 EXIT=0**; `node --check` de los js tocados.
+- **Versión**: 0.48.1 (parche de la fase1 del mundo, sin tocar Android).

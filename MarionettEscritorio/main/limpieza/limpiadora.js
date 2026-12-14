@@ -180,7 +180,7 @@ function construirInforme(medidas, apps, parcial) {
     const lineas = ['Radiografía de tu disco C: (libre ahora: ' +
                     formatearBytes(medidas.libre || 0) + ')', ''];
     if (parcial) {
-        lineas.push('⚠ CIFRAS PARCIALES: sin la ventana de permiso (UAC) Windows no me deja ' +
+        lineas.push('CIFRAS PARCIALES: sin la ventana de permiso (UAC) Windows no me deja ' +
                     'medir sus carpetas de sistema (temporales de Windows, restos de Update, ' +
                     'hibernación, Windows.old) y pueden salir en 0 aunque guarden gigas. ' +
                     'Repite «analiza el disco» y acepta el permiso para la cifra real.', '');

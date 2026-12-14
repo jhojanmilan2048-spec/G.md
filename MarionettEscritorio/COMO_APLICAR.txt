@@ -93,10 +93,10 @@ PARTE A.2 — Probar la VOZ (lo nuevo de E5b)
      venv\Scripts\python.exe servidor_voz.py
    Primera línea esperada: «[voz] modelo listo en cuda (...)». Si dice
    «cpu» también sirve (más lento): pasa cuando la VRAM está llena.
-3) En Marionett escribe:  activa la voz   (o toca el botón 🎤)
+3) En Marionett escribe:  activa la voz   (o toca el botón Mic)
    → el botón del micrófono se pinta rojo.
 4) Di en voz alta:  Marionett, ¿qué versión eres?
-   → burbuja con 🎤 y tu frase, y la respuesta de la versión.
+   → burbuja con tu frase, y la respuesta de la versión.
 5) Di:  Marionett   (a secas) → «Te escucho.» → tienes 15 segundos:
    di por ejemplo «analiza el disco».
 6) SI NO ESCUCHA — diagnóstico en 1 paso:  prueba el micrófono
@@ -109,7 +109,7 @@ PARTE A.2 — Probar la VOZ (lo nuevo de E5b)
        esta versión; además ahora TODO lo que oiga aparece como burbuja
        («Oí: ... — di Marionett para que atienda»), nunca más silencio mudo.
 
-7) «apaga la voz» o el botón 🎤 lo apagan. La conversación ajena sin
+7) «apaga la voz» o el botón Mic lo apagan. La conversación ajena sin
    la palabra «Marionett» SE IGNORA y JAMÁS sale de tu PC.
 
 PARTE B — Instalar los OJOS (una sola vez, ~4.5 GB, 15-30 min)

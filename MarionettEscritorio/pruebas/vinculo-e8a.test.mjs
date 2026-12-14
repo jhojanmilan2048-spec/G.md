@@ -151,7 +151,7 @@ test('página: clip de adjuntar, tarjetas de descarga e icono instalable', async
     const { token, v, base } = armar(18966, null, icono);
     await v.listo;
     const html = await (await fetch(base + '/v/' + token)).text();
-    assert.ok(html.includes('id="clip"'), 'botón 📎');
+    assert.ok(html.includes('id="clip"'), 'botón Adjuntar');
     assert.ok(html.includes('/api/subir?token='), 'la subida apunta al endpoint');
     assert.ok(html.includes('/api/buzon?token='), 'el sondeo mira el buzón');
     assert.ok(html.includes('apple-touch-icon'), 'icono para pantalla de inicio');

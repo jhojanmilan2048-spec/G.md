@@ -194,21 +194,21 @@ function procesarMensaje(texto, io) {
     switch (orden.accion) {
         case 'volumen':
             tareaEnCurso = Promise.resolve(io.correrPS(psTecla(orden.subir ? 175 : 174, orden.tope ? 50 : PASOS_VOLUMEN))).catch(() => {});
-            if (orden.tope) return orden.subir ? 'Volumen a tope 🔊 — bajo tu responsabilidad.' : 'Volumen al mínimo 🔈';
-            return orden.subir ? 'Volumen arriba 🔊' : 'Volumen abajo 🔉';
+            if (orden.tope) return orden.subir ? 'Volumen a tope — bajo tu responsabilidad.' : 'Volumen al mínimo';
+            return orden.subir ? 'Volumen arriba' : 'Volumen abajo';
         case 'mute':
             tareaEnCurso = Promise.resolve(io.correrPS(psTecla(173, 1))).catch(() => {});
-            return 'Listo, alterné el silencio 🔇 (la misma orden lo revierte).';
+            return 'Listo, alterné el silencio (la misma orden lo revierte).';
         case 'media':
             tareaEnCurso = Promise.resolve(io.correrPS(psTecla(orden.tecla, 1))).catch(() => {});
-            return orden.tecla === 179 ? 'Le di al play/pausa ⏯' : orden.tecla === 176 ? 'Siguiente ⏭' : 'Anterior ⏮';
+            return orden.tecla === 179 ? 'Le di al play/pausa' : orden.tecla === 176 ? 'Siguiente' : 'Anterior';
         case 'captura': {
             const ruta = io.rutaCaptura();
             tareaEnCurso = (async () => {
                 try {
                     const r = await io.correrPS(psCaptura(ruta));
                     io.avisar(String(r || '').includes('ok')
-                        ? 'Capturada 📸 → ' + ruta
+                        ? 'Capturada → ' + ruta
                         : 'La captura tropezó; prueba de nuevo en un momento.');
                 } catch (e) { io.avisar('No pude capturar: ' + String((e && e.message) || e).slice(0, 100)); }
             })();
@@ -240,7 +240,7 @@ function procesarMensaje(texto, io) {
             return 'Reviso cómo anda la PC…';
         case 'bloquear':
             tareaEnCurso = Promise.resolve(io.correrPS(PS_BLOQUEAR)).catch(() => {});
-            return 'Bloqueo la pantalla. ¡Nos vemos al volver! 🔒';
+            return 'Bloqueo la pantalla. ¡Nos vemos al volver!';
         case 'apagar': case 'reiniciar': case 'suspender':
             pendiente = { accion: orden.accion, desde: io.ahora() };
             return '¿Seguro que quieres ' + NOMBRES[orden.accion] + '? Un «sí» y lo hago; «no» y aquí no pasó nada. (60 s)';

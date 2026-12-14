@@ -182,14 +182,14 @@ async function revisarDescarga(dirDatos, rutaArchivo, io) {
         if (firma) {
             return {
                 nivel: 'alerta',
-                texto: '🚨 ¡ALTO! «' + nombre + '» coincide EXACTO (SHA-256) con una firma de mi base local: ' +
+                texto: '¡ALTO! «' + nombre + '» coincide EXACTO (SHA-256) con una firma de mi base local: ' +
                        firma.nombre + '. No lo abras. Dime «escanea ' + rutaArchivo + '» y Defender lo revisa ya.'
             };
         }
     }
     const porNombre = analizarNombre(nombre);
     if (!porNombre) return null;
-    const cabeza = porNombre.nivel === 'alerta' ? '🚨 OJO con tu descarga «' : 'Vi llegar «';
+    const cabeza = porNombre.nivel === 'alerta' ? 'OJO con tu descarga «' : 'Vi llegar «';
     return {
         nivel: porNombre.nivel,
         texto: cabeza + nombre + '»: ' + porNombre.motivo +
@@ -276,8 +276,8 @@ function procesarMensaje(dirDatos, config, texto, io) {
             const campo = (k) => { const m = new RegExp('^' + k + '\\t(.*)$', 'm').exec(salida); return m ? m[1].trim() : '?'; };
             const base = leerBase(dirDatos);
             io.avisar('Parte del guardaespaldas:\n' +
-                '  Defender antivirus: ' + (campo('AV') === 'True' ? 'ACTIVO' : '⚠ APAGADO') +
-                ' · Protección en vivo: ' + (campo('RT') === 'True' ? 'ACTIVA' : '⚠ APAGADA') + '\n' +
+                '  Defender antivirus: ' + (campo('AV') === 'True' ? 'ACTIVO' : 'APAGADO') +
+                ' · Protección en vivo: ' + (campo('RT') === 'True' ? 'ACTIVA' : 'APAGADA') + '\n' +
                 '  Firmas de Defender al: ' + campo('FIRMAS') + ' · Amenazas detectadas por él: ' + campo('AMENAZAS') + '\n' +
                 '  Mi vigilancia de descargas: ' + (config.guardiaActiva ? 'ACTIVA' : 'apagada') +
                 ' · Firmas locales: ' + leerFirmas(dirDatos).length +
@@ -301,7 +301,7 @@ function procesarMensaje(dirDatos, config, texto, io) {
             const r = await io.escanearDefender(ruta);
             if (!r) return io.avisar('No pude invocar a Defender (MpCmdRun no respondió). Escanéalo tú: clic derecho → Analizar con Microsoft Defender.');
             if (r.codigo === 0) return io.avisar('Defender revisó ' + ruta + ' y lo declaró LIMPIO. (Ningún antivirus es infalible: si igual te huele mal, no lo abras.)');
-            if (r.codigo === 2) return io.avisar('🚨 Defender ENCONTRÓ AMENAZA en ' + ruta + ' y ya está actuando (cuarentena). No lo toques. Revisa Seguridad de Windows → Historial de protección.');
+            if (r.codigo === 2) return io.avisar('Defender ENCONTRÓ AMENAZA en ' + ruta + ' y ya está actuando (cuarentena). No lo toques. Revisa Seguridad de Windows → Historial de protección.');
             return io.avisar('Defender devolvió código ' + r.codigo + ' (ni limpio ni amenaza): ' + String(r.salida || '').slice(-180));
         })().catch((e) => io.avisar('El escaneo tropezó: ' + String((e && e.message) || e).slice(0, 140)));
         return { texto: 'Le echo Defender de verdad a «' + orden.archivo + '» (MpCmdRun); te traigo su veredicto.' };
@@ -314,7 +314,7 @@ function procesarMensaje(dirDatos, config, texto, io) {
             const hallazgos = [];
             for (const r of rutas) {
                 const v = await revisarDescarga(dirDatos, r, io);
-                if (v) hallazgos.push('  ' + path.basename(r) + ' → ' + v.texto.replace(/^🚨 /, '').split(' Dime «escanea')[0]);
+                if (v) hallazgos.push('  ' + path.basename(r) + ' → ' + v.texto.split(' Dime «escanea')[0]);
             }
             io.avisar(hallazgos.length
                 ? 'Barrido de ' + rutas.length + ' descargas recientes — ' + hallazgos.length + ' con algo que decir:\n' + hallazgos.join('\n') + '\n«escanea <ruta>» para el veredicto de Defender.'
@@ -337,7 +337,7 @@ function procesarMensaje(dirDatos, config, texto, io) {
             }
             const nuevos = compararArranque(base.entradas, actual);
             if (!nuevos.length) return io.avisar('Arranque LIMPIO: nada nuevo desde la línea base del ' + new Date(base.ts).toLocaleDateString('es-PE') + ' (' + base.entradas.length + ' entradas conocidas).');
-            io.avisar('⚠ ' + nuevos.length + ' entrada' + (nuevos.length === 1 ? '' : 's') + ' NUEVA' + (nuevos.length === 1 ? '' : 'S') + ' en tu arranque desde la línea base:\n' +
+            io.avisar(nuevos.length + ' entrada' + (nuevos.length === 1 ? '' : 's') + ' NUEVA' + (nuevos.length === 1 ? '' : 'S') + ' en tu arranque desde la línea base:\n' +
                 nuevos.map((e) => '  [' + e.tipo + '] ' + e.nombre + (e.detalle ? ' → ' + e.detalle.slice(0, 90) : '')).join('\n') +
                 '\nSi TÚ instalaste esto, dime «acepta el arranque» y pasa a ser normal. Si no lo reconoces: Seguridad de Windows → Aplicaciones de inicio, y apágalo.');
         })().catch((e) => io.avisar('La foto del arranque tropezó: ' + String((e && e.message) || e).slice(0, 140)));
