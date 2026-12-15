@@ -1760,3 +1760,20 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   nombre `pulso` ya vive en `main/mente/pulso.js`, así que el módulo es
   `main/persona/animos.js` (mismo contrato, misma reglas).
 - Pendiente del plan: C1 sentarse en ventanas (con fase2).
+
+---
+
+## E16.4 — v0.50.4 (28/12): arreglo «avatar minimizado y no se puede activar»
+
+- **Diagnóstico**: C4 (esconderse al borde) recibía `getBounds()` y
+  `workArea` de Electron — que traen `{width,height}` — con el contrato
+  `{ancho,alto}` del módulo puro. Resultado: NaN silenciosos en
+  `decidirOcultar` (se ocultaba sin motivo en el arranque) y
+  `decidirMostrar` **siempre false** (el cursor jamás la devolvía).
+  Los tests no lo vieron porque usaban la forma `ancho/alto`.
+- **Arreglo**: `aRect()` normaliza las dos formas en la entrada de
+  `decidirOcultar`/`decidirMostrar`; `puedeOcultar()` (nuevo, con
+  tests): sin movida en la sesión no se esconde sola + gracia de5 s
+  tras activarla desde bandeja/segunda instancia; segunda instancia con
+  la ventana cerrada ahora la reabre (`crearVentanaAvatar`).
+- **Suite**:62 archivos, **776/776 ×2, EXIT=0**. Versiones →0.50.4.

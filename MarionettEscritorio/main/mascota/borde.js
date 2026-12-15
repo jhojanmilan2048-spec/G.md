@@ -19,6 +19,22 @@
 
 const MARGEN_BORDE = 8;    // px de banda del borde para ocultarse
 const RADIO_MUESTRA = 90;  // px de proximidad del cursor para reaparecer
+const GRACIA_TRAS_ACTIVAR = 5000; // ms: tras activarla a mano, no se esconde
+
+/**
+ * Forma del rectángulo: Electron entrega {width,height} (getBounds y
+ * workArea) y los tests usan {ancho,alto}. Normaliza EN LA ENTRADA para
+ * que la lógica nunca vea undefined (el bug de noviembre: NaN silencioso
+ * que dejaba «no se puede activar»).
+ */
+function aRect(r) {
+    if (!r) return r;
+    return {
+        x: r.x, y: r.y,
+        ancho: typeof r.ancho === 'number' ? r.ancho : r.width,
+        alto: typeof r.alto === 'number' ? r.alto : r.height
+    };
+}
 
 /** Borde más cercano del área de trabajo: {borde, gap}. */
 function bordeMasCercano(rect, area) {
@@ -43,7 +59,9 @@ function puntoEnRect(p, rect, margen) {
  * @param {{x,y}} cursor            punto del cursor
  * @returns {'izquierdo'|'derecho'|'superior'|'inferior'|null}
  */
-function decidirOcultar(rect, area, cursor, op) {
+function decidirOcultar(rectEntrada, areaEntrada, cursor, op) {
+    const rect = aRect(rectEntrada);
+    const area = aRect(areaEntrada);
     const o = op || {};
     const margen = typeof o.margen === 'number' ? o.margen : MARGEN_BORDE;
     const { borde, gap } = bordeMasCercano(rect, area);
@@ -61,7 +79,7 @@ function decidirMostrar(cursor, estado, op) {
     if (!estado || !estado.borde || !estado.area) return false;
     const radio = typeof op === 'object' && op && typeof op.radio === 'number'
         ? op.radio : RADIO_MUESTRA;
-    const a = estado.area;
+    const a = aRect(estado.area);
     const dentroDeTramo = (v, inicio, largo) => v >= inicio - radio && v <= inicio + largo + radio;
     switch (estado.borde) {
         case 'izquierdo':
@@ -77,5 +95,19 @@ function decidirMostrar(cursor, estado, op) {
     }
 }
 
-module.exports = { decidirOcultar, decidirMostrar, bordeMasCercano,
-    MARGEN_BORDE, RADIO_MUESTRA };
+/**
+ * Seguridad del tick de ocultamiento (bug v0.50.3):
+ *  - Si NUNCA se movió esta sesión, la ventana no se esconde sola (un
+ *    arranque con la geometría guardada junto al borde no debe autodestruirse).
+ *  - Si acabas de activarla (bandeja / segunda instancia), hay gracia:
+ *    no vuelve a esconderse en GRACIA_TRAS_ACTIVAR ms.
+ */
+function puedeOcultar(datos) {
+    const d = datos || {};
+    if (typeof d.graciaHasta === 'number' && d.ahoraMs < d.graciaHasta) return false;
+    if (!d.movidaMs) return false;
+    return true;
+}
+
+module.exports = { decidirOcultar, decidirMostrar, bordeMasCercano, puedeOcultar,
+    MARGEN_BORDE, RADIO_MUESTRA, GRACIA_TRAS_ACTIVAR };

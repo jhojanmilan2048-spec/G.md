@@ -988,6 +988,9 @@ let relojPulso = null;
 /** C4: reloj de esconderse al borde y estado del último oculto. */
 let relojBorde = null;
 let ocultoPorBorde = null; // {borde, area} | null
+/** C4 fix: sesión con movida real + gracia tras activar a mano. */
+let ultimaMovidaAvatar = 0;
+let graciaBordeHasta = 0;
 
 /* E12 — la Iniciativa: proyectos propios cuando el usuario está tranquilo.
  * ejecutarOrdenInterna se publica en registrarIpc (misma cadena del chat,
@@ -1033,6 +1036,12 @@ function iniciarRelojBorde() {
             if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
             if (ventanaAvatar.isVisible()) {
                 ocultoPorBorde = null;
+                // Nunca movida esta sesión o recién activada a mano: no se esconde.
+                if (!borde.puedeOcultar({
+                    movidaMs: ultimaMovidaAvatar,
+                    graciaHasta: graciaBordeHasta,
+                    ahoraMs: Date.now()
+                })) return;
                 const rect = ventanaAvatar.getBounds();
                 const area = screen.getDisplayMatching(rect).workArea;
                 const cursor = screen.getCursorScreenPoint();
@@ -1123,6 +1132,7 @@ function iniciarRelojTareas() {
 
 /** Crea la ventana flotante del avatar con la geometría recordada. */
 function crearVentanaAvatar() {
+    ultimaMovidaAvatar = 0;   // ventana nueva: sin movida esta sesión no se esconde sola
     const config = leerConfig(dirDatos);
     ventanaAvatar = new BrowserWindow({
         width: config.ventana.ancho || 420,
@@ -1155,6 +1165,18 @@ function crearVentanaAvatar() {
             guardarConfig(dirDatos, { ventana: { x, y, ancho, alto } });
         }, 400);
     };
+    // Marca SOLO movidas reales (el show() no cambia bounds): sin esto
+    // la ventana jamás se esconde sola al arrancar en una posición de borde.
+    let ultimosBounds = null;
+    const marcarMovida = () => {
+        if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
+        const b = ventanaAvatar.getBounds();
+        const clave = [b.x, b.y, b.width, b.height].join(',');
+        if (ultimosBounds && ultimosBounds !== clave) ultimaMovidaAvatar = Date.now();
+        ultimosBounds = clave;
+    };
+    ventanaAvatar.on('move', marcarMovida);
+    ventanaAvatar.on('resize', marcarMovida);
     ventanaAvatar.on('move', recordar);
     ventanaAvatar.on('resize', recordar);
     ventanaAvatar.on('closed', () => { ventanaAvatar = null; });
@@ -1353,8 +1375,18 @@ function refrescarMenuBandeja() {
 
 /** Muestra u oculta la ventana del avatar. */
 function alternarVisibilidad() {
-    if (!ventanaAvatar) { crearVentanaAvatar(); return; }
-    if (ventanaAvatar.isVisible()) ventanaAvatar.hide(); else ventanaAvatar.show();
+    if (!ventanaAvatar) {
+        crearVentanaAvatar();
+        graciaBordeHasta = Date.now() + borde.GRACIA_TRAS_ACTIVAR;
+        return;
+    }
+    if (ventanaAvatar.isVisible()) {
+        ventanaAvatar.hide();
+    } else {
+        ventanaAvatar.show();
+        ventanaAvatar.focus();
+        graciaBordeHasta = Date.now() + borde.GRACIA_TRAS_ACTIVAR;
+    }
 }
 
 /** Diálogo de importación de clips (archivos o carpeta del pack). */
@@ -2339,7 +2371,12 @@ if (!app.requestSingleInstanceLock()) {
     app.quit();
 } else {
     app.on('second-instance', () => {
-        if (ventanaAvatar) { ventanaAvatar.show(); ventanaAvatar.focus(); }
+        // Si la ventana se cerró (la app vive en la bandeja), reabrirla:
+        // «activar directamente» tiene que funcionar siempre.
+        if (!ventanaAvatar) crearVentanaAvatar();
+        ventanaAvatar.show();
+        ventanaAvatar.focus();
+        graciaBordeHasta = Date.now() + borde.GRACIA_TRAS_ACTIVAR;
     });
 
     app.whenReady().then(() => {

@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.50.3 (E16.3: compañía — ánimo según el clima y tus toques del día)
+# Marionett Escritorio — v0.50.4 (E16.4: arreglo — el avatar ya no se esconde solo al arrancar)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -290,6 +290,25 @@ icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
 
+## Lo nuevo en v0.50.4 (E16.4 — arreglo del avatar oculto)
+
+- **Bug reportado: «al activarlo directamente el avatar queda minimizado
+  y no se puede activar».** Causa: el ocultamiento al borde (C4) leía
+  las medidas de Electron (`width/height`) como si fueran nuestras
+  (`ancho/alto`) → cálculos NaN → se escondía sin razón y **el cursor
+  ya no podía traerla de vuelta** (`decidirMostrar` siempre falso).
+  Arreglo:
+  - `borde.js` acepta **las dos formas** de rectángulo (normaliza en la
+    entrada; los NaN desaparecen).
+  - **Sin movida no se esconde sola**: si la ventana nunca se movió en
+    la sesión (p. ej. arrancó junto al borde con la posición
+    guardada), el borde no la oculta.
+  - **Gracia de5 s tras activarla** (bandeja o segunda instancia): no
+    se vuelve a esconder apenas la traigas.
+  - **Segunda instancia con la ventana cerrada la reabre** (antes no
+    pasaba nada y «activar» no servía).
+- **Suite**:62 archivos, **776/776 ×2, EXIT=0**.
+
 ## Lo nuevo en v0.50.3 (E16.3 — compañía: «cambia de estado»)
 
 - **Ánimo real (C10)**: su ánimo del día se **mide**, no se inventa:
@@ -424,7 +443,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro) + buscar.js
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    773 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    776 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 
