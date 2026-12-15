@@ -33,14 +33,17 @@ y el historial en `DIARIO_AGENTE.md`.
    completa>` + pasos de instalación (extraer SOBRE
    `D:\app\MarionettEscritorio-E1`, sin carpeta envolvente, sin npm
    install) + forma de verificar la versión (badge en Configuración).
-10. **Confirmación antes de cerrar**; «Continua.» del dueño = seguir sin
+10. **Red apagada por defecto (P4)**: ningún módulo hace llamadas de red;
+    si alguna función lo necesita algún día, arranca APAGADA y se activa
+    solo con confirmación explícita del dueño (con su test cuando exista).
+11. **Confirmación antes de cerrar**; «Continua.» del dueño = seguir sin
     preguntar.
 
 ## 2. Cómo se corre la suite
 
 ```bash
 cd MarionettEscritorio
-node --test pruebas/*.test.mjs        # 732 pruebas objetivo (ver LEEME)
+node --test pruebas/*.test.mjs        # 740 pruebas objetivo (ver LEEME)
 node --check main/main.js              # sintaxis de archivos tocados
 ```
 

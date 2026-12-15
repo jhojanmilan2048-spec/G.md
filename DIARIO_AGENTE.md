@@ -1610,3 +1610,27 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   package.json, badge de Configuración y LEEME (sección E15 nueva).
 - Descartados con razón en el plan: gateway, subagentes, nube, cuota Groq,
   DeepSeek flash (requiere clave de pago).
+
+---
+
+## E15.1 — v0.49.1 (28/12): P4, P5 y P13 (menos P17, por orden del dueño)
+
+- **P4**: regla «red apagada por defecto» escrita en `AGENTS.md` (regla
+ 11); el test del primer módulo con red vendrá con ese módulo.
+- **P5**: `allowlist.js` con clase `ESCRIBIR_ARCHIVO` («escribir y borrar
+  archivos») y `DEFAULTS = { ESCRIBIR_ARCHIVO: 'nunca' }` — `decidir()`
+  respeta el default y `describir()` ahora lo refleja. Test
+  `allowlist.test.mjs` (3 pruebas): default cerrado, override del dueño
+  y vuelta al default al volver a «preguntar».
+- **P13**: `main/operadora/propuestas.js` — observa secuencias exitosas
+  del CHAT (sin origen: ni recetas ni tareas), a la3ª idéntica en el día
+  propone con texto determinista; «guárdala» → `recetas.guardar` en
+  CUARENTENA; «no la guardes» → olvidada. Cupo2 propuestas/día, día
+  nuevo limpia contadores. Enganchado en `operadora.js` (observar tras
+  `ejecutarPasos` sin origen + `textoResultado` ancla la propuesta +
+  paso1.5 `propuestas.responder`). Test `propuestaReceta.test.mjs`
+  (5 pruebas).
+- **No ejecutado (excluido)**: P17 DeepSeek flash — solo si el dueño
+  flexibiliza la regla de claves.
+- **Suite**:55 archivos, **740/740 ×2, EXIT=0**. Versiones en
+  package.json, badge y LEEME →0.49.1; AGENTS.md apunta a740.

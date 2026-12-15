@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.49.0 (E15: plan de mejora P1–P12 — memoria visible, búsqueda, anti-inyección, AGENTS.md)
+# Marionett Escritorio — v0.49.1 (E15.1: plan de mejora P4/P5/P13 — red apagada, escribir archivos cerrado, propuesta de recetas)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -290,6 +290,20 @@ icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
 
+## Lo nuevo en v0.49.1 (E15.1 — plan de mejora P4, P5, P13)
+
+- **P4 red apagada (regla)**: ningún módulo hace llamadas de red; cuando
+  alguno la necesite, arranca apagado y se activa con tu confirmación
+  (regla escrita en `../AGENTS.md`).
+- **P5 escribir archivos cerrado**: nueva clase `ESCRIBIR_ARCHIVO` en la
+  allowlist con veredicto por defecto **nunca** — «¿qué permisos tienes?»
+  la muestra bloqueada hasta que tú la cambies.
+- **P13 propuesta de recetas**: si pides lo mismo **3 veces en un día**,
+  te propongo guardarla («guárdala» → nace en CUARENTENA; «no la
+  guardes» → olvidada). Máximo2 propuestas por día, texto determinista
+  y jamás se activa sola. Recetas ya guardadas y tareas programadas no
+  cuentan como repetición.
+
 ## Lo nuevo en v0.49.0 (E15 — plan de mejora P1–P12)
 
 Comparativa de agentes (OpenCode, Codex, Claude Code, Hermes Agent,
@@ -347,7 +361,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro) + buscar.js
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    732 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    740 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 

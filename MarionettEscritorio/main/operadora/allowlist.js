@@ -17,8 +17,12 @@ const CLASES = Object.freeze({
     MOVER_VENTANA: 'mover y organizar ventanas',
     TECLADO: 'teclear, pulsar teclas y desplazar (manos directas)',
     RECETA: 'ejecutar recetas',
-    MISION: 'misiones con ojos (mouse y teclado reales)'
+    MISION: 'misiones con ojos (mouse y teclado reales)',
+    ESCRIBIR_ARCHIVO: 'escribir y borrar archivos'
 });
+
+/** Veredicto por defecto cuando el dueño nunca opino (P5): cerrado. */
+const DEFAULTS = Object.freeze({ ESCRIBIR_ARCHIVO: 'nunca' });
 
 function rutaPermisos(dirDatos) {
     return path.join(dirDatos, 'operadora', 'permisos.json');
@@ -33,7 +37,8 @@ function leerTodos(dirDatos) {
 /** Veredicto para una clase: 'preguntar' (defecto) | 'siempre' | 'nunca'. */
 function decidir(dirDatos, clase) {
     const v = leerTodos(dirDatos)[clase];
-    return v === 'siempre' || v === 'nunca' ? v : 'preguntar';
+    if (v === 'siempre' || v === 'nunca') return v;
+    return DEFAULTS[clase] || 'preguntar';
 }
 
 function registrar(dirDatos, clase, veredicto) {
@@ -52,8 +57,9 @@ function registrar(dirDatos, clase, veredicto) {
 function describir(dirDatos) {
     const todos = leerTodos(dirDatos);
     const lineas = Object.entries(CLASES).map(([clase, nombre]) => {
-        const v = todos[clase] === 'siempre' ? 'siempre (sin preguntar)'
-                : todos[clase] === 'nunca' ? 'NUNCA (bloqueado)'
+        const veredicto = decidir(dirDatos, clase); // respeta DEFAULTS (P5)
+        const v = veredicto === 'siempre' ? 'siempre (sin preguntar)'
+                : veredicto === 'nunca' ? 'NUNCA (bloqueado)'
                 : 'preguntar cada vez';
         return '• ' + nombre + ': ' + v;
     });

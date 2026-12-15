@@ -16,6 +16,7 @@
 const interprete = require('./interprete');
 const allowlist = require('./allowlist');
 const recetas = require('./recetas');
+const propuestas = require('./propuestas');
 const diario = require('./diario');
 const programadas = require('./programadas');
 const win32 = require('./win32');
@@ -57,7 +58,11 @@ async function ejecutarPasos(dirDatos, pasos, io, ahoraMs, origen) {
         }
     }
     if (hechos.length) ultimaSecuencia = pasos.slice();
-    return { hechos, fallidos };
+    // P13: solo las órdenes del CHAT (sin origen) se observan para proponer
+    // receta; las recetas ya guardadas y las tareas programadas no cuentan.
+    let propuesta = null;
+    if (hechos.length && !origen) propuesta = propuestas.observar(dirDatos, pasos, ahoraMs);
+    return { hechos, fallidos, propuesta };
 }
 
 function textoResultado(resultado) {
@@ -70,6 +75,7 @@ function textoResultado(resultado) {
             (f.detalle ? ': ' + f.detalle : ' (¿la ventana existe? pídeme «qué ventanas hay»).'));
     }
     if (!partes.length) partes.push('No pude hacer nada de eso.');
+    if (resultado.propuesta) partes.push(resultado.propuesta);
     return partes.join(' ');
 }
 
@@ -115,6 +121,13 @@ async function procesarMensaje(dirDatos, config, texto, ahoraMs, io) {
             const n = programadas.cancelar(dirDatos, m[1]);
             return n ? 'Cancelada(s) ' + n + ' tarea(s).' : 'No encontré esa tarea; «¿qué tareas tienes?» te muestra la lista.';
         }
+    }
+
+    // 1.5) P13: respuesta a una propuesta de receta («guárdala» /
+    // «no la guardes») — solo si hay una pendiente; si no, seguimos.
+    {
+        const resp = propuestas.responder(dirDatos, interprete.normalizar(texto), ahoraMs);
+        if (resp !== null) return resp;
     }
 
     // 2) Órdenes de la Operadora.
