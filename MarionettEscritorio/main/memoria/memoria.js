@@ -19,6 +19,8 @@
 
 const fs = require('fs');
 const path = require('path');
+// buscar.js se exige DENTRO de procesarMensaje (evita ciclo al cargar).
+const buscar = () => require('./buscar');
 
 const TOPES = Object.freeze({ MEMORIA: 2200, USUARIO: 1375 });
 const SEPARADOR = '\n§\n';
@@ -99,6 +101,37 @@ function snapshot(dirDatos) {
     return bloques.join('\n\n');
 }
 
+const UMBRAL_AVISO = 90; // % de uso desde el que se avisa (nunca se recorta)
+
+/**
+ * Estado de las dos tiendas (P11): uso, tope, % y si esta llena (>= 90%).
+ * LEE y no escribe jamas: la E7 sigue intacta.
+ */
+function estadoMemoria(dirDatos) {
+    return Object.keys(TOPES).map((tienda) => {
+        const uso = usoDe(leer(dirDatos, tienda));
+        const tope = TOPES[tienda];
+        const pct = Math.round((uso * 100) / tope);
+        return { tienda, uso, tope, pct, lleno: uso > 0 && pct >= UMBRAL_AVISO };
+    });
+}
+
+/**
+ * Linea de AVISO para el encargo del saludo si alguna tienda esta al >= 90%.
+ * Devuelve null en caso contrario. Determinista: mismo estado -> mismo texto.
+ */
+function avisoLleno(dirDatos) {
+    const llenas = estadoMemoria(dirDatos).filter((e) => e.lleno)
+        .sort((a, b) => b.pct - a.pct);
+    if (!llenas.length) return null;
+    const peor = llenas[0];
+    const nombre = peor.tienda === 'MEMORIA' ? 'tu MEMORIA (mis notas)' : 'tu PERFIL (USUARIO)';
+    return 'AVISO DE MEMORIA: ' + nombre + ' está al ' + peor.pct + '% (' +
+        peor.uso + '/' + peor.tope + ' caracteres) y JAMÁS se recorta sola. ' +
+        'Al terminar el saludo, en UNA sola frase, avisa que tu memoria casi se llena ' +
+        'y pide al usuario que te diga qué puede olvidar para hacer espacio.';
+}
+
 /* ------------------------------------------------------------------ */
 /* Chat                                                                */
 /* ------------------------------------------------------------------ */
@@ -143,6 +176,26 @@ function procesarMensaje(dirDatos, texto) {
         return partes.join('\n');
     }
 
+    if (/^(?:como va tu memoria|en que vas de memoria|cuanta tu memoria|tu memoria como va|como viene tu memoria)$/.test(t)) {
+        const est = estadoMemoria(dirDatos);
+        if (!est.some((e) => e.uso > 0)) return 'Mi memoria está vacía: todavía no me has pedido recordar nada.';
+        const partes = est.map((e) =>
+            (e.tienda === 'MEMORIA' ? 'mis notas' : 'tu perfil') + ': ' + e.uso + '/' + e.tope +
+            ' caracteres (' + e.pct + '%' + (e.lleno ? ', CASI LLENA' : '') + ')');
+        return 'Mi memoria:\n' + partes.join('\n') +
+            '\nNo la recorto sola: si está llena, dime «olvida lo de …» y hago espacio.';
+    }
+
+    // P12: «busca en tu memoria X» — barrido determinista, cero LLM.
+    m = /^(?:busca|buscar|encuentra)(?:\s+en)?\s+(?:tu\s+)?memoria\s*(?:que|sobre|:)?\s+(.+)$/.exec(t);
+    if (!m) m = /^que (?:tienes|hay) en (?:tu )?memoria (?:sobre|de|que)?\s+(.+)$/.exec(t);
+    if (m) {
+        const hallazgos = buscar().buscar(dirDatos, texto);
+        if (!hallazgos.length) return 'No tengo nada en mi memoria que hable de «' + m[1].trim() + '».';
+        return 'Encontré ' + hallazgos.length + ' cosa(s):\n' +
+            hallazgos.map((h) => '[' + h.origen + '] ' + h.texto).join('\n');
+    }
+
     m = /^olvida\s+(?:lo\s+de\s+|que\s+)?(.+)$/.exec(t);
     if (m) {
         const borradas = olvidar(dirDatos, 'MEMORIA', m[1]) + olvidar(dirDatos, 'USUARIO', m[1]);
@@ -154,4 +207,5 @@ function procesarMensaje(dirDatos, texto) {
     return null;
 }
 
-module.exports = { TOPES, leer, agregar, olvidar, snapshot, procesarMensaje, _usoDe: usoDe };
+module.exports = { TOPES, UMBRAL_AVISO, leer, agregar, olvidar, snapshot, procesarMensaje,
+    estadoMemoria, avisoLleno, normalizar, _usoDe: usoDe };

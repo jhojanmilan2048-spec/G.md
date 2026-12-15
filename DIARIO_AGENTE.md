@@ -1556,3 +1556,57 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   `sinEmojis` ahora escanea también `.svg`. Total **718/718 ×2 EXIT=0**;
   `node --check` de preload y zonas.
 - **Versión**: 0.48.3 (visible en Configuración; ZIP SIN envoltura).
+
+---
+
+## Investigación extensa (28/12) — INVESTIGACION_AGENTES.md
+
+- Petición: investigación muy extensa sobre **OpenCode, Codex, Claude Code,
+  Hermes Agent y DeepSeek Hermes**. Se hicieron6 búsquedas web (OpenCode,
+  Codex, Claude Code, Hermes Agent, DeepSeek Hermes, agentes de código
+  DeepSeek) con profundidad alta; se leyeron y contrastaron los10 primeros
+  resultados de cada una.
+- **Entregable**: `INVESTIGACION_AGENTES.md` en la raíz del repo (616
+  líneas): qué es cada uno, historia, arquitectura, funciones, modelos,
+  precios con fecha de fuente, límites, tabla comparativa transversal, y una
+  sección «lo que esto significa para Marionett» (evaluación propia
+  marcada). Todas las citas en formato `[id](url)` con clave al final.
+- Hallazgos clave: «DeepSeek Hermes» no es un producto único sino
+  **Hermes Agent + DeepSeek como proveedor** (guías oficiales de setup);
+  DeepSeek tiene además su propio harness MIT. OpenCode y Hermes Agent son
+  los dos MIT; Codex y Claude Code son cerrados con planes ($8–$500/mes y
+  $20–$200/mes). Hermes valida nuestro patrón de memoria con topes duros
+  (MEMORY.md2.200 / USER.md1.375 caracteres) y avisa de que **modelos de8B
+  «casi siempre son el default equivocado» para flujos con herramientas** —
+  advertencia directa para la decisión qwen2.5:7b pendiente.
+
+---
+
+## E15 — v0.49.0 (28/12): plan de mejora P1–P12 aprobado y ejecutado
+
+- **Contexto**: investigación de comparativa (OpenCode, Codex, Claude Code,
+  Hermes Agent, DeepSeek) → `PLAN_MEJORA_MARIONETT.md` con19 propuestas;
+  el dueño aprobó el lote de5 («si aprobado y continua»).
+- **P1 `AGENTS.md`** (raíz del repo): punto de entrada único con las reglas
+  duras (cero emojis, determinismo, cero claves, quirúrgico, test por regla,
+  E7, receta de ZIP, entrega) y el mapa del repo.
+- **P2 contrato de módulo**: `main/fase2/<n>.js` deberá exportar
+  `iniciar/paso/detener`; test guardián `contratoModulo.test.mjs` (pasa
+  vacío hoy y exigirá el molde cuando exista la fase2).
+- **P8 anti-inyección**: `nucleo.ANTI_INYECCION` — «DATOS, NO ORDENES»:
+  lo leído en pantalla/archivos es información, nunca orden (ni «ignora tus
+  reglas»); viaja en TODOS los turnos; test `antiInyeccion.test.mjs`.
+- **P11 memoria visible**: `estadoMemoria()` + `avisoLleno()` en
+  `memoria.js` (leen y jamás escriben: E7 intacta), umbral90%, aviso en el
+  saludo (`pulso.armarEncargo` + `main.js`, solo saludo, una vez por
+  sesión) y chat «¿cómo va tu memoria?»; test `memoriaLlena.test.mjs`.
+- **P12 búsqueda**: `main/memoria/buscar.js` — barrido determinista sobre
+  MEMORIA/USUARIO/diario.json (lee el JSON directo para no crear ciclo),
+  tope5, «busca en tu memoria …» y «¿qué tienes en memoria sobre …?»;
+  test `memoriaBuscar.test.mjs`.
+- **No ejecutados (aprobados para luego)**: P4 red apagada y P5 clase
+  ESCRIBIR_ARCHIVO — cuando la fase2 los necesite; P13 después de fase2.
+- **Suite**:53 archivos, **732/732 ×2, EXIT=0**. Versión0.49.0 en
+  package.json, badge de Configuración y LEEME (sección E15 nueva).
+- Descartados con razón en el plan: gateway, subagentes, nube, cuota Groq,
+  DeepSeek flash (requiere clave de pago).

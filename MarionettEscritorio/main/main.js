@@ -991,7 +991,10 @@ function iniciarRelojPulso() {
             const encargo = pulso.armarEncargo(gesto.tipo, {
                 horaTexto: new Date().toLocaleString('es-PE', { hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'long' }),
                 hora: new Date().getHours(),
-                diario, perfil
+                diario, perfil,
+                // P11: solo el saludo (una vez por sesion) lleva el aviso de
+                // memoria llena; los comentarios espontaneos no repiten el rollo.
+                avisoMemoria: gesto.tipo === 'saludo' ? memoria.avisoLleno(dirDatos) : null
             });
             const r = await cerebro.consultar(config, pulso.SISTEMA_PULSO, encargo);
             if (r && r.ok && r.texto) decirEspontaneo(r.texto.trim().slice(0, 400));

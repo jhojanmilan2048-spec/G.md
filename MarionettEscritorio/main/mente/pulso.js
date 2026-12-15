@@ -82,6 +82,10 @@ function armarEncargo(tipo, ctx) {
         'HORA LOCAL: ' + ctx.horaTexto +
             (typeof ctx.hora === 'number' ? ' — es de ' + franjaDe(ctx.hora) + '; si mencionas el momento del día, es ESTE' : '')];
     if (ctx.diario) partes.push('DIARIO:\n' + ctx.diario);
+    // P11: si la memoria esta al >= 90%, el aviso viaja SIEMPRE en el
+    // encargo del saludo (determinista; el texto lo decide el LLM pero
+    // el disparo y el umbral son de código).
+    if (ctx.avisoMemoria) partes.push(ctx.avisoMemoria);
     if (ctx.perfil) partes.push('PERFIL DEL USUARIO:\n' + String(ctx.perfil).slice(0, 700));
     return partes.join('\n\n');
 }
