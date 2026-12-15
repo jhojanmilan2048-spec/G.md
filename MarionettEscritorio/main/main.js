@@ -53,6 +53,7 @@ const agentesMod = require('./programadora/agentes');
 const visionCliente = require('./operadora/vision');
 const manos = require('./operadora/manos');
 const captura = require('./operadora/captura');
+const meteo = require('./operadora/meteo');
 const mayordomoMod = require('./mayordomo');
 const vinculoMod = require('./vinculo/vinculo');
 const qrMod = require('./vinculo/qr');
@@ -1066,6 +1067,9 @@ function iniciarRelojPulso() {
                 hayContexto: !!(diario || perfil)
             });
             if (!gesto) return;
+            // C10: ánimo real del día (clima cada6h + interacciones de hoy)
+            const climaHoy = await meteo.obtenerClima(dirDatos, { ahoraMs: Date.now() });
+            const animoHoy = persona.animosDelDia(climaHoy, Date.now());
             // E12g: hora en 24 h (el «05:39 p. m.» confundía al cerebro
             // local: saludó con «media noche» a las 17:39) + franja fija.
             const encargo = pulso.armarEncargo(gesto.tipo, {
@@ -1074,7 +1078,10 @@ function iniciarRelojPulso() {
                 diario, perfil,
                 // P11: solo el saludo (una vez por sesion) lleva el aviso de
                 // memoria llena; los comentarios espontaneos no repiten el rollo.
-                avisoMemoria: gesto.tipo === 'saludo' ? memoria.avisoLleno(dirDatos) : null
+                avisoMemoria: gesto.tipo === 'saludo' ? memoria.avisoLleno(dirDatos) : null,
+                // C10: una sola línea con lo medido; el texto lo pone el LLM
+                animo: animoHoy.animo + ' — carisma ' + animoHoy.carisma.toFixed(2) +
+                    '; clima: ' + animoHoy.clima
             });
             const r = await cerebro.consultar(config, pulso.SISTEMA_PULSO, encargo);
             if (r && r.ok && r.texto) decirEspontaneo(r.texto.trim().slice(0, 400));

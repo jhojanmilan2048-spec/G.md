@@ -43,7 +43,7 @@ y el historial en `DIARIO_AGENTE.md`.
 
 ```bash
 cd MarionettEscritorio
-node --test pruebas/*.test.mjs        # 764 pruebas objetivo (ver LEEME)
+node --test pruebas/*.test.mjs        # 773 pruebas objetivo (ver LEEME)
 node --check main/main.js              # sintaxis de archivos tocados
 ```
 

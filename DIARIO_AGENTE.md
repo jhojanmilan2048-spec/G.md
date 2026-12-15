@@ -1738,3 +1738,25 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
 - **Suite**:61 archivos, **764/764 ×2, EXIT=0**. Versiones →0.50.2.
 - Pendiente del plan: C10 estado de ánimo; C1 sentarse en ventanas (con
   fase2).
+
+---
+
+## E16.3 — v0.50.3 (28/12): C10 «cambia de estado» (clima + interacciones)
+
+- **`main/persona/animos.js`** (puro): carisma = interacciones de hoy ×
+  alfa del clima (lluvia → alfa1.10) +0.10 si soleado y ≥24 h sin
+  tocarla; reinicio al amanecer (eventos de ayer no cuentan) con piso
+  cero; `estadoDeAnimo` sin nada hoy → «todo tranquilo» (no llora).
+- **`main/operadora/meteo.js`**: wttr.in (format=j1, sin clave) con
+  caché de6 h; `etiquetar` puro (fixture en test); fallo de red →
+  caché vieja o «desconocido» (nunca inventa).
+- **Integración**: `persona.animosDelDia(clima, ahora)` desde la
+  bitácora (turnos con eventos, caricias, tareas, seguridad); el reloj
+  del pulso la pasa a `pulso.armarEncargo` como línea «ESTADO DE ÁNIMO
+  (real, medido)» y el SISTEMA_PULSO prohíbe el drama si dice «todo
+  tranquilo». Clima consultado solo cada6h (caché) dentro del latido.
+- **Suite**:62 archivos, **773/773 ×2, EXIT=0**. Versiones →0.50.3.
+- Nota: el doc de investigación proponía `main/estado/pulso.js`; el
+  nombre `pulso` ya vive en `main/mente/pulso.js`, así que el módulo es
+  `main/persona/animos.js` (mismo contrato, misma reglas).
+- Pendiente del plan: C1 sentarse en ventanas (con fase2).

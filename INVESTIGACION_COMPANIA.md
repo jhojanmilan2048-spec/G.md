@@ -262,7 +262,7 @@ personalidades nuevas, sin claves, determinismo, test por regla.
   la pantalla → ella captura esa región con los ojos (OmniParser ya
   existe) y comenta. Es el doble-tap de AnataSekai adaptado al
   escritorio. *Tamaño*: MEDIO; reutiliza «escanea X».
-- **C10 «Estado de ánimo del día»**: de las frases del día, extraer
+- **C10 «Estado de ánimo del día»**: de las frases del día, extraer — EJECUTADO en v0.50.3
   (determinista, con palabras clave, cero LLM) si el usuario está
   bien/mal/estresado y anotarlo en el diario para que el Pulso pueda
   retomarlo — la «memoria de cómo te sientes» de AnataSekai a nuestra
@@ -294,7 +294,7 @@ personalidades nuevas, sin claves, determinismo, test por regla.
 3. **C3 caricia = afecto** (medio, cierra el círculo con tu motor) — EJECUTADO en v0.50.1.
 4. **C7 modos de micrófono** — EJECUTADO en v0.50.1 → luego **C8
    interrupción**.
-5. **C9 mirá esto** — EJECUTADO en v0.50.2 → **C10 estado de ánimo** (medio) pendiente.
+5. **C9 mirá esto** — EJECUTADO en v0.50.2 → **C10 estado de ánimo** — EJECUTADO en v0.50.3.
 6. **C1 sentarse en ventanas** → con la fase2 (deambular), no antes.
 
 Todo entraría en tandas v0.50.x con suite ×2, ZIP contenido-en-raíz y

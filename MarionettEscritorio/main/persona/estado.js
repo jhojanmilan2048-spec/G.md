@@ -20,6 +20,7 @@ const afecto = require('./afecto');
 const eventos = require('./eventos');
 const seguridad = require('./seguridad');
 const nucleo = require('./nucleo');
+const animos = require('./animos');
 const lint = require('./lint');
 const ledger = require('../memoria/ledger');
 
@@ -212,6 +213,40 @@ function procesarOrden(texto, config) {
 }
 
 /** Snapshot actual (para pruebas y depuración). */
+/**
+ * C10: contactos de hoy y horas desde el último (desde la bitácora:
+ * turnos con eventos, caricias, tareas y avisos de seguridad — lo que
+ * de verdad pasó hoy; si no pasó nada, «todo tranquilo»).
+ */
+function contactoReciente(ahora) {
+    const ts = [];
+    if (dirDatos) {
+        try {
+            for (const linea of fs.readFileSync(rutaBitacora(), 'utf8').split('\n')) {
+                if (!linea) continue;
+                try {
+                    const r = JSON.parse(linea);
+                    if (Number.isFinite(r.ts)) ts.push(r.ts);
+                } catch (_e) { /* línea roja: se salta */ }
+            }
+        } catch (_e) { /* sin bitácora aún: cero contactos */ }
+    }
+    return {
+        eventosHoy: animos.eventosDeHoy(ts, ahora).length,
+        horasSinTocar: animos.horasSinTocar(ts, ahora)
+    };
+}
+
+/** C10: estado de ánimo real del día (carisma + clima + interacción). */
+function animosDelDia(clima, ahora) {
+    const c = contactoReciente(ahora || Date.now());
+    const carismaHoy = animos.carisma({
+        clima, eventosHoy: c.eventosHoy, horasSinTocar: c.horasSinTocar
+    });
+    const a = animos.estadoDeAnimo(carismaHoy, { eventosHoy: c.eventosHoy });
+    return { carisma: a.carisma, animo: a.animo, clima: clima || 'desconocido', ...c };
+}
+
 function snapshotActual() { return afecto.snapshot(estado); }
 
 /** SOLO PRUEBAS: estado limpio en un dir temporal. */
@@ -224,5 +259,6 @@ function _reiniciar(dir) {
 
 module.exports = {
     iniciar, turnoUsuario, tareaTerminada, caricia, misionIniciada, misionTerminada,
-    sistemaDelTurno, revisarSalida, procesarOrden, snapshotActual, _reiniciar
+    sistemaDelTurno, revisarSalida, procesarOrden, snapshotActual, animosDelDia,
+    contactoReciente, _reiniciar
 };

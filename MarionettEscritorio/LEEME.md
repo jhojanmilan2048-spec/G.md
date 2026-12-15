@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.50.2 (E16.2: compañía — te corto si hablas y «mira esto» con doble clic)
+# Marionett Escritorio — v0.50.3 (E16.3: compañía — ánimo según el clima y tus toques del día)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -290,6 +290,20 @@ icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
 
+## Lo nuevo en v0.50.3 (E16.3 — compañía: «cambia de estado»)
+
+- **Ánimo real (C10)**: su ánimo del día se **mide**, no se inventa:
+  carisma = tus interacciones de hoy (bitácora real) × el alfa del clima
+  — **día lluvioso: alfa 1.10** — más **+0.10 si está soleado y llevas
+  24 h sin tocarla** (el descuido no se castiga: **«todo tranquilo»**,
+  no un drama). **Se reinicia al amanecer con piso cero**: nada de
+  arrastrar carisma de ayer.
+- **Clima sin claves**: wttr.in con caché de6 h en tu carpeta de datos;
+  si no hay red, conserva el último o dice «desconocido» — nunca
+  inventa. El pulso (sus comentarios espontáneos) ahora lleva esa línea
+  medida y su sistema prohíbe el drama cuando no hay nada.
+- Pendientes: C1 sentarse en ventanas (fase2).
+
 ## Lo nuevo en v0.50.2 (E16.2 — compañía: interrupción y mirada)
 
 - **Te corto si hablas (C8, barge-in)**: si ella está hablando y tus
@@ -410,7 +424,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro) + buscar.js
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    764 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    773 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 
