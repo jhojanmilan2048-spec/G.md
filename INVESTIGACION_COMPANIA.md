@@ -253,12 +253,12 @@ personalidades nuevas, sin claves, determinismo, test por regla.
   AnataSekai; hoy el pipeline de wake word E13 existe y este sería un
   ajuste de UX sobre él. *Tamaño*: MEDIO (pipeline de audio; test de
   lógica de modos con audio simulado).
-- **C8 «Interrumpirla (barge-in)»**: si está hablando y tú hablas, corta
+- **C8 «Interrumpirla (barge-in)»** — EJECUTADO en v0.50.2: si está hablando y tú hablas, corta
   su TTS y te escucha. AnataSekai **no** lo hace en automático (su
   limitación documentada) y solo en modo manual; sería ventaja nuestra.
   *Tamaño*: MEDIO-GRANDE (coordinación TTS/STT); propuesto como
   segundo paso tras C7.
-- **C9 «Mirá esto» (doble clic en zona)**: doble clic en una región de
+- **C9 «Mirá esto» (doble clic en zona)** — EJECUTADO en v0.50.2 (doble clic sobre el avatar): doble clic en una región de
   la pantalla → ella captura esa región con los ojos (OmniParser ya
   existe) y comenta. Es el doble-tap de AnataSekai adaptado al
   escritorio. *Tamaño*: MEDIO; reutiliza «escanea X».
@@ -294,7 +294,7 @@ personalidades nuevas, sin claves, determinismo, test por regla.
 3. **C3 caricia = afecto** (medio, cierra el círculo con tu motor) — EJECUTADO en v0.50.1.
 4. **C7 modos de micrófono** — EJECUTADO en v0.50.1 → luego **C8
    interrupción**.
-5. **C9 mirá esto** y **C10 estado de ánimo** (medio).
+5. **C9 mirá esto** — EJECUTADO en v0.50.2 → **C10 estado de ánimo** (medio) pendiente.
 6. **C1 sentarse en ventanas** → con la fase2 (deambular), no antes.
 
 Todo entraría en tandas v0.50.x con suite ×2, ZIP contenido-en-raíz y

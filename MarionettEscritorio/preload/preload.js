@@ -96,6 +96,10 @@ function construirOverlay() {
         const y = evento.clientY / Math.max(1, window.innerHeight);
         ipcRenderer.send('avatar:toque', x, y);
     });
+    // C9: doble clic = «mira esto» (AnataSekai a nuestra manera).
+    centro.addEventListener('dblclick', () => {
+        ipcRenderer.send('avatar:dobleToque');
+    });
     raiz.appendChild(centro);
 
     // --- Hilo de burbujas + caja de entrada: dentro del PANEL de chat --

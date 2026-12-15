@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.50.1 (E16.1: compañía — caricia = afecto y dos modos de micrófono)
+# Marionett Escritorio — v0.50.2 (E16.2: compañía — te corto si hablas y «mira esto» con doble clic)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -290,6 +290,21 @@ icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
 
+## Lo nuevo en v0.50.2 (E16.2 — compañía: interrupción y mirada)
+
+- **Te corto si hablas (C8, barge-in)**: si ella está hablando y tus
+  palabras llegan con algo que atender («espera…», una orden, tu nombre),
+  **su voz se corta al instante** — mata el proceso de reproducción y
+  vacía la cola de frases. Su propia voz jamás la corta (solo corta lo
+  que no es `ignorar`). AnataSekai NO puede hacer esto en automático;
+  nosotros sí.
+- **«Mira esto» (C9)**: **doble clic sobre el avatar → captura la
+  pantalla** (sus ventanas invisibles, ojos OmniParser locales) y
+  comenta en UNA burbuja lo que ve. Enfriamiento de15 s, nunca en
+  paralelo, y el doble clic limpia la racha de caricia (no se mezclan).
+- Pendientes: C10 estado de ánimo del día; C1 sentarse en ventanas con
+  la fase2.
+
 ## Lo nuevo en v0.50.1 (E16.1 — compañía: caricia y micrófono)
 
 - **Caricia = afecto (C3)**: tres toques rápidos sobre el avatar cuentan
@@ -395,7 +410,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro) + buscar.js
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    759 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    764 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 

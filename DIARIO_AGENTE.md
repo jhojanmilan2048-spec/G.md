@@ -1714,3 +1714,27 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
 - **Suite**:60 archivos, **759/759 ×2, EXIT=0**. Versiones →0.50.1.
 - Pendientes (aprobados, sin ejecutar): C8 barge-in, C9 «mirá esto», C10
   estado de ánimo; C1 sentarse en ventanas con la fase2.
+
+---
+
+## E16.2 — v0.50.2 (28/12): C8 interrupción (barge-in) y C9 «mira esto»
+
+- **C8**: `main/voz/interrupcion.js` (puro: `debeCortar(accion, hablando)`
+  — solo corta si ella habla y la transcripción NO es `ignorar`, así su
+  propia voz jamás la corta sola) + `cortarHabla()` en main.js (mata el
+  proceso `powershell PlaySync`, vacía `colaHabla`, incrementa
+  `hablaGen` para descartar frases que sintetizan en vuelo, apaga el
+  flag de boca) + `hablandoHastaMs` para saber si suena. Hook en
+  `voz:transcribir` tras clasificar. Ventaja sobre AnataSekai: su modo
+  automático apaga el micrófono mientras habla; nosotros cortamos su
+  voz a tu favor.
+- **C9**: `main/mascota/mira.js` (puro: `puedeMirar` con enfriamiento
+  de15 s + `armarEncargo` con elementos/HORA LOCAL/burbuja única) +
+  handler `avatar:dobleToque` → `mirarEsto()` (mayordomo de visión →
+  `capturarSinMarionett` → `visionCliente.analizar` → `cerebro.consultar`
+  con `pulso.SISTEMA_PULSO` → `decirEspontaneo`). Preload: `dblclick`
+  en la zona central. El doble clic limpia la racha de caricia
+  (`caricia.limpiar()`) para que2+1 toques no disparen las dos cosas.
+- **Suite**:61 archivos, **764/764 ×2, EXIT=0**. Versiones →0.50.2.
+- Pendiente del plan: C10 estado de ánimo; C1 sentarse en ventanas (con
+  fase2).

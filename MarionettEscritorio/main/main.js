@@ -37,6 +37,8 @@ const programadas = require('./operadora/programadas');
 const memoria = require('./memoria/memoria');
 const borde = require('./mascota/borde'); // C4: esconderse al borde
 const cariciaDetector = require('./persona/caricia').crear(); // C3
+const interrupcion = require('./voz/interrupcion'); // C8
+const mira = require('./mascota/mira');           // C9
 const cerebro = require('./cerebro');
 const limpiadora = require('./limpieza/limpiadora');
 const voz = require('./voz/voz');
@@ -498,10 +500,43 @@ function correrPiper(exe, args, textoStdin, timeoutMs) {
 }
 
 /** Suena el wav por los parlantes (SoundPlayer de .NET, sin ventana). */
+/** C8: proceso de reproducción actual y generación anti-frases-coladas. */
+let procReproduccion = null;
+let hablaGen = 0;
+let hablandoHastaMs = 0;
+
 function reproducirWav(ruta) {
-    return correrPowerShell(
-        "(New-Object Media.SoundPlayer '" + ruta.replace(/'/g, "''") + "').PlaySync()",
-        120000);
+    return new Promise((resolver) => {
+        let p;
+        try {
+            p = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
+                "(New-Object Media.SoundPlayer '" + ruta.replace(/'/g, "''") + "').PlaySync()"],
+                { windowsHide: true });
+        } catch (_e) { return resolver(null); }
+        procReproduccion = p;
+        const reloj = setTimeout(() => { try { p.kill(); } catch (_e) { /* ya */ } }, 120000);
+        p.on('error', () => { clearTimeout(reloj); procReproduccion = null; resolver(null); });
+        p.on('close', () => { clearTimeout(reloj); procReproduccion = null; resolver(''); });
+    });
+}
+
+/** ¿Su voz está sonando ahora? (reloj propio, barato) */
+function estaHablando() { return Date.now() < hablandoHastaMs; }
+
+/**
+ * C8: corta su voz AL INSTANTE y vacía la cola de frases pendientes.
+ * La frase en vuelo (sintetizando o reproduciéndose) se descarta por
+ * generación; la reproducción se mata por proceso.
+ */
+function cortarHabla() {
+    hablaGen += 1;
+    colaHabla = Promise.resolve();
+    hablandoHastaMs = 0;
+    if (procReproduccion) {
+        try { procReproduccion.kill(); } catch (_e) { /* ya murió */ }
+        procReproduccion = null;
+    }
+    enMotor('if (window.setSpeaking) window.setSpeaking(false)');
 }
 
 /** Cola del habla: una frase a la vez, nada de voces encimadas. */
@@ -511,6 +546,7 @@ let colaHabla = Promise.resolve();
 function hablarSiToca(texto) {
     const cfg = leerConfig(dirDatos);
     if (!cfg.hablaActiva || !cfg.hablaExe || !fsNodo.existsSync(cfg.hablaExe)) return;
+    const gen = hablaGen; // C8: si la cortan mientras sintetiza, no sale
     colaHabla = colaHabla.then(async () => {
         const dirTmp = path.join(dirDatos, 'tmp');
         fsNodo.mkdirSync(dirTmp, { recursive: true });
@@ -518,11 +554,18 @@ function hablarSiToca(texto) {
             dirTmp, correrPiper, existe: (p) => fsNodo.existsSync(p)
         });
         if (!r.ok) return;   // muda antes que ruidosa: el texto ya está escrito
+        if (gen !== hablaGen) { try { fsNodo.unlinkSync(r.wav); } catch (_e) { /* cortada */ } return; }
         let ms = 1500;
         try { ms = habla.duracionWavMs(fsNodo.statSync(r.wav).size); } catch (_e) { /* estimado */ }
+        hablandoHastaMs = Date.now() + Math.min(ms, 60000);
         enMotor('if (window.setSpeaking) window.setSpeaking(true)');
-        setTimeout(() => enMotor('if (window.setSpeaking) window.setSpeaking(false)'), Math.min(ms, 60000));
+        setTimeout(() => {
+            if (Date.now() >= hablandoHastaMs) {
+                enMotor('if (window.setSpeaking) window.setSpeaking(false)');
+            }
+        }, Math.min(ms, 60000));
         await reproducirWav(r.wav);
+        if (Date.now() >= hablandoHastaMs) hablandoHastaMs = 0;
         try { fsNodo.unlinkSync(r.wav); } catch (_e) { /* tmp */ }
     }).catch(() => { colaHabla = Promise.resolve(); });
 }
@@ -1108,6 +1151,43 @@ function crearVentanaAvatar() {
     ventanaAvatar.on('move', recordar);
     ventanaAvatar.on('resize', recordar);
     ventanaAvatar.on('closed', () => { ventanaAvatar = null; });
+}
+
+/**
+ * C9: captura la pantalla (ventanas de Marionett invisibles, ojos
+ * OmniParser locales) y comenta lo que ve en UNA burbuja.
+ */
+async function mirarEsto() {
+    decirEspontaneo('Un momento, miro…');
+    const arranque = await mayordomo.asegurar('vision');
+    if (arranque === 'falta' || arranque === 'fallo') {
+        decirEspontaneo(mayordomo.explicar('vision', arranque));
+        return;
+    }
+    const cfg = leerConfig(dirDatos);
+    const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+    let vista;
+    try {
+        const capturado = await captura.capturarSinMarionett(
+            BrowserWindow.getAllWindows(), captura.capturarPantalla, dormir);
+        if (!capturado || !capturado.png) throw new Error('captura vacía');
+        vista = await visionCliente.analizar(cfg.visionPuerto || 8765, capturado.png);
+    } catch (e) {
+        decirEspontaneo('No pude mirar la pantalla: ' + String(e.message || e).slice(0, 140));
+        return;
+    }
+    if (!vista || !vista.ok) {
+        decirEspontaneo('Mis ojos no pudieron ver esta vez: ' +
+            String((vista && vista.error) || 'error desconocido').slice(0, 140));
+        return;
+    }
+    const lista = visionCliente.compactarElementos(vista.elementos, 60);
+    const hora = new Date().toLocaleString('es-PE',
+        { hour: '2-digit', minute: '2-digit', hour12: false, weekday: 'long' });
+    const encargo = mira.armarEncargo(lista, hora);
+    const r = await cerebro.consultar(cfg, pulso.SISTEMA_PULSO, encargo);
+    if (r && r.ok && r.texto) decirEspontaneo(r.texto.trim().slice(0, 400));
+    else decirEspontaneo('Miré la pantalla pero el cerebro no me dejó comentarla.');
 }
 
 /** Abre (o enfoca) la ventana de configuración. */
@@ -2147,6 +2227,9 @@ function registrarIpc() {
         }
         const res = voz.procesarTranscripcion(r.texto, estadoVoz, Date.now(), config.vozModo);
         estadoVoz = res.estado;
+        // C8: si ella estaba hablando y TÚ dijiste algo que atender,
+        // su voz se corta al instante (barge-in) y te atiende a ti.
+        if (interrupcion.debeCortar(res.accion, estaHablando())) cortarHabla();
         if (res.accion === 'despertar') {
             decirEspontaneo('Te escucho.');
             return { ok: true, accion: 'despertar', oido: r.texto };
@@ -2194,6 +2277,20 @@ function registrarIpc() {
         }
     });
     ipcMain.on('ventana:ocultar', () => { if (ventanaAvatar) ventanaAvatar.hide(); });
+
+    // --- C9: «mira esto» — doble clic sobre el avatar -------------------
+    let miradaUltimaMs = 0;
+    let mirando = false;
+    ipcMain.on('avatar:dobleToque', async () => {
+        const ahora = Date.now();
+        if (!mira.puedeMirar(ahora, miradaUltimaMs, mirando)) return;
+        miradaUltimaMs = ahora;
+        mirando = true;
+        cariciaDetector.limpiar(); // no mezclar la mirada con una caricia
+        try { await mirarEsto(); }
+        catch (e) { decirEspontaneo('Miré pero algo se rompió: ' + String(e.message || e).slice(0, 120)); }
+        finally { mirando = false; }
+    });
 
     // --- Accesos directos del overlay (independientes de la bandeja) ------
     ipcMain.on('ui:abrirConfig', () => abrirConfiguracion());

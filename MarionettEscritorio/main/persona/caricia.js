@@ -28,6 +28,8 @@ function crear(op) {
             }
             return false;
         },
+        /** C9: un doble clic limpia la racha (no mezclar mirada con caricia). */
+        limpiar() { tiempos = []; },
         _tiempos: () => tiempos.slice()
     };
 }
