@@ -36,6 +36,7 @@ const win32 = require('./operadora/win32');
 const programadas = require('./operadora/programadas');
 const memoria = require('./memoria/memoria');
 const borde = require('./mascota/borde'); // C4: esconderse al borde
+const cariciaDetector = require('./persona/caricia').crear(); // C3
 const cerebro = require('./cerebro');
 const limpiadora = require('./limpieza/limpiadora');
 const voz = require('./voz/voz');
@@ -1650,6 +1651,13 @@ function registrarIpc() {
                 if (ventanaAvatar && !ventanaAvatar.isDestroyed()) ventanaAvatar.webContents.send('voz:control', 'desactivar');
                 return responderLocal('Oído apagado: el micrófono queda libre y en paz.');
             }
+            if (ordenVoz === 'modomanual' || ordenVoz === 'modauto') {
+                const modo = ordenVoz === 'modomanual' ? 'manual' : 'auto';
+                guardarConfig(dirDatos, { vozModo: modo });
+                return responderLocal(modo === 'manual'
+                    ? 'Modo manual: el micrófono solo escucha cuando pulsas el botón del micro (te doy8 segundos por pulsación) y no necesitas decir mi nombre.'
+                    : 'Modo automático: escucho cuando hay voz y atiendo tras decir «Marionett» (15 segundos de atención tras el nombre).');
+            }
             if (ordenVoz === 'piezas') {
                 if (leerConfig(dirDatos).oidoMotor === 'cpp') {
                     return responderLocal('Mi oído nuevo (oido.exe) no tiene piezas de Python: es UN ejecutable ' +
@@ -2137,7 +2145,7 @@ function registrarIpc() {
             // Modo diagnóstico: sin máquina de estados, crudo y honesto.
             return { ok: true, accion: 'prueba', oido: r.texto, demoraMs: r.demoraMs };
         }
-        const res = voz.procesarTranscripcion(r.texto, estadoVoz, Date.now());
+        const res = voz.procesarTranscripcion(r.texto, estadoVoz, Date.now(), config.vozModo);
         estadoVoz = res.estado;
         if (res.accion === 'despertar') {
             decirEspontaneo('Te escucho.');
@@ -2177,6 +2185,12 @@ function registrarIpc() {
         const fx = Number(x), fy = Number(y);
         if (Number.isFinite(fx) && Number.isFinite(fy)) {
             enMotor('if (window.reactToTap) window.reactToTap(' + fx + ',' + fy + ')');
+            // C3: tres toques rápidos = caricia → afecto real (con tope
+            // del motor) + gesto de alegría. Sin LLM, sin azar.
+            if (cariciaDetector.toque(Date.now())) {
+                persona.caricia(Date.now());
+                enMotor('if (window.playGesture) window.playGesture("reir")');
+            }
         }
     });
     ipcMain.on('ventana:ocultar', () => { if (ventanaAvatar) ventanaAvatar.hide(); });

@@ -229,7 +229,7 @@ personalidades nuevas, sin claves, determinismo, test por regla.
   con amortiguación (sin LLM, puro cálculo). *Tamaño*: PEQUEÑO-MEDIO en
   `renderer/` + test de la función de seguimiento (misma entrada =
   misma posición).
-- **C3 «Caricia = afecto»**: mantener pulsado sobre el avatar produce la
+- **C3 «Caricia = afecto»** — EJECUTADO en v0.50.1: mantener pulsado sobre el avatar produce la
   reacción de caricia (gesto + subida de afinidad usando el motor
   `afecto.js` que ya existe, con su tope `MAX_DELTA_TURNO`). *Tamaño*:
   MEDIO. Cierra el círculo: Desktop Mate solo da corazones; Marionett lo
@@ -248,7 +248,7 @@ personalidades nuevas, sin claves, determinismo, test por regla.
 
 ### Grupo B — Voz y atención (herencia AnataSekai)
 
-- **C7 «Dos modos de micrófono»**: **manual** (mantener para hablar,
+- **C7 «Dos modos de micrófono»** — EJECUTADO en v0.50.1: **manual** (mantener para hablar,
   permite interrumpir) y **automático** (detección de silencio), como
   AnataSekai; hoy el pipeline de wake word E13 existe y este sería un
   ajuste de UX sobre él. *Tamaño*: MEDIO (pipeline de audio; test de
@@ -291,8 +291,8 @@ personalidades nuevas, sin claves, determinismo, test por regla.
 
 1. **C4 esconderse al borde** y **C6 tamaño** (pequeños, UX inmediata) — EJECUTADOS en v0.50.0; C2 descartado.
 2. **C5 alarma grande** (pequeño, presencia) — EJECUTADO en v0.50.0.
-3. **C3 caricia = afecto** (medio, cierra el círculo con tu motor).
-4. **C7 modos de micrófono** (medio, UX de voz) → luego **C8
+3. **C3 caricia = afecto** (medio, cierra el círculo con tu motor) — EJECUTADO en v0.50.1.
+4. **C7 modos de micrófono** — EJECUTADO en v0.50.1 → luego **C8
    interrupción**.
 5. **C9 mirá esto** y **C10 estado de ánimo** (medio).
 6. **C1 sentarse en ventanas** → con la fase2 (deambular), no antes.

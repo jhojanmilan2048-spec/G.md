@@ -210,7 +210,13 @@ function construirOverlay() {
             }
         }));
     tira.appendChild(botonImagen('marionett-mic', 'mic',
-        'Oído local (Whisper en tu PC): clic = encender/apagar', async () => {
+        'Oído local (Whisper en tu PC): clic = encender/apagar; en modo manual, clic = 8 s de escucha', async () => {
+            // C7: si el modo es manual, el clic ABRE la ventana de escucha
+            // (sin llamado); en automático mantiene el encendido/apagado.
+            if (vozApi) {
+                const esManual = await vozApi.hablarAhora();
+                if (esManual) return;
+            }
             const cfg = await ipcRenderer.invoke('config:leer');
             const texto = cfg && cfg.vozActiva ? 'apaga la voz' : 'activa la voz';
             const r = await ipcRenderer.invoke('chat:enviar', texto);
@@ -233,7 +239,7 @@ function construirOverlay() {
     });
 
     // --- E5b: el OÍDO (micrófono → Whisper local) ----------------------
-    configurarVoz(hilo);
+    vozApi = configurarVoz(hilo);
 
     // --- Click-through dinámico ----------------------------------------
     // La ventana arranca "fantasma": los clics atraviesan al escritorio.
@@ -298,15 +304,20 @@ function agregarBurbuja(hilo, texto, esUsuario) {
 /* E5b — Captura de voz: VAD por energía + MediaRecorder (webm/opus).  */
 /* El audio viaja SOLO al proceso principal → servidor local Whisper.  */
 /* ------------------------------------------------------------------ */
+let vozApi = null; // C7: API del módulo de voz para el botón manual
+
 function configurarVoz(hilo) {
     const UMBRAL_RMS = 0.01;      // energía mínima para considerar «habla» (mics tímidos incluidos)
     const SILENCIO_MS = 900;      // tanto silencio cierra la frase
     const MAX_FRASE_MS = 9000;    // tope duro por frase
     const MIN_FRASE_MS = 350;     // menos que esto es un chasquido, no habla
+    const VENTANA_MANUAL_MS = 8000; // C7: segundos de escucha por pulsación
 
     let stream = null, audioCtx = null, analizador = null, reloj = null;
     let grabador = null, trozos = [], hablandoDesde = 0, ultimoSonido = 0;
     let ocupada = false;          // no grabar mientras se transcribe
+    let modoVoz = 'auto';         // C7: 'auto' (VAD siempre) | 'manual' (botón)
+    let ventanaManualHasta = 0;   // fin de la ventana abierta por el botón
 
     function pintarMic(encendido) {
         const b = document.getElementById('marionett-mic');
@@ -315,6 +326,10 @@ function configurarVoz(hilo) {
 
     async function iniciar() {
         if (stream) return;
+        try {
+            const cfg = await ipcRenderer.invoke('config:leer');
+            modoVoz = (cfg && cfg.vozModo) || 'auto'; // C7 fresco al armar
+        } catch (_e) { /* sin config seguimos en auto */ }
         try {
             stream = await navigator.mediaDevices.getUserMedia({
                 audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 }
@@ -334,6 +349,9 @@ function configurarVoz(hilo) {
         const buffer = new Float32Array(analizador.fftSize);
         reloj = setInterval(() => {
             if (ocupada) return;
+            // C7: en modo manual solo se graba DENTRO de la ventana que
+            // abrió el botón (si ya hay frase en curso, se deja cerrar).
+            if (modoVoz === 'manual' && !grabador && Date.now() > ventanaManualHasta) return;
             analizador.getFloatTimeDomainData(buffer);
             let suma = 0;
             for (let i = 0; i < buffer.length; i++) suma += buffer[i] * buffer[i];
@@ -462,4 +480,20 @@ function configurarVoz(hilo) {
     ipcRenderer.invoke('config:leer').then((cfg) => {
         if (cfg && cfg.vozActiva) iniciar();
     }).catch(() => {});
+
+    // C7: el botón del micro, en modo manual, abre la ventana de escucha.
+    return {
+        // true = era modo manual y la ventana quedó abierta (el caller
+        // no debe seguir con el toggle de encendido).
+        hablarAhora: async () => {
+            let cfg = null;
+            try { cfg = await ipcRenderer.invoke('config:leer'); } catch (_e) { /* auto */ }
+            modoVoz = (cfg && cfg.vozModo) || 'auto';
+            if (modoVoz !== 'manual') return false;
+            if (!stream) await iniciar(); // en automático el encendido lo
+            // manda el mayordomo vía «activa la voz», no este botón.
+            ventanaManualHasta = Date.now() + VENTANA_MANUAL_MS;
+            return true;
+        }
+    };
 }

@@ -58,7 +58,8 @@ const EVENTOS = Object.freeze({
     crisis_signal:       () => ({}), // fuerza mode=SAFE (no toca ejes)
     stop_request:        () => ({}), // fuerza mode=STOP
     utility_request:     () => ({}), // fuerza mode=UTILITY
-    safe_clear:          () => ({})  // extensión Marionett: «estoy bien» apaga SAFE
+    safe_clear:          () => ({}), // extensión Marionett: «estoy bien» apaga SAFE
+    caricia:             () => ({ calidez: 3, afinidad: 2, energia: 2 }) // C3: tres toques rápidos en el avatar
 });
 
 const MODOS = Object.freeze(['NORMAL', 'UTILITY', 'SAFE', 'STOP']);

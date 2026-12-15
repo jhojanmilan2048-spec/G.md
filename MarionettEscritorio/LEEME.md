@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.50.0 (E16: compañía — esconderse al borde, tamaño ajustable, alarma que salta en grande)
+# Marionett Escritorio — v0.50.1 (E16.1: compañía — caricia = afecto y dos modos de micrófono)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -290,6 +290,23 @@ icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
 
+## Lo nuevo en v0.50.1 (E16.1 — compañía: caricia y micrófono)
+
+- **Caricia = afecto (C3)**: tres toques rápidos sobre el avatar cuentan
+  como caricia → evento `caricia` en el motor de afecto (calidez+3,
+  afinidad+2, energía+2, con saturación por racha y tope por turno) y
+  gesto `reir`. Desktop Mate solo da corazones; nosotros lo traducimos a
+  afecto REAL. Detector puro en `main/persona/caricia.js`.
+- **Dos modos de micrófono (C7**, lección de AnataSekai**)**:
+  - **automático** (por defecto): VAD siempre + llamado «Marionett» +
+   15 s de atención — el comportamiento de siempre, intacto;
+  - **manual**: «modo mic manual» (o `vozModo` en config) → el botón del
+    micro abre **8 segundos de escucha** por pulsación y TODO lo oído se
+    atiende **sin decir tu nombre**; las alucinaciones del silencio
+    siguen filtradas.
+- Pendientes de la investigación: C8 interrupción (barge-in), C9 «mirá
+  esto», C10 estado de ánimo; C1 sentarse en ventanas va con la fase2.
+
 ## Lo nuevo en v0.50.0 (E16 — compañía: Desktop Mate a nuestra manera)
 
 De la investigación `../INVESTIGACION_COMPANIA.md` (Desktop Mate +
@@ -378,7 +395,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro) + buscar.js
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    751 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    759 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 

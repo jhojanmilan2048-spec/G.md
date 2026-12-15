@@ -106,6 +106,19 @@ function tareaTerminada(exito, ahora) {
     anotarBitacora({ ts, tipo: 'tarea', exito, snapshot: afecto.snapshot(estado) });
 }
 
+/**
+ * C3 (investigación de compañía): el usuario acaricia el avatar (tres
+ * toques rápidos). Aplica el evento «caricia» con TODOS los topes del
+ * motor (MAX_DELTA_TURNO, saturación por racha) — Desktop Mate solo da
+ * corazones; nosotros lo traducimos a afecto real.
+ */
+function caricia(ahora) {
+    const ts = ahora || Date.now();
+    afecto.aplicar(estado, 'caricia', ts);
+    persistir();
+    anotarBitacora({ ts, tipo: 'caricia', snapshot: afecto.snapshot(estado) });
+}
+
 /** Misión larga arrancó (equipo/encargo): modo TRABAJO mientras dure. */
 function misionIniciada(ahora) {
     afecto.aplicar(estado, 'utility_request', ahora || Date.now());
@@ -210,6 +223,6 @@ function _reiniciar(dir) {
 }
 
 module.exports = {
-    iniciar, turnoUsuario, tareaTerminada, misionIniciada, misionTerminada,
+    iniciar, turnoUsuario, tareaTerminada, caricia, misionIniciada, misionTerminada,
     sistemaDelTurno, revisarSalida, procesarOrden, snapshotActual, _reiniciar
 };

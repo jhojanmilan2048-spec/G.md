@@ -70,11 +70,21 @@ function detectarLlamado(texto) {
  * @param {string} texto   transcripción recibida.
  * @param {{modo:string, hasta?:number}} estado  {modo:'pasivo'} o {modo:'atenta', hasta}.
  * @param {number} ahoraMs reloj inyectado.
+ * @param {string} [vozModo] 'auto' (default, con llamado) | 'manual' (C7:
+ *   solo se graba tras pulsar el micro, así TODO lo oído está dirigido a
+ *   ella — lección de AnataSekai: en su modo manual no hace falta el
+ *   nombre; su modo automático es el único que no deja interrumpir).
  * @returns {{accion:'ignorar'|'despertar'|'atender', orden?:string, estado:object}}
  */
-function procesarTranscripcion(texto, estado, ahoraMs) {
+function procesarTranscripcion(texto, estado, ahoraMs, vozModo) {
     const e = estado && estado.modo ? estado : { modo: 'pasivo' };
     if (esFantasma(texto)) return { accion: 'ignorar', estado: e };
+
+    // C7: modo manual → lo que llegue se atiende directo (el usuario solo
+    // grabó con el botón en la mano). La ventana de atención no aplica.
+    if (vozModo === 'manual') {
+        return { accion: 'atender', orden: normalizar(texto), estado: { modo: 'pasivo' } };
+    }
 
     const { llamada, resto } = detectarLlamado(texto);
     if (llamada) {
@@ -104,6 +114,9 @@ function interpretarOrdenVoz(texto) {
     if (/^(desactiva|apaga|duerme|silencia) (la |el |tu |tus )?(voz|microfono|oido|oidos|escucha)$/.test(t) ||
         /^deja de escuchar(me)?$/.test(t)) return 'desactivar';
     if (/^(estado de (la|tu) voz|me escuchas|tienes oidos)$/.test(t)) return 'estado';
+    // C7: modo del micrófono (manual = botón; automático = VAD + nombre).
+    if (/^(modo (del |de |tu )?)?(mic|microfono|voz|oido) (a )?manual$/.test(t) || /^mic manual$/.test(t)) return 'modomanual';
+    if (/^(modo (del |de |tu )?)?(mic|microfono|voz|oido) (a )?automatico$/.test(t) || /^mic automatico$/.test(t)) return 'modauto';
     if (/^(prueba|proba|testea) (el |la |tu )?(microfono|micro|voz|oido)$/.test(t)) return 'probar';
     return null;
 }

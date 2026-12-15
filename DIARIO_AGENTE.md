@@ -1691,3 +1691,26 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
 - Pendiente de la investigación (aprobados, sin ejecutar): C3 caricia=
   afecto, C7 modos de micrófono, C8 barge-in, C9 «mirá esto», C10 estado
   de ánimo; C1 sentarse en ventanas va con la fase2.
+
+---
+
+## E16.1 — v0.50.1 (28/12): C3 caricia=afecto y C7 dos modos de micrófono
+
+- **C3**: `EVENTOS.caricia` en `afecto.js` (calidez+3, afinidad+2,
+  energía+2 — saturación por racha y tope `MAX_DELTA_TURNO` del motor) +
+  `estado.caricia()` (persiste y anota bitácora) + detector puro
+  `main/persona/caricia.js` (3 toques en1,5 s = disparo, racha se limpia).
+  Enganche en `avatar:toque`: dispara `persona.caricia` + `playGesture("reir")`.
+  Tests: `caricia.test.mjs` (4).
+- **C7**: `config.vozModo` (`auto`|`manual`); `procesarTranscripcion` con
+  cuarto parámetro — en **manual**, todo lo oído se atiende sin «Marionett»
+  (fantasma sigue filtrado); en **auto**, comportamiento histórico intacto.
+  Órdenes de chat nuevas: «modo mic manual» / «modo mic automático»
+  (`interpretarOrdenVoz` → `modomanual`/`modauto`, guardarConfig + respuesta).
+  Preload: en manual, el botón del micro abre ventana de escucha de8 s
+  (`hablarAhora`), el VAD solo graba dentro de la ventana; en auto el botón
+  sigue siendo encender/apagar (sin abrir el mic perezosamente).
+  Tests: `vozModo.test.mjs` (4).
+- **Suite**:60 archivos, **759/759 ×2, EXIT=0**. Versiones →0.50.1.
+- Pendientes (aprobados, sin ejecutar): C8 barge-in, C9 «mirá esto», C10
+  estado de ánimo; C1 sentarse en ventanas con la fase2.

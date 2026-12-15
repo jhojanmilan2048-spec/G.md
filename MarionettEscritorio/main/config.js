@@ -44,6 +44,9 @@ const CONFIG_POR_DEFECTO = Object.freeze({
     vozPuerto: 8777,
     /** El oído está encendido (se cambia por chat: «activa/apaga la voz»). */
     vozActiva: false,
+    /** C7: modo del micrófono — 'auto' (VAD + llamado «Marionett») o
+     *  'manual' (el botón del micro abre8 s de escucha, sin llamado). */
+    vozModo: 'auto',
     /** E6e: motor del oído: 'python' (clásico, faster-whisper en venv) o
      *  'cpp' (oido.exe: whisper.cpp oficial, sin Python). Se cambia por
      *  chat: «usa el oído nuevo» / «usa el oído clásico». */
