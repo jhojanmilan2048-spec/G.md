@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.49.1 (E15.1: plan de mejora P4/P5/P13 — red apagada, escribir archivos cerrado, propuesta de recetas)
+# Marionett Escritorio — v0.50.0 (E16: compañía — esconderse al borde, tamaño ajustable, alarma que salta en grande)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -290,6 +290,23 @@ icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
 
+## Lo nuevo en v0.50.0 (E16 — compañía: Desktop Mate a nuestra manera)
+
+De la investigación `../INVESTIGACION_COMPANIA.md` (Desktop Mate +
+AnataSekai), tanda aprobada:
+
+- **Esconderse al borde (C4)**: arrastra el avatar al borde de la
+  pantalla y aléjate → se oculta; el cursor junto a ESE borde la
+  devuelve. Módulo puro `main/mascota/borde.js` + reloj de400 ms; una
+  ocultación a mano jamás la regresa el reloj. (Lección de Desktop Mate.)
+- **Tamaño ajustable (C6)**: slider de300 a700 px en Configuración;
+  proporción fija420x640, la posición x,y no se pierde. Lógica en
+  `config.tamanoProporcional()` (probada) aplicada en vivo al guardar.
+- **Alarma en grande (C5)**: al vencer un recordatorio, la ventana ya se
+  planta al centro y habla — y ahora **salta** (`case 'recordatorio'` →
+  gesto `saltar`); antes caía en el default y negaba con la cabeza.
+- Descartado por orden del dueño: **C2 (mirada al ratón)**.
+
 ## Lo nuevo en v0.49.1 (E15.1 — plan de mejora P4, P5, P13)
 
 - **P4 red apagada (regla)**: ningún módulo hace llamadas de red; cuando
@@ -361,7 +378,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro) + buscar.js
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    740 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    751 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 

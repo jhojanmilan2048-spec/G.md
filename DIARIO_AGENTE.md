@@ -1634,3 +1634,60 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   flexibiliza la regla de claves.
 - **Suite**:55 archivos, **740/740 ×2, EXIT=0**. Versiones en
   package.json, badge y LEEME →0.49.1; AGENTS.md apunta a740.
+
+---
+
+## Investigación de compañía (28/12) — INVESTIGACION_COMPANIA.md
+
+- Petición: «Falta mejorar la función de compañera virtual; investiga a
+  profundidad **Desktop Mate** y **AnataSekai**». Tres búsquedas
+  profundas (Desktop Mate; AnataSekai + competidores de escritorio;
+  reseñas de companions waifu) con fuentes citadas por `[id](url)`.
+- **Entregable**: `INVESTIGACION_COMPANIA.md` (raíz): fichas profundas
+  de los dos productos (cifras, mecánicas de interacción paso a paso,
+  monetización, quejas), tabla comparativa contra Marionett, y16
+  propuestas C1–C16 con veredicto, tamaño y reglas respetadas.
+- **Hallazgos clave**: Desktop Mate (infiniteloop, Steam, ene-2025, +2M
+  descargas, DLC US$14.99) vende **presencia física**: sentarse en
+  ventanas y viajar con ellas, seguir el ratón, caricias→corazones,
+  esconderse al borde izquierdo, alarma con aparición grande, tamaño
+  slider. AnataSekai (XORI, móvil) vende **voz y atención**: dos modos
+  de micrófono (manual permite interrumpir; automático no), ~3s de VAD,
+  doble-tap «mirá esto», AR caminando contigo, memoria de relación,
+  arquetipo **tsundere declarado** (mismo que Marionett). Su modelo de
+  créditos «energía» es la queja #1 de la categoría → **no copiar**.
+- **Propuestas priorizadas**: C4 esconderse al borde y C6 tamaño
+  (pequeños) → C2 mirada al ratón y C5 alarma grande → C3 caricia=afecto
+  (usa el motor afecto.js) → C7 modos de micrófono → C8 barge-in →
+  C9 «mirá esto» → C10 estado de ánimo del día → C1 sentarse en ventanas
+  (con fase2). Descartados: AR móvil (Android pausado), webcam, DLC/
+  multi-personaje (regla), energía, idiomas, juegos.
+- **Sin ejecutar**: esperando aprobación del dueño por tanda.
+
+---
+
+## E16 — v0.50.0 (28/12): compañía virtual (C4, C5, C6; C2 descartado)
+
+- Tanda aprobada del plan de `INVESTIGACION_COMPANIA.md`: «C2 puedes
+  descartarlo, lo demás está bien».
+- **C4 esconderse al borde**: `main/mascota/borde.js` (puro:
+  `decidirOcultar`/`decidirMostrar`, margen8 px, radio90 px, sin azar) +
+  `iniciarRelojBorde()` en main.js (tick400 ms): visible+borde+cursor
+  fuera de la ventana → `hide()` y guarda `{borde, area}`; oculto y
+  cursor en la banda → `show()`. Ocultación manual (botón) sin estado →
+  el reloj jamás la regresa. Evita parpadeo: no oculta si el cursor está
+  sobre la ventana (durante el arrastre nativo de la barra).
+- **C6 tamaño**: `config.tamanoProporcional(ancho)` (acota300–700,
+  redondeo a decenas, alto = ancho×640/420) expuesto en el preload;
+  slider en Configuración; `config:guardar` aplica `setSize` en vivo;
+  `guardarConfig` preserva x,y (merge de ventana). Tests de acotación,
+  determinismo y preservación de posición.
+- **C5 alarma en grande**: `case 'recordatorio' → playGesture('saltar')`
+  en `reaccionarAviso` — antes caía en `default` y ejecutaba `negar`
+  (le negaba con la cabeza al recordatorio). Centro + voz ya existían.
+- **C2 descartado** por orden del dueño (queda marcado en la
+  investigación).
+- **Suite**:58 archivos, **751/751 ×2, EXIT=0**. Versiones →0.50.0.
+- Pendiente de la investigación (aprobados, sin ejecutar): C3 caricia=
+  afecto, C7 modos de micrófono, C8 barge-in, C9 «mirá esto», C10 estado
+  de ánimo; C1 sentarse en ventanas va con la fase2.

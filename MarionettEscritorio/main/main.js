@@ -35,6 +35,7 @@ const operadora = require('./operadora/operadora');
 const win32 = require('./operadora/win32');
 const programadas = require('./operadora/programadas');
 const memoria = require('./memoria/memoria');
+const borde = require('./mascota/borde'); // C4: esconderse al borde
 const cerebro = require('./cerebro');
 const limpiadora = require('./limpieza/limpiadora');
 const voz = require('./voz/voz');
@@ -939,6 +940,9 @@ function procesarPausa(texto) {
 /* ------------------------------------------------------------------ */
 const estadoPulso = pulso.crearEstado(Date.now());
 let relojPulso = null;
+/** C4: reloj de esconderse al borde y estado del último oculto. */
+let relojBorde = null;
+let ocultoPorBorde = null; // {borde, area} | null
 
 /* E12 — la Iniciativa: proyectos propios cuando el usuario está tranquilo.
  * ejecutarOrdenInterna se publica en registrarIpc (misma cadena del chat,
@@ -970,6 +974,38 @@ function iniciarRelojIniciativa() {
             });
         } catch (_e) { /* un intento fallido no es noticia */ }
     }, 5 * 60 * 1000);
+}
+
+/**
+ * C4: vigila la ventana cada 400 ms — la arrastras al borde y te alejas →
+ * se oculta; el cursor cerca de ese borde la devuelve. Una ocultación a
+ * mano (botón) no tiene borde guardado y este reloj jamás la regresa.
+ */
+function iniciarRelojBorde() {
+    if (relojBorde) clearInterval(relojBorde);
+    relojBorde = setInterval(() => {
+        try {
+            if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
+            if (ventanaAvatar.isVisible()) {
+                ocultoPorBorde = null;
+                const rect = ventanaAvatar.getBounds();
+                const area = screen.getDisplayMatching(rect).workArea;
+                const cursor = screen.getCursorScreenPoint();
+                const b = borde.decidirOcultar(rect, area, cursor);
+                if (b) {
+                    ventanaAvatar.hide();
+                    ocultoPorBorde = { borde: b, area };
+                }
+                return;
+            }
+            if (!ocultoPorBorde) return; // oculta a mano: no molestar
+            const cursor = screen.getCursorScreenPoint();
+            if (borde.decidirMostrar(cursor, ocultoPorBorde)) {
+                ventanaAvatar.show();
+                ocultoPorBorde = null;
+            }
+        } catch (_e) { /* un tick roto no es noticia */ }
+    }, 400);
 }
 
 function iniciarRelojPulso() {
@@ -2120,6 +2156,14 @@ function registrarIpc() {
     ipcMain.handle('config:guardar', (_evento, cambios) => {
         const nueva = guardarConfig(dirDatos, cambios);
         if (ventanaAvatar) ventanaAvatar.setAlwaysOnTop(!!nueva.siempreEncima);
+        // C6: si cambió el tamaño, se aplica YA (esquina superior izquierda
+        // intacta; el evento «resize» re-graba la geometría completa).
+        if (cambios && cambios.ventana && ventanaAvatar && !ventanaAvatar.isDestroyed()) {
+            const v = nueva.ventana || {};
+            if (Number.isFinite(v.ancho) && Number.isFinite(v.alto)) {
+                ventanaAvatar.setSize(Math.round(v.ancho), Math.round(v.alto));
+            }
+        }
         refrescarMenuBandeja();
         return nueva;
     });
@@ -2241,6 +2285,9 @@ if (!app.requestSingleInstanceLock()) {
 
         // E11: el Pulso late cada minuto (saludo al despertar + compañía).
         iniciarRelojPulso();
+
+        // C4: esconderse al borde (lección de Desktop Mate).
+        iniciarRelojBorde();
 
         // E12: la Iniciativa revisa cada 5 min si toca un proyecto propio.
         iniciarRelojIniciativa();

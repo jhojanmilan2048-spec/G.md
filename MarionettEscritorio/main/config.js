@@ -175,4 +175,22 @@ function migrarConfig(dirDatos) {
     return guardarConfig(dirDatos, cambios);
 }
 
-module.exports = { CONFIG_POR_DEFECTO, leerConfig, guardarConfig, rutaConfig, migrarConfig };
+/**
+ * C6 (investigación de compañía): tamaño ajustable del avatar.
+ * Relación fija de la ventana base (420x640); ancho acotado a 300–700.
+ * Mismo ancho = mismo alto, siempre (determinista).
+ */
+const TAMANO_MIN = 300;
+const TAMANO_MAX = 700;
+const ANCHO_BASE = 420;
+const ALTO_BASE = 640;
+
+function tamanoProporcional(ancho) {
+    let a = Number(ancho);
+    if (!Number.isFinite(a)) a = ANCHO_BASE;
+    a = Math.min(TAMANO_MAX, Math.max(TAMANO_MIN, Math.round(a / 10) * 10));
+    return { ancho: a, alto: Math.round((a * ALTO_BASE) / ANCHO_BASE) };
+}
+
+module.exports = { CONFIG_POR_DEFECTO, leerConfig, guardarConfig, rutaConfig,
+    migrarConfig, tamanoProporcional, TAMANO_MIN, TAMANO_MAX };

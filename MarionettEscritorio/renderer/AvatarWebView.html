@@ -5780,6 +5780,9 @@ case 'suspirar':
             case 'mensaje':  window.playGesture('asentir'); break;
             case 'llamada':  window.playGesture('confundida'); break;
             case 'carga':    window.playGesture('asentir'); break;
+            // C5 (investigación de compañía): la alarma encarnada salta
+            // EN GRANDE — antes caía en el default y negaba con la cabeza.
+            case 'recordatorio': window.playGesture('saltar'); break;
             default:         window.playGesture('negar'); break;
         }
         return true;

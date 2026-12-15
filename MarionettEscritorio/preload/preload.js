@@ -18,6 +18,7 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 const zonas = require('../main/mascota/zonas');
+const { tamanoProporcional } = require('../main/config');
 
 /* ------------------------------------------------------------------ */
 /* 1. Puente del motor (idéntico contrato que en Android)              */
@@ -50,6 +51,7 @@ contextBridge.exposeInMainWorld('AndroidBridge', {
 contextBridge.exposeInMainWorld('escritorio', {
     chatEnviar: (texto) => ipcRenderer.invoke('chat:enviar', texto),
     configLeer: () => ipcRenderer.invoke('config:leer'),
+    tamanoProporcional, // C6: matemática del slider de tamaño
     configGuardar: (cambios) => ipcRenderer.invoke('config:guardar', cambios),
     animacionesListar: () => ipcRenderer.invoke('animaciones:listar'),
     animacionesImportar: () => ipcRenderer.invoke('animaciones:importar')

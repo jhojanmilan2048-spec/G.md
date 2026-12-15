@@ -22,7 +22,7 @@
 </style>
 </head>
 <body>
-    <h1>Configuración de Marionett <span style="font-size:11px;color:#888;font-weight:normal;letter-spacing:.5px">v0.49.1</span></h1>
+    <h1>Configuración de Marionett <span style="font-size:11px;color:#888;font-weight:normal;letter-spacing:.5px">v0.50.0</span></h1>
 
     <div class="nota">CLAVES DE API — todas se guardan SOLO en esta computadora.
     ¿Tienes DOS cuentas de la misma empresa? Pega las dos claves separadas por coma:
@@ -51,6 +51,11 @@
     sambanova / coarena) muestra los más potentes que TU cuenta puede usar, y
     «modelo de &lt;nube&gt; &lt;nombre&gt;» lo fija. También puedes pegar claves por chat o desde
     el teléfono vinculado: «clave openrouter TU_CLAVE».</div>
+
+    <h2>Tamaño del avatar</h2>
+    <label for="tamano">Ancho: <span id="tamano-valor">420</span> px — arrastra para agrandar o encoger (300 a 700)</label>
+    <input id="tamano" type="range" min="300" max="700" step="10" value="420"
+           style="padding:0; background:transparent;">
 
     <div class="fila">
         <input id="encima" type="checkbox">
@@ -82,12 +87,28 @@
         for (const id of NUBES) document.getElementById('clave-' + id).value = juntar(config, id);
         document.getElementById('modelo').value = config.groqModelo || '';
         document.getElementById('encima').checked = !!config.siempreEncima;
+        // C6: el slider nace en el ancho guardado y muestra la proporción.
+        const anchoGuardado = (config.ventana && config.ventana.ancho) || 420;
+        const inicial = window.escritorio.tamanoProporcional(anchoGuardado);
+        document.getElementById('tamano').value = inicial.ancho;
+        document.getElementById('tamano-valor').textContent =
+            inicial.ancho + ' x ' + inicial.alto;
     })();
+
+    document.getElementById('tamano').addEventListener('input', () => {
+        const t = window.escritorio.tamanoProporcional(
+            document.getElementById('tamano').value);
+        document.getElementById('tamano-valor').textContent = t.ancho + ' x ' + t.alto;
+    });
 
     document.getElementById('guardar').addEventListener('click', async () => {
         const cambios = {
             groqModelo: document.getElementById('modelo').value.trim() || 'openai/gpt-oss-20b',
-            siempreEncima: document.getElementById('encima').checked
+            siempreEncima: document.getElementById('encima').checked,
+            // C6: guarda solo ancho/alto; x,y las preserva el merge de
+            // guardarConfig (el resize posterior dispara «recordar»).
+            ventana: window.escritorio.tamanoProporcional(
+                document.getElementById('tamano').value)
         };
         for (const id of NUBES) {
             const claves = partir('clave-' + id);

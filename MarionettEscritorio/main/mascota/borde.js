@@ -1,0 +1,81 @@
+/**
+ * C4 (investigación de compañía): ESCONDERSE AL BORDE.
+ * La lección de Desktop Mate: si arrastras el avatar al borde de la
+ * pantalla y te alejas, ella se oculta; el cursor cerca de ESE mismo
+ * borde la devuelve. Modo concentración sin menús.
+ *
+ * Módulo puro (sin Electron): recibe rectángulos y puntos y decide.
+ * Determinismo: mismas entradas = misma decisión; cero azar.
+ *
+ * Reglas:
+ *  - Ocultar solo si el rect está en la banda del borde (margen px) Y el
+ *    cursor ya NO está sobre la ventana (evita el parpadeo durante el
+ *    arrastre: la barra es zona de arrastre nativa).
+ *  - Mostrar solo si el cursor vuelve a la banda del borde guardado.
+ *  - Una ventana oculta a mano (botón) no tiene borde guardado: jamás
+ *    la regresa este módulo.
+ */
+'use strict';
+
+const MARGEN_BORDE = 8;    // px de banda del borde para ocultarse
+const RADIO_MUESTRA = 90;  // px de proximidad del cursor para reaparecer
+
+/** Borde más cercano del área de trabajo: {borde, gap}. */
+function bordeMasCercano(rect, area) {
+    const gaps = [
+        { borde: 'izquierdo', gap: rect.x - area.x },
+        { borde: 'derecho', gap: (area.x + area.ancho) - (rect.x + rect.ancho) },
+        { borde: 'superior', gap: rect.y - area.y },
+        { borde: 'inferior', gap: (area.y + area.alto) - (rect.y + rect.alto) }
+    ];
+    gaps.sort((a, b) => a.gap - b.gap);
+    return gaps[0];
+}
+
+function puntoEnRect(p, rect, margen) {
+    return p.x >= rect.x - margen && p.x <= rect.x + rect.ancho + margen &&
+        p.y >= rect.y - margen && p.y <= rect.y + rect.alto + margen;
+}
+
+/**
+ * @param {{x,y,ancho,alto}} rect   bounds de la ventana
+ * @param {{x,y,ancho,alto}} area   workArea del display
+ * @param {{x,y}} cursor            punto del cursor
+ * @returns {'izquierdo'|'derecho'|'superior'|'inferior'|null}
+ */
+function decidirOcultar(rect, area, cursor, op) {
+    const o = op || {};
+    const margen = typeof o.margen === 'number' ? o.margen : MARGEN_BORDE;
+    const { borde, gap } = bordeMasCercano(rect, area);
+    if (gap > margen) return null;                 // lejos del borde
+    if (puntoEnRect(cursor, rect, margen)) return null; // aún lo tiene agarrado
+    return borde;
+}
+
+/**
+ * ¿El cursor está en la banda del borde donde se ocultó?
+ * @param {{x,y}} cursor
+ * @param {{borde:string, area:object}|null} estado
+ */
+function decidirMostrar(cursor, estado, op) {
+    if (!estado || !estado.borde || !estado.area) return false;
+    const radio = typeof op === 'object' && op && typeof op.radio === 'number'
+        ? op.radio : RADIO_MUESTRA;
+    const a = estado.area;
+    const dentroDeTramo = (v, inicio, largo) => v >= inicio - radio && v <= inicio + largo + radio;
+    switch (estado.borde) {
+        case 'izquierdo':
+            return (cursor.x - a.x) <= radio && dentroDeTramo(cursor.y, a.y, a.alto);
+        case 'derecho':
+            return ((a.x + a.ancho) - cursor.x) <= radio && dentroDeTramo(cursor.y, a.y, a.alto);
+        case 'superior':
+            return (cursor.y - a.y) <= radio && dentroDeTramo(cursor.x, a.x, a.ancho);
+        case 'inferior':
+            return ((a.y + a.alto) - cursor.y) <= radio && dentroDeTramo(cursor.x, a.x, a.ancho);
+        default:
+            return false;
+    }
+}
+
+module.exports = { decidirOcultar, decidirMostrar, bordeMasCercano,
+    MARGEN_BORDE, RADIO_MUESTRA };
