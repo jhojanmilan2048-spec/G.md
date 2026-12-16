@@ -54,7 +54,11 @@ contextBridge.exposeInMainWorld('escritorio', {
     tamanoProporcional, // C6: matemática del slider de tamaño
     configGuardar: (cambios) => ipcRenderer.invoke('config:guardar', cambios),
     animacionesListar: () => ipcRenderer.invoke('animaciones:listar'),
-    animacionesImportar: () => ipcRenderer.invoke('animaciones:importar')
+    animacionesImportar: () => ipcRenderer.invoke('animaciones:importar'),
+    // E17: consola de errores (terminal aparte con icono propio)
+    diagnosticoLeer: () => ipcRenderer.invoke('diagnostico:leer'),
+    diagnosticoLimpiar: () => ipcRenderer.send('diagnostico:limpiar'),
+    diagnosticoAbrir: () => ipcRenderer.send('diagnostico:abrir')
 });
 
 /* ------------------------------------------------------------------ */

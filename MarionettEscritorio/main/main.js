@@ -54,6 +54,7 @@ const visionCliente = require('./operadora/vision');
 const manos = require('./operadora/manos');
 const captura = require('./operadora/captura');
 const meteo = require('./operadora/meteo');
+const diagnostico = require('./diagnostico');
 const mayordomoMod = require('./mayordomo');
 const vinculoMod = require('./vinculo/vinculo');
 const qrMod = require('./vinculo/qr');
@@ -1020,7 +1021,7 @@ function iniciarRelojIniciativa() {
                 ejecutar: (orden) => ejecutarOrdenInterna(orden),
                 avisar: (texto) => decirEspontaneo(texto)
             });
-        } catch (_e) { /* un intento fallido no es noticia */ }
+        } catch (e) { diagnostico.reg('iniciativa', 'intento de proyecto fallido', (e && e.stack) || e); }
     }, 5 * 60 * 1000);
 }
 
@@ -1058,7 +1059,7 @@ function iniciarRelojBorde() {
                 ventanaAvatar.show();
                 ocultoPorBorde = null;
             }
-        } catch (_e) { /* un tick roto no es noticia */ }
+        } catch (e) { diagnostico.reg('borde', 'tick del borde roto', (e && e.stack) || e); }
     }, 400);
 }
 
@@ -1094,7 +1095,7 @@ function iniciarRelojPulso() {
             });
             const r = await cerebro.consultar(config, pulso.SISTEMA_PULSO, encargo);
             if (r && r.ok && r.texto) decirEspontaneo(r.texto.trim().slice(0, 400));
-        } catch (_e) { /* un latido fallido no es noticia */ }
+        } catch (e) { diagnostico.reg('pulso', 'latido fallido', (e && e.stack) || e); }
     }, 60 * 1000);
 }
 
@@ -1121,7 +1122,7 @@ function iniciarRelojTareas() {
                 decirEspontaneo(deOperadora !== null
                     ? 'Tarea [' + tarea.id + '] cumplida: ' + deOperadora
                     : 'La tarea [' + tarea.id + '] «' + tarea.orden + '» no la entendí; revísala con «qué tareas tienes».');
-            } catch (_e) { /* una tarea rota jamás tumba el reloj */ }
+            } catch (e) { diagnostico.reg('tareas', 'tarea programada fallida', (e && e.stack) || e); }
         }
     }, 30 * 1000);
 }
@@ -1153,6 +1154,22 @@ function crearVentanaAvatar() {
         }
     });
     ventanaAvatar.loadFile(path.join(__dirname, '..', 'renderer', 'AvatarWebView.html'));
+    // E17: errores y avisos del renderer van a la consola de errores.
+    ventanaAvatar.webContents.on('console-message', (...args) => {
+        try {
+            const ev = args[0] || {};
+            const nivel = typeof ev.level === 'number' ? ev.level : args[1];
+            if (typeof nivel !== 'number' || nivel < 2) return;   // 0/1 = verbose/info
+            const mensaje = typeof ev.message === 'string' ? ev.message : String(args[2] || '');
+            const linea = typeof ev.line === 'number' ? ev.line : args[3];
+            const fuente = typeof ev.sourceId === 'string' ? ev.sourceId : String(args[4] || '');
+            diagnostico.reg('renderer', mensaje, fuente + ':' + linea);
+        } catch (_e) { /* la consola jamás tumba la consola */ }
+    });
+    ventanaAvatar.webContents.on('render-process-gone', (_ev, d) => {
+        try { diagnostico.reg('renderer', 'proceso del avatar caído', d && d.reason); }
+        catch (_e) { /* igual */ }
+    });
 
     // Recordar geometría al mover/redimensionar (con un pequeño debounce).
     let temporizador = null;
@@ -1202,10 +1219,13 @@ async function mirarEsto() {
         if (!capturado || !capturado.png) throw new Error('captura vacía');
         vista = await visionCliente.analizar(cfg.visionPuerto || 8765, capturado.png);
     } catch (e) {
+        diagnostico.reg('mira', 'captura o visión fallida', (e && e.stack) || e);
         decirEspontaneo('No pude mirar la pantalla: ' + String(e.message || e).slice(0, 140));
         return;
     }
     if (!vista || !vista.ok) {
+        diagnostico.reg('mira', 'visión sin resultado',
+            (vista && vista.error) || 'error desconocido');
         decirEspontaneo('Mis ojos no pudieron ver esta vez: ' +
             String((vista && vista.error) || 'error desconocido').slice(0, 140));
         return;
@@ -1367,6 +1387,7 @@ function refrescarMenuBandeja() {
         { label: 'Importar animaciones (.vrma)…', click: () => importarAnimacionesConDialogo() },
         { label: 'Abrir carpeta de animaciones', click: () => shell.openPath(animaciones.carpetaAnimaciones(dirDatos)) },
         { type: 'separator' },
+        { label: 'Consola de errores…', click: () => abrirTerminalErrores() },
         { label: 'Configuración…', click: () => abrirConfiguracion() },
         { type: 'separator' },
         { label: 'Salir', click: () => app.quit() }
@@ -1411,7 +1432,56 @@ async function importarAnimacionesConDialogo() {
 /* IPC (lo que el preload puede pedirle al proceso principal)          */
 /* ------------------------------------------------------------------ */
 
+/* E17 — la TERMINAL DE ERRORES: ventana aparte + su propio icono. */
+let ventanaTerminal = null;
+
+function abrirTerminalErrores() {
+    if (ventanaTerminal && !ventanaTerminal.isDestroyed()) {
+        ventanaTerminal.show();
+        ventanaTerminal.focus();
+        return;
+    }
+    ventanaTerminal = new BrowserWindow({
+        width: 860, height: 560,
+        title: 'Consola de errores - Marionett',
+        backgroundColor: '#0b0f0c',
+        webPreferences: {
+            preload: path.join(__dirname, '..', 'preload', 'preload.js'),
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: false
+        }
+    });
+    ventanaTerminal.loadFile(path.join(__dirname, '..', 'renderer', 'diagnostico.html'));
+    ventanaTerminal.on('closed', () => { ventanaTerminal = null; });
+}
+
+let bandejaDiag = null;
+
+/** Icono de bandeja APARTE (rojo): clic izquierdo = consola de errores. */
+function crearBandejaDiagnostico() {
+    let icono = nativeImage.createFromPath(
+        path.join(__dirname, '..', 'renderer', 'icono-diagnostico.png'));
+    if (icono.isEmpty()) {
+        icono = nativeImage.createFromPath(path.join(__dirname, '..', 'renderer', 'icono.png'));
+    }
+    bandejaDiag = new Tray(icono.resize({ width: 16, height: 16 }));
+    bandejaDiag.setToolTip('Marionett - Consola de errores');
+    bandejaDiag.setContextMenu(Menu.buildFromTemplate([
+        { label: 'Abrir consola de errores', click: () => abrirTerminalErrores() },
+        { label: 'Limpiar registros', click: () => diagnostico.limpiar() }
+    ]));
+    bandejaDiag.on('click', () => abrirTerminalErrores());
+}
+
 function registrarIpc() {
+    // E17: datos de la consola de errores
+    ipcMain.handle('diagnostico:leer', () => {
+        const entradas = diagnostico.leer();
+        return { entradas, resumen: diagnostico.resumen(), total: entradas.length };
+    });
+    ipcMain.on('diagnostico:limpiar', () => diagnostico.limpiar());
+    ipcMain.on('diagnostico:abrir', () => abrirTerminalErrores());
     // El oído necesita el micrófono: concedemos SOLO 'media' y solo a
     // nuestras ventanas locales (file://). Nada más se autoriza.
     try {
@@ -2327,7 +2397,10 @@ function registrarIpc() {
         mirando = true;
         cariciaDetector.limpiar(); // no mezclar la mirada con una caricia
         try { await mirarEsto(); }
-        catch (e) { decirEspontaneo('Miré pero algo se rompió: ' + String(e.message || e).slice(0, 120)); }
+        catch (e) {
+            diagnostico.reg('mira', 'doble clic falló', (e && e.stack) || e);
+            decirEspontaneo('Miré pero algo se rompió: ' + String(e.message || e).slice(0, 120));
+        }
         finally { mirando = false; }
     });
 
@@ -2365,6 +2438,26 @@ function registrarIpc() {
 /* ------------------------------------------------------------------ */
 /* Arranque                                                            */
 /* ------------------------------------------------------------------ */
+
+/* E17 — NADA falla en silencio: todo va a la consola de errores. */
+process.on('uncaughtException', (e) => {
+    try {
+        diagnostico.reg('nucleo', 'excepción sin capturar: ' + ((e && e.message) || e),
+            e && e.stack);
+    } catch (_e) { /* la consola jamás tumba la consola */ }
+});
+process.on('unhandledRejection', (r) => {
+    try {
+        diagnostico.reg('nucleo', 'promesa rechazada',
+            (r && (r.stack || r.message)) || String(r));
+    } catch (_e) { /* igual */ }
+});
+app.on('child-process-gone', (_ev, d) => {
+    try {
+        diagnostico.reg('procesos', 'proceso hijo caído: ' + ((d && d.reason) || '?'),
+            d && (d.name || d.type));
+    } catch (_e) { /* igual */ }
+});
 
 // Una sola instancia: si abren otra, se enfoca la existente.
 if (!app.requestSingleInstanceLock()) {
@@ -2424,6 +2517,7 @@ if (!app.requestSingleInstanceLock()) {
         registrarIpc();
         crearVentanaAvatar();
         crearBandeja();
+        crearBandejaDiagnostico();   // E17: icono aparte de la consola
 
         // Mantenimiento silencioso: las papeleras con más de 30 días se purgan.
         try { ordenador.mantenimientoDeArranque(Date.now()); } catch (_e) { /* nunca tumba el arranque */ }

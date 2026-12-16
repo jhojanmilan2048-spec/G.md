@@ -1777,3 +1777,28 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   tras activarla desde bandeja/segunda instancia; segunda instancia con
   la ventana cerrada ahora la reabre (`crearVentanaAvatar`).
 - **Suite**:62 archivos, **776/776 ×2, EXIT=0**. Versiones →0.50.4.
+
+---
+
+## E17 — v0.51.0 (16/12): consola de errores (terminal aparte)
+
+- **Petición**: «hay muchos errores, la mayoría de las funciones dan
+  errores; una especie de terminal donde se muestren los errores y qué
+  está fallando, un icono aparte».
+- **`main/diagnostico.js`** (puro): anillo de500 registros
+  {ms, area, mensaje, detalle, veces}; dedupe de2 s (mismo fallo =
+  contador); `resumen()` por área; `limpiarTexto` sin control ni
+  emojis, tope500/1500.
+- **Capturas en main.js**: `uncaughtException`, `unhandledRejection`,
+  `child-process-gone`, `console-message` del renderer (nivel≥2) y
+  `render-process-gone`; los relojes mudos (pulso, borde, iniciativa,
+  tareas) y los fallos de «mira esto» ahora registran.
+- **UI**: `renderer/diagnostico.html` (terminal oscura, auto2 s,
+  resumen por área, Copiar/Limpiar) + `abrirTerminalErrores()` +
+  **segundo Tray con `renderer/icono-diagnostico.png`** (rojo, generado
+  a mano) + entrada «Consola de errores…» en el menú de la bandeja
+  principal + API `diagnosticoLeer/Limpiar` en el preload.
+- **Suite**:63 archivos, **783/783 ×2**. Fix de flake: el test
+  «amanecer» de C10 calculaba «hace1 h» de forma relativa (a las00:24
+  caía ayer) → ahora usa `medianoche()+60000`.
+- Versiones →0.51.0.

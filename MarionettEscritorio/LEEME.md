@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.50.4 (E16.4: arreglo — el avatar ya no se esconde solo al arrancar)
+# Marionett Escritorio — v0.51.0 (E17: consola de errores — terminal aparte con icono propio)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -290,6 +290,23 @@ icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
 
+## Lo nuevo en v0.51.0 (E17 — consola de errores)
+
+- **Terminal de errores**: **icono ROJO aparte en la bandeja** (clic
+  izquierdo) o menú de la bandeja → «Consola de errores…». Ventana
+  oscura tipo terminal con **hora, área y detalle** de cada fallo,
+  contador de repeticiones, resumen de «qué está fallando» por área,
+  auto-actualización cada2 s, botones Copiar todo y Limpiar.
+- **Nada más falla en silencio**: antes los relojes se tragaban las
+  excepciones («un latido fallido no es noticia»). Ahora van a la
+  consola: excepciones globales, promesas rechazadas, caídas de
+  procesos (avatar, renderer, hijos), errores de la consola del
+  renderer, y los relojes del pulso, borde, iniciativa y tareas + los
+  fallos de «mira esto».
+- **Dedupe**: el mismo fallo en2 s es una sola línea con contador
+  (x3, x12…) — la tormenta de errores iguales no ensucia la terminal.
+- **Suite**:63 archivos, **783/783 ×2, EXIT=0**.
+
 ## Lo nuevo en v0.50.4 (E16.4 — arreglo del avatar oculto)
 
 - **Bug reportado: «al activarlo directamente el avatar queda minimizado
@@ -443,7 +460,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro) + buscar.js
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    776 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    783 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Consola de errores — Marionett</title>
+<style>
+    :root { color-scheme: dark; }
+    body {
+        margin: 0; background: #0b0f0c; color: #b7f5c1;
+        font-family: Consolas, 'Courier New', monospace; font-size: 13px;
+        display: flex; flex-direction: column; height: 100vh;
+    }
+    header {
+        padding: 8px 12px; background: #121a14; border-bottom: 1px solid #24352a;
+        display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    header b { color: #e8ffe8; }
+    .chip {
+        background: #1c2a20; border: 1px solid #2f4636; border-radius: 4px;
+        padding: 2px 7px; color: #9fe3ae;
+    }
+    .chip.malo { border-color: #7a2f2f; color: #ff9c9c; background: #2a1414; }
+    button {
+        background: #1c2a20; color: #cff5d6; border: 1px solid #35543f;
+        border-radius: 4px; padding: 4px 10px; font-family: inherit; cursor: pointer;
+    }
+    button:hover { background: #24382a; }
+    #lista { flex: 1; overflow-y: auto; padding: 6px 10px; }
+    .fila { padding: 3px 0; border-bottom: 1px dashed #1a251d; word-break: break-word; }
+    .hora { color: #5f8f6c; }
+    .area { color: #8fd0ff; }
+    .veces { color: #ffd27f; }
+    .det { color: #7fae8b; display: block; white-space: pre-wrap; margin-left: 2em; }
+    .vacio { color: #4f7359; padding: 20px; text-align: center; }
+    footer { padding: 6px 12px; border-top: 1px solid #24352a; color: #5f8f6c; }
+</style>
+</head>
+<body>
+<header>
+    <b>CONSOLA DE ERRORES</b>
+    <span id="total" class="chip">0 registros</span>
+    <span id="resumen"></span>
+    <span style="flex:1"></span>
+    <button id="btn-refrescar">Refrescar</button>
+    <button id="btn-copiar">Copiar todo</button>
+    <button id="btn-limpiar">Limpiar</button>
+</header>
+<div id="lista"><div class="vacio">Cargando…</div></div>
+<footer>Se actualiza sola cada 2 s. Si algo falla, ábreme y copia lo que diga aquí.</footer>
+<script>
+    const puente = window.escritorio || null;
+    const api = puente ? {
+        leer: puente.diagnosticoLeer,
+        limpiar: puente.diagnosticoLimpiar
+    } : null;
+    function hora(ms) {
+        const d = new Date(ms);
+        const p = (n) => String(n).padStart(2, '0');
+        return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+    }
+    let ultimaLimpieza = 0;
+    async function refrescar() {
+        if (!api) return;
+        let datos;
+        try { datos = await api.leer(); } catch (_e) { return; }
+        const lista = document.getElementById('lista');
+        const entradas = (datos.entradas || []).slice().reverse();
+        document.getElementById('total').textContent =
+            (datos.total || 0) + ' registros';
+        const resumen = datos.resumen || [];
+        document.getElementById('resumen').innerHTML = resumen.slice(0, 6).map((r) =>
+            '<span class="chip' + (r.veces >= 5 ? ' malo' : '') + '">' +
+            r.area + ': ' + r.veces + '</span>').join(' ');
+        if (!entradas.length) {
+            lista.innerHTML = '<div class="vacio">Sin errores registrados. ' +
+                'Si algo falla, verás aquí el área, la hora y el detalle.</div>';
+            return;
+        }
+        lista.innerHTML = entradas.map((e) =>
+            '<div class="fila"><span class="hora">[' + hora(e.ms) + ']</span> ' +
+            '<span class="area">&lt;' + e.area + '&gt;</span> ' +
+            e.mensaje.replace(/&/g, '&amp;').replace(/</g, '&lt;') +
+            (e.veces > 1 ? ' <span class="veces">x' + e.veces + '</span>' : '') +
+            (e.detalle ? '<span class="det">' +
+                e.detalle.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>' : '') +
+            '</div>').join('');
+    }
+    document.getElementById('btn-refrescar').onclick = refrescar;
+    document.getElementById('btn-limpiar').onclick = async () => {
+        if (api) { await api.limpiar(); ultimaLimpieza = Date.now(); refrescar(); }
+    };
+    document.getElementById('btn-copiar').onclick = async () => {
+        if (!api) return;
+        const d = await api.leer();
+        const txt = (d.entradas || []).map((e) =>
+            new Date(e.ms).toISOString() + ' [' + e.area + '] ' + e.mensaje +
+            (e.veces > 1 ? ' (x' + e.veces + ')' : '') +
+            (e.detalle ? '\n    ' + e.detalle : '')).join('\n');
+        try { await navigator.clipboard.writeText(txt || '(sin registros)'); } catch (_e) { }
+    };
+    refrescar();
+    setInterval(refrescar, 2000);
+</script>
+</body>
+</html>

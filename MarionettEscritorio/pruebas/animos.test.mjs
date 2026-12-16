@@ -32,7 +32,9 @@ test('regla soleado: sin tocarla24 h → carisma +0.10 (no se castiga el descuid
 test('regla amanecer: los eventos de ayer no heredan (reinicio a piso cero)', () => {
     const ahora = Date.now();
     const ayer = ahora - 26 * 3600 * 1000;
-    const ts = [ayer, ayer - 1000, ahora - 3600 * 1000];
+    // evento de HOY calculado desde la medianoche (no relativo a la hora:
+    // a las00:30 «hace1 h» caería ayer y el test parpadearía)
+    const ts = [ayer, ayer - 1000, animos.medianoche(ahora) + 60000];
     const hoy = animos.eventosDeHoy(ts, ahora);
     assert.equal(hoy.length, 1, 'squeda el evento de hoy; los de ayer fuera');
     assert.equal(animos.carisma({ clima: 'nublado', eventosHoy: hoy.length, horasSinTocar: 1 }), 0.10);
