@@ -58,7 +58,9 @@ contextBridge.exposeInMainWorld('escritorio', {
     // E17: consola de errores (terminal aparte con icono propio)
     diagnosticoLeer: () => ipcRenderer.invoke('diagnostico:leer'),
     diagnosticoLimpiar: () => ipcRenderer.send('diagnostico:limpiar'),
-    diagnosticoAbrir: () => ipcRenderer.send('diagnostico:abrir')
+    diagnosticoAbrir: () => ipcRenderer.send('diagnostico:abrir'),
+    diagnosticoEnVivo: (cb) => ipcRenderer.on('diagnostico:tiempo-real',
+        (_e, entrada) => { if (typeof cb === 'function') cb(entrada); })
 });
 
 /* ------------------------------------------------------------------ */

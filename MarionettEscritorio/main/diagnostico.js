@@ -18,6 +18,7 @@ const MENSAJE_TOPE = 500;  // caracteres por mensaje
 const DETALLE_TOPE = 1500; // caracteres por detalle (stack)
 
 let entradas = [];         // cronológico: [0] = la más vieja
+const oyentes = [];        // LOGCAT: callbacks en vivo (main → ventana)
 
 /** Limpia cualquier texto: control, basura y emojis; tope duro. */
 function limpiarTexto(s, tope) {
@@ -35,10 +36,31 @@ function limpiarTexto(s, tope) {
  * DEDUPE_MS, sube el contador en la entrada existente (una tormenta de
  * errores iguales no llena la terminal de ruido).
  */
-function reg(area, mensaje, detalle) {
+function notificar(entrada) {
+    for (const fn of oyentes) {
+        try { fn(entrada); } catch (_e) { /* un oyente roto no apaga el log */ }
+    }
+}
+
+/** LOGCAT en tiempo real: se suscribe quien quiera ver cada línea al nacer. */
+function alRegistrar(fn) {
+    if (typeof fn === 'function') oyentes.push(fn);
+}
+
+/**
+ * Nivel estilo logcat: 'E' error (defecto), 'W' aviso, 'I' info.
+ * Cualquier otra cosa se normaliza a 'E'.
+ */
+function normalizarNivel(n) {
+    const s = String(n || '').toUpperCase();
+    return s === 'I' || s === 'W' ? s : 'E';
+}
+
+function reg(area, mensaje, detalle, nivel) {
     const a = limpiarTexto(area, 40) || 'general';
     const m = limpiarTexto(mensaje, MENSAJE_TOPE) || '(sin mensaje)';
     const d = detalle == null ? '' : limpiarTexto(detalle, DETALLE_TOPE);
+    const n = normalizarNivel(nivel);
     const ahora = Date.now();
     const ultima = entradas[entradas.length - 1];
     if (ultima && ultima.area === a && ultima.mensaje === m &&
@@ -46,11 +68,13 @@ function reg(area, mensaje, detalle) {
         ultima.veces += 1;
         ultima.ms = ahora;
         if (d && !ultima.detalle) ultima.detalle = d;
+        notificar(ultima);
         return ultima;
     }
-    const entrada = { ms: ahora, area: a, mensaje: m, detalle: d, veces: 1 };
+    const entrada = { ms: ahora, area: a, mensaje: m, detalle: d, veces: 1, nivel: n };
     entradas.push(entrada);
     if (entradas.length > TOPE) entradas = entradas.slice(-TOPE);
+    notificar(entrada);
     return entrada;
 }
 
@@ -81,5 +105,5 @@ function contar(area) {
 /** Solo para pruebas: arranque limpio. */
 function _reiniciar() { entradas = []; }
 
-module.exports = { reg, leer, resumen, limpiar, contar, limpiarTexto,
-    _reiniciar, TOPE, DEDUPE_MS };
+module.exports = { reg, leer, resumen, limpiar, contar, limpiarTexto, alRegistrar,
+    normalizarNivel, _reiniciar, TOPE, DEDUPE_MS };

@@ -2,104 +2,155 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>Consola de errores — Marionett</title>
+<title>LOGCAT — Marionett</title>
 <style>
     :root { color-scheme: dark; }
     body {
-        margin: 0; background: #0b0f0c; color: #b7f5c1;
+        margin: 0; background: #0d0f0d; color: #d7e8d7;
         font-family: Consolas, 'Courier New', monospace; font-size: 13px;
         display: flex; flex-direction: column; height: 100vh;
     }
     header {
-        padding: 8px 12px; background: #121a14; border-bottom: 1px solid #24352a;
-        display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+        padding: 7px 10px; background: #141a14; border-bottom: 1px solid #2a3a2a;
+        display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
     }
-    header b { color: #e8ffe8; }
+    header b { color: #eaffe8; letter-spacing: 1px; }
+    .vivo {
+        color: #7dff9a; border: 1px solid #2f6b3d; border-radius: 4px;
+        padding: 1px 7px; background: #102014;
+    }
     .chip {
-        background: #1c2a20; border: 1px solid #2f4636; border-radius: 4px;
-        padding: 2px 7px; color: #9fe3ae;
+        background: #1b241b; border: 1px solid #314331; border-radius: 4px;
+        padding: 2px 7px; color: #a8d8ae;
     }
     .chip.malo { border-color: #7a2f2f; color: #ff9c9c; background: #2a1414; }
     button {
-        background: #1c2a20; color: #cff5d6; border: 1px solid #35543f;
+        background: #1b241b; color: #cff5d6; border: 1px solid #35543f;
         border-radius: 4px; padding: 4px 10px; font-family: inherit; cursor: pointer;
     }
     button:hover { background: #24382a; }
-    #lista { flex: 1; overflow-y: auto; padding: 6px 10px; }
-    .fila { padding: 3px 0; border-bottom: 1px dashed #1a251d; word-break: break-word; }
-    .hora { color: #5f8f6c; }
-    .area { color: #8fd0ff; }
-    .veces { color: #ffd27f; }
-    .det { color: #7fae8b; display: block; white-space: pre-wrap; margin-left: 2em; }
-    .vacio { color: #4f7359; padding: 20px; text-align: center; }
-    footer { padding: 6px 12px; border-top: 1px solid #24352a; color: #5f8f6c; }
+    button.activo { border-color: #7dff9a; color: #7dff9a; }
+    #lista { flex: 1; overflow-y: auto; padding: 4px 8px; white-space: pre-wrap; word-break: break-word; }
+    .fila { padding: 1px 0; }
+    .hora { color: #5c7a5f; }
+    .niv { font-weight: bold; width: 1.4em; display: inline-block; }
+    .niv.E { color: #ff6b6b; }
+    .niv.W { color: #ffd166; }
+    .niv.I { color: #6fb3ff; }
+    .tag { color: #8fd0ff; }
+    .veces { color: #ffb86b; }
+    .det { color: #7fae8b; margin-left: 2em; }
+    .vacio { color: #4f7359; padding: 24px; text-align: center; }
+    footer { padding: 5px 10px; border-top: 1px solid #2a3a2a; color: #5c7a5f; display: flex; gap: 12px; }
 </style>
 </head>
 <body>
 <header>
-    <b>CONSOLA DE ERRORES</b>
-    <span id="total" class="chip">0 registros</span>
+    <b>LOGCAT</b>
+    <span id="vivo" class="vivo">EN VIVO</span>
+    <span id="total" class="chip">0 lineas</span>
     <span id="resumen"></span>
     <span style="flex:1"></span>
+    <button id="btn-seguir" class="activo">Seguir</button>
     <button id="btn-refrescar">Refrescar</button>
-    <button id="btn-copiar">Copiar todo</button>
+    <button id="btn-copiar">Copiar</button>
     <button id="btn-limpiar">Limpiar</button>
 </header>
-<div id="lista"><div class="vacio">Cargando…</div></div>
-<footer>Se actualiza sola cada 2 s. Si algo falla, ábreme y copia lo que diga aquí.</footer>
+<div id="lista"><div class="vacio">Esperando lineas... si algo falla apareciera aqui al instante.</div></div>
+<footer>
+    <span id="contador">0</span>
+    <span>Cada fallo nuevo se escribe SOLO, en tiempo real. Si algo falla, dejame esto abierto y copia lo que diga.</span>
+</footer>
 <script>
     const puente = window.escritorio || null;
-    const api = puente ? {
-        leer: puente.diagnosticoLeer,
-        limpiar: puente.diagnosticoLimpiar
-    } : null;
+    const lista = document.getElementById('lista');
+    let seguir = true;
+    let lineas = 0;
+    let vacio = true;
+
     function hora(ms) {
         const d = new Date(ms);
         const p = (n) => String(n).padStart(2, '0');
-        return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+        return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + '.' +
+            String(d.getMilliseconds()).padStart(3, '0');
     }
-    let ultimaLimpieza = 0;
-    async function refrescar() {
-        if (!api) return;
-        let datos;
-        try { datos = await api.leer(); } catch (_e) { return; }
-        const lista = document.getElementById('lista');
-        const entradas = (datos.entradas || []).slice().reverse();
-        document.getElementById('total').textContent =
-            (datos.total || 0) + ' registros';
-        const resumen = datos.resumen || [];
-        document.getElementById('resumen').innerHTML = resumen.slice(0, 6).map((r) =>
-            '<span class="chip' + (r.veces >= 5 ? ' malo' : '') + '">' +
-            r.area + ': ' + r.veces + '</span>').join(' ');
-        if (!entradas.length) {
-            lista.innerHTML = '<div class="vacio">Sin errores registrados. ' +
-                'Si algo falla, verás aquí el área, la hora y el detalle.</div>';
-            return;
-        }
-        lista.innerHTML = entradas.map((e) =>
-            '<div class="fila"><span class="hora">[' + hora(e.ms) + ']</span> ' +
-            '<span class="area">&lt;' + e.area + '&gt;</span> ' +
-            e.mensaje.replace(/&/g, '&amp;').replace(/</g, '&lt;') +
+    function escapar(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    }
+    function pintarHeader(datos) {
+        document.getElementById('total').textContent = (datos.total || 0) + ' lineas';
+        const r = datos.resumen || [];
+        document.getElementById('resumen').innerHTML = r.slice(0, 6).map((x) =>
+            '<span class="chip' + (x.veces >= 5 ? ' malo' : '') + '">' +
+            escapar(x.area) + ': ' + x.veces + '</span>').join(' ');
+        document.getElementById('contador').textContent =
+            (datos.total || 0) + ' registradas | ultima: ' +
+            (r.length ? escapar(r[0].area) : 'sin fallos');
+    }
+    function agregar(e) {
+        if (vacio) { lista.innerHTML = ''; vacio = false; }
+        const div = document.createElement('div');
+        div.className = 'fila';
+        const niv = e.nivel === 'I' || e.nivel === 'W' ? e.nivel : 'E';
+        div.innerHTML = '<span class="hora">' + hora(e.ms) + '</span> ' +
+            '<span class="niv ' + niv + '">' + niv + '</span> ' +
+            '<span class="tag">[' + escapar(e.area) + ']</span> ' +
+            escapar(e.mensaje) +
             (e.veces > 1 ? ' <span class="veces">x' + e.veces + '</span>' : '') +
-            (e.detalle ? '<span class="det">' +
-                e.detalle.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</span>' : '') +
-            '</div>').join('');
+            (e.detalle ? '<div class="det">' + escapar(e.detalle) + '</div>' : '');
+        lista.appendChild(div);
+        lineas += 1;
+        if (seguir) lista.scrollTop = lista.scrollHeight;
+        while (lista.children.length > 800) lista.removeChild(lista.firstChild);
     }
+    async function refrescar() {
+        if (!puente || !puente.diagnosticoLeer) return;
+        let datos;
+        try { datos = await puente.diagnosticoLeer(); } catch (_e) { return; }
+        pintarHeader(datos);
+        // resincroniza solo si el vivo se quedo corto (respaldo)
+        const entradas = datos.entradas || [];
+        if (vacio || lineas < entradas.length * 0.9 || entradas.length === 0) {
+            lista.innerHTML = '';
+            vacio = entradas.length === 0;
+            if (vacio) {
+                lista.innerHTML = '<div class="vacio">Sin errores registrados. ' +
+                    'Si algo falla, la linea aparecera aqui al instante.</div>';
+            }
+            lineas = 0;
+            for (const e of entradas) agregar(e);
+        }
+    }
+    document.getElementById('btn-seguir').onclick = (ev) => {
+        seguir = !seguir;
+        ev.target.classList.toggle('activo', seguir);
+        if (seguir) lista.scrollTop = lista.scrollHeight;
+    };
     document.getElementById('btn-refrescar').onclick = refrescar;
     document.getElementById('btn-limpiar').onclick = async () => {
-        if (api) { await api.limpiar(); ultimaLimpieza = Date.now(); refrescar(); }
+        if (puente && puente.diagnosticoLimpiar) await puente.diagnosticoLimpiar();
+        lista.innerHTML = '<div class="vacio">Limpiado. Esperando lineas nuevas...</div>';
+        vacio = true; lineas = 0;
+        refrescar();
     };
     document.getElementById('btn-copiar').onclick = async () => {
-        if (!api) return;
-        const d = await api.leer();
+        if (!puente || !puente.diagnosticoLeer) return;
+        const d = await puente.diagnosticoLeer();
         const txt = (d.entradas || []).map((e) =>
-            new Date(e.ms).toISOString() + ' [' + e.area + '] ' + e.mensaje +
-            (e.veces > 1 ? ' (x' + e.veces + ')' : '') +
+            new Date(e.ms).toISOString() + ' ' + (e.nivel || 'E') + ' [' + e.area + '] ' +
+            e.mensaje + (e.veces > 1 ? ' (x' + e.veces + ')' : '') +
             (e.detalle ? '\n    ' + e.detalle : '')).join('\n');
-        try { await navigator.clipboard.writeText(txt || '(sin registros)'); } catch (_e) { }
+        try { await navigator.clipboard.writeText(txt || '(sin lineas)'); } catch (_e) { }
     };
+
     refrescar();
-    setInterval(refrescar, 2000);
+    setInterval(refrescar, 4000);
+    if (puente && puente.diagnosticoEnVivo) {
+        puente.diagnosticoEnVivo((e) => { if (e) agregar(e); });
+        document.getElementById('vivo').textContent = 'EN VIVO';
+    } else {
+        document.getElementById('vivo').textContent = 'POLLING';
+    }
 </script>
 </body>
 </html>

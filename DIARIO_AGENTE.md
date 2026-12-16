@@ -1802,3 +1802,28 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   «amanecer» de C10 calculaba «hace1 h» de forma relativa (a las00:24
   caía ayer) → ahora usa `medianoche()+60000`.
 - Versiones →0.51.0.
+
+---
+
+## E17.1 — v0.51.1 (16/12): LOGCAT en vivo + depuración extrema
+
+- **Petición**: «quería una especie de LOGCAT para ver los errores en
+  tiempo real; antes de todo busca los errores, depuración extrema».
+- **Auditoría sistemática**: contratos IPC en AMBAS direcciones
+  (preload↔main↔renderer): cuadrados salvo `motor:error`/`motor:listo`
+  **sin handler** (hallazgo1); AndroidBridge completo; `hablandoHastaMs`
+  se asigna (barge-in vivo); C7 `ventanaManualHasta` coherente;
+  `node --check` de todos los módulos: limpio.
+- **Hallazgo1 corregido**: `motor:error`/`motor:listo` ahora registran
+  (y el error del avatar se dice en voz alta).
+- **Hallazgo2**: gancho `console-message` solo aceptaba nivel
+  numérico → acepta numérico y texto.
+- **Hallazgo3**: fallos de voz/ojos que solo iban al texto devuelto →
+  también al LOGCAT (nivel W).
+- **LOGCAT**: `alRegistrar` + canal `diagnostico:tiempo-real` +
+  preload `diagnosticoEnVivo` + UI en vivo con niveles E/W/I, hora con
+  ms, Seguir/Copiar/Limpiar, respaldo polling4 s.
+- **Simulador** `herramientas/arranque-simulado.js` (+ electron-mock):
+  main real con Electron emulado; corre70 s (`--largo`):0 excepciones,
+ 0 fallos de reloj; dispara doble clic, caricia, voz, motor, pensamiento.
+- **Suite**:63 archivos, **786/786 ×2**. Versiones →0.51.1.

@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.51.0 (E17: consola de errores — terminal aparte con icono propio)
+# Marionett Escritorio — v0.51.1 (E17.1: LOGCAT en tiempo real + depuración extrema del arranque)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -290,6 +290,29 @@ icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
 
+## Lo nuevo en v0.51.1 (E17.1 — LOGCAT en tiempo real)
+
+- **LOGCAT**: la consola ahora es un log en vivo — cada fallo nuevo se
+  escribe **SOLO, al instante** (canal `diagnostico:tiempo-real`), con
+  **nivel** estilo logcat (**E** rojo, **W** amarillo, **I** azul),
+  hora con milisegundos, tag `[área]`, contador de repeticiones,
+  auto-seguimiento (botón Seguir), Copiar y Limpiar. El polling queda
+  como respaldo.
+- **Depuración extrema (hallazgos corregidos)**:
+  1. `motor:error` y `motor:listo` **no tenían nadie detrás**: los
+     errores del cuerpo/VRMA se perdían en el vacío. Ahora van al
+     LOGCAT (y el error del avatar también se dice en voz alta).
+  2. El gancho de la consola del renderer aceptaba solo nivel numérico
+     — con nivel texto se tragaba todo. Ya acepta ambos.
+  3. Fallos de **voz** (oído no disponible / transcripción) y de
+     **ojos** (visión no disponible) que solo devolvían texto ahora
+     también quedan registrados en el LOGCAT.
+- **Simulador de arranque** (`herramientas/arranque-simulado.js` con
+  `herramientas/electron-mock.js`): carga el main.js REAL con Electron
+  emulado, dispara doble clic, caricia, voz, motor y deja correr los
+  relojes70 s — **arranque sin excepciones y sin fallos de reloj**.
+- **Suite**:63 archivos, **786/786 ×2, EXIT=0**.
+
 ## Lo nuevo en v0.51.0 (E17 — consola de errores)
 
 - **Terminal de errores**: **icono ROJO aparte en la bandeja** (clic
@@ -460,7 +483,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro) + buscar.js
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    783 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    786 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 

@@ -114,3 +114,49 @@ test('guardián: la terminal está cableada (ventana, icono, IPC y relojes)', ()
     assert.ok(existsSync(new URL('../renderer/icono-diagnostico.png', import.meta.url)),
         'icono aparte no encontrado');
 });
+
+/* ---------------- LOGCAT en tiempo real (v0.51.1) ---------------- */
+
+test('alRegistrar: cada línea nueva se empuja al instante (y un oyente roto no apaga el log)', () => {
+    diag._reiniciar();
+    const vistos = [];
+    const malo = () => { throw new Error('oyente roto'); };
+    diag.alRegistrar(malo);
+    diag.alRegistrar((e) => vistos.push(e));
+    diag.reg('voz', 'linea en vivo', null, 'W');
+    assert.equal(vistos.length, 1, 'el oyente bueno recibió la línea');
+    assert.equal(vistos[0].nivel, 'W');
+    assert.equal(vistos[0].area, 'voz');
+    // el dedupe también notifica (con la entrada ya existente)
+    diag.reg('voz', 'linea en vivo', null, 'W');
+    assert.equal(vistos.length, 2, 'la repetición también viaja (con el contador)');
+    assert.equal(vistos[1].veces, 2);
+});
+
+test('niveles estilo logcat: E defecto, W/I válidos, basura → E', () => {
+    assert.equal(diag.normalizarNivel('I'), 'I');
+    assert.equal(diag.normalizarNivel('w'), 'W');
+    assert.equal(diag.normalizarNivel('error'), 'E');
+    assert.equal(diag.normalizarNivel(null), 'E');
+    assert.equal(diag.normalizarNivel(''), 'E');
+    diag._reiniciar();
+    const e = diag.reg('motor', 'listo', null, 'I');
+    assert.equal(e.nivel, 'I');
+    const e2 = diag.reg('otro', 'fallo');
+    assert.equal(e2.nivel, 'E', 'sin nivel = error');
+});
+
+test('guardián: el canal en vivo está cableado de punta a punta', () => {
+    const main = readFileSync(new URL('../main/main.js', import.meta.url), 'utf8');
+    assert.ok(main.includes('diagnostico.alRegistrar'), 'suscripción en vivo ausente');
+    assert.ok(main.includes("webContents.send('diagnostico:tiempo-real'"), 'empuje al canal ausente');
+    assert.ok(main.includes("ipcMain.on('motor:error'"), 'handler de motor:error sigue ausente');
+    assert.ok(main.includes("ipcMain.on('motor:listo'"), 'handler de motor:listo sigue ausente');
+    const preload = readFileSync(new URL('../preload/preload.js', import.meta.url), 'utf8');
+    assert.ok(preload.includes('diagnosticoEnVivo'), 'API en vivo del preload ausente');
+    assert.ok(preload.includes("ipcRenderer.on('diagnostico:tiempo-real'"), 'oyente del canal ausente');
+    const html = readFileSync(new URL('../renderer/diagnostico.html', import.meta.url), 'utf8');
+    assert.ok(html.includes('diagnosticoEnVivo'), 'la terminal no se suscribe en vivo');
+    assert.ok(html.includes('EN VIVO'), 'indicador de vivo ausente');
+    assert.ok(!/\p{Extended_Pictographic}/u.test(html), 'sin emojis en el logcat');
+});

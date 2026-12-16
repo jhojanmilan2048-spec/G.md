@@ -1159,7 +1159,11 @@ function crearVentanaAvatar() {
         try {
             const ev = args[0] || {};
             const nivel = typeof ev.level === 'number' ? ev.level : args[1];
-            if (typeof nivel !== 'number' || nivel < 2) return;   // 0/1 = verbose/info
+            // Electron puede entregar nivel numérico (0-3) o texto; ambos formatos.
+            const esAvisoONo = typeof nivel === 'number'
+                ? nivel >= 2
+                : /(warn|error|assert)/i.test(String(nivel || ''));
+            if (!esAvisoONo) return;
             const mensaje = typeof ev.message === 'string' ? ev.message : String(args[2] || '');
             const linea = typeof ev.line === 'number' ? ev.line : args[3];
             const fuente = typeof ev.sourceId === 'string' ? ev.sourceId : String(args[4] || '');
@@ -1207,6 +1211,7 @@ async function mirarEsto() {
     decirEspontaneo('Un momento, miro…');
     const arranque = await mayordomo.asegurar('vision');
     if (arranque === 'falta' || arranque === 'fallo') {
+        diagnostico.reg('mira', 'ojos no disponibles: ' + arranque, null, 'W');
         decirEspontaneo(mayordomo.explicar('vision', arranque));
         return;
     }
@@ -2308,6 +2313,7 @@ function registrarIpc() {
             // con «apagado» confunde — lección del 15/11).
             const arranque = await mayordomo.asegurar('voz');
             if (arranque === 'falta' || arranque === 'fallo') {
+                diagnostico.reg('voz', 'oído no disponible: ' + arranque, null, 'W');
                 return { ok: false, accion: 'error', texto: mayordomo.explicar('voz', arranque) };
             }
             if (arranque === 'arrancado' && Date.now() - ultimoAvisoOido > 60000) {
@@ -2318,6 +2324,7 @@ function registrarIpc() {
         }
         if (!r.ok) {
             const causa = r.error || 'desconocida';
+            diagnostico.reg('voz', 'transcripción falló: ' + causa);
             const reparable = /metadata_errors|ModuleNotFoundError|ImportError|DLL load failed/i.test(causa);
             const esTimeout = /timeout|abort/i.test(causa);
             return { ok: false, accion: 'error',
@@ -2410,6 +2417,17 @@ function registrarIpc() {
 
     // --- El motor avisa que el avatar cargó: se le entrega el catálogo ----
     ipcMain.on('motor:avatarCargado', () => enviarCatalogoAlMotor());
+    // HALLAZGO depuración: antes estos DOS canales no tenían nadie detrás:
+    // los errores del avatar/VRMA se perdían en el vacío («el cuerpo no
+    // carga y no dice nada»). Ahora van a la consola de errores.
+    ipcMain.on('motor:listo', () => {
+        diagnostico.reg('motor', 'motor del avatar listo', null, 'I');
+    });
+    ipcMain.on('motor:error', (_e, mensaje) => {
+        const txt = String(mensaje || 'error sin detalle').slice(0, 300);
+        diagnostico.reg('motor', 'error del avatar: ' + txt);
+        decirEspontaneo('No pude cargar bien mi cuerpo: ' + txt.slice(0, 140));
+    });
 
     // --- E13: ella PRIMERA — su pensamiento propio sale como burbuja y
     // con voz (decirEspontaneo empuja historial + mascota:decir + TTS). --
@@ -2457,6 +2475,16 @@ app.on('child-process-gone', (_ev, d) => {
         diagnostico.reg('procesos', 'proceso hijo caído: ' + ((d && d.reason) || '?'),
             d && (d.name || d.type));
     } catch (_e) { /* igual */ }
+});
+
+// LOGCAT: cada línea nueva se empuja a la ventana de la consola al nacer
+// (tiempo real; el polling de2 s queda como respaldo).
+diagnostico.alRegistrar((entrada) => {
+    try {
+        if (ventanaTerminal && !ventanaTerminal.isDestroyed()) {
+            ventanaTerminal.webContents.send('diagnostico:tiempo-real', entrada);
+        }
+    } catch (_e) { /* la ventana pudo cerrarse entre medias */ }
 });
 
 // Una sola instancia: si abren otra, se enfoca la existente.
