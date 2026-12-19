@@ -1004,6 +1004,7 @@ function iniciarRelojIniciativa() {
     if (relojIniciativa) clearInterval(relojIniciativa);
     relojIniciativa = setInterval(async () => {
         try {
+            diagnostico.latir('iniciativa');
             const config = leerConfig(dirDatos);
             const perfil = memoria.snapshot(dirDatos);
             const diario = cronista.resumenReciente(dirDatos, Date.now());
@@ -1034,6 +1035,7 @@ function iniciarRelojBorde() {
     if (relojBorde) clearInterval(relojBorde);
     relojBorde = setInterval(() => {
         try {
+            diagnostico.latir('borde');
             if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
             if (ventanaAvatar.isVisible()) {
                 ocultoPorBorde = null;
@@ -1067,6 +1069,7 @@ function iniciarRelojPulso() {
     if (relojPulso) clearInterval(relojPulso);
     relojPulso = setInterval(async () => {
         try {
+            diagnostico.latir('pulso');
             const config = leerConfig(dirDatos);
             const diario = cronista.resumenReciente(dirDatos, Date.now());
             const perfil = memoria.snapshot(dirDatos);
@@ -1107,6 +1110,7 @@ function iniciarRelojTareas() {
         const vencidas = programadas.reclamarVencidas(dirDatos, Date.now());
         for (const tarea of vencidas) {
             try {
+            diagnostico.latir('tareas');
                 const config = leerConfig(dirDatos);
                 // 1) ¿Es una orden del Ordenador? Corre en automático
                 //    (el consentimiento se dio al agendarla).
@@ -1461,6 +1465,80 @@ function abrirTerminalErrores() {
     ventanaTerminal.on('closed', () => { ventanaTerminal = null; });
 }
 
+/* E18 — VIGILANCIA ACTIVA: sonda cada10 s de todas las piezas. */
+let relojSalud = null;
+
+function instalarVigilancia() {
+    for (const n of ['pulso', 'borde', 'iniciativa', 'tareas']) diagnostico.latir(n);
+
+    diagnostico.vigilar('ventana-avatar', () =>
+        (ventanaAvatar && !ventanaAvatar.isDestroyed()) ? 'ok'
+            : { estado: 'falla', detalle: 'ventana del avatar destruida' });
+    diagnostico.vigilar('bandeja', () =>
+        (bandeja && !(bandeja.isDestroyed && bandeja.isDestroyed())) ? 'ok'
+            : { estado: 'falla', detalle: 'icono de bandeja caído' });
+    diagnostico.vigilar('relojes', (t) => {
+        const esperados = [['pulso', 150000], ['borde', 4000],
+            ['iniciativa', 400000], ['tareas', 120000]];
+        const detenidos = esperados
+            .filter(([n, margen]) => t - diagnostico.latidoDe(n) > margen)
+            .map(([n]) => n);
+        return detenidos.length
+            ? { estado: 'falla', detalle: 'sin latir: ' + detenidos.join(', ') }
+            : 'ok';
+    });
+    diagnostico.vigilar('cerebro', () => {
+        const c = leerConfig(dirDatos);
+        if (c.motor === 'ollama') return 'ok';
+        const hay = (c.groqApiKey && String(c.groqApiKey).trim()) ||
+            (Array.isArray(c.groqApiKeys) && c.groqApiKeys.length);
+        return hay ? 'ok' : { estado: 'falla', detalle: 'sin clave Groq (Configuración)' };
+    });
+    diagnostico.vigilar('habla', () => {
+        const c = leerConfig(dirDatos);
+        if (!c.hablaActiva) return 'ok';
+        return (c.hablaExe && fsNodo.existsSync(c.hablaExe)) ? 'ok'
+            : { estado: 'falla', detalle: 'piper.exe no encontrado' };
+    });
+    diagnostico.vigilar('ojos', async () => {
+        const c = leerConfig(dirDatos);
+        try {
+            const r = await visionCliente.salud(c.visionPuerto || 8765);
+            return (r && r.ok) ? 'ok' : { estado: 'falla', detalle: 'OmniParser sin responder' };
+        } catch (_e) {
+            return { estado: 'falla', detalle: 'OmniParser sin responder' };
+        }
+    });
+    diagnostico.vigilar('disco', () => {
+        try {
+            const ruta = path.join(dirDatos, 'salud.tmp');
+            fsNodo.writeFileSync(ruta, 'ok');
+            fsNodo.unlinkSync(ruta);
+            return 'ok';
+        } catch (e) {
+            return { estado: 'falla', detalle: 'no escribe en datos: ' + (e.message || e) };
+        }
+    });
+
+    const empujar = (lista) => {
+        try {
+            if (ventanaTerminal && !ventanaTerminal.isDestroyed()) {
+                ventanaTerminal.webContents.send('diagnostico:salud', {
+                    salud: lista, actividad: diagnostico.actividadResumen()
+                });
+            }
+        } catch (_e) { /* ventana cerrada entre medias */ }
+    };
+    if (relojSalud) clearInterval(relojSalud);
+    relojSalud = setInterval(async () => {
+        try { empujar(await diagnostico.chequearSalud()); }
+        catch (e) { diagnostico.reg('vigilia', 'chequeo roto: ' + (e.message || e)); }
+    }, 10000);
+    setTimeout(async () => {
+        try { empujar(await diagnostico.chequearSalud()); } catch (_e) { /* ya */ }
+    }, 5000);
+}
+
 let bandejaDiag = null;
 
 /** Icono de bandeja APARTE (rojo): clic izquierdo = consola de errores. */
@@ -1480,10 +1558,18 @@ function crearBandejaDiagnostico() {
 }
 
 function registrarIpc() {
-    // E17: datos de la consola de errores
+    const handleBruto = ipcMain.handle.bind(ipcMain);
+    ipcMain.handle = (canal, fn) => handleBruto(canal,
+        diagnostico.envolver(canal, fn, { relanzar: true }));
+    const onBruto = ipcMain.on.bind(ipcMain);
+    ipcMain.on = (canal, fn) => onBruto(canal,
+        diagnostico.envolver(canal, fn, { relanzar: false }));
     ipcMain.handle('diagnostico:leer', () => {
         const entradas = diagnostico.leer();
-        return { entradas, resumen: diagnostico.resumen(), total: entradas.length };
+        return {
+            entradas, resumen: diagnostico.resumen(), total: entradas.length,
+            salud: diagnostico.saludLista(), actividad: diagnostico.actividadResumen()
+        };
     });
     ipcMain.on('diagnostico:limpiar', () => diagnostico.limpiar());
     ipcMain.on('diagnostico:abrir', () => abrirTerminalErrores());
@@ -2459,12 +2545,14 @@ function registrarIpc() {
 
 /* E17 — NADA falla en silencio: todo va a la consola de errores. */
 process.on('uncaughtException', (e) => {
+    if (e && e._vigilado) return;   // ya la registró el envoltor de canales
     try {
         diagnostico.reg('nucleo', 'excepción sin capturar: ' + ((e && e.message) || e),
             e && e.stack);
     } catch (_e) { /* la consola jamás tumba la consola */ }
 });
 process.on('unhandledRejection', (r) => {
+    if (r && r._vigilado) return;   // idem
     try {
         diagnostico.reg('nucleo', 'promesa rechazada',
             (r && (r.stack || r.message)) || String(r));
@@ -2546,6 +2634,7 @@ if (!app.requestSingleInstanceLock()) {
         crearVentanaAvatar();
         crearBandeja();
         crearBandejaDiagnostico();   // E17: icono aparte de la consola
+        instalarVigilancia();        // E18: vigila todas las funciones
 
         // Mantenimiento silencioso: las papeleras con más de 30 días se purgan.
         try { ordenador.mantenimientoDeArranque(Date.now()); } catch (_e) { /* nunca tumba el arranque */ }

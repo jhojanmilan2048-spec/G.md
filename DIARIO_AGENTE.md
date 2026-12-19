@@ -1827,3 +1827,30 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   main real con Electron emulado; corre70 s (`--largo`):0 excepciones,
  0 fallos de reloj; dispara doble clic, caricia, voz, motor, pensamiento.
 - **Suite**:63 archivos, **786/786 ×2**. Versiones →0.51.1.
+
+---
+
+## E18 — v0.52.0 (19/12): LOGCAT profesional con vigilancia activa
+
+- **Petición**: «el diseño y la funcionalidad del Logcat es pésima; el
+  Logcat debe vigilar todas las funciones en tiempo real y detectar
+  fallas».
+- **Nota de entorno**: el workspace se re-inicializó (perdió los
+  archivos); recuperado con `git reset --hard origin/arena/...` desde
+  `6cd73cf` — todo estaba pusheado.
+- **Diseño**: UI nueva (barra E/W/I, panel de vigilancia con piezas y
+  semáforo, filtros de nivel/búsqueda/área, columnas, Seguir, pie de
+  estado).
+- **Vigilancia**: `diagnostico.envolver` envuelve TODOS los canales
+  (cuentas, pila, lentitud W>5 s) vía monkey-patch de ipcMain en
+  `registrarIpc`; `vigilar`+`chequearSalud` con7 sondas (ventana,
+  bandeja, relojes-con-latidos, cerebro, habla, ojos, disco) cada10 s;
+  cambio de estado =1 línea (sin spam), recuperación en I; empuje
+  `diagnostico:salud`; globals `_vigilado` evitan duplicados.
+- **Latidos**: `diagnostico.latir` en los4 relojes (pulso, borde,
+  iniciativa, tareas).
+- **Suite**:63 archivos, **791/791 ×2**; simulador de arranque limpio.
+- Bug propio del parche: splice del reloj de tareas truncaba main.js en
+  memoria (`t[:idx]+seg` sin conservar el resto) — corregido con
+  assert de integridad (`count('let bandejaDiag')===1`) tras cada
+  paso. Versiones →0.52.0.

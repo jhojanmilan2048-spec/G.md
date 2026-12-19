@@ -5,135 +5,282 @@
 <title>LOGCAT — Marionett</title>
 <style>
     :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
     body {
-        margin: 0; background: #0d0f0d; color: #d7e8d7;
-        font-family: Consolas, 'Courier New', monospace; font-size: 13px;
+        margin: 0; background: #0b0e0b; color: #d6e7d6;
+        font-family: 'Segoe UI', Consolas, monospace; font-size: 13px;
         display: flex; flex-direction: column; height: 100vh;
     }
-    header {
-        padding: 7px 10px; background: #141a14; border-bottom: 1px solid #2a3a2a;
-        display: flex; flex-wrap: wrap; gap: 7px; align-items: center;
+    /* ---------- barra superior ---------- */
+    .barra {
+        display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+        background: #131a13; border-bottom: 1px solid #263326;
     }
-    header b { color: #eaffe8; letter-spacing: 1px; }
+    .logo { font-weight: 700; letter-spacing: 3px; color: #eafbe9; font-size: 15px; }
     .vivo {
-        color: #7dff9a; border: 1px solid #2f6b3d; border-radius: 4px;
-        padding: 1px 7px; background: #102014;
+        display: inline-flex; align-items: center; gap: 5px;
+        color: #7dff9a; font-size: 11px; border: 1px solid #2f6b3d;
+        border-radius: 3px; padding: 2px 7px; background: #0f1a11;
     }
-    .chip {
-        background: #1b241b; border: 1px solid #314331; border-radius: 4px;
-        padding: 2px 7px; color: #a8d8ae;
+    .punto { width: 7px; height: 7px; border-radius: 50%; background: #7dff9a; }
+    .punto.parpadaleo { animation: pp 1.2s infinite; }
+    @keyframes pp { 50% { opacity: .25; } }
+    .estad { color: #9fc3a4; font-size: 12px; margin-left: auto; display: flex; gap: 10px; }
+    .estad b.E { color: #ff6b6b; } .estad b.W { color: #ffd166; } .estad b.I { color: #6fb3ff; }
+    /* ---------- panel de vigilancia ---------- */
+    .vigilia {
+        display: flex; flex-wrap: wrap; gap: 6px; padding: 7px 12px;
+        background: #0f140f; border-bottom: 1px solid #263326;
     }
-    .chip.malo { border-color: #7a2f2f; color: #ff9c9c; background: #2a1414; }
-    button {
-        background: #1b241b; color: #cff5d6; border: 1px solid #35543f;
-        border-radius: 4px; padding: 4px 10px; font-family: inherit; cursor: pointer;
+    .pieza {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: #162016; border: 1px solid #2a3a2a; border-radius: 3px;
+        padding: 3px 8px; font-size: 12px; color: #b9d4bc;
     }
-    button:hover { background: #24382a; }
-    button.activo { border-color: #7dff9a; color: #7dff9a; }
-    #lista { flex: 1; overflow-y: auto; padding: 4px 8px; white-space: pre-wrap; word-break: break-word; }
-    .fila { padding: 1px 0; }
-    .hora { color: #5c7a5f; }
-    .niv { font-weight: bold; width: 1.4em; display: inline-block; }
-    .niv.E { color: #ff6b6b; }
-    .niv.W { color: #ffd166; }
-    .niv.I { color: #6fb3ff; }
-    .tag { color: #8fd0ff; }
-    .veces { color: #ffb86b; }
-    .det { color: #7fae8b; margin-left: 2em; }
-    .vacio { color: #4f7359; padding: 24px; text-align: center; }
-    footer { padding: 5px 10px; border-top: 1px solid #2a3a2a; color: #5c7a5f; display: flex; gap: 12px; }
+    .pieza .estado { width: 8px; height: 8px; border-radius: 50%; background: #4a5f4c; }
+    .pieza.ok .estado { background: #35d06a; }
+    .pieza.falla .estado { background: #ff5252; box-shadow: 0 0 5px #ff5252; }
+    .pieza.lento .estado { background: #ffb300; }
+    .pieza.falla { border-color: #6b2a2a; color: #ffb3b3; }
+    .pieza small { color: #6f8a73; }
+    /* ---------- barra de herramientas ---------- */
+    .herr {
+        display: flex; align-items: center; gap: 8px; padding: 6px 12px;
+        background: #131a13; border-bottom: 1px solid #263326; flex-wrap: wrap;
+    }
+    .niv-btn {
+        width: 30px; height: 24px; border-radius: 3px; cursor: pointer;
+        border: 1px solid #33413333; background: #1a231a; color: #888;
+        font-weight: 700; font-family: inherit;
+    }
+    .niv-btn.on.E { background: #3a1515; color: #ff6b6b; border-color: #7a2f2f; }
+    .niv-btn.on.W { background: #3a3015; color: #ffd166; border-color: #7a652f; }
+    .niv-btn.on.I { background: #15303a; color: #6fb3ff; border-color: #2f5f7a; }
+    .herr input[type=text] {
+        background: #0d120d; border: 1px solid #2a3a2a; color: #d6e7d6;
+        border-radius: 3px; padding: 4px 8px; font-family: inherit; width: 170px;
+    }
+    .herr select {
+        background: #0d120d; border: 1px solid #2a3a2a; color: #d6e7d6;
+        border-radius: 3px; padding: 4px 6px; font-family: inherit;
+    }
+    .herr button {
+        background: #1a231a; color: #cde8d0; border: 1px solid #33443333;
+        border-radius: 3px; padding: 4px 10px; cursor: pointer; font-family: inherit;
+    }
+    .herr button:hover { background: #24382a; }
+    .herr button.on { border-color: #7dff9a; color: #7dff9a; }
+    .cuenta { color: #6f8a73; font-size: 12px; margin-left: auto; }
+    /* ---------- log ---------- */
+    .cols {
+        display: grid; grid-template-columns: 96px 22px 150px 1fr;
+        padding: 4px 12px; background: #0f140f; color: #5f7f64;
+        font-size: 11px; letter-spacing: 1px; border-bottom: 1px solid #1d281d;
+    }
+    #lista { flex: 1; overflow-y: auto; font-family: Consolas, 'Courier New', monospace; }
+    .fila {
+        display: grid; grid-template-columns: 96px 22px 150px 1fr;
+        padding: 2px 12px; border-bottom: 1px solid #141c14; font-size: 12.5px;
+    }
+    .fila:nth-child(even) { background: #0f130f; }
+    .fila:hover { background: #17201a; }
+    .hora { color: #57705b; }
+    .lv { font-weight: 700; }
+    .lv.E { color: #ff5252; } .lv.W { color: #ffd166; } .lv.I { color: #6fb3ff; }
+    .tag { color: #6fd3ff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .msg { color: #d6e7d6; word-break: break-word; }
+    .msg .x { color: #ffb86b; }
+    .msg .det { display: block; color: #72907a; margin-left: 12px; white-space: pre-wrap; }
+    .fila.filtro { display: none; }
+    .vacio { color: #4f7359; padding: 30px; text-align: center; font-family: inherit; }
+    /* ---------- pie ---------- */
+    .pie {
+        display: flex; gap: 16px; padding: 5px 12px; color: #5f7f64;
+        border-top: 1px solid #263326; background: #0f140f; font-size: 11.5px;
+    }
 </style>
 </head>
 <body>
-<header>
-    <b>LOGCAT</b>
-    <span id="vivo" class="vivo">EN VIVO</span>
-    <span id="total" class="chip">0 lineas</span>
-    <span id="resumen"></span>
-    <span style="flex:1"></span>
-    <button id="btn-seguir" class="activo">Seguir</button>
-    <button id="btn-refrescar">Refrescar</button>
-    <button id="btn-copiar">Copiar</button>
-    <button id="btn-limpiar">Limpiar</button>
-</header>
-<div id="lista"><div class="vacio">Esperando lineas... si algo falla apareciera aqui al instante.</div></div>
-<footer>
-    <span id="contador">0</span>
-    <span>Cada fallo nuevo se escribe SOLO, en tiempo real. Si algo falla, dejame esto abierto y copia lo que diga.</span>
-</footer>
+    <div class="barra">
+        <span class="logo">LOGCAT</span>
+        <span class="vivo"><span class="punto parpadaleo"></span> EN VIVO</span>
+        <span class="estad">
+            <span>E <b class="E" id="cE">0</b></span>
+            <span>W <b class="W" id="cW">0</b></span>
+            <span>I <b class="I" id="cI">0</b></span>
+            <span>lineas <b id="cTot">0</b></span>
+        </span>
+    </div>
+
+    <div class="vigilia" id="vigilia">
+        <span class="pieza"><span class="estado"></span> vigilando…</span>
+    </div>
+
+    <div class="herr">
+        <button class="niv-btn on E" id="fE" title="mostrar/ocultar errores">E</button>
+        <button class="niv-btn on W" id="fW" title="mostrar/ocultar avisos">W</button>
+        <button class="niv-btn on I" id="fI" title="mostrar/ocultar info">I</button>
+        <input type="text" id="buscar" placeholder="buscar texto…" />
+        <select id="tag"><option value="">todas las areas</option></select>
+        <button id="btnSeguir" class="on">Seguir</button>
+        <button id="btnRefrescar">Refrescar</button>
+        <button id="btnCopiar">Copiar</button>
+        <button id="btnLimpiar">Limpiar</button>
+        <span class="cuenta" id="visibles">0 visibles</span>
+    </div>
+
+    <div class="cols"><span>HORA</span><span>L</span><span>TAG</span><span>MENSAJE</span></div>
+    <div id="lista"><div class="vacio">Esperando lineas… si algo falla aparecera aqui al instante.</div></div>
+    <div class="pie">
+        <span id="pieFunciones">funciones vigiladas: 0</span>
+        <span>chequeo de salud cada 10 s</span>
+        <span id="pieUltimo">ultimo chequeo: —</span>
+    </div>
+
 <script>
+(function () {
     const puente = window.escritorio || null;
     const lista = document.getElementById('lista');
+    const filtros = { E: true, W: true, I: true };
     let seguir = true;
     let lineas = 0;
     let vacio = true;
+    let tags = new Set();
 
+    const p2 = (n) => String(n).padStart(2, '0');
     function hora(ms) {
         const d = new Date(ms);
-        const p = (n) => String(n).padStart(2, '0');
-        return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds()) + '.' +
-            String(d.getMilliseconds()).padStart(3, '0');
+        return p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()) +
+            '.' + String(d.getMilliseconds()).padStart(3, '0');
     }
-    function escapar(s) {
-        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+    function aplicarFiltros() {
+        const q = document.getElementById('buscar').value.toLowerCase();
+        const tag = document.getElementById('tag').value;
+        let vis = 0;
+        for (const f of lista.querySelectorAll('.fila')) {
+            const okNiv = filtros[f.dataset.niv];
+            const okTag = !tag || f.dataset.tag === tag;
+            const okTxt = !q || f.dataset.msg.indexOf(q) !== -1;
+            const mostrar = okNiv && okTag && okTxt;
+            f.classList.toggle('filtro', !mostrar);
+            if (mostrar) vis++;
+        }
+        document.getElementById('visibles').textContent = vis + ' visibles';
     }
-    function pintarHeader(datos) {
-        document.getElementById('total').textContent = (datos.total || 0) + ' lineas';
-        const r = datos.resumen || [];
-        document.getElementById('resumen').innerHTML = r.slice(0, 6).map((x) =>
-            '<span class="chip' + (x.veces >= 5 ? ' malo' : '') + '">' +
-            escapar(x.area) + ': ' + x.veces + '</span>').join(' ');
-        document.getElementById('contador').textContent =
-            (datos.total || 0) + ' registradas | ultima: ' +
-            (r.length ? escapar(r[0].area) : 'sin fallos');
+    function refrescarConteos(entradas) {
+        let E = 0, W = 0, I = 0;
+        for (const e of entradas) {
+            if (e.nivel === 'I') I++; else if (e.nivel === 'W') W++; else E++;
+        }
+        document.getElementById('cE').textContent = E;
+        document.getElementById('cW').textContent = W;
+        document.getElementById('cI').textContent = I;
+        document.getElementById('cTot').textContent = entradas.length;
+    }
+    function pintarVigilancia(datos) {
+        const cont = document.getElementById('vigilia');
+        const sal = datos.salud || [];
+        if (!sal.length) {
+            cont.innerHTML = '<span class="pieza"><span class="estado"></span>' +
+                ' sin chequeos aun (primer chequeo a los 5 s)</span>';
+            return;
+        }
+        cont.innerHTML = sal.map((s) =>
+            '<span class="pieza ' + esc(s.estado) + '" title="' +
+            esc(s.detalle || s.estado) + '">' +
+            '<span class="estado"></span> ' + esc(s.nombre) +
+            (s.detalle ? ' <small>' + esc(s.detalle.slice(0, 40)) + '</small>' : '') +
+            (s.fallas ? ' <small>x' + s.fallas + '</small>' : '') +
+            '</span>').join('');
+        const ok = sal.filter((s) => s.estado === 'ok').length;
+        document.getElementById('pieFunciones').textContent =
+            'funciones vigiladas: ' + sal.length + ' (' + ok + ' ok)';
+        document.getElementById('pieUltimo').textContent =
+            'ultimo chequeo: ' + hora(sal[0].ultimaMs);
+        const act = datos.actividad || [];
+        if (act.length) {
+            const conFallo = act.filter((a) => a.fallos > 0).length;
+            document.getElementById('pieFunciones').textContent +=
+                ' | canales con actividad: ' + act.length +
+                (conFallo ? ' (' + conFallo + ' con fallos)' : '');
+        }
     }
     function agregar(e) {
         if (vacio) { lista.innerHTML = ''; vacio = false; }
+        const niv = e.nivel === 'I' || e.nivel === 'W' ? e.nivel : 'E';
         const div = document.createElement('div');
         div.className = 'fila';
-        const niv = e.nivel === 'I' || e.nivel === 'W' ? e.nivel : 'E';
-        div.innerHTML = '<span class="hora">' + hora(e.ms) + '</span> ' +
-            '<span class="niv ' + niv + '">' + niv + '</span> ' +
-            '<span class="tag">[' + escapar(e.area) + ']</span> ' +
-            escapar(e.mensaje) +
-            (e.veces > 1 ? ' <span class="veces">x' + e.veces + '</span>' : '') +
-            (e.detalle ? '<div class="det">' + escapar(e.detalle) + '</div>' : '');
+        div.dataset.niv = niv;
+        div.dataset.tag = e.area;
+        div.dataset.msg = String(e.mensaje).toLowerCase();
+        div.innerHTML =
+            '<span class="hora">' + hora(e.ms) + '</span>' +
+            '<span class="lv ' + niv + '">' + niv + '</span>' +
+            '<span class="tag" title="' + esc(e.area) + '">' + esc(e.area) + '</span>' +
+            '<span class="msg">' + esc(e.mensaje) +
+            (e.veces > 1 ? ' <span class="x">x' + e.veces + '</span>' : '') +
+            (e.detalle ? '<span class="det">' + esc(e.detalle) + '</span>' : '') +
+            '</span>';
         lista.appendChild(div);
-        lineas += 1;
+        if (!tags.has(e.area)) {
+            tags.add(e.area);
+            const o = document.createElement('option');
+            o.value = e.area; o.textContent = e.area;
+            document.getElementById('tag').appendChild(o);
+        }
+        lineas++;
+        aplicarFiltros();
         if (seguir) lista.scrollTop = lista.scrollHeight;
-        while (lista.children.length > 800) lista.removeChild(lista.firstChild);
+        while (lista.children.length > 900) {
+            const pri = lista.firstChild;
+            if (pri && pri.dataset && !tags.has(pri.dataset.tag)) { /* nada */ }
+            lista.removeChild(pri);
+            lineas--;
+        }
     }
     async function refrescar() {
         if (!puente || !puente.diagnosticoLeer) return;
         let datos;
         try { datos = await puente.diagnosticoLeer(); } catch (_e) { return; }
-        pintarHeader(datos);
-        // resincroniza solo si el vivo se quedo corto (respaldo)
         const entradas = datos.entradas || [];
+        refrescarConteos(entradas);
+        pintarVigilancia(datos);
         if (vacio || lineas < entradas.length * 0.9 || entradas.length === 0) {
             lista.innerHTML = '';
             vacio = entradas.length === 0;
+            lineas = 0;
             if (vacio) {
                 lista.innerHTML = '<div class="vacio">Sin errores registrados. ' +
                     'Si algo falla, la linea aparecera aqui al instante.</div>';
             }
-            lineas = 0;
             for (const e of entradas) agregar(e);
         }
     }
-    document.getElementById('btn-seguir').onclick = (ev) => {
+
+    for (const n of ['E', 'W', 'I']) {
+        document.getElementById('f' + n).onclick = (ev) => {
+            filtros[n] = !filtros[n];
+            ev.target.classList.toggle('on', filtros[n]);
+            aplicarFiltros();
+        };
+    }
+    document.getElementById('buscar').oninput = aplicarFiltros;
+    document.getElementById('tag').onchange = aplicarFiltros;
+    document.getElementById('btnSeguir').onclick = (ev) => {
         seguir = !seguir;
-        ev.target.classList.toggle('activo', seguir);
+        ev.target.classList.toggle('on', seguir);
         if (seguir) lista.scrollTop = lista.scrollHeight;
     };
-    document.getElementById('btn-refrescar').onclick = refrescar;
-    document.getElementById('btn-limpiar').onclick = async () => {
+    document.getElementById('btnRefrescar').onclick = refrescar;
+    document.getElementById('btnLimpiar').onclick = async () => {
         if (puente && puente.diagnosticoLimpiar) await puente.diagnosticoLimpiar();
-        lista.innerHTML = '<div class="vacio">Limpiado. Esperando lineas nuevas...</div>';
+        lista.innerHTML = '<div class="vacio">Limpiado. Esperando lineas nuevas…</div>';
         vacio = true; lineas = 0;
         refrescar();
     };
-    document.getElementById('btn-copiar').onclick = async () => {
+    document.getElementById('btnCopiar').onclick = async () => {
         if (!puente || !puente.diagnosticoLeer) return;
         const d = await puente.diagnosticoLeer();
         const txt = (d.entradas || []).map((e) =>
@@ -147,10 +294,11 @@
     setInterval(refrescar, 4000);
     if (puente && puente.diagnosticoEnVivo) {
         puente.diagnosticoEnVivo((e) => { if (e) agregar(e); });
-        document.getElementById('vivo').textContent = 'EN VIVO';
-    } else {
-        document.getElementById('vivo').textContent = 'POLLING';
     }
+    if (puente && puente.diagnosticoSalud) {
+        puente.diagnosticoSalud((d) => { if (d) pintarVigilancia(d); });
+    }
+})();
 </script>
 </body>
 </html>

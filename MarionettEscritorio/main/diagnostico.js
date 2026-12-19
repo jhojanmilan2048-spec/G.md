@@ -105,5 +105,127 @@ function contar(area) {
 /** Solo para pruebas: arranque limpio. */
 function _reiniciar() { entradas = []; }
 
+/* ------------------------------------------------------------------ */
+/* E18 — VIGILANCIA ACTIVA: el logcat vigila todas las funciones       */
+/* ------------------------------------------------------------------ */
+
+const UMBRAL_LENTA_MS = 5000;   // una llamada más lenta que esto = aviso W
+const vigias = new Map();       // nombre → fn(ahoraMs) → 'ok' | {estado, detalle}
+const salud = new Map();        // nombre → {nombre, estado, detalle, ultimaMs, fallas}
+const latidos = new Map();      // nombre → último latido (relojes)
+const actividad = new Map();    // nombre → {llamadas, fallos, ultimoMs}
+
+/** Registra una función a vigilar (sondeo cada ciclo de chequeo). */
+function vigilar(nombre, fn) {
+    if (typeof nombre === 'string' && typeof fn === 'function') vigias.set(nombre, fn);
+}
+
+/** Latido de un reloj/loop: si deja de latir, la vigilancia lo detecta. */
+function latir(nombre) { latidos.set(nombre, Date.now()); }
+function latidoDe(nombre) { return latidos.get(nombre) || 0; }
+
+/**
+ * Envuelve CUALQUIER función (canales IPC, loops): cuenta llamadas y
+ * fallos, manda la excepción al log con su pila y avisa si tarda más
+ * de umbral. `op.relanzar=false` traga el error (canales `on`, donde
+ * nadie consume la promesa); por defecto relanza para no cambiar el
+ * contrato de `handle`.
+ */
+function envolver(nombre, fn, op) {
+    const o = op || {};
+    const umbral = typeof o.umbralMs === 'number' ? o.umbralMs : UMBRAL_LENTA_MS;
+    const relanzar = o.relanzar !== false;
+    return function (...args) {
+        const t0 = Date.now();
+        const marcar = (ok, error) => {
+            const dur = Date.now() - t0;
+            const a = actividad.get(nombre) || { llamadas: 0, fallos: 0, ultimoMs: 0 };
+            a.llamadas += 1;
+            a.ultimoMs = Date.now();
+            if (!ok) { a.fallos += 1; a.ultimoFalloMs = a.ultimoMs; }
+            actividad.set(nombre, a);
+            if (!ok) {
+                const e = error || new Error('desconocido');
+                e._vigilado = true;   // el capturador global no lo duplique
+                reg(nombre, 'excepción: ' + String(e.message || e), e.stack, 'E');
+            } else if (dur > umbral) {
+                reg(nombre, 'lenta: ' + dur + ' ms', null, 'W');
+            }
+        };
+        let r;
+        try { r = fn.apply(this, args); }
+        catch (e) {
+            marcar(false, e);
+            if (relanzar) throw e;
+            return undefined;
+        }
+        if (r && typeof r.then === 'function') {
+            return r.then(
+                (v) => { marcar(true); return v; },
+                (e) => {
+                    marcar(false, e);
+                    if (relanzar) throw e;
+                    return undefined;
+                });
+        }
+        marcar(true);
+        return r;
+    };
+}
+
+/** «Qué funciones se están usando y cuáles fallan»: actividad por canal. */
+function actividadResumen() {
+    return [...actividad.entries()]
+        .map(([nombre, a]) => ({ nombre, llamadas: a.llamadas, fallos: a.fallos,
+            ultimoMs: a.ultimoMs || 0, ultimoFalloMs: a.ultimoFalloMs || 0 }))
+        .sort((x, y) => (y.fallos - x.fallos) || (y.llamadas - x.llamadas) ||
+            (y.ultimoMs - x.ultimoMs));
+}
+
+function saludLista() { return [...salud.values()].map((s) => ({ ...s })); }
+
+/**
+ * Corre TODOS los vigías. Detección de fallas SIN spam: solo escribe en
+ * el log cuando el ESTADO CAMBIA (falla nueva, o recuperación tras
+ * falla); la caída continua sube el contador, no la línea.
+ */
+async function chequearSalud(ahora) {
+    const ahoraMs = typeof ahora === 'number' ? ahora : Date.now();
+    const lista = [];
+    for (const [nombre, fn] of vigias) {
+        let r;
+        try { r = await fn(ahoraMs); }
+        catch (e) { r = { estado: 'falla', detalle: String((e && e.message) || e) }; }
+        const estado = (r === 'ok' || r == null) ? 'ok'
+            : (r.estado === 'falla' || r.estado === 'lento' || r.estado === 'ok')
+                ? r.estado : 'falla';
+        const detalle = (r && typeof r === 'object' && r.detalle) ? String(r.detalle) : '';
+        const previo = salud.get(nombre);
+        const cambió = !previo || previo.estado !== estado || previo.detalle !== detalle;
+        const registro = {
+            nombre, estado, detalle, ultimaMs: ahoraMs,
+            fallas: (previo ? previo.fallas : 0) + (estado === 'falla' ? 1 : 0)
+        };
+        salud.set(nombre, registro);
+        if (cambió) {
+            if (estado === 'falla') {
+                reg('vigilia', 'FALLA ' + nombre + (detalle ? ': ' + detalle : ''), null, 'E');
+            } else if (estado === 'lento') {
+                reg('vigilia', 'LENTO ' + nombre + (detalle ? ': ' + detalle : ''), null, 'W');
+            } else if (previo && previo.estado !== 'ok') {
+                reg('vigilia', 'RECUPERADA ' + nombre, null, 'I');
+            }
+        }
+        lista.push(registro);
+    }
+    return lista;
+}
+
+function _reiniciarVigilancia() {
+    vigias.clear(); salud.clear(); latidos.clear(); actividad.clear();
+}
+
 module.exports = { reg, leer, resumen, limpiar, contar, limpiarTexto, alRegistrar,
-    normalizarNivel, _reiniciar, TOPE, DEDUPE_MS };
+    normalizarNivel, vigilar, latir, latidoDe, envolver, chequearSalud,
+    actividadResumen, saludLista, UMBRAL_LENTA_MS,
+    _reiniciar, _reiniciarVigilancia, TOPE, DEDUPE_MS };

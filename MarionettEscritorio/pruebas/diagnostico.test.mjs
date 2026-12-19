@@ -160,3 +160,100 @@ test('guardián: el canal en vivo está cableado de punta a punta', () => {
     assert.ok(html.includes('EN VIVO'), 'indicador de vivo ausente');
     assert.ok(!/\p{Extended_Pictographic}/u.test(html), 'sin emojis en el logcat');
 });
+
+/* ------------- E18 — vigilancia activa (logcat vigila) ------------- */
+
+test('envolver: cuenta llamadas, registra la excepción con pila y no duplica', () => {
+    diag._reiniciar(); diag._reiniciarVigilancia();
+    const conError = diag.envolver('chat:enviar', () => {
+        throw new Error('llave mala');
+    }, { relanzar: false });
+    assert.equal(conError(), undefined, 'relanzar:false traga el error');
+    const e = diag.leer().find((x) => x.area === 'chat:enviar');
+    assert.ok(e, 'la excepción llegó al log');
+    assert.equal(e.nivel, 'E');
+    assert.match(e.mensaje, /excepción: llave mala/);
+    assert.match(e.detalle, /at /, 'lleva la pila');
+    const act = diag.actividadResumen().find((a) => a.nombre === 'chat:enviar');
+    assert.equal(act.llamadas, 1);
+    assert.equal(act.fallos, 1);
+    // relanzar:true re-lanza (contrato de handle intacto)
+    const frontal = diag.envolver('x', () => { throw new Error('boom'); });
+    assert.throws(() => frontal(), /boom/);
+});
+
+test('envolver: una llamada lenta genera aviso W (umbral configurable)', () => {
+    diag._reiniciar(); diag._reiniciarVigilancia();
+    const lenta = diag.envolver('voz:transcribir', () => 'ok', { umbralMs: -1 });
+    assert.equal(lenta(), 'ok', 'el retorno pasa intacto');
+    const e = diag.leer().find((x) => x.area === 'voz:transcribir');
+    assert.ok(e, 'aviso de lentitud registrado');
+    assert.equal(e.nivel, 'W');
+    assert.match(e.mensaje, /lenta: \d+ ms/);
+    const act = diag.actividadResumen().find((a) => a.nombre === 'voz:transcribir');
+    assert.equal(act.fallos, 0, 'lento no es fallo');
+});
+
+test('chequearSalud: falla registra UNA vez; la caída solo sube el contador', async () => {
+    diag._reiniciar(); diag._reiniciarVigilancia();
+    let rota = true;
+    diag.vigilar('ojos', () => rota
+        ? { estado: 'falla', detalle: 'sin omni' } : 'ok');
+    await diag.chequearSalud(1000);
+    await diag.chequearSalud(2000);
+    await diag.chequearSalud(3000);
+    const lineas = diag.leer().filter((x) => x.mensaje.indexOf('FALLA ojos') === 0);
+    assert.equal(lineas.length, 1, 'sin spam: una sola línea de falla');
+    const reg = diag.saludLista().find((s) => s.nombre === 'ojos');
+    assert.equal(reg.fallas, 3, 'pero el contador dice la verdad');
+    rota = false;
+    await diag.chequearSalud(4000);
+    assert.ok(diag.leer().some((x) => x.mensaje === 'RECUPERADA ojos' && x.nivel === 'I'),
+        'la recuperación también se entera');
+    assert.equal(diag.saludLista().find((s) => s.nombre === 'ojos').estado, 'ok');
+});
+
+test('latidos: la vigilancia de relojes detecta uno detenido', async () => {
+    diag._reiniciar(); diag._reiniciarVigilancia();
+    diag.latir('pulso'); diag.latir('borde'); diag.latir('iniciativa'); diag.latir('tareas');
+    diag.vigilar('relojes', (t) => {
+        const esperados = [['pulso', 150000], ['borde', 4000],
+            ['iniciativa', 400000], ['tareas', 120000]];
+        const detenidos = esperados
+            .filter(([n, margen]) => t - diag.latidoDe(n) > margen)
+            .map(([n]) => n);
+        return detenidos.length
+            ? { estado: 'falla', detalle: 'sin latir: ' + detenidos.join(', ') } : 'ok';
+    });
+    // latir() usa Date.now real: los chequeos también (tiempo real, no falso)
+    const t0 = Date.now();
+    let s = await diag.chequearSalud(t0);
+    assert.equal(s.find((x) => x.nombre === 'relojes').estado, 'ok', 'todos latiendo');
+    // el borde deja de latir (margen de4 s)
+    s = await diag.chequearSalud(t0 + 5000);
+    const caido = s.find((x) => x.nombre === 'relojes');
+    assert.equal(caido.estado, 'falla');
+    assert.match(caido.detalle, /sin latir: borde/);
+    assert.ok(diag.leer().some((x) => x.mensaje.indexOf('FALLA relojes') === 0));
+});
+
+test('guardián: la vigilancia está cableada (canales envueltos, relojes, UI)', () => {
+    const main = readFileSync(new URL('../main/main.js', import.meta.url), 'utf8');
+    assert.ok(main.includes('diagnostico.envolver(canal, fn'), 'canales sin envolver');
+    assert.ok(main.includes("diagnostico.latir('pulso')"), 'latido del pulso ausente');
+    assert.ok(main.includes("diagnostico.latir('borde')"), 'latido del borde ausente');
+    assert.ok(main.includes("diagnostico.latir('iniciativa')"), 'latido de iniciativa ausente');
+    assert.ok(main.includes("diagnostico.latir('tareas')"), 'latido de tareas ausente');
+    assert.ok(main.includes('function instalarVigilancia'), 'vigilancia no instalada');
+    assert.ok(main.includes("diagnostico.vigilar('cerebro'"), 'sonda del cerebro ausente');
+    assert.ok(main.includes("diagnostico.vigilar('ojos'"), 'sonda de los ojos ausente');
+    assert.ok(main.includes('instalarVigilancia();'), 'no se arranca en el arranque');
+    assert.ok(main.includes("webContents.send('diagnostico:salud'"), 'empuje de salud ausente');
+    const preload = readFileSync(new URL('../preload/preload.js', import.meta.url), 'utf8');
+    assert.ok(preload.includes('diagnosticoSalud'), 'API de salud del preload ausente');
+    const html = readFileSync(new URL('../renderer/diagnostico.html', import.meta.url), 'utf8');
+    for (const cosa of ['vigilia', 'niv-btn', 'buscar', 'EN VIVO', 'funciones vigiladas']) {
+        assert.ok(html.includes(cosa), 'UI sin: ' + cosa);
+    }
+    assert.ok(!/\p{Extended_Pictographic}/u.test(html), 'sin emojis en la UI');
+});

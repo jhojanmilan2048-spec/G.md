@@ -60,7 +60,9 @@ contextBridge.exposeInMainWorld('escritorio', {
     diagnosticoLimpiar: () => ipcRenderer.send('diagnostico:limpiar'),
     diagnosticoAbrir: () => ipcRenderer.send('diagnostico:abrir'),
     diagnosticoEnVivo: (cb) => ipcRenderer.on('diagnostico:tiempo-real',
-        (_e, entrada) => { if (typeof cb === 'function') cb(entrada); })
+        (_e, entrada) => { if (typeof cb === 'function') cb(entrada); }),
+    diagnosticoSalud: (cb) => ipcRenderer.on('diagnostico:salud',
+        (_e, datos) => { if (typeof cb === 'function') cb(datos); })
 });
 
 /* ------------------------------------------------------------------ */

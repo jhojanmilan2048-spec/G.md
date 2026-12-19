@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.51.1 (E17.1: LOGCAT en tiempo real + depuración extrema del arranque)
+# Marionett Escritorio — v0.52.0 (E18: LOGCAT profesional — vigila TODAS las funciones en tiempo real)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -290,6 +290,28 @@ icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
 
+## Lo nuevo en v0.52.0 (E18 — LOGCAT profesional)
+
+- **Diseño nuevo** (pantalla completa tipo Android): barra con
+  contadores **E/W/I** en vivo, **panel de vigilancia** con el estado de
+  cada pieza (punto verde/amarillo/rojo), barra de herramientas con
+  **filtros de nivel (E/W/I), búsqueda de texto y filtro por área**,
+  columnas HORA · L · TAG · MENSAJE, filas alternas, **Seguir**,
+  Copiar y Limpiar, y pie con «funciones vigiladas / canales con
+  actividad».
+- **Vigilancia ACTIVA (no solo captura pasiva)**:
+  - **Todos los canales IPC pasan por un envoltor** (sin tocar cada
+    registro): cada llamada se **cuenta**, cada excepción va al log con
+    su **pila**, y lo que tarda más de5 s suena **aviso W**.
+  - **Sondas cada10 s** (primer chequeo a los5 s): ventana, bandeja,
+    **relojes** (latidos: si el pulso/borde/iniciativa/tareas deja de
+    latir → FALLA), **cerebro** (clave Groq u Ollama), **habla**
+    (piper.exe), **ojos** (OmniParser) y **disco** (escritura en datos).
+  - **Sin spam**: la falla escribe UNA línea al cambiar de estado; la
+    caída continua solo sube el contador; la recuperación avisa en I.
+  - La ventana de salud se **empuja en vivo** (`diagnostico:salud`).
+- **Suite**:63 archivos, **791/791 ×2, EXIT=0**.
+
 ## Lo nuevo en v0.51.1 (E17.1 — LOGCAT en tiempo real)
 
 - **LOGCAT**: la consola ahora es un log en vivo — cada fallo nuevo se
@@ -483,7 +505,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro) + buscar.js
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    786 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    791 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 
