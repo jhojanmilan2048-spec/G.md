@@ -28,12 +28,14 @@ const GRACIA_TRAS_ACTIVAR = 5000; // ms: tras activarla a mano, no se esconde
  * que dejaba «no se puede activar»).
  */
 function aRect(r) {
-    if (!r) return r;
-    return {
-        x: r.x, y: r.y,
-        ancho: typeof r.ancho === 'number' ? r.ancho : r.width,
-        alto: typeof r.alto === 'number' ? r.alto : r.height
-    };
+    if (!r || typeof r !== 'object') return null;
+    const x = Number(r.x), y = Number(r.y);
+    const ancho = Number(typeof r.ancho === 'number' ? r.ancho : r.width);
+    const alto = Number(typeof r.alto === 'number' ? r.alto : r.height);
+    // ADVERSARIAL: cualquier NaN/undefined → null: geometría corrupta
+    // JAMÁS decide un ocultamiento.
+    if (![x, y, ancho, alto].every(Number.isFinite)) return null;
+    return { x, y, ancho, alto };
 }
 
 /** Borde más cercano del área de trabajo: {borde, gap}. */
@@ -62,6 +64,7 @@ function puntoEnRect(p, rect, margen) {
 function decidirOcultar(rectEntrada, areaEntrada, cursor, op) {
     const rect = aRect(rectEntrada);
     const area = aRect(areaEntrada);
+    if (!rect || !area) return null;   // geometría corrupta → no decide
     const o = op || {};
     const margen = typeof o.margen === 'number' ? o.margen : MARGEN_BORDE;
     const { borde, gap } = bordeMasCercano(rect, area);
@@ -80,6 +83,7 @@ function decidirMostrar(cursor, estado, op) {
     const radio = typeof op === 'object' && op && typeof op.radio === 'number'
         ? op.radio : RADIO_MUESTRA;
     const a = aRect(estado.area);
+    if (!a) return false;   // área corrupta → nunca muestra
     const dentroDeTramo = (v, inicio, largo) => v >= inicio - radio && v <= inicio + largo + radio;
     switch (estado.borde) {
         case 'izquierdo':

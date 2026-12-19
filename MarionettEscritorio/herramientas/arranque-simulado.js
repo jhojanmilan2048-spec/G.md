@@ -91,6 +91,56 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
     disparar('ventana:solida');
     disparar('ventana:fantasma');
 
+    // --- ADVERSARIAL: cargas hostiles por IPC ---
+    if (process.argv.includes('--ataque')) {
+        console.log('modo ataque: cargas hostiles por IPC...');
+        const inv = async (canal, ...args) => {
+            const f = manejadores.get(canal);
+            if (!f) return;
+            try { return await f({}, ...args); }
+            catch (e) { console.log('  ' + canal + ' rechazó (esperado):', String(e.message || e).slice(0, 90)); }
+        };
+        const dis = (canal, ...args) => {
+            const f = oyentes.get(canal);
+            if (!f) return;
+            try { f({}, ...args); }
+            catch (e) { console.log('  ' + canal + ' lanzó (NO esperado):', String(e.stack || e).slice(0, 300)); }
+        };
+        //1. config envenenada (debía tumbar el próximo arranque)
+        await inv('config:guardar', { ventana: { x: 'hack', ancho: 'boom', y: null } });
+        await inv('config:guardar', { __proto__: { polluted: true }, constructor: 'x' });
+        const cfg = await inv('config:leer');
+        const vv = (cfg && cfg.ventana) || {};
+        const malos = ['x', 'y', 'ancho', 'alto'].filter((k) =>
+            vv[k] !== undefined && !(typeof vv[k] === 'number' && Number.isFinite(vv[k])));
+        console.log('  geometría envenenada que persistió:', malos.length ? malos : 'ninguna');
+        console.log('  prototipo polluto:', {}.polluted !== undefined ? 'SÍ (FALLO)' : 'no');
+        //2. pensamiento con JSON basura
+        dis('motor:pensamiento', '{{{ no es json');
+        dis('motor:pensamiento', null);
+        dis('motor:pensamiento', JSON.stringify({ texto: 'x'.repeat(100000) }));
+        //3. toques con NaN y coordenadas absurdas
+        dis('avatar:toque', NaN, NaN);
+        dis('avatar:toque', -99999, 99999);
+        dis('avatar:toque', Infinity, 0);
+        //4. ráfaga de doble clic (20 en50 ms)
+        for (let i = 0; i < 20; i++) dis('avatar:dobleToque');
+        //5. solido/fantasma en ráfaga
+        for (let i = 0; i < 10; i++) { dis('ventana:solida'); dis('ventana:fantasma'); }
+        //6. voz con cargas corruptas
+        await inv('voz:transcribir', { base64: '!!!no-base64!!!', formato: 'webm' });
+        await inv('voz:transcribir', { base64: 'A'.repeat(5000000), formato: 'webm' });
+        await inv('voz:transcribir', null);
+        await inv('chat:enviar', null);
+        await inv('chat:enviar', 'x'.repeat(200000));
+        //7. animaciones con rutas hostiles
+        await inv('animaciones:importar', ['../../../etc/passwd', 'C:\\Windows\\System32\\config']);
+        await inv('animaciones:listar');
+        //8. dobleToque mientras mira + reloj invertido simulado ya cubierto en unit
+        await dormir(1500);
+        console.log('  ataques lanzados.');
+    }
+
     await dormir(2500);   // segundo tick del borde + microtareas
 
     // --largo: deja correr relojes que tardan (tareas30 s, pulso60 s)

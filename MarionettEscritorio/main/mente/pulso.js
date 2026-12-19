@@ -78,10 +78,13 @@ function franjaDe(hora) {
 
 /** Prompt del gesto con el contexto real del momento. */
 function armarEncargo(tipo, ctx) {
+    // ADVERSARIAL: ctx ausente o basura jamás lanza (el pulso no muere).
+    ctx = (ctx && typeof ctx === 'object') ? ctx : {};
+    const horaTexto = ctx.horaTexto == null ? '' : String(ctx.horaTexto);
     const partes = ['GESTO: ' + (tipo === 'saludo'
             ? 'saludo al encender (a la hora que diga HORA LOCAL: puede ser mañana, tarde o noche)'
             : 'comentario espontáneo de compañera'),
-        'HORA LOCAL: ' + ctx.horaTexto +
+        'HORA LOCAL: ' + horaTexto +
             (typeof ctx.hora === 'number' ? ' — es de ' + franjaDe(ctx.hora) + '; si mencionas el momento del día, es ESTE' : '')];
     // C10: ánimo real (clima + interacciones del día) — si dice
     // «todo tranquilo» el LLM no inventa drama.

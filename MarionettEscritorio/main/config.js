@@ -125,7 +125,7 @@ function leerConfig(dirDatos) {
         return {
             ...CONFIG_POR_DEFECTO,
             ...datos,
-            ventana: { ...CONFIG_POR_DEFECTO.ventana, ...(datos.ventana || {}) }
+            ventana: sanitizarVentana({ ...CONFIG_POR_DEFECTO.ventana, ...(datos.ventana || {}) })
         };
     } catch (_e) {
         return { ...CONFIG_POR_DEFECTO, ventana: { ...CONFIG_POR_DEFECTO.ventana } };
@@ -136,12 +136,29 @@ function leerConfig(dirDatos) {
  * Guarda la configuración (escritura atómica: tmp + rename) y la devuelve
  * ya fusionada. Solo persiste claves conocidas para no acumular basura.
  */
+/**
+ * ADVERSARIAL: la geometría SOLO admite números finitos. Un string en
+ * x/ancho (config envenenada por IPC) tumbaba el próximo arranque:
+ * BrowserWindow recibe width:'boom' y revienta.
+ */
+function sanitizarVentana(v) {
+    const src = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+    const limpio = {};
+    for (const k of ['x', 'y', 'ancho', 'alto']) {
+        if (typeof src[k] === 'number' && Number.isFinite(src[k])) limpio[k] = src[k];
+    }
+    return limpio;
+}
+
 function guardarConfig(dirDatos, cambios) {
     const actual = leerConfig(dirDatos);
     const nueva = {
         ...actual,
         ...filtrarClavesConocidas(cambios),
-        ventana: { ...actual.ventana, ...((cambios && cambios.ventana) || {}) }
+        ventana: sanitizarVentana({ ...actual.ventana,
+            ...((cambios && cambios.ventana &&
+                typeof cambios.ventana === 'object' && !Array.isArray(cambios.ventana))
+                ? cambios.ventana : {}) })
     };
     fs.mkdirSync(dirDatos, { recursive: true });
     const tmp = rutaConfig(dirDatos) + '.tmp';

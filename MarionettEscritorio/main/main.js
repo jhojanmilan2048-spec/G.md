@@ -1139,11 +1139,15 @@ function iniciarRelojTareas() {
 function crearVentanaAvatar() {
     ultimaMovidaAvatar = 0;   // ventana nueva: sin movida esta sesión no se esconde sola
     const config = leerConfig(dirDatos);
+    // ADVERSARIAL: aunque el disco venga envenenado, la geometría que
+    // llega a BrowserWindow SIEMPRE es finita (nunca string/NaN).
+    const vv = (config.ventana && typeof config.ventana === 'object') ? config.ventana : {};
+    const num = (v, defecto) => (typeof v === 'number' && Number.isFinite(v)) ? v : defecto;
     ventanaAvatar = new BrowserWindow({
-        width: config.ventana.ancho || 420,
-        height: config.ventana.alto || 640,
-        x: config.ventana.x == null ? undefined : config.ventana.x,
-        y: config.ventana.y == null ? undefined : config.ventana.y,
+        width: num(vv.ancho, 420),
+        height: num(vv.alto, 640),
+        x: num(vv.x, undefined),
+        y: num(vv.y, undefined),
         transparent: true,
         frame: false,
         resizable: true,

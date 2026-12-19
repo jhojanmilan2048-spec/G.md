@@ -18,8 +18,10 @@
  */
 function debeCortar(accion, hablando) {
     if (!hablando) return false;
-    if (!accion || accion === 'ignorar') return false;
-    return true;
+    // ADVERSARIAL: solo las acciones CONOCIDAS cortan; cualquier basura
+    // (objeto, booleano, mayúsculas, basura) no interrumpe jamás.
+    const a = String(accion == null ? '' : accion).trim().toLowerCase();
+    return a === 'atender' || a === 'despertar';
 }
 
 module.exports = { debeCortar };

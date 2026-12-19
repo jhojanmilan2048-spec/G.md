@@ -15,8 +15,11 @@ const ENFRIAMIENTO_MS = 15000; // una mirada cada15 s como máximo
 function puedeMirar(ahoraMs, ultimaMs, mirando, enfriamiento) {
     const espera = typeof enfriamiento === 'number' ? enfriamiento : ENFRIAMIENTO_MS;
     if (mirando) return false;
-    if (typeof ultimaMs !== 'number' || ultimaMs <= 0) return true;
-    return (ahoraMs - ultimaMs) >= espera;
+    // ADVERSARIAL: tiempo no finito → no se arriesga una mirada.
+    if (!Number.isFinite(ahoraMs)) return false;
+    const ult = Number.isFinite(ultimaMs) ? ultimaMs : 0;
+    if (ult <= 0) return true;
+    return (ahoraMs - ult) >= espera;
 }
 
 /**

@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.52.0 (E18: LOGCAT profesional — vigila TODAS las funciones en tiempo real)
+# Marionett Escritorio — v0.52.1 (E19: tests adversariales —8 bugs reales cazados y corregidos)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -290,6 +290,40 @@ icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
 
+## Lo nuevo en v0.52.1 (E19 — tests adversariales)
+
+Batería de ataques de borde contra TODO (`pruebas/adversarial.test.mjs`,
+14 tests) + inyección de cargas hostiles por IPC contra el arranque real
+simulado. **8 bugs reales encontrados y corregidos**:
+
+1. **Config envenenada tumbaba el arranque**: `config:guardar` aceptaba
+   `ventana: {x:'hack'}` y al reabrir, BrowserWindow recibía `width`
+   string → revienta. Ahora la geometría SOLO admite números finitos
+   (al guardar, al leer y de nuevo en `crearVentanaAvatar`).
+2. **Geometría corrupta decidía a ciegas**: rect NaN/vacío en el borde
+   podía devolver una decisión al azar (o lanzar). `aRect` exige
+   números finitos; corrupto → `null` (no decide, no muestra).
+3. **Reloj retroceso (NTP) corrompía el log**: fusionaba líneas
+   distintas e invertía marcas. Ahora el tiempo del log es monótono.
+4. **Clima con espacios/mayúsculas no contaba** (`' LLUVIA '`) y
+   `eventosHoy: Infinity` producía carisma `Infinity`. Trim + finito.
+5. **Interrupción cortaba con cualquier cosa**: ahora SOLO cortan
+   `atender`/`despertar` (normalizados); basura, objetos o booleanos
+   jamás interrumpen su voz.
+6. **El pulso moría con `ctx` ausente**: `armarEncargo(tipo, undefined)`
+   lanzaba. Defensivo.
+7. **La mirada se disparaba con tiempos NaN/Infinity**: ahora tiempo no
+   finito = no se arriesga (y un `ultimaMs` corrupto se trata como
+   «nunca miró»).
+8. **El envoltor de canales no aguantaba thenables rotos** (`.then` que
+   lanza en sincrónico).
+
+- Inyección por IPC (`--ataque`): config envenenada, `__proto__`,
+  JSON basura, `avatar:toque` NaN/Infinity, ráfaga de20 dobles clics,
+  voz con5 MB de base64, rutas hostiles → **cero excepciones, cero
+  prototipos pollutos, geometría limpia**.
+- **Suite**:64 archivos, **805/805 ×2, EXIT=0**.
+
 ## Lo nuevo en v0.52.0 (E18 — LOGCAT profesional)
 
 - **Diseño nuevo** (pantalla completa tipo Android): barra con
@@ -505,7 +539,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro) + buscar.js
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    791 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    805 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 

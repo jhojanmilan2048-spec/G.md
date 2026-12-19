@@ -1854,3 +1854,26 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   memoria (`t[:idx]+seg` sin conservar el resto) — corregido con
   assert de integridad (`count('let bandejaDiag')===1`) tras cada
   paso. Versiones →0.52.0.
+
+---
+
+## E19 — v0.52.1 (19/12): tests adversariales —8 bugs reales
+
+- **Petición**: «haz un test adversarial de todo, busca errores y
+  posibles fallas».
+- **`pruebas/adversarial.test.mjs`** (14 tests): config envenenada,
+  proto pollution, geometría NaN, reloj que retrocede,10 MB de mensaje,
+  clima hostil, acciones de voz basura, ctx ausente, miradas NaN,
+  meteo con JSON roto, transcripciones de500 KB, picos de toques,
+  thenables rotos.
+- **8 bugs cazados y corregidos** (detalle en LEEME E19): F1 config
+  `ventana` sin sanitizar (brickeaba el arranque), F2 borde decidía con
+  NaN, F3 reloj NTP invertía el log, F4 clima sin trim + carisma
+  Infinity, F5 interrupción cortaba con basura, F6 pulso moría sin ctx,
+  F7 mirada con NaN, F8 envoltor sin thenable roto.
+- **`herramientas/arranque-simulado.js --ataque`**: inyecta cargas
+  hostiles por IPC contra el main real (config, proto, pensamiento
+  JSON roto, toques NaN, ráfaga de dobles clics, voz5 MB, rutas
+  hostiles) → cero excepciones; la vigilancia cayó en vivo
+  (FALLA cerebro/ojos) como corresponde.
+- **Suite**:64 archivos, **805/805 ×2**. Versiones →0.52.1.

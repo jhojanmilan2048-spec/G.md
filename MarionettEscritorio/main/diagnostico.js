@@ -61,8 +61,11 @@ function reg(area, mensaje, detalle, nivel) {
     const m = limpiarTexto(mensaje, MENSAJE_TOPE) || '(sin mensaje)';
     const d = detalle == null ? '' : limpiarTexto(detalle, DETALLE_TOPE);
     const n = normalizarNivel(nivel);
-    const ahora = Date.now();
+    let ahora = Date.now();
     const ultima = entradas[entradas.length - 1];
+    // ADVERSARIAL: si el reloj retrocede (NTP), se ancla al último ms:
+    // el orden del log jamás se invierte y el dedupe sigue coherente.
+    if (ultima && ahora < ultima.ms) ahora = ultima.ms;
     if (ultima && ultima.area === a && ultima.mensaje === m &&
             ahora - ultima.ms < DEDUPE_MS) {
         ultima.veces += 1;
@@ -160,13 +163,20 @@ function envolver(nombre, fn, op) {
             return undefined;
         }
         if (r && typeof r.then === 'function') {
-            return r.then(
-                (v) => { marcar(true); return v; },
-                (e) => {
-                    marcar(false, e);
-                    if (relanzar) throw e;
-                    return undefined;
-                });
+            try {
+                return r.then(
+                    (v) => { marcar(true); return v; },
+                    (e) => {
+                        marcar(false, e);
+                        if (relanzar) throw e;
+                        return undefined;
+                    });
+            } catch (e) {
+                // thenable roto: el .then lanza en sincrónico
+                marcar(false, e);
+                if (relanzar) throw e;
+                return undefined;
+            }
         }
         marcar(true);
         return r;

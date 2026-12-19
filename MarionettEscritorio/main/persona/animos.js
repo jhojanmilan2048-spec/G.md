@@ -24,8 +24,12 @@ const PISO = 0;
 const LLUVIAS = ['lluvia', 'tormenta', 'llovizna', 'chubascos'];
 const SOLES = ['soleado', 'despejado', 'despejado'];
 
-function esLluvia(clima) { return LLUVIAS.includes(String(clima || '').toLowerCase()); }
-function esSoleado(clima) { return SOLES.includes(String(clima || '').toLowerCase()); }
+function esLluvia(clima) {
+    return LLUVIAS.includes(String(clima || '').trim().toLowerCase());
+}
+function esSoleado(clima) {
+    return SOLES.includes(String(clima || '').trim().toLowerCase());
+}
 
 /** Medianoche local del día de `ahoraMs` (el reinicio del amanecer). */
 function medianoche(ahoraMs) {
@@ -51,7 +55,9 @@ function horasSinTocar(tsLista, ahoraMs) {
 /** Carisma del día: pasos de hoy × alfa del clima + bonus, piso cero. */
 function carisma(datos) {
     const d = datos || {};
-    const n = Math.max(0, Number(d.eventosHoy) || 0);
+    // ADVERSARIAL: NaN/Infinity de eventos →0 (el carisma SIEMPRE finito)
+    const crudo = Number(d.eventosHoy);
+    const n = Number.isFinite(crudo) ? Math.max(0, crudo) : 0;
     const alfa = esLluvia(d.clima) ? ALFA_LLUVIA : 1;
     const horas = Number(d.horasSinTocar);
     // Infinity = nunca la tocaron → también cuenta como «sin tocar24 h»
