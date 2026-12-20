@@ -1951,3 +1951,7 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   exclusión mutua 4 bordes ×33×18 cursor; lógica normal) + guardián
   de latido en diagnostico.test.
 - **Suite**:66 archivos, **817/817 ×2**; harness limpio.
+
+- **E22 CERRADO**:817/817 ×2; ZIP186 SHA `7f35f68d…`; commit `b057887`
+  pushado; release `escritorio-v0.55.0` verificada (target `b057887`,
+  assets `[]`) → entregado por raw.
