@@ -1877,3 +1877,27 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   hostiles) → cero excepciones; la vigilancia cayó en vivo
   (FALLA cerebro/ojos) como corresponde.
 - **Suite**:64 archivos, **805/805 ×2**. Versiones →0.52.1.
+
+---
+
+## E20 — v0.53.0 (20/12): test universal de todo
+
+- **Petición**: «haz un test universal de todo… hay demasiados bugs;
+  realiza varias pruebas de todo».
+- **Barrido** `herramientas/barrido-universal.js`: carga los83
+  módulos de main/ (electron-mock, chdir a tmp para no ensuciar) y
+  llama cada export con19 entradas hostiles → **545 funciones,
+  1612 lanzamientos**, reporte agrupado. Bug propio del barrido:
+  `describe()` invocaba el toString hostil → envuelto.
+- **Bugs reales de la clase hang** (antes: colgaban/OOM la app):
+  `xlsx.letraCol(Infinity)` (for con n/26 que no baja) y
+  `editora.atempoCadena(Infinity|0|1e300)` (dobles while + cadena de
+  10 KB) — ambos acotados.
+- **Triage de los1612**: la mayoría son contratos de inyección (io,
+  deps, structs) no alcanzables con datos de usuario — documentado en
+  el test; los alcanzables (T3) todos verdes tras los fixes.
+- **`pruebas/universal.test.mjs`**: T1 carga total, T2 anti-hang con
+  hijo+timeout, T3 batería estricta23 blancos de usuario, T4 fuzz
+  mulberry32 semilla fija (500×12), T5 cobertura de archivos.
+- Guardián de emojis cazó mis propios literales → escapes `\u{...}`.
+- **Suite**:65 archivos, **810/810 ×2**. Versiones →0.53.0.

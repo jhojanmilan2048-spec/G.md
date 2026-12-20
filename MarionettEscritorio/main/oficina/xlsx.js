@@ -62,8 +62,15 @@ function nombreHoja(n, i) {
 
 /** Columna 0-based → letra de Excel (0→A, 25→Z, 26→AA…). */
 function letraCol(i) {
+    // ADVERSARIAL/UNIVERSAL: con Infinity el piso n/26 no baja NUNCA →
+    // bucle infinito → OOM y la app colgada. Tope real de Excel:16384
+    // columnas (índice0..16383). Fuera de rango o no finito → ''.
+    const idx = Number(i);
+    if (!Number.isFinite(idx) || idx < 0 || idx > 16383) return '';
     let s = '';
-    for (let n = i; n >= 0; n = Math.floor(n / 26) - 1) s = String.fromCharCode(65 + (n % 26)) + s;
+    for (let n = Math.floor(idx); n >= 0; n = Math.floor(n / 26) - 1) {
+        s = String.fromCharCode(65 + (n % 26)) + s;
+    }
     return s;
 }
 

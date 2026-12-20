@@ -70,8 +70,15 @@ function escaparDrawtext(texto) {
 
 /** Cadena atempo válida (cada etapa acepta solo 0.5–2.0). */
 function atempoCadena(factor) {
+    // ADVERSARIAL/UNIVERSAL: con Infinity el primer while nunca baja
+    // (Infinity/2 = Infinity) y con0 el segundo nunca sube (0*2 = 0):
+    // bucle infinito → la app colgada. Factor no finito o <=0 →1.0.
+    let f = Number(factor);
+    if (!Number.isFinite(f) || f <= 0) f = 1;
+    // Rango útil:1/64 …64 (má6 doblajes por lado). Un1e300 generaba
+    // ~1000 etapas = cadena de10 KB inservible para ffmpeg.
+    f = Math.min(64, Math.max(1 / 64, f));
     const etapas = [];
-    let f = factor;
     while (f > 2) { etapas.push('atempo=2.0'); f /= 2; }
     while (f < 0.5) { etapas.push('atempo=0.5'); f *= 2; }
     etapas.push('atempo=' + (Math.round(f * 1000) / 1000));

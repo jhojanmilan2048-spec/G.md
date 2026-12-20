@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.52.1 (E19: tests adversariales —8 bugs reales cazados y corregidos)
+# Marionett Escritorio — v0.53.0 (E20: test universal de todo — barrido de83 módulos y545 funciones)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -290,6 +290,33 @@ icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
 
+## Lo nuevo en v0.53.0 (E20 — test universal de todo)
+
+Barrido automático del producto COMPLETO (`herramientas/
+barrido-universal.js` + `pruebas/universal.test.mjs`):
+
+- **Alcance**: **83 módulos** de `main/` cargados (0 rotos) y **545
+  funciones** llamadas con19 entradas hostiles cada una → **1612
+  lanzamientos** triados a mano (contratos de inyección vs bugs reales).
+- **Clase hang cazada** (colgaba la app de verdad):
+  1. `xlsx.letraCol(Infinity)` → **bucle infinito → OOM** (el piso
+     n/26 nunca bajaba). Acotado al rango real de Excel (0–16383).
+  2. `editora.atempoCadena(Infinity)` → **bucle infinito**; con `0`
+     el segundo bucle también; y `1e300` generaba una cadena de **10
+     KB** inservible. Factor no finito/≤0 →1.0; rango útil1/64…64.
+- **Test universal5 pruebas**:
+  - **T1** todos los módulos cargan (con Electron emulado);
+  - **T2** los bucles acotados NO cuelgan (hijo con timeout5 s — si
+    algún bucle volviera a infinito, el test falla en vez de colgarse);
+  - **T3** batería estricta en **23 blancos de entrada de usuario**
+    (interpretes de chat, voz, recordatorios, seguridad, xlsx…);
+  - **T4 fuzz determinista**: **500 cadenas hostiles ×12 parsers**
+    (misma semilla = mismas cadenas: mulberry32);
+  - **T5 cobertura**: ningún archivo de `main/` queda fuera.
+- El guardián de emojis cazó literales en la propia batería →
+  reescritos como escapes (la regla es para TODO, incluidos tests).
+- **Suite**:65 archivos, **810/810 ×2, EXIT=0**.
+
 ## Lo nuevo en v0.52.1 (E19 — tests adversariales)
 
 Batería de ataques de borde contra TODO (`pruebas/adversarial.test.mjs`,
@@ -539,7 +566,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro) + buscar.js
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    805 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    810 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 
