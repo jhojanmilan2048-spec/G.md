@@ -1927,3 +1927,7 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   lectura intactas; excepción y lentitud en log con nombre + actividad
   contando; instrumentarCache real sobre xlsx + latido visible.
 - **Suite**:65 archivos, **813/813 ×2**; harness y `--ataque` limpios.
+
+- **E21 CERRADO**:813/813 ×2; ZIP186 SHA `6900657d…`; commit `d815eed`
+  pushado; release `escritorio-v0.54.0` verificada (target `d815eed`,
+  assets `[]`) → entregado por raw.
