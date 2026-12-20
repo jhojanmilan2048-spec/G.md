@@ -84,3 +84,49 @@ test('GUARDIÁN: toda clave que el código guarda EXISTE en CONFIG_POR_DEFECTO (
     }
     assert.deepEqual(culpables, [], 'claves que guardarConfig BOTARÍA en silencio: ' + culpables.join(', '));
 });
+
+/* E23 — ALTURA CON LA RUEDA DEL MOUSE */
+
+test('E23: subir la rueda hace más alta la ventana; bajar, más baja (proporcional)', () => {
+    const { tamanoPorRueda } = require('../main/config.js')
+    const base = tamanoPorRueda(640, -100)   // una muesca hacia arriba
+    assert.ok(base && base.alto > 640, 'crece: ' + JSON.stringify(base))
+    const baja = tamanoPorRueda(640, 100)
+    assert.ok(baja && baja.alto < 640, 'baja: ' + JSON.stringify(baja))
+    // Monótono: más muescas = más alto
+    const tres = tamanoPorRueda(640, -300)
+    assert.ok(tres.alto > base.alto, 'acumula')
+    // Proporción de C6 (640/420) dentro del redondeo de a10 del ancho
+    const ratio = base.alto / base.ancho
+    assert.ok(Math.abs(ratio - 640 / 420) < 0.03, 'proporción: ' + ratio)
+})
+
+test('E23: acotado a los mismos límites que el slider (TAMANO_MIN/MAX)', () => {
+    const { tamanoPorRueda, tamanoProporcional, TAMANO_MAX, TAMANO_MIN } =
+        require('../main/config.js')
+    const max = tamanoPorRueda(640, -100000)
+    assert.deepEqual(max, tamanoProporcional(TAMANO_MAX), 'techo = slider')
+    const min = tamanoPorRueda(640, 100000)
+    assert.deepEqual(min, tamanoProporcional(TAMANO_MIN), 'suelo = slider')
+})
+
+test('E23: rueda basura → null (no toca la ventana)', () => {
+    const { tamanoPorRueda } = require('../main/config.js')
+    assert.equal(tamanoPorRueda(640, NaN), null)
+    assert.equal(tamanoPorRueda(640, 'x'), null)
+    assert.equal(tamanoPorRueda(640, 0), null, 'muesca nula = nada')
+    assert.equal(tamanoPorRueda(NaN, -100), null)
+    assert.equal(tamanoPorRueda(undefined, -100), null)
+})
+
+test('E23 guardián: la rueda está cableada de punta a punta', () => {
+    const main = fs.readFileSync(new URL('../main/main.js', import.meta.url), 'utf8')
+    const preload = fs.readFileSync(new URL('../preload/preload.js', import.meta.url), 'utf8')
+    const webview = fs.readFileSync(new URL('../renderer/AvatarWebView.html', import.meta.url), 'utf8')
+    assert.ok(main.includes("ipcMain.on('avatar:rueda'"), 'main escucha avatar:rueda')
+    assert.ok(main.includes('tamanoPorRueda('), 'main calcula el tamaño')
+    assert.ok(preload.includes('avatarRueda:'), 'preload expone avatarRueda')
+    assert.ok(webview.includes('window.escritorio.avatarRueda('), 'la página envía la rueda')
+    assert.ok(webview.includes('if (mundoOn) return;'), 'modo mundo: manda el zoom E14')
+    assert.ok(webview.includes('#marionett-hilo'), 'el chat scrollea él mismo')
+})

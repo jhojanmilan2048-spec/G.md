@@ -205,6 +205,22 @@ const TAMANO_MAX = 700;
 const ANCHO_BASE = 420;
 const ALTO_BASE = 640;
 
+const PASO_RUEDA = 24;   // px de alto por muesca de rueda (E23)
+
+/**
+ * E23 — ALTURA CON LA RUEDA: deltaY estándar (±100 por muesca); subir la
+ * rueda = más alta. Convierte a ancho proporcional y reaprovecha
+ * tamanoProporcional (mismo acote [TAMANO_MIN, TAMANO_MAX] y redondeo de
+ * a10 que el slider de Configuración). Basura → null: no toca nada.
+ */
+function tamanoPorRueda(altoActual, deltaY) {
+    const alto = Number(altoActual);
+    const dy = Number(deltaY);
+    if (!Number.isFinite(alto) || !Number.isFinite(dy) || dy === 0) return null;
+    const nuevoAlto = alto - (dy / 100) * PASO_RUEDA;
+    return tamanoProporcional((nuevoAlto * ANCHO_BASE) / ALTO_BASE);
+}
+
 function tamanoProporcional(ancho) {
     let a = Number(ancho);
     if (!Number.isFinite(a)) a = ANCHO_BASE;
@@ -213,4 +229,5 @@ function tamanoProporcional(ancho) {
 }
 
 module.exports = { CONFIG_POR_DEFECTO, leerConfig, guardarConfig, rutaConfig,
-    migrarConfig, tamanoProporcional, TAMANO_MIN, TAMANO_MAX };
+    migrarConfig, tamanoProporcional, tamanoPorRueda, PASO_RUEDA,
+    TAMANO_MIN, TAMANO_MAX };

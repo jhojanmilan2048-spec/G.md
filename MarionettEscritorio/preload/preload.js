@@ -62,7 +62,9 @@ contextBridge.exposeInMainWorld('escritorio', {
     diagnosticoEnVivo: (cb) => ipcRenderer.on('diagnostico:tiempo-real',
         (_e, entrada) => { if (typeof cb === 'function') cb(entrada); }),
     diagnosticoSalud: (cb) => ipcRenderer.on('diagnostico:salud',
-        (_e, datos) => { if (typeof cb === 'function') cb(datos); })
+        (_e, datos) => { if (typeof cb === 'function') cb(datos); }),
+    // E23: la rueda del mouse sobre el avatar ajusta su altura.
+    avatarRueda: (dy) => ipcRenderer.send('avatar:rueda', dy)
 });
 
 /* ------------------------------------------------------------------ */

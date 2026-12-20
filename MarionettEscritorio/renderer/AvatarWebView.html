@@ -4976,6 +4976,22 @@ case 'suspirar':
         }, { passive: false });
     })();
 
+    // E23 — ALTURA CON LA RUEDA: sobre el avatar, la rueda sube/baja la
+    // ventana (proporcional, igual que el slider de Configuración). La
+    // rueda solo llega aquí si la ventana está sólida (hover sobre el
+    // avatar); fantasma, atraviesa al escritorio. En modo mundo manda la
+    // E14 (zoom de cámara) y en el chat scrollea el hilo.
+    window.addEventListener('wheel', (ev) => {
+        if (mundoOn) return;
+        const t = ev.target;
+        if (t && typeof t.closest === 'function' &&
+            t.closest('#marionett-hilo, input, textarea, select, button')) return;
+        ev.preventDefault();
+        if (window.escritorio && typeof window.escritorio.avatarRueda === 'function') {
+            window.escritorio.avatarRueda(ev.deltaY);
+        }
+    }, { passive: false });
+
     // ── E13: VIDA PROPIA — su pulso autónomo (port de Android M7.8/M21/
     // M27/M33, adaptado: sin mundo/cuerpo/juego y sin instinto). ─────────
     const VIDA_EMOCION_EXPLICTA = 25;

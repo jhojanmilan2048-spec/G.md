@@ -1955,3 +1955,20 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
 - **E22 CERRADO**:817/817 ×2; ZIP186 SHA `7f35f68d…`; commit `b057887`
   pushado; release `escritorio-v0.55.0` verificada (target `b057887`,
   assets `[]`) → entregado por raw.
+
+---
+
+## E23 — v0.56.0 (20/12): altura con la rueda del mouse
+
+- **Petición**: «que se pueda modificar la altura con la rueda del
+  mouse».
+- **Cadena**: wheel en AvatarWebView (tras E14; `if (mundoOn) return`
+  para no pisar el zoom; guardas de chat/inputs) →
+  `escritorio.avatarRueda` (preload) → IPC `avatar:rueda` →
+  `config.tamanoPorRueda(alto, dy)` puro (paso24 px/muesca, convierte
+  a ancho y reaprovecha `tamanoProporcional` = mismos límites300–700 y
+  redondeo a10) → `setSize` → «recordar» persiste a400 ms.
+- **Tests E23** (4): crece/baja/monótono + proporción640/420; techo y
+  suelo iguales al slider; basura → null; guardián de cableado
+  (main/preload/página). Bloques `<script>` del HTML con `node --check`.
+- **Suite**:66 archivos, **821/821 ×2**; harness y `--ataque` limpios.

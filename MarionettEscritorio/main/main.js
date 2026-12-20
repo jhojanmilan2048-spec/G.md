@@ -24,7 +24,7 @@ const path = require('path');
 const fsNodo = require('fs');
 const { spawn } = require('child_process');
 
-const { leerConfig, guardarConfig, migrarConfig } = require('./config');
+const { leerConfig, guardarConfig, migrarConfig, tamanoPorRueda } = require('./config');
 const razonamiento = require('./razonamiento');
 const groq = require('./groq');
 const animaciones = require('./animaciones');
@@ -2494,6 +2494,22 @@ function registrarIpc() {
                 persona.caricia(Date.now());
                 enMotor('if (window.playGesture) window.playGesture("reir")');
             }
+        }
+    });
+    // E23 — ALTURA CON LA RUEDA: el renderer solo avisa; aquí se calcula
+    // el tamaño proporcional y setSize dispara «recordar» (persiste a los
+    // 400 ms sin escribir el disco en cada muesca).
+    ipcMain.on('avatar:rueda', (_evento, dy) => {
+        try {
+            if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
+            const d = Number(dy);
+            if (!Number.isFinite(d)) return;
+            const tam = ventanaAvatar.getSize();
+            const t = tamanoPorRueda(tam[1], d);
+            if (!t) return;
+            ventanaAvatar.setSize(t.ancho, t.alto);
+        } catch (e) {
+            diagnostico.reg('avatar', 'rueda de tamaño fallida', (e && e.stack) || e);
         }
     });
     ipcMain.on('ventana:ocultar', () => { if (ventanaAvatar) ventanaAvatar.hide(); });

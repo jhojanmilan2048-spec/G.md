@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.55.0 (E22: fix parpadeo de la ventana al cambiar la altura + falso FALLA del reloj de tareas)
+# Marionett Escritorio — v0.56.0 (E23: la ALTURA se ajusta con la rueda del mouse)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -289,6 +289,29 @@ ella) y **se cierra solo a los 7 segundos de no usarlo**. En Windows 11 el
 icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
+
+## Lo nuevo en v0.56.0 (E23 — altura con la rueda del mouse)
+
+**Pétición**: «que se pueda modificar la altura con la rueda del
+mouse».
+
+- **Uso**: pasa el mouse por el avatar (queda sólido) y gira la rueda:
+  **sube = más alta, baja = más baja**, siempre **proporcional** (mismo
+  criterio640/420 y mismos límites300–700 que el slider de
+  Configuración). La geometría la persiste el «recordar» existente
+  (400 ms) — **cero escrituras al disco por muesca**.
+- **La rueda no se pierde**: en **modo mundo** manda la E14 (zoom de
+  cámara); sobre el **chat** scrollea el hilo; en el input, nada. La
+  ventana **fantasma** (clics que atraviesan) ni recibe la rueda:
+  atraviesa al escritorio como antes.
+- **Cableado**: página → `escritorio.avatarRueda` (preload) → IPC
+  `avatar:rueda` → `config.tamanoPorRueda` (puro, testeado) → `setSize`
+  → el resize ya existente recuerda la geometría.
+- **Tests**:4 nuevos — crece/decrece/monótono + proporción; acotado
+  idéntico al slider; basura → null; **guardián de cableado de punta a
+  punta**. Sintaxis de los dos bloques `<script>` del HTML verificada.
+- **Suite**:66 archivos, **821/821 ×2, EXIT=0**; harness y `--ataque`
+  limpios.
 
 ## Lo nuevo en v0.55.0 (E22 — fix: parpadeo al cambiar la altura)
 
@@ -611,7 +634,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro) + buscar.js
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    817 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    821 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 
