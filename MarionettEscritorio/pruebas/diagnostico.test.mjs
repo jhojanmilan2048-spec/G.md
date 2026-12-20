@@ -257,3 +257,60 @@ test('guardián: la vigilancia está cableada (canales envueltos, relojes, UI)',
     }
     assert.ok(!/\p{Extended_Pictographic}/u.test(html), 'sin emojis en la UI');
 });
+
+/* E21 — VIGILANCIA TOTAL (instrumentar todas las funciones de main/) */
+
+test('E21 instrumentar: envuelve sin romper: la función sigue igual, idempotente, clases y solo-lectura intactas', async () => {
+  const d = await import('../main/diagnostico.js')
+    d._reiniciar(); d._reiniciarVigilancia()
+    const mod = { suma: (a, b) => a + b, Clase: class Intocable { metodo() { return 7 } } }
+    Object.defineProperty(mod, 'fija', { value: () => 1, writable: false })
+    const claseAntes = mod.Clase
+    const fijaAntes = mod.fija
+    const n1 = d.instrumentar('prueba', mod)
+    assert.ok(n1 >= 1, 'envuelve al menos la suma')
+    assert.strictEqual(mod.suma(2, 3), 5, 'el comportamiento no cambia')
+    assert.strictEqual(d.instrumentar('prueba', mod), 0, 'idempotente')
+    assert.strictEqual(mod.Clase, claseAntes, 'clases intactas')
+    assert.strictEqual(mod.fija, fijaAntes, 'solo lectura intacta')
+    assert.strictEqual(d.instrumentar('prueba', { noFunciona: 'texto' }), 0, 'no-funciones no se tocan')
+  })
+
+test('E21 envolver: excepción y lentitud quedan en el log con el nombre de la función', async () => {
+  const d = await import('../main/diagnostico.js')
+    d._reiniciar(); d._reiniciarVigilancia()
+    const mod = { mala: () => { throw new Error('boom') } }
+    d.instrumentar('prueba', mod)
+    assert.throws(() => mod.mala(), /boom/, 'relanza: el contrato no cambia')
+    const mala = d.leer().find((e) => e.area === 'prueba.mala')
+    assert.ok(mala, 'el fallo entra al log')
+    assert.strictEqual(mala.nivel, 'E')
+    assert.ok(mala.mensaje.includes('boom'))
+    // lentitud: umbral bajo para no alargar la suite
+    const lenta = d.envolver('prueba.lenta', () => {
+      const t = Date.now(); while (Date.now() - t < 12) {} return 'x'
+    }, { umbralMs: 5 })
+    lenta()
+    const regLenta = d.leer().find((e) => e.area === 'prueba.lenta')
+    assert.ok(regLenta && regLenta.nivel === 'W' && regLenta.mensaje.includes('lenta:'))
+    const act = d.actividadResumen().find((a) => a.nombre === 'prueba.mala')
+    assert.ok(act && act.fallos === 1 && act.llamadas === 1, 'actividad cuenta el fallo')
+  })
+
+test('E21 instrumentarCache cubre main/ y el latido deja constancia visible', async () => {
+  const d = await import('../main/diagnostico.js')
+    const { createRequire } = await import('node:module')
+    const req = createRequire(import.meta.url)
+    const xlsx = req('../main/oficina/xlsx.js')
+    d._reiniciar()
+    const total = d.instrumentarCache()
+    assert.ok(total >= 1, 'al menos xlsx envuelto: ' + total)
+    assert.strictEqual(xlsx.letraCol(0), 'A', 'letraCol sigue devolviendo lo mismo')
+    assert.strictEqual(d.instrumentarCache(), total, 'segunda pasada: nada nuevo (idempotente)')
+    d.latido()
+    const lat = d.leer().find((e) => e.mensaje.includes('funciones vigiladas'))
+    assert.ok(lat, 'el latido entra al log')
+    assert.strictEqual(lat.nivel, 'I')
+    assert.ok(lat.mensaje.includes('sondas'))
+  })
+

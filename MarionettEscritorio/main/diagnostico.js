@@ -113,6 +113,9 @@ function _reiniciar() { entradas = []; }
 /* ------------------------------------------------------------------ */
 
 const UMBRAL_LENTA_MS = 5000;   // una llamada más lenta que esto = aviso W
+const UMBRAL_LLAMADA_MS = 1000; // llamada de módulo más lenta que esto = W (E21)
+const ENVUELTA = Symbol.for('marionett.logcat.envuelta');
+let funcionesVigiladas = 0;
 const vigias = new Map();       // nombre → fn(ahoraMs) → 'ok' | {estado, detalle}
 const salud = new Map();        // nombre → {nombre, estado, detalle, ultimaMs, fallas}
 const latidos = new Map();      // nombre → último latido (relojes)
@@ -183,6 +186,75 @@ function envolver(nombre, fn, op) {
     };
 }
 
+/* E21 — VIGILANCIA TOTAL: TODAS las funciones exportadas de main/. */
+
+/**
+ * Envuelve cada función exportada de un módulo con `envolver`: cuenta
+ * llamadas, registra la excepción con el nombre EXACTO de la función y
+ * avisa si tarda más de UMBRAL_LLAMADA_MS. Idempotente (ENVUELTA); no
+ * toca clases, constructores con prototipo, getters ni propiedades de
+ * solo lectura: el comportamiento no cambia, solo se observa.
+ */
+function instrumentar(nombre, modulo) {
+    if (!modulo || typeof modulo !== 'object') return 0;
+    let n = 0;
+    for (const k of Object.keys(modulo)) {
+        let fn, desc;
+        try {
+            fn = modulo[k];
+            desc = Object.getOwnPropertyDescriptor(modulo, k);
+        } catch (e) { continue; }
+        if (typeof fn !== 'function' || fn[ENVUELTA]) continue;
+        if (!desc || desc.writable === false || desc.get) continue;
+        let texto = '';
+        try { texto = Function.prototype.toString.call(fn); } catch (e) { continue; }
+        if (texto.trimStart().startsWith('class')) continue;
+        const proto = fn.prototype;
+        if (proto && typeof proto === 'object') {
+            const ks = Object.keys(proto).filter((x) => x !== 'constructor');
+            if (ks.length > 0) continue;   // constructor con métodos: no se toca
+        }
+        try {
+            const envuelta = envolver(nombre + '.' + k, fn, { umbralMs: UMBRAL_LLAMADA_MS });
+            envuelta[ENVUELTA] = true;
+            Object.defineProperty(envuelta, 'name', { value: fn.name || k });
+            modulo[k] = envuelta;
+            n += 1;
+        } catch (e) { /* módulo de solo lectura u otro: se salta */ }
+    }
+    return n;
+}
+
+/**
+ * Recorre require.cache y envuelve TODOS los módulos de main/ ya cargados.
+ * Se repite cada60 s desde instalarVigilancia para pillar los que se
+ * cargan perezosamente. Devuelve el total acumulado de funciones.
+ */
+function instrumentarCache() {
+    const sep = require('path').sep;
+    const prefijo = __dirname + sep;
+    for (const ruta of Object.keys(require.cache)) {
+        if (!ruta.startsWith(prefijo) || !ruta.endsWith('.js')) continue;
+        if (ruta === __filename || ruta === prefijo + 'main.js') continue;
+        const m = require.cache[ruta];
+        if (!m || !m.exports) continue;
+        const nombre = ruta.slice(prefijo.length).replace(/\.js$/, '');
+        const n = instrumentar(nombre, m.exports);
+        if (n > 0) funcionesVigiladas += n;
+    }
+    return funcionesVigiladas;
+}
+
+/** Latido visible: aunque no falle nada, el log crece y lo demuestra. */
+function latido() {
+    let llamadas = 0;
+    let fallos = 0;
+    for (const a of actividadResumen()) { llamadas += a.llamadas; fallos += a.fallos; }
+    reg('vigilia', 'latido: ' + funcionesVigiladas + ' funciones vigiladas, ' +
+        llamadas + ' llamadas, ' + fallos + ' fallos, ' + vigias.size + ' sondas',
+        null, 'I');
+}
+
 /** «Qué funciones se están usando y cuáles fallan»: actividad por canal. */
 function actividadResumen() {
     return [...actividad.entries()]
@@ -235,7 +307,11 @@ function _reiniciarVigilancia() {
     vigias.clear(); salud.clear(); latidos.clear(); actividad.clear();
 }
 
+/** Cuántas funciones de main/ están bajo vigilancia (para tests y la UI). */
+function cuantasVigiladas() { return funcionesVigiladas; }
+
 module.exports = { reg, leer, resumen, limpiar, contar, limpiarTexto, alRegistrar,
     normalizarNivel, vigilar, latir, latidoDe, envolver, chequearSalud,
-    actividadResumen, saludLista, UMBRAL_LENTA_MS,
+    actividadResumen, saludLista, instrumentar, instrumentarCache, latido, cuantasVigiladas,
+    UMBRAL_LENTA_MS, UMBRAL_LLAMADA_MS,
     _reiniciar, _reiniciarVigilancia, TOPE, DEDUPE_MS };

@@ -1534,13 +1534,25 @@ function instalarVigilancia() {
         } catch (_e) { /* ventana cerrada entre medias */ }
     };
     if (relojSalud) clearInterval(relojSalud);
+    let ticksSalud = 0;
     relojSalud = setInterval(async () => {
+        ticksSalud += 1;
+        // E21: cada60 s se re-cuentan los módulos (perezosos) y suelta un
+        // latido visible: el log SIEMPRE crece, aunque todo funcione bien.
+        if (ticksSalud % 6 === 0) {
+            try { diagnostico.instrumentarCache(); } catch (_e) { /* best-effort */ }
+            try { diagnostico.latido(); } catch (_e) { /* best-effort */ }
+        }
         try { empujar(await diagnostico.chequearSalud()); }
         catch (e) { diagnostico.reg('vigilia', 'chequeo roto: ' + (e.message || e)); }
     }, 10000);
     setTimeout(async () => {
         try { empujar(await diagnostico.chequearSalud()); } catch (_e) { /* ya */ }
     }, 5000);
+    // E21: vigilancia TOTAL — todas las funciones exportadas de main/ ya
+    // cargadas quedan envueltas (conteo, fallo con nombre, lentitud) y el
+    // primer latido deja constancia en el log desde el arranque.
+    try { diagnostico.instrumentarCache(); diagnostico.latido(); } catch (_e) { /* best-effort */ }
 }
 
 let bandejaDiag = null;

@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.53.0 (E20: test universal de todo — barrido de83 módulos y545 funciones)
+# Marionett Escritorio — v0.54.0 (E21: LOGCAT que SIRVE — vigilancia total de todas las funciones + latido visible)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -290,6 +290,29 @@ icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
 
+## Lo nuevo en v0.54.0 (E21 — el LOGCAT ahora sirve de verdad)
+
+Diagnóstico del «no sirve»: **`envolver` existía pero NUNCA se usaba**
+(el panel de funciones siempre vacío), **no había latido** (app sana =
+silencio = parecía muerto) y **nadie instrumentaba los módulos**. Arreglos:
+
+- **Vigilancia total**: `instrumentar()` envuelve CADA función exportada
+  de TODOS los módulos de `main/` con el envoltor ya existente →
+  cuenta llamadas, registra la excepción con el **nombre exacto de la
+  función** y avisa si tarda más de1 s. Idempotente; no toca clases,
+  constructores, getters ni solo-lectura (el comportamiento no cambia).
+- **`instrumentarCache()`** recorre `require.cache` al arrancar y **cada
+  60 s** (pilla los módulos que se cargan perezosamente).
+- **Latido visible**: cada60 s una línea `I` con «N funciones
+  vigiladas, X llamadas, Y fallos, Z sondas» → **el log SIEMPRE crece**,
+  aunque todo funcione bien (antes: silencio eterno = «está por gusto»).
+- **Trampas del entorno cazadas**: el export con getter `get` rompía el
+  lexer CJS de Node (exports tras el getter invisibles para
+  `import ... named`) → todo shorthand; `describe` no importado en el
+  test → `test()` del archivo.
+- **Suite**:65 archivos, **813/813 ×2, EXIT=0**; harness y `--ataque`
+  limpios (el latido ya aparece en el resumen).
+
 ## Lo nuevo en v0.53.0 (E20 — test universal de todo)
 
 Barrido automático del producto COMPLETO (`herramientas/
@@ -566,7 +589,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro) + buscar.js
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    810 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    813 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 

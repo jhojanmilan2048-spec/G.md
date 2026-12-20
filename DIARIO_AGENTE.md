@@ -1905,3 +1905,25 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
 - **E20 CERRADO**:810/810 ×2; ZIP186 SHA `76e981a2…`; commit `ac5008b`
   pushado; release `escritorio-v0.53.0` verificada (target `ac5008b`,
   assets `[]`) → entregado por raw con el reporte del barrido.
+
+---
+
+## E21 — v0.54.0 (20/12): el LOGCAT «no sirve» → vigilancia total
+
+- **Diagnóstico**: `envolver` (E18) existía pero **nadie lo llamaba**
+  (panel de funciones siempre vacío); sin latido → app sana = silencio
+  = «parece muerto»; `instalarVigilancia` SÍ estaba cableada (7 sondas
+  + relojSalud10 s) pero sin cobertura de funciones.
+- **Fix**: `diagnostico.instrumentar(nombre, modulo)` envuelve cada
+  export con `envolver` (umbral1 s; clases/constructores/getters/solo-
+  lectura se saltan; idempotente con Symbol.for); `instrumentarCache()`
+  barre `require.cache` de main/ al arrancar y cada60 s; `latido()`
+  escribe línea I con contadores cada60 s.
+- **Cazado**: export con `get` en module.exports → cjs-module-lexer
+  deja de leer (exports posteriores invisibles en ESM) → función
+  shorthand `cuantasVigiladas()`; `describe` no importado en
+  diagnostico.test → tests como `test()` top-level.
+- **Tests E21** (3): envuelto sin romper + idempotente + clases/solo-
+  lectura intactas; excepción y lentitud en log con nombre + actividad
+  contando; instrumentarCache real sobre xlsx + latido visible.
+- **Suite**:65 archivos, **813/813 ×2**; harness y `--ataque` limpios.
