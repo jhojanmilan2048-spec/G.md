@@ -61,15 +61,42 @@ function puntoEnRect(p, rect, margen) {
  * @param {{x,y}} cursor            punto del cursor
  * @returns {'izquierdo'|'derecho'|'superior'|'inferior'|null}
  */
+/**
+ * ¿El cursor está en la banda de reaparición de ESE borde? Compartida por
+ * mostrar y ocultar: así las dos decisiones quedan MUTUAMENTE EXCLUYENTES
+ * por construcción (E22 — anti-parpadeo).
+ */
+function cursorEnBorde(borde, areaEntrada, cursor, radio) {
+    const a = aRect(areaEntrada);
+    if (!a) return false;
+    if (!cursor || typeof cursor !== 'object') return false;
+    const x = Number(cursor.x), y = Number(cursor.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return false;
+    const dentroDeTramo = (v, inicio, largo) => v >= inicio - radio && v <= inicio + largo + radio;
+    switch (borde) {
+        case 'izquierdo': return (x - a.x) <= radio && dentroDeTramo(y, a.y, a.alto);
+        case 'derecho': return ((a.x + a.ancho) - x) <= radio && dentroDeTramo(y, a.y, a.alto);
+        case 'superior': return (y - a.y) <= radio && dentroDeTramo(x, a.x, a.ancho);
+        case 'inferior': return ((a.y + a.alto) - y) <= radio && dentroDeTramo(x, a.x, a.ancho);
+        default: return false;
+    }
+}
+
 function decidirOcultar(rectEntrada, areaEntrada, cursor, op) {
     const rect = aRect(rectEntrada);
     const area = aRect(areaEntrada);
     if (!rect || !area) return null;   // geometría corrupta → no decide
     const o = op || {};
     const margen = typeof o.margen === 'number' ? o.margen : MARGEN_BORDE;
+    const radio = typeof o.radio === 'number' ? o.radio : RADIO_MUESTRA;
     const { borde, gap } = bordeMasCercano(rect, area);
     if (gap > margen) return null;                 // lejos del borde
     if (puntoEnRect(cursor, rect, margen)) return null; // aún lo tiene agarrado
+    // E22 — ANTI-PARPADEO: si el cursor está en la banda donde MOSTRARÍA,
+    // ocultar solo provoca el show del siguiente tick (y otro hide al
+    // siguiente): bucle de 400 ms. Mientras el cursor esté ahí, no se
+    // oculta; al alejarse, la lógica normal vuelve a regir.
+    if (cursorEnBorde(borde, area, cursor, radio)) return null;
     return borde;
 }
 
@@ -82,21 +109,7 @@ function decidirMostrar(cursor, estado, op) {
     if (!estado || !estado.borde || !estado.area) return false;
     const radio = typeof op === 'object' && op && typeof op.radio === 'number'
         ? op.radio : RADIO_MUESTRA;
-    const a = aRect(estado.area);
-    if (!a) return false;   // área corrupta → nunca muestra
-    const dentroDeTramo = (v, inicio, largo) => v >= inicio - radio && v <= inicio + largo + radio;
-    switch (estado.borde) {
-        case 'izquierdo':
-            return (cursor.x - a.x) <= radio && dentroDeTramo(cursor.y, a.y, a.alto);
-        case 'derecho':
-            return ((a.x + a.ancho) - cursor.x) <= radio && dentroDeTramo(cursor.y, a.y, a.alto);
-        case 'superior':
-            return (cursor.y - a.y) <= radio && dentroDeTramo(cursor.x, a.x, a.ancho);
-        case 'inferior':
-            return ((a.y + a.alto) - cursor.y) <= radio && dentroDeTramo(cursor.x, a.x, a.ancho);
-        default:
-            return false;
-    }
+    return cursorEnBorde(estado.borde, estado.area, cursor, radio);
 }
 
 /**
@@ -113,5 +126,5 @@ function puedeOcultar(datos) {
     return true;
 }
 
-module.exports = { decidirOcultar, decidirMostrar, bordeMasCercano, puedeOcultar,
+module.exports = { decidirOcultar, decidirMostrar, cursorEnBorde, bordeMasCercano, puedeOcultar,
     MARGEN_BORDE, RADIO_MUESTRA, GRACIA_TRAS_ACTIVAR };

@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.54.0 (E21: LOGCAT que SIRVE — vigilancia total de todas las funciones + latido visible)
+# Marionett Escritorio — v0.55.0 (E22: fix parpadeo de la ventana al cambiar la altura + falso FALLA del reloj de tareas)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -289,6 +289,28 @@ ella) y **se cierra solo a los 7 segundos de no usarlo**. En Windows 11 el
 icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
+
+## Lo nuevo en v0.55.0 (E22 — fix: parpadeo al cambiar la altura)
+
+**Bug reportado**: al modificar la altura del avatar, la ventana
+empieza a parpadear. **Causa**: al hacerla más alta su rectángulo toca
+el borde de la pantalla → entra el «esconderse al borde»; si el cursor
+está en la banda de reaparición (90 px del borde) pero FUERA de la
+ventana, un tick la OCULTABA y el siguiente la MOSTRABA → **bucle de
+400 ms = parpadeo**.
+
+- **Fix en `borde.js`**: la banda de reaparición ahora es UNA sola
+  función (`cursorEnBorde`) compartida por mostrar y ocultar →
+  **exclusión mutua por construcción**: si ocultaría, mostrar sería
+  falso en el mismo instante. Con el cursor en la zona de mostrar, no
+  se oculta (al alejarse, la lógica normal vuelve a regir).
+- **Fix en el LOGCAT**: el reloj de `tareas` solo latía CON tareas
+  vencidas → la sonda «relojes» acusaba `FALLA sin latir: tareas`
+  eterna (lo que se ve en la captura). Ahora late en **cada tick**.
+- **Tests**:3 nuevos (escenario exacto del parpadeo; **rejilla de
+  exclusión mutua** 4 bordes × cursor completo; lógica normal
+  intacta) + guardián del latido de tareas.
+- **Suite**:66 archivos, **817/817 ×2, EXIT=0**.
 
 ## Lo nuevo en v0.54.0 (E21 — el LOGCAT ahora sirve de verdad)
 
@@ -589,7 +611,7 @@ main/mascota/   Modo mascota: zonas, vida propia, recordatorios, geometría
 main/memoria/   Memoria acotada (MEMORIA.md + USUARIO.md con tope duro) + buscar.js
 preload/    Puente seguro + interfaz flotante (no toca el motor)
 renderer/   AvatarWebView.html + librerías + modelo — IDÉNTICO al de Android
-pruebas/    813 pruebas unitarias (node --test pruebas/*.test.mjs)
+pruebas/    817 pruebas unitarias (node --test pruebas/*.test.mjs)
 vision/     los ojos: servidor OmniParser local + instalador verificado
 ```
 

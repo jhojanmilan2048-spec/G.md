@@ -1106,11 +1106,13 @@ function iniciarRelojPulso() {
 function iniciarRelojTareas() {
     if (relojTareas) clearInterval(relojTareas);
     relojTareas = setInterval(async () => {
+        // E22: el latido es del RELOJ, no de las tareas: sin tareas
+        // vencidas no latía y la sonda «relojes» acusaba FALLA eterna.
+        diagnostico.latir('tareas');
         if (pausaGlobal) return;
         const vencidas = programadas.reclamarVencidas(dirDatos, Date.now());
         for (const tarea of vencidas) {
             try {
-            diagnostico.latir('tareas');
                 const config = leerConfig(dirDatos);
                 // 1) ¿Es una orden del Ordenador? Corre en automático
                 //    (el consentimiento se dio al agendarla).

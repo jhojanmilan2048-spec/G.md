@@ -314,3 +314,16 @@ test('E21 instrumentarCache cubre main/ y el latido deja constancia visible', as
     assert.ok(lat.mensaje.includes('sondas'))
   })
 
+
+test('E22 guardián: el reloj de tareas late en CADA tick (no solo con tareas vencidas)', async () => {
+    const fs = await import('node:fs')
+    const ruta = new URL('../main/main.js', import.meta.url)
+    const fuente = fs.readFileSync(ruta, 'utf8')
+    const bloque = fuente.slice(
+        fuente.indexOf('relojTareas = setInterval'),
+        fuente.indexOf('relojTareas = setInterval') + 400)
+    const iLatir = bloque.indexOf("diagnostico.latir('tareas')")
+    const iReclamar = bloque.indexOf('reclamarVencidas')
+    assert.ok(iLatir >= 0, 'el tick de tareas late')
+    assert.ok(iLatir < iReclamar, 'late ANTES de reclamar: sin tareas vencidas también')
+})

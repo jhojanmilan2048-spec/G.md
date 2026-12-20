@@ -1931,3 +1931,23 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
 - **E21 CERRADO**:813/813 ×2; ZIP186 SHA `6900657d…`; commit `d815eed`
   pushado; release `escritorio-v0.54.0` verificada (target `d815eed`,
   assets `[]`) → entregado por raw.
+
+---
+
+## E22 — v0.55.0 (20/12): parpadeo de la ventana al cambiar la altura
+
+- **Reporte**: «al modificar la altura del avatar comienza a parpadear
+  la ventana». **Causa**: altura nueva → rect toca el borde de la
+  pantalla → esconderse-al-borde armado; cursor en la banda de
+  mostrar (90 px) pero fuera de la ventana → hide (tick) / show
+  (siguiente tick) = **bucle de 400 ms**.
+- **Fix**: `borde.cursorEnBorde()` compartida por `decidirOcultar` y
+  `decidirMostrar` → exclusión mutua por construcción; mientras el
+  cursor esté en la zona de mostrar no se oculta.
+- **Fix colateral (captura del usuario)**: `latir('tareas')` estaba
+  DENTRO del for de vencidas → sin tareas no latía → sonda «relojes»
+  FALLA eterna. Ahora late al inicio de cada tick.
+- **Tests E22**:3 en borde.test (escenario exacto; rejilla de
+  exclusión mutua 4 bordes ×33×18 cursor; lógica normal) + guardián
+  de latido en diagnostico.test.
+- **Suite**:66 archivos, **817/817 ×2**; harness limpio.

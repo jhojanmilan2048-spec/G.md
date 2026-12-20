@@ -100,3 +100,53 @@ test('guardián: el fix está cableado en main (movida, gracia y reactivar)', ()
     assert.ok(seg.slice(0, 400).includes('crearVentanaAvatar'),
         'segunda instancia sin ventana debe reabrirla');
 });
+
+/* E22 — ANTI-PARPADEO: ocultar y mostrar no pueden solaparse jamás. */
+
+test('E22: cursor en la banda de reaparición → NO se oculta (el bug del parpadeo)', () => {
+    // Ventana tocando el borde inferior (paso al hacer la avatar MÁS ALTA);
+    // cursor en la banda de mostrar pero FUERA de la ventana: antes
+    // ocultaba en un tick y mostraba en el siguiente → parpadeo cada 400 ms.
+    const rect = { x: 100, y: 360, ancho: 420, alto: 700 };
+    const area = { x: 0, y: 0, ancho: 1920, alto: 1040 };
+    const cursor = { x: 1500, y: 1035 };   // inferior, lejos de la ventana
+    assert.equal(borde.decidirOcultar(rect, area, cursor), null,
+        'con el cursor en la zona de mostrar, ocultar provocaría un bucle');
+    // ...y el mismo cursor SÍ la mostraría si estuviera oculta: era el bucle.
+    assert.equal(borde.decidirMostrar(cursor, { borde: 'inferior', area }), true);
+});
+
+test('E22: exclusión mutua por construcción (rejilla: ocultar ⇒ nunca mostrar)', () => {
+    const area = { x: 0, y: 0, ancho: 1920, alto: 1040 };
+    const bordes = [
+        { x: 0, y: 300, ancho: 420, alto: 640 },       // izquierdo
+        { x: 1500, y: 300, ancho: 420, alto: 640 },    // derecho
+        { x: 750, y: 0, ancho: 420, alto: 640 },       // superior
+        { x: 750, y: 400, ancho: 420, alto: 640 }      // inferior
+    ];
+    for (const rect of bordes) {
+        for (let cx = 0; cx <= 1920; cx += 60) {
+            for (let cy = 0; cy <= 1040; cy += 60) {
+                const cursor = { x: cx, y: cy };
+                const oculta = borde.decidirOcultar(rect, area, cursor);
+                if (oculta) {
+                    assert.equal(
+                        borde.decidirMostrar(cursor, { borde: oculta, area }), false,
+                        'bucle: decidirOcultar devolvió ' + oculta +
+                        ' para cursor ' + cx + ',' + cy + ' y mostraba igual');
+                }
+            }
+        }
+    }
+});
+
+test('E22: con el cursor lejos de la banda de mostrar, la lógica normal sigue (se oculta)', () => {
+    const rect = { x: 0, y: 300, ancho: 420, alto: 640 };
+    const area = { x: 0, y: 0, ancho: 1920, alto: 1040 };
+    // Centro de la pantalla: fuera de la ventana y fuera de la banda.
+    assert.equal(borde.decidirOcultar(rect, area, { x: 1200, y: 500 }), 'izquierdo',
+        'arrastraste al borde y te fuiste: se oculta como siempre');
+    // Banda del borde izquierdo PERO fuera de la ventana: a 150 px (> radio 90).
+    assert.equal(borde.decidirOcultar(rect, area, { x: 150, y: 980 }), 'izquierdo',
+        'fuera del radio de reaparición también se oculta');
+});
