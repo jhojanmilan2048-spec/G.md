@@ -1972,3 +1972,7 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   suelo iguales al slider; basura → null; guardián de cableado
   (main/preload/página). Bloques `<script>` del HTML con `node --check`.
 - **Suite**:66 archivos, **821/821 ×2**; harness y `--ataque` limpios.
+
+- **E23 CERRADO**:821/821 ×2; ZIP186 SHA `90d6fae4…`; commit `1ba6a95`
+  pushado; release `escritorio-v0.56.0` verificada (target `1ba6a95`,
+  assets `[]`) → entregado por raw con guía de prueba manual.
