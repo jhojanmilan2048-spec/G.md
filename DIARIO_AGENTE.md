@@ -1901,3 +1901,7 @@ dentro de `Marionett-` → `Marionett_2.7z` → `TRASPASO-EXTRAS` →
   mulberry32 semilla fija (500×12), T5 cobertura de archivos.
 - Guardián de emojis cazó mis propios literales → escapes `\u{...}`.
 - **Suite**:65 archivos, **810/810 ×2**. Versiones →0.53.0.
+
+- **E20 CERRADO**:810/810 ×2; ZIP186 SHA `76e981a2…`; commit `ac5008b`
+  pushado; release `escritorio-v0.53.0` verificada (target `ac5008b`,
+  assets `[]`) → entregado por raw con el reporte del barrido.
