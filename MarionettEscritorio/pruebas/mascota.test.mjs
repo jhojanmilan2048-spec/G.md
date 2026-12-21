@@ -2,9 +2,20 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { fileURLToPath } from 'node:url';
+import { Module } from 'node:module';
 
 const require = createRequire(import.meta.url);
+// E25: mascota.js pide 'electron' al cargar (screen); usamos el mock
+// (mismo truco que universal.test) para probar el paseo en node puro.
+const rutaMock = fileURLToPath(new URL('../herramientas/electron-mock.js', import.meta.url));
+const cargaOriginal = Module._load;
+Module._load = function (request, ...resto) {
+    if (request === 'electron') return cargaOriginal.call(this, rutaMock, ...resto);
+    return cargaOriginal.call(this, request, ...resto);
+};
 const zonas = require('../main/mascota/zonas.js');
+const mascota = require('../main/mascota/mascota.js');
 const vida = require('../main/mascota/vidaPropia.js');
 const recordatorios = require('../main/mascota/recordatorios.js');
 const geometria = require('../main/mascota/geometriaVentanas.js');
@@ -122,4 +133,32 @@ test('geometría: salida válida, título con tabs ausentes y basura', () => {
     assert.deepEqual(v, { titulo: 'Mi Documento - Word', x: 100, y: 50, ancho: 800, alto: 650 });
     assert.equal(geometria.interpretarSalida('basura sin tabs'), null);
     assert.equal(geometria.interpretarSalida('t\t0\t0\t0\t0'), null); // rect vacío
+});
+
+/* E25 — el paseo propio avisa con fecha límite (no se confunde con arrastre). */
+
+test('mascota: moverSuave avisa alMoverInterno con ~1 s de cola en cada paso', async () => {
+    let ultimoMs = 0, avisos = 0;
+    mascota.activar({
+        ventana: () => null, enMotor: () => {}, decir: () => {},
+        comentarioIA: async () => {}, leerConfig: () => ({}),
+        alMoverInterno: (ms) => { ultimoMs = ms; avisos++; }
+    });
+    try {
+        const win = {
+            getBounds: () => ({ x: 0, y: 0, width: 420, height: 640 }),
+            setPosition: () => {}
+        };
+        mascota.moverSuave(win, { x: 60, y: 60 }, 60);
+        assert.ok(avisos >= 1, 'al primer instante debe avisar');
+        const ahora = Date.now();
+        assert.ok(ultimoMs >= ahora + 800 && ultimoMs <= ahora + 1300,
+            'la cola es ~' + (ultimoMs - ahora) + ' ms (esperado ~' + mascota.MOVER_COLA_MS + ')');
+        await new Promise((r) => setTimeout(r, 140));   // deja terminar la animación corta
+        assert.ok(avisos >= 2, 'cada paso renueva el aviso');
+        assert.ok(ultimoMs <= Date.now() + mascota.MOVER_COLA_MS + 200,
+            'la cola nunca sobrepasa su tope');
+    } finally {
+        mascota.desactivar();
+    }
 });

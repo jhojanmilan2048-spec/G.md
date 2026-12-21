@@ -91,11 +91,47 @@ test('puedeOcultar: sin movida no se esconde sola; con gracia tampoco', () => {
     assert.equal(borde.puedeOcultar(null), false);
 });
 
+/* E25 — la mascota que camina no arma la movida (bug: se oculta a los 6–8 s). */
+test('movidaTrasEvento: el paseo propio DESARMA; la rueda no toca; el usuario arma', () => {
+    // Paseo/alarma de la mascota activa → desarma aunque el bounds cambie.
+    assert.equal(borde.movidaTrasEvento({
+        ahoraMs: 10000, internaHastaMs: 10500, ruedaHastaMs: 0,
+        cambioBounds: true, movidaMs: 7000
+    }), 0, 'movimiento propio: la movida del usuario se invalida');
+    // Rueda activa → no toca la movida previa ni arma desde frío.
+    assert.equal(borde.movidaTrasEvento({
+        ahoraMs: 10000, ruedaHastaMs: 10500, internaHastaMs: 0,
+        cambioBounds: true, movidaMs: 7000
+    }), 7000, 'rueda: suprime sin desarmar');
+    assert.equal(borde.movidaTrasEvento({
+        ahoraMs: 10000, ruedaHastaMs: 10500, internaHastaMs: 0,
+        cambioBounds: true, movidaMs: 0
+    }), 0, 'rueda desde frío: jamás arma');
+    // Usuario normal: cambio de bounds arma; sin cambio conserva.
+    assert.equal(borde.movidaTrasEvento({
+        ahoraMs: 12345, ruedaHastaMs: 0, internaHastaMs: 0,
+        cambioBounds: true, movidaMs: 7000
+    }), 12345, 'arrastre de verdad: arma');
+    assert.equal(borde.movidaTrasEvento({
+        ahoraMs: 12345, ruedaHastaMs: 0, internaHastaMs: 0,
+        cambioBounds: false, movidaMs: 7000
+    }), 7000, 'sin cambio de bounds: conserva');
+    // Colas vencidas: ya no mandan.
+    assert.equal(borde.movidaTrasEvento({
+        ahoraMs: 11000, ruedaHastaMs: 10500, internaHastaMs: 10500,
+        cambioBounds: true, movidaMs: 7000
+    }), 11000, 'cola vencida: manda el evento normal');
+    assert.equal(borde.movidaTrasEvento(null), 0, 'entrada basura: sin armas');
+});
+
 test('guardián: el fix está cableado en main (movida, gracia y reactivar)', () => {
     const main = readFileSync(new URL('../main/main.js', import.meta.url), 'utf8');
     assert.ok(main.includes('borde.puedeOcultar'), 'guarda puedeOcultar ausente');
     assert.ok(main.includes('graciaBordeHasta = Date.now()'), 'gracia ausente');
     assert.ok(main.includes('ultimaMovidaAvatar = 0'), 'reset de movida ausente');
+    assert.ok(main.includes('borde.movidaTrasEvento'), 'E25: clasificador de movida ausente');
+    assert.ok(main.includes('movInternaHastaMs'), 'E25: ventana de movimiento interno ausente');
+    assert.ok(main.includes('alMoverInterno'), 'E25: callback del paseo propio ausente');
     const seg = main.slice(main.indexOf("app.on('second-instance'"));
     assert.ok(seg.slice(0, 400).includes('crearVentanaAvatar'),
         'segunda instancia sin ventana debe reabrirla');

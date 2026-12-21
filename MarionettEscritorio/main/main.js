@@ -993,6 +993,7 @@ let ocultoPorBorde = null; // {borde, area} | null
 let ultimaMovidaAvatar = 0;
 let graciaBordeHasta = 0;
 let ruedaSinMarcarMs = 0;   // A6: ventana de tiempo en que la RUEDA no marca «movida»
+let movInternaHastaMs = 0;   // E25: paseo/alarma de la mascota → movida DESARMADA
 
 /* E12 — la Iniciativa: proyectos propios cuando el usuario está tranquilo.
  * ejecutarOrdenInterna se publica en registrarIpc (misma cadena del chat,
@@ -1197,17 +1198,24 @@ function crearVentanaAvatar() {
             guardarConfig(dirDatos, { ventana: { x, y, ancho, alto } });
         }, 400);
     };
-    // Marca SOLO movidas reales (el show() no cambia bounds): sin esto
-    // la ventana jamás se esconde sola al arrancar en una posición de borde.
+    // Marca SOLO movidas reales del USUARIO (el show() no cambia bounds;
+    // el paseo propio de la mascota DESARMA — E25): sin esto la ventana
+    // jamás se esconde sola, ni al arrancar ni por caminarse al borde.
     let ultimosBounds = null;
     const marcarMovida = () => {
         if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
-        // A6: redimensionar con la RUEDA no es arrastrar: no armar el
-        // esconderse-al-borde por un ajuste de tamaño pedido a mano.
-        if (Date.now() < ruedaSinMarcarMs) return;
         const b = ventanaAvatar.getBounds();
         const clave = [b.x, b.y, b.width, b.height].join(',');
-        if (ultimosBounds && ultimosBounds !== clave) ultimaMovidaAvatar = Date.now();
+        const cambio = !!(ultimosBounds && ultimosBounds !== clave);
+        // A6 (rueda) + E25 (paseo propio) + usuario: todo decide aquí,
+        // en un solo lugar puro y testeable (borde.movidaTrasEvento).
+        ultimaMovidaAvatar = borde.movidaTrasEvento({
+            ahoraMs: Date.now(),
+            ruedaHastaMs: ruedaSinMarcarMs,
+            internaHastaMs: movInternaHastaMs,
+            cambioBounds: cambio,
+            movidaMs: ultimaMovidaAvatar
+        });
         ultimosBounds = clave;
     };
     ventanaAvatar.on('move', marcarMovida);
@@ -1333,7 +1341,13 @@ function sincronizarMascota() {
             enMotor,
             decir: decirEspontaneo,
             comentarioIA: comentarioEspontaneoIA,
-            leerConfig: () => leerConfig(dirDatos)
+            leerConfig: () => leerConfig(dirDatos),
+            // E25: cada paso del paseo propio aplaza la «movida de
+            // usuario» — ella jamás se esconde sola por caminarse.
+            alMoverInterno: (ms) => {
+                const limite = Number(ms);
+                if (Number.isFinite(limite)) movInternaHastaMs = Math.max(movInternaHastaMs, limite);
+            }
         });
     } else if (!config.modoMascota && mascota.estaActiva()) {
         mascota.desactivar();

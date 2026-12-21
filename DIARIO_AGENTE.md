@@ -1,6 +1,23 @@
 # Diario del agente — Marionett
 
 
+
+## 2026-12-21 — E25 (v0.57.1): fix — la mascota caminaba y el borde la escondía a los6–8 s
+
+- **Bug reportado**: «después de6 a8 segundos la ventana se minimiza
+  sola; en algunas ocasiones se enciende».
+- **Causa**: modo mascota (default, salvaje) pasea cada2 s con
+  setPosition → esos move PROPIOS pasaban por marcarMovida → movida
+  armada → pasos sujetados al área de trabajo pueden dejar gap ≤8 px →
+  relojBorde (400 ms) la oculta. «Se enciende» = decidirMostrar (cursor
+  en la banda) o recordatorio vencido (ventana.show).
+- **Fix**: `borde.movidaTrasEvento` (puro: rueda no toca / paseo
+  DESARMA / usuario arma) + `mascota.moverSuave` avisa
+  `alMoverInterno(now+1000)` por paso + `marcarMovida` usa el
+  clasificador. La movida solo significa «la moviste TÚ».
+- **Tests**:842/842 ×2, EXIT=0 (clasificador puro7 casos + paseo
+  funcional con electron-mock; guardianes textuales en main/mascota).
+
 ## 2026-12-21 — E24 (v0.57.0): auditoría adversarial de v0.56.0 —21 hallazgos con test
 
 - **C1**: comillas tipográficas Unicode (U+2018/19/1A/1B) eran delimitador

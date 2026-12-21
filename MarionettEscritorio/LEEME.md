@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.57.0 (E24: auditoría adversarial de v0.56.0 —21 hallazgos con test)
+# Marionett Escritorio — v0.57.1 (E25: fix — la mascota caminaba y el borde la escondía a los6–8 s)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -289,6 +289,31 @@ ella) y **se cierra solo a los 7 segundos de no usarlo**. En Windows 11 el
 icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
+
+## Lo nuevo en v0.57.1 (E25 — fix: ella se escondía sola a los6–8 s)
+
+**El bug**: a los6–8 segundos de arrancar, la ventana del avatar se
+ocultaba sola; a veces «se encendía» de nuevo al acercar el cursor a ese
+borde (o con un recordatorio vencido).
+
+**Causa**: el modo mascota (encendido por defecto, intensidad «salvaje»)
+pasea cada2 s con `setPosition`. Esos movimientos PROPIOS pasaban por
+`marcarMovida` como si TÚ la hubieras arrastrado: con la movida «armada»
+y ella caminando hasta un borde (los pasos se sujetan al área de
+trabajo), el reloj del borde (400 ms) la ocultaba. Después, el cursor en
+esa banda la mostraba de vuelta — el «se enciende».
+
+**Arreglo quirúrgico (3 archivos)**:
+- `borde.movidaTrasEvento`: clasificador puro — la RUEDA no toca (A6),
+  el paseo propio DESARMA, un evento del usuario con bounds distintos
+  arma. Mismas entradas = misma decisión.
+- `mascota.moverSuave` avisa `alMoverInterno(ahora +1000 ms)` en el
+  primer instante y en cada paso (cola contra los eventos tardíos).
+- `marcarMovida` (main) usa el clasificador: **la movida solo significa
+  «la moviste TÚ»** — ella jamás se esconde sola por caminarse.
+
+**Tests**: **842/842 ×2** (2 nuevos: el clasificador puro con7 casos y
+el aviso del paseo en funcional con el mock de electron).
 
 ## Lo nuevo en v0.57.0 (E24 — auditoría adversarial:21 hallazgos con test)
 

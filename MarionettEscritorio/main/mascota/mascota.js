@@ -30,6 +30,8 @@ let listaRecordatorios = [];
 
 /** Minutos entre comentarios espontáneos según la intensidad. */
 const MINUTOS_COMENTARIO = { tranquila: 30, juguetona: 12, salvaje: 5 };
+/** E25: cola tras cada paso — los eventos «move» tardíos siguen siendo internos. */
+const MOVER_COLA_MS = 1000;
 
 /* ------------------------------------------------------------------ */
 /* Activación                                                          */
@@ -134,9 +136,18 @@ function latido() {
     }
 }
 
+/** E25: avisa a main que ESTE movimiento es de la casa (fecha límite). */
+function avisarMovInterno() {
+    if (deps && typeof deps.alMoverInterno === 'function') {
+        try { deps.alMoverInterno(Date.now() + MOVER_COLA_MS); }
+        catch (_e) { /* nada tumba el paseo */ }
+    }
+}
+
 /** Mueve la ventana con easing (sin teletransportes bruscos). */
 function moverSuave(ventana, destino, duracionMs) {
     detenerAnimacion();
+    avisarMovInterno();   // E25: desde el primer instante, movimiento propio
     const inicio = ventana.getBounds();
     const t0 = Date.now();
     animacion = setInterval(() => {
@@ -148,6 +159,7 @@ function moverSuave(ventana, destino, duracionMs) {
                 Math.round(inicio.y + (destino.y - inicio.y) * suave)
             );
         } catch (_e) { detenerAnimacion(); return; }
+        avisarMovInterno();   // E25: cada paso renueva la cola
         if (t >= 1) detenerAnimacion();
     }, 16);
 }
@@ -207,4 +219,4 @@ function revisarRecordatorios() {
     }
 }
 
-module.exports = { activar, desactivar, estaActiva, procesarMensaje };
+module.exports = { activar, desactivar, estaActiva, procesarMensaje, moverSuave, MOVER_COLA_MS };

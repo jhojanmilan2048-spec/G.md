@@ -134,5 +134,26 @@ function puedeOcultar(datos) {
     return true;
 }
 
+/**
+ * E25 — ¿qué pasa con la movida tras un evento de move/resize?
+ *  - Mientras la RUEDA ajusta el tamaño (A6): no toca la movida previa
+ *    y jamás arma desde frío.
+ *  - Mientras la MASCOTA camina sola (paseo/alarma): DESARMA — la
+ *    ventana no puede esconderse «sola» por haberse caminado hasta el
+ *    borde (bug de los 6–8 s: paseo → setPosition → movida armada →
+ *    gap ≤ 8 px → hide).
+ *  - Evento normal con bounds distintos: arma (usuario de verdad).
+ * Puro y testeable: mismas entradas = misma decisión.
+ */
+function movidaTrasEvento(d) {
+    const s = d || {};
+    const ahoraMs = Number(s.ahoraMs);
+    const movidaMs = Number(s.movidaMs) || 0;
+    if (!Number.isFinite(ahoraMs)) return movidaMs;
+    if (Number.isFinite(s.ruedaHastaMs) && ahoraMs < s.ruedaHastaMs) return movidaMs;
+    if (Number.isFinite(s.internaHastaMs) && ahoraMs < s.internaHastaMs) return 0;
+    return s.cambioBounds ? ahoraMs : movidaMs;
+}
+
 module.exports = { decidirOcultar, decidirMostrar, cursorEnBorde, bordeMasCercano, puedeOcultar,
-    MARGEN_BORDE, RADIO_MUESTRA, GRACIA_TRAS_ACTIVAR };
+    movidaTrasEvento, MARGEN_BORDE, RADIO_MUESTRA, GRACIA_TRAS_ACTIVAR };
