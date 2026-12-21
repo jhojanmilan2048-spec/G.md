@@ -49,6 +49,8 @@ const TIPO_INPUT = "Add-Type -TypeDefinition 'using System;using System.Runtime.
 
 /** Guion PS de un clic en fracciones de pantalla (puro, testeable). */
 function guionClic(fx, fy, boton, doble) {
+    // A3: NaN/infinitos generaban el literal «NaN» en el guion PS.
+    if (!Number.isFinite(fx) || !Number.isFinite(fy)) return null;
     const x = Math.max(0, Math.min(65535, Math.round(fx * 65535)));
     const y = Math.max(0, Math.min(65535, Math.round(fy * 65535)));
     const [abajo, arriba] = boton === 'derecho' ? [0x0008, 0x0010] : [0x0002, 0x0004];
@@ -63,6 +65,7 @@ function guionClic(fx, fy, boton, doble) {
  *  mouse_event declara el delta como uint: -120 viaja como 4294967176
  *  (complemento a dos) — un número negativo literal NO compila en PS. */
 function guionScroll(fx, fy, direccion, pasos) {
+    if (!Number.isFinite(fx) || !Number.isFinite(fy)) return null;
     const x = Math.max(0, Math.min(65535, Math.round(fx * 65535)));
     const y = Math.max(0, Math.min(65535, Math.round(fy * 65535)));
     const n = Math.max(1, Math.min(20, pasos || 4));
@@ -81,6 +84,7 @@ function guionScroll(fx, fy, direccion, pasos) {
  *  suave de 16 paradas y pausa larga antes de soltar (el destino debe
  *  alcanzar a resaltarse como receptor). Puro, testeable. */
 function guionArrastre(fx1, fy1, fx2, fy2) {
+    if (![fx1, fy1, fx2, fy2].every(Number.isFinite)) return null;
     const a = [fx1, fy1, fx2, fy2].map((f) => Math.max(0, Math.min(65535, Math.round(f * 65535))));
     const MOVER = 0x0001 | 0x8000;
     const tope = (v) => Math.max(0, Math.min(65535, v));
@@ -101,11 +105,16 @@ function guionArrastre(fx1, fy1, fx2, fy2) {
     return g;
 }
 
-/** Guion PS para escribir texto o mandar un combo (puro, testeable). */
+/** Guion PS para escribir texto o mandar un combo (puro, testeable).
+ *  C1: PowerShell interpreta COMO DELIMITADOR también las comillas
+ *  tipográficas Unicode (U+2018/19/1A/1B): «hola’; Start-Process calc»
+ *  rompía la cadena y ejecutaba. Se normalizan a ASCII y se duplican. */
 function guionTexto(cadenaSendKeys) {
+    const crudo = cadenaSendKeys == null ? '' : String(cadenaSendKeys);
+    const normalizado = crudo.replace(/[\u2018\u2019\u201A\u201B]/g, "'");
     return "Add-Type -AssemblyName System.Windows.Forms;" +
            "[System.Windows.Forms.SendKeys]::SendWait('" +
-           cadenaSendKeys.replace(/'/g, "''") + "')";
+           normalizado.replace(/'/g, "''") + "')";
 }
 
 /* ------------------------------------------------------------------ */
@@ -114,6 +123,9 @@ function guionTexto(cadenaSendKeys) {
 
 function correrPS(guion) {
     return new Promise((resolver) => {
+        if (typeof guion !== 'string' || !guion) {
+            return resolver({ ok: false, detalle: 'guion invalido (entrada basura)' });
+        }
         if (process.platform !== 'win32') return resolver({ ok: false, detalle: 'solo Windows' });
         execFile('powershell.exe',
             ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', guion],

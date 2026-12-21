@@ -67,7 +67,7 @@ function cargar(io) {
     const crudo = io.leer();
     if (!crudo) return { correo: null, cuentas: {} };
     const caja = JSON.parse(io.descifrar(crudo));
-    if (!caja.cuentas) caja.cuentas = {};
+    if (!caja.cuentas || typeof caja.cuentas !== 'object') caja.cuentas = {};
     return caja;
 }
 
@@ -80,6 +80,8 @@ function obtener(io, sitio) {
     if (!io.puedeCifrar()) return null;
     const caja = cargar(io);
     const s = String(sitio || '').toLowerCase().trim();
+    // A4: __proto__/constructor son HERENCIA, no cuentas guardadas.
+    if (!Object.hasOwn(caja.cuentas, s)) return null;
     return caja.cuentas[s] || null;
 }
 

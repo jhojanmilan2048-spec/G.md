@@ -144,17 +144,38 @@ function leerConfig(dirDatos) {
 function sanitizarVentana(v) {
     const src = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
     const limpio = {};
-    for (const k of ['x', 'y', 'ancho', 'alto']) {
+    for (const k of ['x', 'y']) {
         if (typeof src[k] === 'number' && Number.isFinite(src[k])) limpio[k] = src[k];
+    }
+    // A5: ancho/alto además deben ser POSITIVOS (una ventana de -50 o 0
+    // abría invisible o revienta al reabrir).
+    for (const k of ['ancho', 'alto']) {
+        if (typeof src[k] === 'number' && Number.isFinite(src[k]) &&
+                src[k] > 0 && src[k] <= 20000) limpio[k] = src[k];
     }
     return limpio;
 }
 
 function guardarConfig(dirDatos, cambios) {
     const actual = leerConfig(dirDatos);
+    const limpio = filtrarClavesConocidas(cambios);
+    // M8: tipos y rangos — basura (puertos negativos, claves que no son
+    // listas) NUNCA pisa la config buena.
+    for (const k of ['visionPuerto', 'vozPuerto']) {
+        if (k in limpio) {
+            const v = limpio[k];
+            if (!Number.isInteger(v) || v < 1 || v > 65535) delete limpio[k];
+        }
+    }
+    for (const k of ['groqApiKeys', 'sambanovaApiKeys', 'coarenaApiKeys', 'openrouterApiKeys']) {
+        if (k in limpio) {
+            const v = limpio[k];
+            if (!Array.isArray(v) || v.some((x) => typeof x !== 'string')) delete limpio[k];
+        }
+    }
     const nueva = {
         ...actual,
-        ...filtrarClavesConocidas(cambios),
+        ...limpio,
         ventana: sanitizarVentana({ ...actual.ventana,
             ...((cambios && cambios.ventana &&
                 typeof cambios.ventana === 'object' && !Array.isArray(cambios.ventana))
@@ -214,8 +235,10 @@ const PASO_RUEDA = 24;   // px de alto por muesca de rueda (E23)
  * a10 que el slider de Configuración). Basura → null: no toca nada.
  */
 function tamanoPorRueda(altoActual, deltaY) {
-    const alto = Number(altoActual);
-    const dy = Number(deltaY);
+    // B2: sin coerción — true / [-100] no son números de rueda.
+    if (typeof altoActual !== 'number' || typeof deltaY !== 'number') return null;
+    const alto = altoActual;
+    const dy = deltaY;
     if (!Number.isFinite(alto) || !Number.isFinite(dy) || dy === 0) return null;
     const nuevoAlto = alto - (dy / 100) * PASO_RUEDA;
     return tamanoProporcional((nuevoAlto * ANCHO_BASE) / ALTO_BASE);

@@ -36,13 +36,17 @@ function leerTodos(dirDatos) {
 
 /** Veredicto para una clase: 'preguntar' (defecto) | 'siempre' | 'nunca'. */
 function decidir(dirDatos, clase) {
-    const v = leerTodos(dirDatos)[clase];
+    // A4: lookup de prototipo: DEFAULTS['__proto__'] devolvía Object.prototype
+    // (truthy) en vez del veredicto por defecto 'preguntar'.
+    const todos = leerTodos(dirDatos);
+    const v = Object.hasOwn(todos, clase) ? todos[clase] : undefined;
     if (v === 'siempre' || v === 'nunca') return v;
-    return DEFAULTS[clase] || 'preguntar';
+    const d = Object.hasOwn(DEFAULTS, clase) ? DEFAULTS[clase] : undefined;
+    return d || 'preguntar';
 }
 
 function registrar(dirDatos, clase, veredicto) {
-    if (!CLASES[clase]) return false;
+    if (!Object.hasOwn(CLASES, clase)) return false;
     if (!['siempre', 'nunca', 'preguntar'].includes(veredicto)) return false;
     const todos = leerTodos(dirDatos);
     if (veredicto === 'preguntar') delete todos[clase];

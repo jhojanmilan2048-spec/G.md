@@ -50,7 +50,14 @@ function empaquetar(entradas) {
     let desplazamiento = 0;
 
     for (const e of entradas) {
-        const nombre = Buffer.from(String(e.nombre), 'utf8');
+        // M9: ni ../ ni rutas absolutas dentro del ZIP (traversal).
+        const limpio = String(e.nombre == null ? '' : e.nombre)
+            .replace(/^[a-z]:/i, '')
+            .replace(/\\/g, '/')
+            .split('/')
+            .filter((p) => p && p !== '.' && p !== '..')
+            .join('/');
+        const nombre = Buffer.from(limpio || 'archivo.bin', 'utf8');
         const datos = Buffer.isBuffer(e.datos) ? e.datos : Buffer.from(String(e.datos), 'utf8');
         const crc = crc32(datos);
 

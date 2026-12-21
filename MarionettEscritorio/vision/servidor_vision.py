@@ -276,7 +276,12 @@ class Manejador(BaseHTTPRequestHandler):
         if self.path != "/parse":
             return self._json(404, {"ok": False})
         try:
-            largo = int(self.headers.get("Content-Length", "0"))
+            # B4: Content-Length basura (-1 colgaba, gigante = OOM).
+            try:
+                largo = int(self.headers.get("Content-Length", "0") or "0")
+            except ValueError:
+                largo = 0
+            largo = max(0, min(largo, 50 * 1024 * 1024))
             datos = json.loads(self.rfile.read(largo))
             imagen = Image.open(io.BytesIO(base64.b64decode(datos["png_base64"])))
             elementos, ms = analizar(imagen)

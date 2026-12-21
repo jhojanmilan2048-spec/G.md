@@ -62,6 +62,10 @@ const RE_QUIERO_COSA = /^(?:quiero|quisiera|necesito|me\s+falta)\s+(un|una)\s+(w
 function pulir(texto) {
     let t = String(texto || '').trim();
     if (!t) return t;
+    // A2: colapsa rachas largas de espacios (lineal) y acota: sin esto
+    // RE_COLA con40k espacios retrocede en cuadrático (798 ms → ~0).
+    t = t.replace(/\s{256,}/g, ' ');
+    if (t.length > 8192) t = t.slice(0, 8192);
     // Signos de pregunta/exclamación envolventes no cambian la intención.
     t = t.replace(/^[¡¿]+/, '').replace(/[?!¡¿]+$/, '').trim();
     // Vocativos encadenados: «oye marionett, porfa, …»

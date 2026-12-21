@@ -35,6 +35,8 @@ function aRect(r) {
     // ADVERSARIAL: cualquier NaN/undefined → null: geometría corrupta
     // JAMÁS decide un ocultamiento.
     if (![x, y, ancho, alto].every(Number.isFinite)) return null;
+    // M1: rectángulo degenerado (ancho/alto <= 0) tampoco decide.
+    if (ancho <= 0 || alto <= 0) return null;
     return { x, y, ancho, alto };
 }
 
@@ -86,17 +88,23 @@ function decidirOcultar(rectEntrada, areaEntrada, cursor, op) {
     const rect = aRect(rectEntrada);
     const area = aRect(areaEntrada);
     if (!rect || !area) return null;   // geometría corrupta → no decide
+    // M1: cursor ausente o con NaN → no decide (antes: TypeError en
+    // puntoEnRect, o decidía con coordenadas inválidas).
+    if (!cursor || typeof cursor !== 'object') return null;
+    const cx = Number(cursor.x), cy = Number(cursor.y);
+    if (!Number.isFinite(cx) || !Number.isFinite(cy)) return null;
+    const punto = { x: cx, y: cy };
     const o = op || {};
     const margen = typeof o.margen === 'number' ? o.margen : MARGEN_BORDE;
     const radio = typeof o.radio === 'number' ? o.radio : RADIO_MUESTRA;
     const { borde, gap } = bordeMasCercano(rect, area);
     if (gap > margen) return null;                 // lejos del borde
-    if (puntoEnRect(cursor, rect, margen)) return null; // aún lo tiene agarrado
+    if (puntoEnRect(punto, rect, margen)) return null; // aún lo tiene agarrado
     // E22 — ANTI-PARPADEO: si el cursor está en la banda donde MOSTRARÍA,
     // ocultar solo provoca el show del siguiente tick (y otro hide al
     // siguiente): bucle de 400 ms. Mientras el cursor esté ahí, no se
     // oculta; al alejarse, la lógica normal vuelve a regir.
-    if (cursorEnBorde(borde, area, cursor, radio)) return null;
+    if (cursorEnBorde(borde, area, punto, radio)) return null;
     return borde;
 }
 

@@ -410,7 +410,9 @@ function autoImagenes(bloques) {
             if (bloques[k].tipo === 'imagen') { tiene = true; break; }
         }
         if (!tiene) {
-            const nombre = b.texto.replace(/^\d{1,2}[.)]\s+/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+            // A2: colapsa rachas antes de la regex anclada al final.
+            const base = String(b.texto).replace(/\s{256,}/g, ' ').slice(0, 8192);
+            const nombre = base.replace(/^\d{1,2}[.)]\s+/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
             if (nombre) { bloques.splice(i + 1, 0, { tipo: 'imagen', texto: nombre }); i++; }
         }
     }

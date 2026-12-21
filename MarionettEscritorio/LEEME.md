@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.56.0 (E23: la ALTURA se ajusta con la rueda del mouse)
+# Marionett Escritorio — v0.57.0 (E24: auditoría adversarial de v0.56.0 —21 hallazgos con test)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -290,6 +290,53 @@ icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
 
+## Lo nuevo en v0.57.0 (E24 — auditoría adversarial:21 hallazgos con test)
+
+El informe adjunto de v0.56.0 se aplicó **por regla, con test nuevo**
+(`pruebas/auditoria.test.mjs`,19 pruebas):
+
+**Seguridad**
+- **C1**: las comillas tipográficas Unicode (U+2018/19/1A/1B) eran
+  DELIMITADOR para PowerShell → se normalizan y duplican en `guionTexto`,
+  `escaparPS` y `guionBuscarTodosDiscos`. El PoC «hola’; Start-Process
+  calc; #’» ya no rompe la cadena.
+- **A1**: el `esc()` de la consola escapaba2 de5 caracteres; ahora los cinco.
+- **A4**: `__proto__`/`constructor` ya no son «cuentas» ni «veredictos»
+  (`Object.hasOwn` en llavero y allowlist).
+
+**Estabilidad y UX**
+- **A3**: guiones con NaN/infinito → `null` (antes viajaba el literal
+  «NaN»); `guionTexto(null)` → cadena vacía; `correrPS` rechaza basura.
+- **A5**: ventana con ancho/alto ≤ 0 ya no se persiste.
+- **M1**: el borde jamás decide con cursor nulo/NaN ni rect degenerado.
+- **A6**: la rueda acumula deltas (adiós a la zona muerta de31.75 px),
+  normaliza `deltaMode`, NO arma el esconderse-al-borde por un resize con
+  rueda, y al crecer acota al `workArea`.
+
+**Robustez**
+- **A2**: las7 zonas ReDoS colapsan rachas ≥256 espacios (40k+40k →6
+  funciones en <500 ms; el informe medía ~3,5 s).
+- **M3**: vínculo — `timingSafeEqual` en el token, cabeceras
+  `nosniff/referrer/frame/no-store`, `413`/`400` en vez de `500`,
+  `texto` debe ser string, nombres saneados (bidi, reservados, extensión
+  al truncar), puertos solo enteros.
+- **M2**: comillas fuera del `filtergraph`; factor negativo = error
+  honesto (no ×2); «-» inicial neutralizado.
+- **B4**: `Content-Length` acotado a50 MB en voz y visión (antes `-1`
+  colgaba el hilo).
+
+**Cobertura**: M4 (siete evasiones de extensión), M5 (invisibles,
+cirílicos, leet y dos variantes de crisis), M6 (`<thought>`, monólogo sin
+cerrar, `Reasoning Process:`), M7 (desbordes de fecha), M8 (tipos y
+rangos en `guardarConfig`), M9 (sin `../` en el ZIP), B2 (coerción de la
+rueda), B3 (pie con `funcionesVigiladas`), B5 (`npm test` con glob,
+`LEEME`/`COMO_APLICAR` sin «Esta entrega» vieja).
+
+**Omitido, con nota honesta** (para no prometer de más): CSP meta (no
+verificable sin correr la app), migración de API keys a safeStorage
+(cambio de contrato → decisión tuya) y `sandbox:true` de BrowserWindow
+(hasta probarlo en tu PC).
+
 ## Lo nuevo en v0.56.0 (E23 — altura con la rueda del mouse)
 
 **Pétición**: «que se pueda modificar la altura con la rueda del
@@ -297,7 +344,8 @@ mouse».
 
 - **Uso**: pasa el mouse por el avatar (queda sólido) y gira la rueda:
   **sube = más alta, baja = más baja**, siempre **proporcional** (mismo
-  criterio640/420 y mismos límites300–700 que el slider de
+  criterio640/420 y mismo acote de ANCHO300–700 del slider (alto
+  equivalente457–1067 px) — el de
   Configuración). La geometría la persiste el «recordar» existente
   (400 ms) — **cero escrituras al disco por muesca**.
 - **La rueda no se pierde**: en **modo mundo** manda la E14 (zoom de
@@ -652,4 +700,4 @@ vision/     los ojos: servidor OmniParser local + instalador verificado
 | E5c | Vínculo teléfono↔PC (LAN + QR, sin nube) | Hecha ✓ (E8a) |
 | E6–E12 | Editora de vídeo, guardaespaldas, buscador profundo, pulso E11c, navegador con Gmail/contraseñas E12j–l (ver COMO_APLICAR.txt) | Hechas ✓ |
 | E13 | **Vida propia + conciencia**: pulso autónomo, emoción sentida en el cuerpo (25 s), ella PRIMERA con burbuja y voz | Hecha ✓ (v0.47.0) |
-| E14 fase1 | **Su mundo en el PC**: port del cuarto 3D (cámara con el ratón, día/noche con la hora real, HUD) + «ve a tu mundo» / «vuelve conmigo» | **Esta entrega** |
+| E14 fase1 | **Su mundo en el PC**: port del cuarto 3D (cámara con el ratón, día/noche con la hora real, HUD) + «ve a tu mundo» / «vuelve conmigo» | Hecha ✓ |

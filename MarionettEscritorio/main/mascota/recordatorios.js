@@ -30,6 +30,11 @@ function parsear(mensaje, ahoraMs) {
                  : cantidad * 60000;
         const texto = limpiar(resto.replace(rel[0], ''));
         if (!texto || cantidad <= 0) return null;
+        // M7: «9999999999999999 minutos» desbordaba Date (Invalid Date).
+        // Un año es el techo honesto de un recordatorio.
+        const MAX_MS = 365 * 24 * 3600000;
+        if (!Number.isFinite(ms) || ms > MAX_MS) return null;
+        if (!Number.isFinite(ahoraMs + ms)) return null;
         return { texto, cuandoMs: ahoraMs + ms };
     }
 

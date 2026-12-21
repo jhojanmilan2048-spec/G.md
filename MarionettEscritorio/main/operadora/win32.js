@@ -99,9 +99,12 @@ function rectParaDisposicion(disposicion, area) {
     }
 }
 
-/** Neutraliza un texto para meterlo entre comillas simples de PowerShell. */
+/** Neutraliza un texto para meterlo entre comillas simples de PowerShell.
+ *  C1: además de la ASCII, las comillas tipográficas Unicode (U+2018/19/
+ *  1A/1B) son delimitadores para PowerShell: se normalizan y duplican. */
 function escaparPS(texto) {
-    return String(texto || '').replace(/[\r\n\t]/g, ' ').replace(/'/g, "''");
+    return String(texto || '').replace(/[\r\n\t]/g, ' ')
+        .replace(/[\u2018\u2019\u201A\u201B]/g, "'").replace(/'/g, "''");
 }
 
 /** Parsea la lista `pid \t proceso \t título` de listarVentanas. */

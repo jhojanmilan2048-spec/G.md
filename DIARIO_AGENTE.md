@@ -1,5 +1,28 @@
 # Diario del agente — Marionett
 
+
+## 2026-12-21 — E24 (v0.57.0): auditoría adversarial de v0.56.0 —21 hallazgos con test
+
+- **C1**: comillas tipográficas Unicode (U+2018/19/1A/1B) eran delimitador
+  para PowerShell → normalizar y duplicar en guionTexto, escaparPS y
+  guionBuscarTodosDiscos (PoC «hola’; Start-Process calc» neutralizado).
+- **A1** esc()5/5; **A4** Object.hasOwn en llavero/allowlist; **A3** guiones
+  con NaN → null; **A5** ventana ≤0 no se persiste; **M1** borde no decide
+  con cursor nulo/NaN ni rect degenerado; **A6** rueda acumula deltas,
+  normaliza deltaMode, no arma marcarMovida en resize y acota al workArea.
+- **A2** ReDoS: colapso de rachas ≥256 espacios en6 zonas (40k+40k →
+  <500 ms); **M3** vínculo: timingSafeEqual, cabeceras nosniff/frame/
+  referrer/no-store, 413/400 en vez de500, texto string, nombres
+  saneados (bidi/reservados/extensión), puerto solo enteros;
+  **M2** comillas fuera del filter + factor negativo error + «-»
+  neutralizado; **B4** Content-Length ≤50 MB en voz/visión.
+- **Cobertura**: M4 (RE_DUDOSA: iso/docm/…), M5 (sinEvasiones +
+  RE_CRISIS sin \b final: «suicid» es prefijo), M6 (thought/sin cerrar/
+  Reasoning Process), M7 (desbordes), M8 (rangos en guardarConfig), M9
+  (sin ../ en ZIP), B2/B3/B5.
+- **Omitido con nota**: CSP meta, API keys a safeStorage, sandbox:true.
+- **Tests**:840/840 ×2, EXIT=0 (821 previos +19 en auditoria.test.mjs).
+
 > **Protocolo:** lee este archivo ANTES de cada entrega. Si algo importante
 > no está aquí, está mal. Actualízalo en CADA versión entregada y en cada
 > corrección que pida Jhojan. Este diario es MÍO (el agente), no el de ella

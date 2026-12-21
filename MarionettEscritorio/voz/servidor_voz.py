@@ -240,7 +240,12 @@ class Manejador(BaseHTTPRequestHandler):
             self._responder(404, {"error": "ruta desconocida"})
             return
         try:
-            largo = int(self.headers.get("Content-Length", "0"))
+            # B4: Content-Length basura (-1 colgaba, gigante = OOM).
+            try:
+                largo = int(self.headers.get("Content-Length", "0") or "0")
+            except ValueError:
+                largo = 0
+            largo = max(0, min(largo, 50 * 1024 * 1024))
             carga = json.loads(self.rfile.read(largo).decode("utf-8"))
             datos = base64.b64decode(carga["audio_base64"])
             if len(datos) < 200:

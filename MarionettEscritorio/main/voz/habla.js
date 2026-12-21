@@ -83,6 +83,8 @@ const COLETILLA = ' El resto te lo dejé por escrito.';
 
 function limpiarTextoParaHablar(texto) {
     let t = String(texto || '');
+    // A2: \s*\n+\s* era cuadrático con rachas de espacios (581 ms).
+    t = t.replace(/\s{256,}/g, ' ');
     // *gestos tsundere* y (acotaciones): se actúan, no se recitan.
     t = t.replace(/\*[^*\n]{1,80}\*/g, ' ');
     // Bloques y marcas de código/markdown.

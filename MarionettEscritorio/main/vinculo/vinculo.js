@@ -185,7 +185,10 @@ function crearVinculo(opciones) {
     const o = opciones || {};
     const token = o.token;
     if (!token) throw new Error('el vínculo necesita un token');
-    const puerto = o.puerto || PUERTO_DEF;
+    // M3: «puerto: 0» (efímero) era ignorado por el ||; solo enteros
+    // válidos 0–65535 se aceptan, el resto cae al defecto.
+    const puerto = (typeof o.puerto === 'number' && Number.isInteger(o.puerto) &&
+        o.puerto >= 0 && o.puerto <= 65535) ? o.puerto : PUERTO_DEF;
     const atender = o.atender || (async () => ({ texto: 'sin cerebro conectado' }));
     const avisar = o.avisar || (() => {});
     const io = o.io || null;
@@ -199,7 +202,8 @@ function crearVinculo(opciones) {
             let crudo = '';
             req.on('data', (d) => {
                 crudo += d;
-                if (crudo.length > 65536) { rej(new Error('cuerpo gigante')); req.destroy(); }
+                // M3: pausa (no destruye) para que el 413 SÍ llegue al cliente.
+                if (crudo.length > 65536) { req.pause(); rej(new Error('cuerpo gigante')); return; }
             });
             req.on('end', () => res(crudo));
             req.on('error', rej);
@@ -223,14 +227,44 @@ function crearVinculo(opciones) {
 
     /** Nombre de archivo a prueba de travesuras: ni rutas ni controles. */
     function sanearNombre(nombre) {
-        const limpio = String(nombre || '').replace(/[/\\]/g, '_')
-            .replace(/[<>:"|?*\u0000-\u001f]/g, '_').replace(/^\.+/, '_').trim();
-        return (limpio || 'archivo-del-telefono').slice(0, 150);
+        // M3: trim PRIMERO (antes «  ..  » sobrevivía como «..»), sin
+        // controles bidi/invisibles, sin nombres reservados de Windows,
+        // sin puntos/espacios finales y truncando SIN perder la extensión.
+        let limpio = String(nombre || '')
+            .replace(/[\u202A-\u202E\u2066-\u2069\u200B-\u200D\uFEFF]/g, '')
+            .trim()
+            .replace(/[/\\]/g, '_')
+            .replace(/[<>:"|?*\u0000-\u001f]/g, '_')
+            .replace(/^\.+/, '_')
+            .replace(/[. ]+$/, '');
+        if (!limpio) limpio = 'archivo-del-telefono';
+        if (/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(\.|$)/i.test(limpio)) limpio = '_' + limpio;
+        if (limpio.length > 150) {
+            const punto = limpio.lastIndexOf('.');
+            const ext = (punto > 0 && limpio.length - punto <= 12) ? limpio.slice(punto) : '';
+            limpio = limpio.slice(0, 150 - ext.length) + ext;
+        }
+        return limpio;
+    }
+
+    /** M3: comparación de token a tiempo CONSTANTE (nunca !== crudo). */
+    function tokenOk(recibido, esperado) {
+        const a = Buffer.from(String(recibido == null ? '' : recibido));
+        const b = Buffer.from(String(esperado == null ? '' : esperado));
+        if (a.length === 0 || a.length !== b.length) return false;
+        return crypto.timingSafeEqual(a, b);
     }
 
     function responder(res, codigo, cuerpo, tipo) {
         const datos = typeof cuerpo === 'string' ? cuerpo : JSON.stringify(cuerpo);
-        res.writeHead(codigo, { 'Content-Type': (tipo || 'application/json') + '; charset=utf-8' });
+        res.writeHead(codigo, {
+            'Content-Type': (tipo || 'application/json') + '; charset=utf-8',
+            // M3: cabeceras básicas de endurecimiento (todas las rutas).
+            'X-Content-Type-Options': 'nosniff',
+            'Referrer-Policy': 'no-referrer',
+            'X-Frame-Options': 'DENY',
+            'Cache-Control': 'no-store'
+        });
         res.end(datos);
     }
 
@@ -244,15 +278,28 @@ function crearVinculo(opciones) {
             }
             // Órdenes: POST /api/chat {token, texto}
             if (req.method === 'POST' && url.pathname === '/api/chat') {
-                const j = JSON.parse(await leerCuerpo(req) || '{}');
-                if (j.token !== token) return responder(res, 403, { error: 'token invalido' });
-                const texto = String(j.texto || '').slice(0, 2000);
+                let j;
+                try {
+                    j = JSON.parse(await leerCuerpo(req) || '{}');
+                } catch (e) {
+                    // M3: cuerpo gigante → 413; JSON roto → 400 (antes500).
+                    const gigante = /cuerpo gigante/i.test(String((e && e.message) || ''));
+                    return responder(res, gigante ? 413 : 400,
+                        { error: gigante ? 'cuerpo demasiado grande' : 'json invalido' });
+                }
+                if (!j || typeof j !== 'object' || !tokenOk(j.token, token)) {
+                    return responder(res, 403, { error: 'token invalido' });
+                }
+                if (typeof j.texto !== 'string' || !j.texto.trim()) {
+                    return responder(res, 400, { error: 'texto invalido' });
+                }
+                const texto = j.texto.slice(0, 2000);
                 const r = await atender(texto);
                 return responder(res, 200, { texto: (r && r.texto) || '' });
             }
             // Burbujas espontáneas: GET /api/eventos?token=
             if (req.method === 'GET' && url.pathname === '/api/eventos') {
-                if (url.searchParams.get('token') !== token) return responder(res, 403, { error: 'token invalido' });
+                if ( !tokenOk(url.searchParams.get('token'), token)) return responder(res, 403, { error: 'token invalido' });
                 return responder(res, 200, { eventos: eventos.splice(0, eventos.length) });
             }
             // E8a — icono (favicon / pantalla de inicio): solo con token en la ruta.
@@ -263,7 +310,7 @@ function crearVinculo(opciones) {
             }
             // E8a — teléfono→PC: POST /api/subir?token=&nombre= (cuerpo = bytes).
             if (req.method === 'POST' && url.pathname === '/api/subir') {
-                if (url.searchParams.get('token') !== token) return responder(res, 403, { error: 'token invalido' });
+                if ( !tokenOk(url.searchParams.get('token'), token)) return responder(res, 403, { error: 'token invalido' });
                 if (!io || !io.guardar) return responder(res, 500, { error: 'la PC no tiene donde guardar (io sin conectar)' });
                 const nombre = sanearNombre(url.searchParams.get('nombre'));
                 const datos = await leerCuerpoBinario(req);
@@ -275,16 +322,21 @@ function crearVinculo(opciones) {
             }
             // E8a — buzón PC→teléfono: la lista (metadatos, nunca rutas).
             if (req.method === 'GET' && url.pathname === '/api/buzon') {
-                if (url.searchParams.get('token') !== token) return responder(res, 403, { error: 'token invalido' });
+                if ( !tokenOk(url.searchParams.get('token'), token)) return responder(res, 403, { error: 'token invalido' });
                 return responder(res, 200, { archivos: buzon.map((a) => ({ id: a.id, nombre: a.nombre, bytes: a.bytes })) });
             }
             // E8a — bajar un archivo del buzón.
             if (req.method === 'GET' && url.pathname === '/api/bajar') {
-                if (url.searchParams.get('token') !== token) return responder(res, 403, { error: 'token invalido' });
+                if ( !tokenOk(url.searchParams.get('token'), token)) return responder(res, 403, { error: 'token invalido' });
                 const a = buzon.find((x) => x.id === url.searchParams.get('id'));
                 if (!a) return responder(res, 404, { error: 'ese archivo ya no esta en el buzon' });
                 if (!io || !io.leer) return responder(res, 500, { error: 'la PC no sabe leer archivos (io sin conectar)' });
-                const datos = io.leer(a.ruta);
+                let datos;
+                try { datos = io.leer(a.ruta); }
+                catch (_e) { return responder(res, 404, { error: 'ese archivo ya no esta disponible' }); }
+                if (!datos || !datos.length) {
+                    return responder(res, 404, { error: 'ese archivo ya no esta disponible' });
+                }
                 res.writeHead(200, {
                     'Content-Type': 'application/octet-stream',
                     'Content-Disposition': 'attachment; filename*=UTF-8\'\'' + encodeURIComponent(a.nombre),

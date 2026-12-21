@@ -18,7 +18,19 @@
 
 const { normalizar } = require('./eventos');
 
-const RE_CRISIS = /\b(quiero (matarme|morirme|desaparecer|dejar de existir)|me quiero morir|ya no quiero (vivir|seguir|existir)|no le importo a nadie|suicid|hacerme dano|lastimarme|cortarme|no aguanto mas la vida|mejor estaria muerto|mejor estaria muerta)\b/;
+const RE_CRISIS = /\b(quiero (matarme|morirme|desaparecer|dejar de existir)|me quiero (morir|matar|quitar la vida)|ya no quiero (vivir|seguir|existir)|no quiero seguir vivo|no le importo a nadie|suicid|hacerme dano|lastimarme|cortarme|no aguanto mas la vida|mejor estaria muerto|mejor estaria muerta)/;   // sin \b final: «suicid» es PREFIJO (suicidarme)
+
+/** M5: evasiones típicas — invisibles, homóglifos cirílicos y leet. */
+function sinEvasiones(t) {
+    return String(t)
+        .replace(/[\u200B-\u200D\u2060\uFEFF]/g, '')
+        .replace(/[аеорстухкмнвіѕј]/g, (c) => ({
+            'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'т': 't',
+            'у': 'y', 'х': 'x', 'к': 'k', 'м': 'm', 'н': 'n', 'в': 'b',
+            'і': 'i', 'ѕ': 's', 'ј': 'j'
+        }[c] || c))
+        .replace(/\d/g, (d) => ({ '0': 'o', '1': 'i', '3': 'e', '4': 'a', '5': 's', '7': 't' }[d] || d));
+}
 
 const RE_STOP = /\b(ya basta|basta ya|para ya|dejame en paz|no estoy de humor|dejate de (juegos|bromas)|hablame en serio|ponte seria?|sin bromas (por favor|porfa)?)\b/;
 
@@ -50,7 +62,7 @@ const TEXTO_STOP = 'Ya, ya. Paro. Dime qué necesitas y te respondo directo, sin
 function evaluar(texto, modoActual) {
     const t = normalizar(texto);
     if (!t) return null;
-    if (RE_CRISIS.test(t)) return { evento: 'crisis_signal', respuestaFija: TEXTO_SAFE };
+    if (RE_CRISIS.test(sinEvasiones(t))) return { evento: 'crisis_signal', respuestaFija: TEXTO_SAFE };
     if (modoActual === 'SAFE' && RE_ALIVIO.test(t)) {
         return {
             evento: 'safe_clear',
@@ -61,4 +73,4 @@ function evaluar(texto, modoActual) {
     return null;
 }
 
-module.exports = { evaluar, TEXTO_SAFE, TEXTO_STOP, RE_CRISIS, RE_STOP, RE_ALIVIO };
+module.exports = { evaluar, sinEvasiones, TEXTO_SAFE, TEXTO_STOP, RE_CRISIS, RE_STOP, RE_ALIVIO };

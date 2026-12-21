@@ -1,3 +1,4 @@
+NOTA (v0.57.0): la versión vigente y el detalle de cada entrega están en LEEME.md; este archivo conserva el flujo histórico.
 CÓMO APLICAR ESTA ENTREGA (v0.11.5 — «E5b: VOZ local (Whisper + «Marionett, ...»)»)
 =========================================================
 

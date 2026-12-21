@@ -18,7 +18,11 @@
 const DISPOSICIONES = ['izquierda', 'derecha', 'arriba', 'abajo', 'centro'];
 
 function normalizar(texto) {
-    return String(texto || '').toLowerCase()
+    // A2: anti-ReDoS para TODA la cadena de regex de este módulo
+    // (sinCortesia y el split de «y luego» retrocedían en cuadrático).
+    let crudo = String(texto || '').replace(/\s{256,}/g, ' ');
+    if (crudo.length > 8192) crudo = crudo.slice(0, 8192);
+    return crudo.toLowerCase()
         .replace(/[áà]/g, 'a').replace(/[éè]/g, 'e').replace(/[íì]/g, 'i')
         .replace(/[óò]/g, 'o').replace(/[úù]/g, 'u')
         .replace(/[¿?¡!.,;]/g, ' ')

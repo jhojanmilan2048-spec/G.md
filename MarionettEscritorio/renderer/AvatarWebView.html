@@ -4988,7 +4988,12 @@ case 'suspirar':
             t.closest('#marionett-hilo, input, textarea, select, button')) return;
         ev.preventDefault();
         if (window.escritorio && typeof window.escritorio.avatarRueda === 'function') {
-            window.escritorio.avatarRueda(ev.deltaY);
+            // A6: normaliza deltaMode (1 = líneas,2 = páginas) para que el
+            // trackpad/rueda de PC manden la misma magnitud.
+            const bruto = ev.deltaMode === 1 ? ev.deltaY * 16
+                : ev.deltaMode === 2 ? ev.deltaY * (window.innerHeight || 800)
+                : ev.deltaY;
+            window.escritorio.avatarRueda(bruto);
         }
     }, { passive: false });
 

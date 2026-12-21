@@ -58,9 +58,13 @@ function tiempoHumano(seg) {
 /* Escapes de filtros (los dos únicos puntos delicados de ffmpeg)      */
 /* ------------------------------------------------------------------ */
 
-/** Ruta Windows → forma que el filtro subtitles= acepta (C\:/V/a.srt). */
+/** Ruta Windows → forma que el filtro subtitles= acepta (C\:/V/a.srt).
+ *  M2: las comillas rompen el seccionado del filtergraph (subtitles='…'):
+ *  dentro de las comillas simples, «, ; [ ]» son literales SEGUROS; el
+ *  ÚNICO rompedor es la comilla misma → se elimina (como escaparDrawtext). */
 function escaparFiltroRuta(ruta) {
-    return String(ruta).replace(/\\/g, '/').replace(/:/g, '\\:');
+    return String(ruta).replace(/[\r\n]/g, '').replace(/\\/g, '/')
+        .replace(/:/g, '\\:').replace(/['"]/g, '');
 }
 
 /** Texto para drawtext: fuera comillas y escapado el resto. */
@@ -299,7 +303,7 @@ function normalizar(t) {
 }
 
 /** null si el mensaje no es para la editora; si lo es, la orden parseada. */
-function interpretar(texto) {
+function interpretarCrudo(texto) {
     const t = normalizar(texto).replace(/,/g, ' ').replace(/\s+/g, ' ');
     const conComillas = String(texto || '');
     if (/^(que sabes editar|editora)\.?$/.test(t)) return { tipo: 'ayuda' };
@@ -353,9 +357,11 @@ function interpretar(texto) {
     if ((m = /^ponle (?:la )?musica (.+?) a (.+)$/.exec(t))) {
         return { tipo: 'musica', musica: m[1], archivo: m[2] };
     }
-    if ((m = /^(acelera|ralentiza) (.+?)(?: (?:al|a la|a) (doble|mitad|\d+(?:\.\d+)?)x?)?$/.exec(t))) {
+    if ((m = /^(acelera|ralentiza) (.+?)(?: (?:al|a la|a) (-?\d+(?:\.\d+)?)x?)?$/.exec(t)) ||
+            (m = /^(acelera|ralentiza) (.+?)(?: (?:al|a la|a) (doble|mitad))$/.exec(t))) {
         let factor = m[3] === 'doble' ? 2 : m[3] === 'mitad' ? 0.5 : m[3] ? +m[3] : (m[1] === 'acelera' ? 2 : 0.5);
         if (m[1] === 'ralentiza' && factor > 1) factor = 1 / factor;
+        // M2: factor negativo explícito («a -2») → error honesto, no ×2.
         if (!(factor > 0.1 && factor <= 8)) return { tipo: 'error', texto: 'Ese factor de velocidad no es sano (0.1×–8×).' };
         return { tipo: 'velocidad', archivo: m[2], factor };
     }
@@ -768,8 +774,23 @@ function procesarMensaje(dirDatos, config, texto, io) {
         : 'Voy con la edición de «' + nombreCorto + '» en segundo plano; te aviso apenas verifique el resultado contra el disco.';
 }
 
+/** M2: «comprime -overwrite.mp4» — un archivo que empieza con «-» es
+ *  una OPCIÓN para ffmpeg; se antepone ./ en el momento de usarlo. */
+function seguido(ruta) {
+    const s = String(ruta == null ? '' : ruta);
+    return s.startsWith('-') ? './' + s : s;
+}
+
+function interpretar(texto, hayPendiente) {
+    const r = interpretarCrudo(texto, hayPendiente);
+    if (r && typeof r === 'object' && typeof r.archivo === 'string' && r.archivo.startsWith('-')) {
+        return Object.assign({}, r, { archivo: './' + r.archivo });
+    }
+    return r;
+}
+
 module.exports = {
-    procesarMensaje, interpretar, ejecutarOrden, parsearTiempo, tiempoFfmpeg, tiempoSrt,
+    procesarMensaje, interpretar, seguido, ejecutarOrden, parsearTiempo, tiempoFfmpeg, tiempoSrt,
     tiempoHumano, srtDe, atempoCadena, escaparFiltroRuta, escaparDrawtext,
     argsCortar, argsCortarDesde, argsUnir, argsExtraerAudio, argsConvertir, argsComprimir,
     argsAudioParaOido, argsSilenciar, argsVolumen, argsNormalizar, argsMusica,

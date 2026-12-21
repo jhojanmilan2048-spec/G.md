@@ -101,6 +101,9 @@ const RE_REGISTRO = /^(?:reg[ií]strate|registrate|crea(?:me)?\s+(?:una\s+)?cuen
 
 function interpretar(texto) {
     let t = String(texto || '').trim().replace(/^[¡¿]+/, '').replace(/[.!?¡¿]+$/, '');
+    // A2: anti-ReDoS (RE_SUFIJO_PON / «en el navegador» con rachas largas).
+    t = t.replace(/\s{256,}/g, ' ');
+    if (t.length > 8192) t = t.slice(0, 8192);
     // E12e: «chat gpt» hablado → el token chatgpt que conocemos.
     t = t.replace(/\bchat[\s-]+gpt\b/gi, 'chatgpt');
     // E12g: «abre gemini EN EL NAVEGADOR y…» — la muletilla no estorba.

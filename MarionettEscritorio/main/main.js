@@ -24,7 +24,7 @@ const path = require('path');
 const fsNodo = require('fs');
 const { spawn } = require('child_process');
 
-const { leerConfig, guardarConfig, migrarConfig, tamanoPorRueda } = require('./config');
+const { leerConfig, guardarConfig, migrarConfig, tamanoPorRueda, tamanoProporcional } = require('./config');
 const razonamiento = require('./razonamiento');
 const groq = require('./groq');
 const animaciones = require('./animaciones');
@@ -992,6 +992,7 @@ let ocultoPorBorde = null; // {borde, area} | null
 /** C4 fix: sesión con movida real + gracia tras activar a mano. */
 let ultimaMovidaAvatar = 0;
 let graciaBordeHasta = 0;
+let ruedaSinMarcarMs = 0;   // A6: ventana de tiempo en que la RUEDA no marca «movida»
 
 /* E12 — la Iniciativa: proyectos propios cuando el usuario está tranquilo.
  * ejecutarOrdenInterna se publica en registrarIpc (misma cadena del chat,
@@ -1201,6 +1202,9 @@ function crearVentanaAvatar() {
     let ultimosBounds = null;
     const marcarMovida = () => {
         if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
+        // A6: redimensionar con la RUEDA no es arrastrar: no armar el
+        // esconderse-al-borde por un ajuste de tamaño pedido a mano.
+        if (Date.now() < ruedaSinMarcarMs) return;
         const b = ventanaAvatar.getBounds();
         const clave = [b.x, b.y, b.width, b.height].join(',');
         if (ultimosBounds && ultimosBounds !== clave) ultimaMovidaAvatar = Date.now();
@@ -1530,7 +1534,8 @@ function instalarVigilancia() {
         try {
             if (ventanaTerminal && !ventanaTerminal.isDestroyed()) {
                 ventanaTerminal.webContents.send('diagnostico:salud', {
-                    salud: lista, actividad: diagnostico.actividadResumen()
+                    salud: lista, actividad: diagnostico.actividadResumen(),
+                    funcionesVigiladas: diagnostico.cuantasVigiladas()
                 });
             }
         } catch (_e) { /* ventana cerrada entre medias */ }
@@ -2499,15 +2504,29 @@ function registrarIpc() {
     // E23 — ALTURA CON LA RUEDA: el renderer solo avisa; aquí se calcula
     // el tamaño proporcional y setSize dispara «recordar» (persiste a los
     // 400 ms sin escribir el disco en cada muesca).
+    let pendienteRueda = 0;
     ipcMain.on('avatar:rueda', (_evento, dy) => {
         try {
             if (!ventanaAvatar || ventanaAvatar.isDestroyed()) return;
             const d = Number(dy);
-            if (!Number.isFinite(d)) return;
-            const tam = ventanaAvatar.getSize();
-            const t = tamanoPorRueda(tam[1], d);
-            if (!t) return;
-            ventanaAvatar.setSize(t.ancho, t.alto);
+            if (!Number.isFinite(d) || d === 0) return;
+            // A6: acumula — el trackpad manda deltas chiquitos y el
+            // redondeo a decenas se los tragaba (zona muerta). Si el
+            // redondeo absorbe el intento, el pendiente sigue creciendo.
+            pendienteRueda += d;
+            if (Math.abs(pendienteRueda) < 20) return;
+            const b = ventanaAvatar.getBounds();
+            const t = tamanoPorRueda(b.height, pendienteRueda);
+            if (!t || (t.ancho === b.width && t.alto === b.height)) return;
+            pendienteRueda = 0;
+            ruedaSinMarcarMs = Date.now() + 600;
+            // A6: al crecer, que no se escape tras la barra de tareas.
+            const area = screen.getDisplayMatching(b).workArea;
+            const factor = Math.min(1,
+                ((area.y + area.alto) - b.y) / t.alto,
+                ((area.x + area.ancho) - b.x) / t.ancho);
+            const tf = factor < 1 ? tamanoProporcional(t.ancho * factor) : t;
+            ventanaAvatar.setSize(tf.ancho, tf.alto);
         } catch (e) {
             diagnostico.reg('avatar', 'rueda de tamaño fallida', (e && e.stack) || e);
         }

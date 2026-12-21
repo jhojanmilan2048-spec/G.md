@@ -153,7 +153,10 @@
         return p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()) +
             '.' + String(d.getMilliseconds()).padStart(3, '0');
     }
-    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    // A1: escapa los CINCO caracteres (antes " y ' rompían los atributos
+    // title="..." interpolados vía innerHTML = XSS de la consola).
+    const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 
     function aplicarFiltros() {
         const q = document.getElementById('buscar').value.toLowerCase();
@@ -195,8 +198,11 @@
             (s.fallas ? ' <small>x' + s.fallas + '</small>' : '') +
             '</span>').join('');
         const ok = sal.filter((s) => s.estado === 'ok').length;
+        // B3: el pie mostraba las SONDAS (7), no las funciones (525).
+        const nFun = Number(datos.funcionesVigiladas);
         document.getElementById('pieFunciones').textContent =
-            'funciones vigiladas: ' + sal.length + ' (' + ok + ' ok)';
+            'funciones vigiladas: ' + (Number.isFinite(nFun) && nFun > 0 ? nFun : sal.length) +
+            ' (' + ok + ' sondas)';
         document.getElementById('pieUltimo').textContent =
             'ultimo chequeo: ' + hora(sal[0].ultimaMs);
         const act = datos.actividad || [];

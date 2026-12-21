@@ -32,6 +32,10 @@ const path = require('path');
 const EXT_INOCENTES = 'pdf|docx?|xlsx?|pptx?|jpe?g|png|gif|bmp|mp3|wav|mp4|avi|mkv|txt|csv|zip|rar|7z';
 const EXT_EJECUTABLES = 'exe|scr|bat|cmd|vbs|vbe|js|jse|wsf|wsh|msi|com|pif|hta|ps1|jar|reg|lnk';
 const EXT_RARAS = ['scr', 'pif', 'hta', 'vbs', 'vbe', 'jse', 'wsf', 'wsh', 'com'];
+// M4: no son ejecutables, pero tampoco inocentes (imágenes de disco,
+// macros de Office, paquetes): se señalan en vez de pasar desapercibidos.
+const EXT_DUDOSAS = ['iso', 'docm', 'xlsm', 'xltm', 'xlsb', 'apk', 'img'];
+const RE_DUDOSA = /\.([a-z0-9]{1,12})$/i;   // cualquier final: no vive en RE_EJECUTABLE
 
 const RE_DOBLE = new RegExp('\\.(' + EXT_INOCENTES + ')\\s*\\.(' + EXT_EJECUTABLES + ')$', 'i');
 const RE_EJECUTABLE = new RegExp('\\.(' + EXT_EJECUTABLES + ')$', 'i');
@@ -42,10 +46,19 @@ const RE_COLCHON = /\s{6,}\.[a-z0-9]{2,4}$/i;
  * @returns {{nivel:'alerta'|'aviso', motivo:string}|null} null = nada raro.
  */
 function analizarNombre(nombre) {
-    const n = String(nombre || '');
-    if (n.includes('\u202E')) {
+    const crudo = String(nombre || '');
+    if (crudo.includes('\u202E')) {
         return { nivel: 'alerta', motivo: 'tiene el truco RLO (U+202E): el nombre se muestra AL REVÉS para esconder la extensión real. Clásico de malware.' };
     }
+    // M4: primero se normaliza lo visible: controles bidi/invisibles
+    // (U+2066/69…), espacios y puntos finales, y el flujo ADS «x.exe:stream».
+    let ads = false;
+    let n = crudo.replace(/[\u202A-\u202D\u2066-\u2069\u200B-\u200D\uFEFF]/g, '').trim();
+    // Ojo: «C:\ruta» lleva ':' de unidad — solo es ADS si el dos
+    // puntos aparece MÁS allá de la letra (pos >1).
+    if (n.indexOf(':') > 1) { ads = true; n = n.split(':')[0]; }
+    n = n.replace(/[. ]+$/, '');
+    if (!n) return null;
     const doble = RE_DOBLE.exec(n);
     if (doble) {
         return { nivel: 'alerta', motivo: 'extensión DOBLE: se disfraza de .' + doble[1].toLowerCase() + ' pero es un .' + doble[2].toLowerCase() + ' ejecutable. Truco de phishing de manual.' };
@@ -53,12 +66,20 @@ function analizarNombre(nombre) {
     if (RE_COLCHON.test(n)) {
         return { nivel: 'alerta', motivo: 'colchón de espacios antes de la extensión: busca que no veas qué es en realidad.' };
     }
+    const dud = RE_DUDOSA.exec(n);
+    if (dud && EXT_DUDOSAS.includes(dud[1].toLowerCase())) {
+        return { nivel: 'aviso', motivo: 'extensión .' + dud[1].toLowerCase() +
+            ': imagen de disco, macros de Office o paquete. Puede llevar código; ábrelo solo si sabes de dónde vino.' };
+    }
     const ext = RE_EJECUTABLE.exec(n);
     if (ext && EXT_RARAS.includes(ext[1].toLowerCase())) {
         return { nivel: 'alerta', motivo: 'extensión .' + ext[1].toLowerCase() + ': casi nadie descarga eso a propósito; es vehículo típico de malware.' };
     }
     if (ext) {
         return { nivel: 'aviso', motivo: 'es un .' + ext[1].toLowerCase() + ' ejecutable. Si no lo descargaste TÚ a propósito, no lo abras.' };
+    }
+    if (ads) {
+        return { nivel: 'aviso', motivo: 'tiene dos puntos en el nombre (flujo alternate de NTFS): puede esconder contenido tras la extensión visible.' };
     }
     return null;
 }
