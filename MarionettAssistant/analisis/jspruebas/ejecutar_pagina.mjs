@@ -1619,5 +1619,45 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M33: rsvg-convert como script del PC (no en la app) para los planos');
 })();
 
+// ── M37 · REALIDAD AUMENTADA: el chibi3D en vez de la tarjeta plana ──
+//    Ella se coloca como MODELO (esferas con volumen, paleta de su
+//    arte) con la etiqueta de nombre sobre la cabeza; el VRM jamás
+//    entra a la AR. Verifica la API REAL del fork de Sceneform.
+(async () => {
+    const chibi = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/ar/ChibiAr.kt'), 'utf8');
+    ok(chibi.includes('object ChibiAr') && chibi.includes('val PARTES'),
+        'M37: ChibiAr — especificación pura de la figurita (esferas en metros)');
+    ok(chibi.includes('0xFFF0E0D0') && chibi.includes('0xFF501030') &&
+        chibi.includes('0xFF33222A') && chibi.includes('0xFF101010'),
+        'M37: paleta tomada de su arte (piel crema, pelo vino, vestido oscuro, ojos negros)');
+    ok(chibi.includes('fun reaccionPara') && chibi.includes('fun frasePara') &&
+        !/Math\.random|\bRandom\b/.test(chibi),
+        'M37: reacción y frase deterministas (taps pares/impares, sin azar)');
+    ok(chibi.includes('Parte("vestido"') && chibi.includes('Parte("pelo"') &&
+        chibi.includes('Y_ETIQUETA'),
+        'M37: cuerpo completo (vestido, cabeza, pelo, ojos) y altura de la etiqueta');
+    const ar37 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/ar/ArMarionettActivity.kt'), 'utf8');
+    ok(ar37.includes('ShapeFactory.makeSphere') &&
+        ar37.includes('MaterialFactory.makeOpaqueWithColor') &&
+        !ar37.includes('MaterialFactory.makeOpaque('),
+        'M37: API real del fork (makeSphere(radius,…) y makeOpaqueWithColor; makeOpaque ya no existe)');
+    ok(ar37.includes('ViewRenderable.builder()') && ar37.includes('R.layout.ar_tarjeta'),
+        'M37: la etiqueta de nombre conserva la tarjeta de siempre');
+    ok(ar37.includes('setOnTapListener') && ar37.includes('iniciarBob') &&
+        ar37.includes('animChibi === a'),
+        'M37: toque → reacción con UN solo animador vivo (sin huérfanos) + respiración');
+    ok(ar37.includes('TransformableNode') && ar37.includes('colocarChibi') &&
+        ar37.includes('centerPose.getYAxis()[1] < 0.9f'),
+        'M37: colocable/movible igual que antes (mismo filtro de plano horizontal)');
+    ok(!/Math\.random|\bRandom\b/.test(ar37),
+        'M37: AR determinista — sin azar');
+    const strs37 = readFileSync(join(raiz,
+        'app/src/main/res/values/strings.xml'), 'utf8');
+    ok(strs37.includes('ar_bubble_chibi_colocado'),
+        'M37: burbuja honesta al colocarla');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

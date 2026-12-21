@@ -776,3 +776,16 @@ fix la pantalla queda en pie y el perceptor responde solo si está
 listo.
 
 **Batería**: **364 ok EXIT=0**.
+
+## v1.64.83 (v175) — M37: CHIBI3D EN LA AR (21/12/2026)
+
+**Su pedido**: «avanzar la realidad aumentada que usa el modelo chibi
+en vez del Avatar VRm». La AR ya no coloca una tarjeta plana: coloca
+la **figurita3D** (esferas con volumen — vestido, cabeza, pelo, ojos
+— con los colores muestreados de su arte) con la etiqueta de nombre
+flotando sobre la cabeza. Respira (mismo balanceo del Shimeji), la
+tocas → **salta** («¡Hola!») o **se inclina** («¿Otra vez?»)
+alternando con frase cíclica, y la puedes mover/escalar/girar con dos
+dedos como siempre. El VRM (17 MB) sigue sin tocar la AR.
+
+**Batería**: **374 ok EXIT=0**.

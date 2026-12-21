@@ -2305,3 +2305,30 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   `io.github.sceneform` en XML; grep runtime =0 restos.
 - Tras el fix la pantalla AR queda en pie; la burbuja del perceptor
   es el aviso honesto si FastVLM no está listo (diseño, no crash).
+
+## v1.64.83 (v175) — M37: CHIBI3D EN LA AR (21/12/2026)
+
+- Pedido: avanzar la **realidad aumentada** con el modelo chibi en
+  vez del Avatar VRM (era AR, no VR; la «carga» de M31 era pantalla
+  de carga por estética — no mezclar historiales).
+- **`ui/ar/ChibiAr.kt` (nuevo, puro)**: `PARTES` (5 esferas en
+  metros: vestido/cabeza/pelo/ojos), paleta muestreada del PNG real
+  (`COLOR_PIEL/PELO/VESTIDO/OJOS`), `reaccionPara` (impar=salto,
+  par=inclinación), `frasePara` (ciclo de3), `ALTURA`/`Y_ETIQUETA`.
+- **`ArMarionettActivity.colocarChibi`**:4 materiales con
+  `MaterialFactory.makeOpaqueWithColor(this, Color(c))` →
+  `CompletableFuture.allOf` → `join` → esferas con
+  `ShapeFactory.makeSphere(radio, centro, material)` agrupadas en un
+  nodo hijo `grupo` bajo el `TransformableNode`; etiqueta
+  `ViewRenderable` (`ar_tarjeta`) en `Y_ETIQUETA`. `iniciarBob`
+  (bob ±12 mm,1100 ms REVERSE infinito) y `reaccionarChibi` (tap →
+  salto620 ms / inclinación720 ms) — `animChibi` único: cancelar
+  antes de arrancar el nuevo; `onAnimationEnd` solo actúa si
+  `animChibi === a`. `onDestroy`: cancela anim + detach del anchor.
+- **API del fork verificada**: `sceneview/sceneform-android` = fuente
+  de `com.gorisse.thomas.sceneform` (GROUP/VERSION de su
+  `gradle.properties`). Ojo futuro: **`MaterialFactory.makeOpaque` NO
+  existe aquí** — es `makeOpaqueWithColor(Context, Color)`.
+- **Batería:374** (+10 checks M37). Kotlin sin compilar en el
+  sandbox: compilar en Android Studio (v1.64.83) y probar en el
+  teléfono según `INSTRUCCIONES_PRUEBA.md` (nueva sección M37).

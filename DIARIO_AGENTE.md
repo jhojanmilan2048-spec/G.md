@@ -130,13 +130,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.82** (versionCode **174**) |
+| Versión entregada | **v1.64.83** (versionCode **175**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.82.zip` (SHA en `SHA256-v1.64.82.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.83.zip` (SHA en `SHA256-v1.64.83.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
-| Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla |
+| Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla + **M37 chibi3D en la AR — probar en el teléfono** |
 
 ---
 
@@ -1449,6 +1449,48 @@ Además: target **Java 17** obligatorio (Filament 1.72) y manifest con
 `TransformableNode`/`AnchorNode`/`rendering.ViewRenderable` existen.
 
 **Verificación**: batería **364 ok EXIT=0 ×2** · cero emojis ✓.
+
+## v1.64.83 (v175) — M37: EL CHIBI3D EN LA AR (21/12/2026)
+
+**Su pedido** (clarificado en el diálogo): avanzar la **realidad
+AUMENTADA** — «la que usa el modelo chibi en vez del Avatar VRm».
+Era AR, no VR (lo dijo él: «era realidad aumentada»); y corregido el
+historial: la «carga» que se quitó en M31 era **pantalla de carga
+por estética**, no peso del modelo, y era de otro reporte — no mezclar.
+
+- **`ui/ar/ChibiAr.kt` (nuevo, puro)**: la figurita como lista fija
+  de esferas en metros (vestido toca el piso, cabeza encima sin
+  cuello, pelo retranqueado para que la cara asome, ojos que
+  sobresalen) + **paleta muestreada de SU ARTE** píxel a píxel del
+  PNG (piel `#F0E0D0`, pelo `#501030`, vestido `#33222A`, ojos
+  `#101010`) + reacción determinista (impar = salto, par =
+  inclinación) y frase cíclica. Sin azar.
+- **`ArMarionettActivity`**: al tocar el plano ya no se coloca la
+  tarjeta plana: se coloca el **MODELO** (`ShapeFactory.makeSphere`
+  por parte) con la etiqueta de nombre flotando sobre la cabeza.
+  Igual que antes: TransformableNode (mover/escalar/girar), filtro
+  de plano horizontal, «Describir lo que ves» intacto. Respira
+  (bob de1100 ms como el Shimeji) y **toca → reacciona** (salta o
+  se inclina con su frase en la burbuja). **UN solo animador vivo**:
+  se cancela antes de arrancar el siguiente y `onAnimationEnd` solo
+  actúa si sigue siendo el mismo (`animChibi === a`) — cero
+  animadores huérfanos (lección Shimeji). El **VRM jamás entra a
+  la AR**.
+- **API verificada contra el fork (regla 4)**: `sceneview/sceneform-android`
+  ES la fuente de `com.gorisse.thomas.sceneform` (GROUP leído de su
+  `gradle.properties`); firmas leídas del árbol: `makeSphere(float,
+  Vector3, Material)`, `makeOpaqueWithColor(Context, Color)` — **NO
+  existe `MaterialFactory.makeOpaque` en este fork** —
+  `Color(@ColorInt int)`, `Node.setOnTapListener` con burbujeo al
+  padre (asi el toque en la esfera hija llega al nodo con listener).
+- **Archivos tocados**: `ui/ar/ChibiAr.kt` (nuevo),
+  `ui/ar/ArMarionettActivity.kt`, `res/values/strings.xml`,
+  `analisis/jspruebas/ejecutar_pagina.mjs` (+10 checks M37),
+  `app/build.gradle.kts` (v1.64.83 v175).
+
+**Verificación**: batería **374 ok EXIT=0 ×2** · cero emojis ✓ ·
+Kotlin SIN compilar en el sandbox (regla 9/19): la compilación
+válida es su Android Studio — lista exacta de .kt arriba.
 
 ## v1.64.82 (v174) — FIX: InflateException al abrir la AR (13/12/2026)
 

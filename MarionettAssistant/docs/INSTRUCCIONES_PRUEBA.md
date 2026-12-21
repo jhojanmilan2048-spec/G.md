@@ -992,3 +992,25 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 6. Si no existe el dispositivo o el panel no está listo, lo DICE en vez de
    inventar («No conozco… míralo en el panel de dispositivos»).
 
+
+## M37 · Realidad aumentada con su chibi3D (v1.64.83)
+
+1. Compila e instala el build **v1.64.83** (Android Studio → Run).
+2. Herramientas → **«Realidad aumentada»** (acepta el permiso de
+   cámara la primera vez).
+3. Apunta al **piso o a una mesa** con algo de textura (los planos
+   necesitan detalle; luz ayudan). Espera el punto/punto amarillo.
+4. Toca el plano: aparece **su chibi3D** — figurita con volumen
+   (vestido oscuro, pelo vino, cara crema) — con su nombre flotando
+   arriba. Debe **respirar** (sube y baja suave, sin azar).
+5. **Tócala**: primer toque **salta** («¡Hola!»), segundo se
+   **incline** («¿Otra vez?»), alterna; la burbuja dice la frase.
+6. **Arrastra / escala / gira** con un dedo o dos (igual que la
+   tarjeta de siempre — es la misma colocación).
+7. **«Describir lo que ves»** sigue funcionando igual (perceptor
+   FastVLM, aviso honesto si no está listo).
+8. Si no aparece: ¿build v1.64.83? ¿permiso de cámara? ¿planos
+   detectados? (en superficies lisas ARCore no encuentra planos).
+
+Estado: **implementado y con batería374 ✓ — compilación y prueba en
+dispendivo SUYA** (Android Studio + teléfono).
