@@ -2,6 +2,20 @@
 
 
 
+
+## 2026-12-21 — E26 (v0.57.2): fix — no se podía arrastrar (la mascota peleaba con el arrastre)
+
+- **Bug reportado**: «no se puede arrastrar».
+- **Causa**: latido cada2 s → `perseguir` (arrastre rápido ≥900 px/s,
+  determinista) o `pasear` (34 %/latido salvaje) → `moverSuave` con
+  setPosition cada16 ms pelea con el arrastre nativo de la barra.
+- **Fix (doble capa)**: preload lee `mousemove.buttons` → IPC
+  `ventana:arrastre`/`ventana:suelta` (+ mouseup/mouseleave); main flag
+  `arrastreUsuario` y `deps.enArrastre` = botón O movida <1 s; `latido`
+  salta pasear/volver/perseguir/posarse sin cambiar estado y
+  `moverSuave` se detiene al instante si llega arrastre a mitad de paso.
+- **Tests**:844/844 ×2, EXIT=0 (2 funcionales + guardianes textuales).
+
 ## 2026-12-21 — E25 (v0.57.1): fix — la mascota caminaba y el borde la escondía a los6–8 s
 
 - **Bug reportado**: «después de6 a8 segundos la ventana se minimiza

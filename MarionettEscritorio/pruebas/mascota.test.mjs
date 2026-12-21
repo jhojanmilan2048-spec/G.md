@@ -162,3 +162,63 @@ test('mascota: moverSuave avisa alMoverInterno con ~1 s de cola en cada paso', a
         mascota.desactivar();
     }
 });
+
+/* E26 — la mascota Cede la ventana al arrastre del usuario. */
+
+function ventanaFalsa(contador) {
+    return {
+        isDestroyed: () => false,
+        isVisible: () => true,
+        getBounds: () => ({ x: 0, y: 0, width: 420, height: 640 }),
+        setPosition: () => { contador.pasos++; }
+    };
+}
+
+test('mascota: moverSuave se detiene al instante si el usuario agarra a mitad de paseo', async () => {
+    let arrastre = false;
+    const contador = { pasos: 0 };
+    mascota.activar({
+        ventana: () => null, enMotor: () => {}, decir: () => {},
+        comentarioIA: async () => {}, leerConfig: () => ({}),
+        enArrastre: () => arrastre
+    });
+    try {
+        mascota.moverSuave(ventanaFalsa(contador), { x: 300, y: 300 }, 4000);
+        await new Promise((r) => setTimeout(r, 80));
+        const durante = contador.pasos;
+        assert.ok(durante > 0, 'el paseo arranca solo');
+        arrastre = true;   // el usuario agarra la ventana
+        await new Promise((r) => setTimeout(r, 80));
+        assert.equal(contador.pasos, durante, 'al agarrar, el paseo no da ni un paso más');
+    } finally {
+        mascota.desactivar();
+    }
+});
+
+test('mascota: con arrastre el latido no pasea ni persigue; sin arrastre vuelve a pasear', async () => {
+    let arrastre = true;
+    const contador = { pasos: 0 };
+    const win = ventanaFalsa(contador);
+    mascota.activar({
+        ventana: () => win, enMotor: () => {}, decir: () => {},
+        comentarioIA: async () => {}, leerConfig: () => ({}),
+        enArrastre: () => arrastre
+    });
+    try {
+        // Fase1: con arrastre — sesenta latidos jamás mueven la ventana.
+        for (let i = 0; i < 60; i++) mascota._latido();
+        await new Promise((r) => setTimeout(r, 60));
+        assert.equal(contador.pasos, 0, 'con arrastre: ni un paso');
+        // Fase2: sin arrastre — con ~34 % por latido, en pocos tarda pasea.
+        arrastre = false;
+        let hallado = false;
+        for (let i = 0; i < 40 && !hallado; i++) {
+            mascota._latido();
+            await new Promise((r) => setTimeout(r, 25));
+            if (contador.pasos > 0) hallado = true;
+        }
+        assert.ok(hallado, 'sin arrastre: ella vuelve a pasear (salvaje, ~34 % por latido)');
+    } finally {
+        mascota.desactivar();
+    }
+});

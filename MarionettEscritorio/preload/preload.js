@@ -261,6 +261,7 @@ function construirOverlay() {
     // mouse por zona sólida (avatar, barra, tira o chat abierto) volvemos
     // a capturarlo.
     let solidaAhora = null;
+    let arrastreAhora = false;
     function evaluarZona(evento) {
         const sobreUi = evento.target && evento.target !== document.body &&
             evento.target.tagName !== 'CANVAS' && evento.target !== centro &&
@@ -275,11 +276,25 @@ function construirOverlay() {
             solidaAhora = solida;
             ipcRenderer.send(solida ? 'ventana:solida' : 'ventana:fantasma');
         }
+        // E26: el botón presionado = arrastre en curso (mousemove lleva
+        // «buttons»): mientras dure, la mascota cede la ventana.
+        const arrastre = !!(evento.buttons & 1);
+        if (arrastre !== arrastreAhora) {
+            arrastreAhora = arrastre;
+            ipcRenderer.send(arrastre ? 'ventana:arrastre' : 'ventana:suelta');
+        }
+    }
+    function soltarArrastre() {
+        if (!arrastreAhora) return;
+        arrastreAhora = false;
+        ipcRenderer.send('ventana:suelta');
     }
     document.addEventListener('mousemove', evaluarZona, { passive: true });
+    document.addEventListener('mouseup', soltarArrastre, { passive: true });
     document.addEventListener('mouseleave', () => {
         solidaAhora = false;
         ipcRenderer.send('ventana:fantasma');
+        soltarArrastre();
     });
     // Estado inicial: fantasma, para no estorbar el escritorio.
     ipcRenderer.send('ventana:fantasma');

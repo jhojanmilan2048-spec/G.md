@@ -1,4 +1,4 @@
-# Marionett Escritorio — v0.57.1 (E25: fix — la mascota caminaba y el borde la escondía a los6–8 s)
+# Marionett Escritorio — v0.57.2 (E26: fix — no se podía arrastrar: la mascota peleaba con el arrastre)
 
 ## Cerebro local con Ollama (nuevo en v0.6) — cero nube si tú quieres
 
@@ -289,6 +289,30 @@ ella) y **se cierra solo a los 7 segundos de no usarlo**. En Windows 11 el
 icono de la bandeja suele quedar detrás de la flechita `^` junto al reloj
 (puedes arrastrarlo a la barra para fijarlo). Si la ocultaste y no encuentras
 el icono: `npm start` de nuevo la hace reaparecer.
+
+## Lo nuevo en v0.57.2 (E26 — fix: no se podía arrastrar)
+
+**El bug**: al agarrar la barra superior, la ventana no te obedecía.
+
+**Causa**: la vida propia corre cada2 s: un arrastre rápido supera los
+900 px/s → `perseguir` (determinista) o `pasear` (34 % por latido) →
+`moverSuave` llama `setPosition` cada16 ms y **pelea contigo por la
+ventana**. La mascota no sabía que estabas arrastrando.
+
+**Arreglo (doble capa,3 archivos)**:
+- **preload**: cada `mousemove` lee `evento.buttons` — botón presionado
+  → `ventana:arrastre`; soltado/fuera → `ventana:suelta` (más `mouseup`
+  y `mouseleave` como red de seguridad).
+- **main**: flag `arrastreUsuario` + `deps.enArrastre` = botón
+  presionado O movida de usuario hace <1 s.
+- **mascota**: `latido` NO ejecuta pasear/volver/perseguir/posarse con
+  arrastre activo (y sin cambiar su estado), y `moverSuave` se detiene
+  AL INSTANTE (ni un frame más) si el usuario agarra a mitad de paseo.
+  Al soltar, ella retoma su vida en ~1 s.
+
+**Tests**: **844/844 ×2** (2 funcionales nuevos: paseo cede al agarrar;
+60 latidos con arrastre =0 pasos y sin arrastre vuelve a pasear +
+guardianes textuales main/preload).
 
 ## Lo nuevo en v0.57.1 (E25 — fix: ella se escondía sola a los6–8 s)
 

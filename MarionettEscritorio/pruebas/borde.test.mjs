@@ -132,6 +132,12 @@ test('guardián: el fix está cableado en main (movida, gracia y reactivar)', ()
     assert.ok(main.includes('borde.movidaTrasEvento'), 'E25: clasificador de movida ausente');
     assert.ok(main.includes('movInternaHastaMs'), 'E25: ventana de movimiento interno ausente');
     assert.ok(main.includes('alMoverInterno'), 'E25: callback del paseo propio ausente');
+    // E26 — el arrastre del usuario manda sobre la mascota.
+    assert.ok(main.includes("ipcMain.on('ventana:arrastre'"), 'E26: detector de arrastre ausente');
+    assert.ok(main.includes('enArrastre:'), 'E26: deps.enArrastre ausente');
+    const preload = readFileSync(new URL('../preload/preload.js', import.meta.url), 'utf8');
+    assert.ok(preload.includes('ventana:arrastre'), 'E26: preload no reporta arrastre');
+    assert.ok(preload.includes('evento.buttons'), 'E26: preload no lee el botón presionado');
     const seg = main.slice(main.indexOf("app.on('second-instance'"));
     assert.ok(seg.slice(0, 400).includes('crearVentanaAvatar'),
         'segunda instancia sin ventana debe reabrirla');

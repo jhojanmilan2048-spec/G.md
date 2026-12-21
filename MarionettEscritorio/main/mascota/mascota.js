@@ -32,6 +32,19 @@ let listaRecordatorios = [];
 const MINUTOS_COMENTARIO = { tranquila: 30, juguetona: 12, salvaje: 5 };
 /** E25: cola tras cada paso — los eventos «move» tardíos siguen siendo internos. */
 const MOVER_COLA_MS = 1000;
+/** E26: acciones que mueven la VENTANA — ceden al arrastre del usuario. */
+const ACCIONES_DE_VENTANA = ['pasear', 'volver', 'perseguir', 'posarse'];
+
+/**
+ * E26: ¿el usuario está arrastrando (o acaba de arrastrar) la ventana?
+ * Inyectado por main: botón presionado reportado por el preload O movida
+ * de usuario hace menos de1 s. Sin depender de azar: ella cede siempre.
+ */
+function enArrastreDeUsuario() {
+    try {
+        return !!(deps && typeof deps.enArrastre === 'function' && deps.enArrastre());
+    } catch (_e) { return false; }
+}
 
 /* ------------------------------------------------------------------ */
 /* Activación                                                          */
@@ -108,6 +121,9 @@ function latido() {
         intensidad: config.intensidadMascota || 'salvaje',
         aleatorio: Math.random()
     });
+    // E26: mientras TÚ arrastras, ninguna acción mueve la ventana: la
+    // mascota cede el control al instante (sin cambiar su estado).
+    if (ACCIONES_DE_VENTANA.includes(decision.accion) && enArrastreDeUsuario()) return;
     estado = decision.estado;
 
     switch (decision.accion) {
@@ -151,6 +167,9 @@ function moverSuave(ventana, destino, duracionMs) {
     const inicio = ventana.getBounds();
     const t0 = Date.now();
     animacion = setInterval(() => {
+        // E26: si el usuario agarró la ventana a mitad de paseo, el
+        // paseo se detiene YA (no pelea con el arrastre ni un frame más).
+        if (enArrastreDeUsuario()) { detenerAnimacion(); return; }
         const t = Math.min(1, (Date.now() - t0) / duracionMs);
         const suave = t * t * (3 - 2 * t);   // smoothstep
         try {
@@ -219,4 +238,5 @@ function revisarRecordatorios() {
     }
 }
 
-module.exports = { activar, desactivar, estaActiva, procesarMensaje, moverSuave, MOVER_COLA_MS };
+module.exports = { activar, desactivar, estaActiva, procesarMensaje, moverSuave, MOVER_COLA_MS,
+    _latido: () => latido() };

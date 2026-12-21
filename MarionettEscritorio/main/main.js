@@ -994,6 +994,7 @@ let ultimaMovidaAvatar = 0;
 let graciaBordeHasta = 0;
 let ruedaSinMarcarMs = 0;   // A6: ventana de tiempo en que la RUEDA no marca «movida»
 let movInternaHastaMs = 0;   // E25: paseo/alarma de la mascota → movida DESARMADA
+let arrastreUsuario = false; // E26: botón presionado sobre la ventana (arrastre)
 
 /* E12 — la Iniciativa: proyectos propios cuando el usuario está tranquilo.
  * ejecutarOrdenInterna se publica en registrarIpc (misma cadena del chat,
@@ -1347,7 +1348,11 @@ function sincronizarMascota() {
             alMoverInterno: (ms) => {
                 const limite = Number(ms);
                 if (Number.isFinite(limite)) movInternaHastaMs = Math.max(movInternaHastaMs, limite);
-            }
+            },
+            // E26: botón presionado O movida de usuario hace <1 s →
+            // ella no mueve la ventana (pelear con el arrastre = bug).
+            enArrastre: () => arrastreUsuario ||
+                (ultimaMovidaAvatar > 0 && Date.now() - ultimaMovidaAvatar < 1000)
         });
     } else if (!config.modoMascota && mascota.estaActiva()) {
         mascota.desactivar();
@@ -2604,6 +2609,11 @@ function registrarIpc() {
             ventanaAvatar.setIgnoreMouseEvents(true, { forward: true });
         }
     });
+
+    // E26: el preload reporta el botón presionado (mousemove.buttons):
+    // mientras arrastres, la mascota cede la ventana (ver deps.enArrastre).
+    ipcMain.on('ventana:arrastre', () => { arrastreUsuario = true; });
+    ipcMain.on('ventana:suelta', () => { arrastreUsuario = false; });
 }
 
 /* ------------------------------------------------------------------ */
