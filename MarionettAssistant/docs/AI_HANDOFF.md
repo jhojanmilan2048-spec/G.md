@@ -2333,6 +2333,26 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   sandbox: compilar en Android Studio (v1.64.83) y probar en el
   teléfono según `INSTRUCCIONES_PRUEBA.md` (nueva sección M37).
 
+## v1.64.86 (v178) — M40: CAUSA RAÍZ CERRADA (22/12/2026)
+**Trajo el Logcat** — «No RCB file at uri: file:///android_asset/
+Marionett_ar.glb» + «ViewRenderable: Must be called from the UI thread».
+- **Fix1 (el avatar)**: `.setIsFilamentGltf(true)` después de
+  `.setSource(...)` — en sceneform 1.24.0 (`Renderable.build()` del
+  tag v1.24.0) sin ese flag TODO URI cae al `LoadRenderableFromSfbTask`
+  (SFB) y el GLB jamás se parsea. Con el flag →
+  `LoadRenderableFromFilamentGltfTask` (gltfio; lee el stream que ya
+  resolvía, chequea cabecera GLB; `sourceUri` solo para texturas
+  externas — las nuestras van embebidas). Es el patrón del **sample
+  oficial del fork** (`MainFragment.kt`).
+- **Fix2 (el respaldo)**: los futures completan en hilo de fondo →
+  `runOnUiThread` en los5 puntos de UI (thenAccept del modelo, de la
+  etiqueta, exceptionally, `colocarEtiquetaRespaldo`×2).
+- Ruido ajeno en su log: `motion_tracking_context … depth` (ARCore) y
+  `avc: denied dmabuf` (SELinux MIUI) — no son de la app.
+- **Si vuelve a fallar**: el `Log.e("ArMarionett", "ModelRenderable",
+  e)` ya está en el lugar correcto — pedir SOLO esa línea.
+- Batería **396 ok ×2**.
+
 ## v1.64.85 (v177) — M39: QUE SE MUEVA DE VERDAD (22/12/2026)
 **Su reporte**: «parece que ocurre un error, no aparece el avatar, y
 debería usar las animaciones; de acuerdo a ello deberá poder moverse y

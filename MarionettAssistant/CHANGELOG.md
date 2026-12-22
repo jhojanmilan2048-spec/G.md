@@ -1,5 +1,11 @@
 # Registro de cambios
 
+## 1.64.86 (M40) — Causa raíz de «no aparece el avatar»: cargador SFB + hilo UI
+- **SU LOGCAT lo dijo**: `AssertionError: No RCB file at uri: file:///android_asset/Marionett_ar.glb` — en sceneform 1.24.0 `ModelRenderable.builder().setSource(uri)` sin más manda el archivo al **cargador SFB**; el GLB nunca se parsea. Fix: **`.setIsFilamentGltf(true)`** (igual que el sample oficial del fork: va a `LoadRenderableFromFilamentGltfTask` → gltfio, cabecera GLB + `inputStreamCreator` que ya resolvía el asset).
+- **Segundo error del log**: `ViewRenderable: Must be called from the UI thread` en el respaldo — los futures completan en `ThreadPoolExecutor`. Fix: **`runOnUiThread`** en `thenAccept`, `exceptionally` y `colocarEtiquetaRespaldo` (5 envoltorios); el log con la causa se queda donde está.
+- Las líneas `motion_tracking_context … depth measurements` y `avc: denied dmabuf` del log son **ruido de ARCore/MIUI**, no de la app.
+- Batería **396 ok ×2** (4 nuevas M40).
+
 ## 1.64.85 (M39) — Que se mueva de verdad: altura real + clip + paseo + diagnóstico
 - **Altura verdadera**: `ESCALA_AR` 0.28 → **1.0** (el VRM ya está en metros, ~1.6 m); etiqueta a **1.75 m** sobre la cabeza.
 - **Animaciones**: `anim_01_idle_breath` (126 canales) **fusionado dentro de `Marionett_ar.glb`** (samplers embebidos por spec, raíz de texturas intacta) y reproducido en bucle con `RenderableInstance.animate(true)`.

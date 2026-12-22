@@ -993,6 +993,27 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    inventar («No conozco… míralo en el panel de dispositivos»).
 
 
+## M40 · Realidad aumentada: el avatar YA CARGA (v1.64.86) — causa raíz
+
+**Su Logcat cerró el misterio de M39**: `No RCB file at uri` = sceneform
+1.24.0 mandaba el `.glb` al cargador **SFB** (faltaba
+`setIsFilamentGltf(true)`), y el respaldo se caía por «Must be called
+from the UI thread». Los dos fixes están; el resto de M39 (altura real,
+clip, paseo) sigue igual.
+
+### Pasos (build v1.64.86)
+1. Herramientas → **Realidad aumentada** → Colocar → espera ~1-2 s.
+   **Debe aparecer ella** (≈1.6 m, brazos a45°) con la etiqueta
+   «Marionett» sobre la cabeza.
+2. Debe **respirar sola** y cada ~3 s **dar un paso** al circuito de 6
+   paradas, girando hacia donde va (sin deslizarse).
+3. Tócala → salta/inclina con su frase; la puedes mover/escalar/girar.
+4. «Describir» intacto.
+5. Si algo falla: la burbuja dice la causa y el **Logcat `ArMarionett`
+   con `ModelRenderable:`** es la línea que vale (ya no debería
+   haber «No RCB»). Las líneas `motion_tracking_context … depth` y
+   `avc: denied dmabuf` son ruido de ARCore/MIUI, no de la app.
+
 ## M39 · Realidad aumentada: que se mueva y mida de verdad (v1.64.85)
 
 **Aviso del usuario**: «parece que ocurre un error, no aparece el

@@ -1742,5 +1742,28 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M39: determinista — sin azar en el paseo ni en las reacciones');
 })();
 
+
+// ══════════════════════════════════════════════════════════════
+// M40 · CAUSA RAÍZ DE SU LOGCAT (21/12): «No RCB file at uri:
+// file:///android_asset/Marionett_ar.glb» + «ViewRenderable: Must
+// be called from the UI thread». En sceneform 1.24.0 el builder
+// SIN setIsFilamentGltf(true) manda el .glb al cargador SFB y el
+// modelo nunca aparece; los callbacks de los futures llegan en
+// hilo de fondo y ViewRenderable/TextView exigen el principal.
+// ══════════════════════════════════════════════════════════════
+(async () => {
+    const ar40 = readFileSync(join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/ar/ArMarionettActivity.kt'), 'utf8');
+    ok(ar40.includes('.setSource(this, Uri.parse("file:///android_asset/Marionett_ar.glb"))') &&
+        ar40.includes('.setIsFilamentGltf(true)'),
+        'M40: setIsFilamentGltf(true) — sin el flag el fork va al cargador SFB («No RCB file»)');
+    const nUi = (ar40.match(/runOnUiThread \{/g) || []).length;
+    ok(nUi >= 5,
+        'M40: todo lo de UI salta al hilo principal (thenAccept, exceptionally y respaldo) — ' + nUi + ' envoltorios');
+    ok(ar40.indexOf('.setIsFilamentGltf(true)') < ar40.indexOf('.thenAccept { renderable ->'),
+        'M40: el flag se pone ANTES de build() (orden del builder)');
+    ok(ar40.includes('Log.e(TAG_AR, "ModelRenderable: no se pudo cargar Marionett_ar.glb", error)'),
+        'M40: el diagnóstico conserva la causa real en el log');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

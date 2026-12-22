@@ -1450,6 +1450,38 @@ Además: target **Java 17** obligatorio (Filament 1.72) y manifest con
 
 **Verificación**: batería **364 ok EXIT=0 ×2** · cero emojis ✓.
 
+## v1.64.86 (v178) — M40: LA CAUSA RAÍZ DE SU LOGCAT (22/12/2026)
+
+**Trajo el Logcat** — y con él, la causa real de «no aparece el
+avatar» (M39 la había instrumentado, ahora se cerró):
+
+1. **`AssertionError: No RCB file at uri:
+   file:///android_asset/Marionett_ar.glb`** en
+   `LoadRenderableFromSfbTask.byteBufferToSfb` → leí el fork
+   **`sceneview/sceneform-android` tag v1.24.0** (la dependencia
+   `com.gorisse.thomas.sceneform:sceneform:1.24.0`): el `build()`
+   despacha `isFilamentAsset` → cargador glTF, `isGltf` → (stub), **si
+   no → cargador SFB**. `setSource(context, Uri)` NO levanta ningún
+   flag → **todo `.glb` caía al cargador SFB** («No RCB» = la magia
+   del archivo no es la de SFB). El fix canónico está en el **sample
+   oficial del fork**: `.setSource(...).setIsFilamentGltf(true)`.
+   Verifiqué también `LoadRenderableFromFilamentGltfTask`: lee el
+   stream (que ya resolvía el asset ✓), chequea cabecera GLB y carga
+   con gltfio; `sourceUri` solo resuelve texturas externas (las
+   nuestras van embebidas) → nuestro GLB entra limpio.
+2. **`ViewRenderable: Must be called from the UI thread`** (en el
+   respaldo) → los futures completan en `ThreadPoolExecutor`; todo lo
+   de UI (nodos, ViewRenderable, TextView) ahora pasa por
+   **`runOnUiThread`** (5 envoltorios: thenAccept del modelo, de la
+   etiqueta, exceptionally, respaldo×2).
+3. Ruido del log que NO es nuestro: `motion_tracking_context … depth
+   measurements` (ARCore sin sensor de profundidad) y `avc: denied
+   dmabuf` (SELinux MIUI) — no se tocan.
+
+- Batería **396 ok ×2** (4 nuevas M40: flag antes de build(),
+  envoltorios de hilo, diagnóstico conservado).
+- v1.64.86 v178 · ZIP+SHA + release `android-v1.64.86`.
+
 ## v1.64.85 (v177) — M39: QUE SE MUEVA DE VERDAD (22/12/2026)
 
 **Su aviso**: «parece que ocurre un error, no aparece el avatar, y

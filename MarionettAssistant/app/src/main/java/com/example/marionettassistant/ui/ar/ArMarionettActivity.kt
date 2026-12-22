@@ -154,72 +154,96 @@ class ArMarionettActivity : AppCompatActivity() {
 
         // Ella: el VRM (copia posada con su clip idle fusionado) —
         // mismo mesh y texturas que en su cuarto; el .vrm no se toca.
+        //
+        // M40 (causa raíz de SU Logcat): en sceneform 1.24.0, sin
+        // setIsFilamentGltf(true) el builder manda el .glb al cargador
+        // SFB → «No RCB file at uri» y el modelo NUNCA aparece. Con el
+        // flag va al cargador glTF (gltfio), igual que el sample
+        // oficial del fork (ArFragment/MainFragment).
         ModelRenderable.builder()
             .setSource(this, Uri.parse("file:///android_asset/Marionett_ar.glb"))
+            .setIsFilamentGltf(true)
             .build()
             .thenAccept { renderable ->
-                timeoutModelo?.let { reloj.removeCallbacks(it) }; timeoutModelo = null
-                if (respaldoColocado) {
-                    Log.e(TAG_AR, "ModelRenderable: el modelo llegó tarde (ya había respaldo)")
-                    return@thenAccept
-                }
-                modeloListo = true
-                val modelo = Node()
-                modelo.setParent(grupo)
-                modelo.setLocalScale(
-                    Vector3(ChibiAr.ESCALA_AR, ChibiAr.ESCALA_AR, ChibiAr.ESCALA_AR)
-                )
-                modelo.renderable = renderable
-                // Respiración real: el clip idle DENTRO del GLB
-                // (AnimatableModel: duración del clip, en bucle).
-                val instancia = modelo.renderableInstance
-                if (instancia.hasAnimations()) {
-                    animModelo = instancia.animate(true).also { it.start() }
-                }
-                // El nombre de siempre, flotando sobre su cabeza.
-                com.google.ar.sceneform.rendering.ViewRenderable.builder()
-                    .setView(this, R.layout.ar_tarjeta)
-                    .build()
-                    .thenAccept { etiquetaRenderable ->
-                        etiquetaRenderable.isShadowReceiver = false
-                        val etiqueta = Node()
-                        etiqueta.setParent(grupo)
-                        etiqueta.setLocalPosition(
-                            Vector3(0f, ChibiAr.Y_ETIQUETA, 0f)
-                        )
-                        etiqueta.renderable = etiquetaRenderable
+                // El future completa en hilo de fondo (ThreadPoolExecutor
+                // en su log): todo lo de UI va al hilo principal.
+                runOnUiThread {
+                    timeoutModelo?.let { reloj.removeCallbacks(it) }; timeoutModelo = null
+                    if (respaldoColocado) {
+                        Log.e(TAG_AR, "ModelRenderable: el modelo llegó tarde (ya había respaldo)")
+                        return@runOnUiThread
                     }
-                    .exceptionally { null }
-                burbuja.text = getString(R.string.ar_bubble_chibi_colocado)
-                iniciarBob(grupo)
-                programarPaseo(grupo)
+                    modeloListo = true
+                    val modelo = Node()
+                    modelo.setParent(grupo)
+                    modelo.setLocalScale(
+                        Vector3(ChibiAr.ESCALA_AR, ChibiAr.ESCALA_AR, ChibiAr.ESCALA_AR)
+                    )
+                    modelo.renderable = renderable
+                    // Respiración real: el clip idle DENTRO del GLB
+                    // (AnimatableModel: duración del clip, en bucle).
+                    val instancia = modelo.renderableInstance
+                    if (instancia.hasAnimations()) {
+                        animModelo = instancia.animate(true).also { it.start() }
+                    }
+                    // El nombre de siempre, flotando sobre su cabeza.
+                    com.google.ar.sceneform.rendering.ViewRenderable.builder()
+                        .setView(this, R.layout.ar_tarjeta)
+                        .build()
+                        .thenAccept { etiquetaRenderable ->
+                            runOnUiThread {
+                                etiquetaRenderable.isShadowReceiver = false
+                                val etiqueta = Node()
+                                etiqueta.setParent(grupo)
+                                etiqueta.setLocalPosition(
+                                    Vector3(0f, ChibiAr.Y_ETIQUETA, 0f)
+                                )
+                                etiqueta.renderable = etiquetaRenderable
+                            }
+                        }
+                        .exceptionally { null }
+                    burbuja.text = getString(R.string.ar_bubble_chibi_colocado)
+                    iniciarBob(grupo)
+                    programarPaseo(grupo)
+                }
             }
             .exceptionally { error ->
-                timeoutModelo?.let { reloj.removeCallbacks(it) }; timeoutModelo = null
+                // El log vale desde cualquier hilo; lo de UI al principal
+                // (ViewRenderable.build() exige hilo principal — su log).
                 Log.e(TAG_AR, "ModelRenderable: no se pudo cargar Marionett_ar.glb", error)
-                burbuja.text = getString(R.string.ar_bubble_modelo_fallo)
-                respaldoColocado = true
-                colocarEtiquetaRespaldo(nodo, grupo)
+                runOnUiThread {
+                    timeoutModelo?.let { reloj.removeCallbacks(it) }; timeoutModelo = null
+                    if (!respaldoColocado) {
+                        burbuja.text = getString(R.string.ar_bubble_modelo_fallo)
+                        respaldoColocado = true
+                        colocarEtiquetaRespaldo(nodo, grupo)
+                    }
+                }
                 null
             }
     }
 
     /**
      * Respaldo: si el modelo no carga, la tarjeta de siempre aparece
-     * igual — algo se ve y la burbuja dice la causa real.
+     * igual — algo se ve y la burbuja dice la causa real. Siempre en
+     * hilo principal: ViewRenderable.build() lo exige (M40, su log).
      */
     private fun colocarEtiquetaRespaldo(nodo: AnchorNode, grupo: Node) {
-        com.google.ar.sceneform.rendering.ViewRenderable.builder()
-            .setView(this, R.layout.ar_tarjeta)
-            .build()
-            .thenAccept { renderable ->
-                renderable.isShadowReceiver = false
-                val etiqueta = Node()
-                etiqueta.setParent(grupo)
-                etiqueta.setLocalPosition(Vector3(0f, ChibiAr.Y_ETIQUETA, 0f))
-                etiqueta.renderable = renderable
-            }
-            .exceptionally { null }
+        runOnUiThread {
+            com.google.ar.sceneform.rendering.ViewRenderable.builder()
+                .setView(this, R.layout.ar_tarjeta)
+                .build()
+                .thenAccept { renderable ->
+                    runOnUiThread {
+                        renderable.isShadowReceiver = false
+                        val etiqueta = Node()
+                        etiqueta.setParent(grupo)
+                        etiqueta.setLocalPosition(Vector3(0f, ChibiAr.Y_ETIQUETA, 0f))
+                        etiqueta.renderable = renderable
+                    }
+                }
+                .exceptionally { null }
+        }
     }
 
     /**

@@ -790,6 +790,18 @@ dedos como siempre. El VRM (17 MB) sigue sin tocar la AR.
 
 **Batería**: **374 ok EXIT=0**.
 
+## v1.64.86 (v178) — M40: EL FLAG QUE FALTABA (22/12/2026)
+
+**Su Logcat**: `No RCB file at uri` (cargador SFB) + `ViewRenderable:
+Must be called from the UI thread`. Fixes en
+`ArMarionettActivity.colocarChibi()`:
+- `.setSource(uri).setIsFilamentGltf(true).build()` — el tag v1.24.0
+  de `sceneview/sceneform-android` despacha al cargador SFB sin el
+  flag; con él va a gltfio (sample oficial del fork).
+- `runOnUiThread` ×5 en todos los callbacks de UI (los futures
+  completan en `ThreadPoolExecutor`).
+- **Batería**: **396 ok EXIT=0**.
+
 ## v1.64.85 (v177) — M39: QUE SE MUEVA DE VERDAD (22/12/2026)
 
 **Su aviso**: «parece que ocurre un error, no aparece el avatar, y
