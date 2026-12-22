@@ -993,6 +993,40 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    inventar («No conozco… míralo en el panel de dispositivos»).
 
 
+## M39 · Realidad aumentada: que se mueva y mida de verdad (v1.64.85)
+
+**Aviso del usuario**: «parece que ocurre un error, no aparece el
+avatar, y debería usar las animaciones; de acuerdo a ello deberá
+poder moverse y tener la altura verdadera del avatar» — SIN texto
+adjunto: el diagnóstico está instrumentado y el dato se le pide.
+
+### Pasos (build v1.64.85)
+1. **La prueba del aviso (obligatoria)**: Herramientas → Realidad
+   aumentada → Colocar. Si la AR falla: la burbuja dice «No pude
+   cargar mi modelo…» y aparece la tarjeta — captura ese mensaje y
+   pasa el **Logcat filtrado por `ArMarionett`** (o el build rojo, si
+   no compila). Con eso se cierra la causa raíz.
+2. **Altura verdadera**: ella debe pararse a su altura REAL (≈1.6 m,
+   sin figurita); la etiqueta «Marionett» flota sobre su cabeza
+   (~1.75 m). Con dos dedos puedes escalar/rotar como siempre.
+3. **Animaciones**: debe respirar sola (clip idle del cuarto fusionado
+   en el GLB — pecho y manos suben y bajan en bucle).
+4. **Paseo**: cada ~3 s da un paso a la siguiente parada del circuito
+   (6 paradas alrededor de donde la colocaste), gira hacia donde va y
+   da un saltecito — sin deslizarse y sin teletransportes.
+5. **Integración**: toque → rebote/salto/inclinación (con sus frases);
+   bob sigue respirando entre pasos; «Describir» sigue intacto.
+6. **Cierre de la causa**: con lo que traiga el usuario (Logcat o
+   build rojo), parche mínimo en el punto exacto — la fusión del GLB
+   ya está verificada por spec y NO se rehace.
+
+### Pista técnica
+- `ModelRenderable` se carga desde
+  `file:///android_asset/Marionett_ar.glb`; en el log, la línea
+  `ModelRenderable: …` con la excepción es la que vale.
+- Un solo animador del grupo (`animChibi`): paseo, bob y reacciones
+  se relevan por identidad.
+
 ## M38 · Realidad aumentada: ELLA en tu espacio (v1.64.84)
 
 1. Compila e instala el build **v1.64.84** (Android Studio → Run).

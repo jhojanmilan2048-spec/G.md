@@ -606,6 +606,7 @@
     <string name="ar_bubble_instalar">Necesito el perceptor visual: descárgalo en Herramientas → Perceptor visual rápido.</string>
     <string name="ar_bubble_fallo">No pude verlo ahora (perceptor ocupado o poca memoria).</string>
     <string name="ar_bubble_chibi_colocado">Estoy aquí. Tócame para que reaccione.</string>
+    <string name="ar_bubble_modelo_fallo">No pude cargar mi modelo — mira el Logcat (ArMarionett) y mándame el texto.</string>
     <string name="tools_cat_conversacion">Conversación</string>
     <string name="tools_cat_ia">Inteligencia local</string>
     <string name="tools_cat_avatar">Avatar, baile y música</string>

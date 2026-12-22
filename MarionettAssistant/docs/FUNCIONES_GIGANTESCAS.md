@@ -790,6 +790,31 @@ dedos como siempre. El VRM (17 MB) sigue sin tocar la AR.
 
 **Batería**: **374 ok EXIT=0**.
 
+## v1.64.85 (v177) — M39: QUE SE MUEVA DE VERDAD (22/12/2026)
+
+**Su aviso**: «parece que ocurre un error, no aparece el avatar, y
+debería usar las animaciones; de acuerdo a ello deberá poder moverse y
+tener la altura verdadera del avatar» — sin texto adjunto, así que el
+diagnóstico se instrumentó y se le pidió el dato.
+- **Altura verdadera**: `ChibiAr.ESCALA_AR = 1.0f` (metros reales del
+  VRM ≈1.6 m); etiqueta `Y_ETIQUETA = 1.75f` sobre la cabeza.
+- **Clip fusionado**: `anim_01_idle_breath` DENTRO de
+  `Marionett_ar.glb` — reconstruido desde `Marionett.vrm` + pose M38 +
+  clip con **samplers embebidos** (spec glTF: la raíz `samplers` es de
+  texturas, intacta); bucle con `renderableInstance.animate(true)` +
+  guard `hasAnimations()`.
+- **Paseo autónomo**: `ChibiAr.RUTA` (6 paradas) + `duracionPaseo`
+  (0.5 m/s) → `programarPaseo`/`caminarAlSiguiente`: un paso cada 3 s,
+  giro hacia donde va (`Quaternion.axisAngle(Vector3.up())`), sin
+  deslizarse (posX/posZ animados), salto shimeji; **un solo**
+  `animChibi` compartido con bob/reacciones — cero teletransportes.
+- **Diagnóstico honesto**: timeout 10 s + `Log.e("ArMarionett",
+  "ModelRenderable", e)` + burbuja `ar_bubble_modelo_fallo` + tarjeta
+  de respaldo (`colocarEtiquetaRespaldo`) — nunca pantalla vacía. La
+  entrega pide el texto exacto (Logcat/build) para el parche de causa
+  raíz.
+- **Batería**: **392 ok EXIT=0**.
+
 ## v1.64.84 (v176) — M38: LA VRM EN LA AR (21/12/2026)
 
 **Su veredicto a M37**: «Es horrible, cambia al chibi por el VRM».

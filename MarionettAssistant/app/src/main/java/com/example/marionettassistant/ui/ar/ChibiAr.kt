@@ -16,13 +16,32 @@ object ChibiAr {
     enum class Reaccion { SALTO, INCLINAR }
 
     /**
-     * Escala de la AR: ella mide ~1.6 m — a0.28 queda una figurita
-     * de ~45 cm sobre la mesa (y la escala con dos dedos si quieres).
+     * Altura VERDADERA (pedido en M39): el VRM ya está en metros
+     * (~1.6 m) — escala1.0 = ella de verdad, tal cual en su cuarto.
+     * La etiqueta va sobre la cabeza (~1.63 m + margen).
      */
-    const val ESCALA_AR = 0.28f
+    const val ESCALA_AR = 1.0f
 
     /** Punto donde flota la etiqueta (tarjeta) sobre su cabeza. */
-    const val Y_ETIQUETA = 0.50f
+    const val Y_ETIQUETA = 1.75f
+
+    /**
+     * Ruta fija de paseo (metros, local al ancla): un circuito de
+     *6 paradas alrededor de donde la colocaste. Sin azar: misma
+     * ruta siempre, en el mismo orden.
+     */
+    val RUTA = listOf(
+        floatArrayOf(0.6f, 0f),
+        floatArrayOf(0.6f, -0.6f),
+        floatArrayOf(0f, -0.6f),
+        floatArrayOf(-0.6f, -0.6f),
+        floatArrayOf(-0.6f, 0f),
+        floatArrayOf(0f, 0f)
+    )
+
+    /** A0.5 m/s: cada tramo dura lo que su distancia (determinista). */
+    fun duracionPaseo(metros: Float): Long =
+        (metros / 0.5f * 1000f).toLong().coerceAtLeast(900L)
 
     /** Impar = salto, par = inclinación: mismo toque, misma reacción. */
     fun reaccionPara(toques: Int): Reaccion =

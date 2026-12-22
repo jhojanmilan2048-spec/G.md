@@ -1450,6 +1450,45 @@ Además: target **Java 17** obligatorio (Filament 1.72) y manifest con
 
 **Verificación**: batería **364 ok EXIT=0 ×2** · cero emojis ✓.
 
+## v1.64.85 (v177) — M39: QUE SE MUEVA DE VERDAD (22/12/2026)
+
+**Su aviso**: «parece que ocurre un error, no aparece el avatar, y
+debería usar las animaciones; de acuerdo a ello deberá poder moverse y
+tener la altura verdadera del avatar» — **sin texto adjunto**. Hechos
+verificados antes de tocar nada: el GLB no tiene bloqueadores (ni
+extensión requerida, ni imágenes sin bufferView, ni sparse, escala 1),
+`LoadHelper.fromUri` sí resuelve `file:///android_asset/` y
+`RenderableInstance implements AnimatableModel` — la carga NO está
+rota a la vista del código; el error exacto **solo lo tiene el
+usuario** → se instrumentó y se le pidió.
+
+1. **Altura verdadera**: `ESCALA_AR` 0.28 → **1.0** (el VRM ya está en
+   metros ≈1.6 m), etiqueta **1.75 m** sobre la cabeza.
+2. **Clip real fusionado**: reconstruí `Marionett_ar.glb` desde
+   `Marionett.vrm` + la pose de M38 + `anim_01_idle_breath` (126
+   canales, huesos+pesos de Face). **Lección spec glTF**: los samplers
+   de animación van **EMBEDIDOS en la animación** — mi primer intento
+   los metió en la raíz `samplers` (que es de TEXTURAS) y lo atrapó el
+   verificador; regenerado con la estructura correcta y la raíz quedó
+   intacta (31 samplers de textura). Reproducción:
+   `renderableInstance.animate(true).start()` con guard
+   `hasAnimations()`.
+3. **Paseo autónomo**: no hay clip de caminar en el repo → circuito
+   fijo `RUTA` de 6 paradas, paso cada 3 s a 0.5 m/s, giro con
+   `Quaternion.axisAngle(Vector3.up())`, **sin deslizarse** (posX/posZ
+   animados dentro del paso), salto shimeji sin(π·f)·0.05; un SOLO
+   `animChibi` compartido con bob/reacciones (relevos por identidad) —
+   cero teletransportes.
+4. **Diagnóstico honesto**: timeout 10 s + `Log.e("ArMarionett",
+   "ModelRenderable", e)` + burbuja `ar_bubble_modelo_fallo` + tarjeta
+   de respaldo — nunca pantalla vacía; **entrega = pedirle el texto
+   exacto** (Logcat/build) para el parche mínimo de causa raíz.
+
+- Batería Android **392 ok ×2** (12 nuevas M39); el GLB se verifica por
+  spec dentro de la propia batería (samplers embebidos, raíz intacta,
+  canales a huesos, bufferViews completos).
+- `.vrm` intacto; ZIP+SHA v1.64.85 + release `android-v1.64.85`.
+
 ## v1.64.84 (v176) — M38: LA VRM EN LA AR (21/12/2026)
 
 **Su veredicto sobre M37**: «Es horrible, cambia al chibi por el

@@ -1684,5 +1684,63 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M38: burbuja honesta al colocarla');
 })();
 
+
+// ══════════════════════════════════════════════════════════════
+// M39 · QUE SE MUEVA DE VERDAD — aviso del usuario (22/12): la
+// AR salio con error, no se veia el avatar, y pidio: animaciones,
+// movimiento y ALTURA VERDADERA. Arreglos:
+//   1) clip idle FUSIONADO dentro de Marionett_ar.glb (mismo .vrm)
+//      y reproducido con AnimatableModel.animate(true) en bucle;
+//   2) ESCALA_AR=1.0 (los metros del VRM tal cual ~1.6 m) y la
+//      etiqueta a 1.75 m — altura verdadera, sin figurita;
+//   3) paseo autonomo por la ruta fija (3 s por paso, sin azar,
+//      giro hacia donde va y salto corto shimeji: no hay clip de
+//      caminar en el repo);
+//   4) diagnostico honesto: si el modelo no carga en 10 s se hace
+//      Log.e("ArMarionett") con la causa, burbuja propia y la
+//      tarjeta de respaldo — nunca pantalla vacia. Para cerrar la
+//      causa raiz le pedimos el Logcat/build que vio (entrega M39).
+// ══════════════════════════════════════════════════════════════
+(async () => {
+    const glbPath = join(raiz, 'app/src/main/assets/Marionett_ar.glb');
+    if (existsSync(glbPath)) {
+        const buf = readFileSync(glbPath);
+        const jlen = buf.readUInt32LE(12);
+        const glb = JSON.parse(buf.slice(20, 20 + jlen).toString('utf8'));
+        ok(Array.isArray(glb.animations) && glb.animations.length === 1 &&
+            glb.animations[0].name === 'anim_01_idle_breath',
+            'M39: el clip idle fusionado DENTRO del GLB de la AR');
+        const an = glb.animations[0];
+        ok(an.samplers.length === 126 && an.channels.length === 126 &&
+            an.samplers.every(s => typeof s === 'object' && 'input' in s && 'output' in s),
+            'M39: samplers EMBEBIDOS en la animacion (spec glTF, no en la raiz de texturas)');
+        ok((glb.samplers || []).every(s => !('input' in s)),
+            'M39: la raiz samplers sigue siendo SOLO de texturas (31)');
+        ok(an.channels.every(c => glb.nodes[c.target.node] !== undefined),
+            'M39: todos los canales apuntan a huesos existentes');
+        const acc = a => glb.accessors[a];
+        ok(an.samplers.every(s => 'bufferView' in acc(s.input) && 'bufferView' in acc(s.output)),
+            'M39: cada sampler lee accessores con bufferView (binario completo)');
+    }
+    const chibi = readFileSync(join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/ar/ChibiAr.kt'), 'utf8');
+    ok(chibi.includes('ESCALA_AR = 1.0f') && chibi.includes('Y_ETIQUETA = 1.75f'),
+        'M39: altura verdadera (escala 1.0, la etiqueta sobre su cabeza)');
+    ok(chibi.includes('val RUTA') && chibi.includes('fun duracionPaseo'),
+        'M39: ruta de paseo fija y duracion determinista (sin azar)');
+    const ar39 = readFileSync(join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/ar/ArMarionettActivity.kt'), 'utf8');
+    ok(ar39.includes('renderableInstance') && ar39.includes('animate(true)') &&
+        ar39.includes('hasAnimations()'),
+        'M39: respiracion esqueletica con el clip (AnimatableModel.animate)');
+    ok(ar39.includes('programarPaseo') && ar39.includes('caminarAlSiguiente') &&
+        ar39.includes('Vector3.up()'),
+        'M39: paseo autonomo por waypoints con giro hacia donde va');
+    ok(ar39.includes('Log.e(TAG_AR') && ar39.includes('ar_bubble_modelo_fallo'),
+        'M39: diagnostico honesto (log con la causa real y burbuja propia)');
+    ok(ar39.includes('postDelayed') && ar39.includes('colocarEtiquetaRespaldo'),
+        'M39: si el modelo no carga en 10 s avisa y muestra la tarjeta (nunca pantalla vacia)');
+    ok(!/Math\.random|\bRandom\b/.test(ar39),
+        'M39: determinista — sin azar en el paseo ni en las reacciones');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

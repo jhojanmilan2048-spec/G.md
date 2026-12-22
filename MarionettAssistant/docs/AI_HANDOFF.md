@@ -2333,6 +2333,36 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   sandbox: compilar en Android Studio (v1.64.83) y probar en el
   teléfono según `INSTRUCCIONES_PRUEBA.md` (nueva sección M37).
 
+## v1.64.85 (v177) — M39: QUE SE MUEVA DE VERDAD (22/12/2026)
+**Su reporte**: «parece que ocurre un error, no aparece el avatar, y
+debería usar las animaciones; de acuerdo a ello deberá poder moverse y
+tener la altura verdadera del avatar». **No trajo texto** (build rojo o
+Logcat) — no se adivinó la causa: se instrumentó.
+- **Altura verdadera**: `ChibiAr.ESCALA_AR = 1.0f` (metros reales del
+  VRM ≈1.6 m) y `Y_ETIQUETA = 1.75f` (sobre la cabeza).
+- **Animaciones**: `anim_01_idle_breath` fusionado DENTRO de
+  `Marionett_ar.glb` (reconstruido desde `Marionett.vrm` + pose M38 +
+  clip; **samplers embebidos en la animación** — spec glTF: la raíz
+  `samplers` es de texturas y quedó intacta con 31). Reproducción:
+  `modelo.renderableInstance.animate(true).start()` con guard
+  `hasAnimations()` (duración del clip, bucle lineal).
+- **Paseo autónomo** («deberá poder moverse»): `ChibiAr.RUTA` de 6
+  paradas, `duracionPaseo` a 0.5 m/s, paso cada 3 s con giro
+  (`Quaternion.axisAngle(Vector3.up())`), sin deslizarse (posX/posZ
+  animados), salto sin(π·f)·0.05; paseo/bob/reacción se relevan con
+  **un solo** `animChibi`; posición compartida = cero teletransportes.
+- **Diagnóstico honesto**: timeout 10 s + `Log.e("ArMarionett",
+  "ModelRenderable", e)` + burbuja `ar_bubble_modelo_fallo` + tarjeta
+  de respaldo (`colocarEtiquetaRespaldo`) — nunca pantalla vacía.
+  **La entrega pide el texto exacto** (Logcat con tag ArMarionett o el
+  build rojo) para atacar la causa raíz real.
+- `Marionett.vrm` intacto (la fusión partió de él); GLB fusionado =
+  **18,059,644 B** (bin ampliado, todo por bufferView); batería
+  **392 ok ×2** (12 nuevas M39).
+- **Si el usuario trae el error**: ver el log nuevo — el stack de
+  `ModelRenderable` dirá si fue parseo, URI o memoria; parche mínimo
+  ahí, sin rehacer la fusión (ya verificada por spec).
+
 ## v1.64.84 (v176) — M38: LA VRM EN LA AR (21/12/2026)
 
 - M37 (esferas) rechazada por el dueño («es horrible») → M38 coloca

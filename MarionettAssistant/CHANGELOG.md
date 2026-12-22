@@ -1,5 +1,12 @@
 # Registro de cambios
 
+## 1.64.85 (M39) — Que se mueva de verdad: altura real + clip + paseo + diagnóstico
+- **Altura verdadera**: `ESCALA_AR` 0.28 → **1.0** (el VRM ya está en metros, ~1.6 m); etiqueta a **1.75 m** sobre la cabeza.
+- **Animaciones**: `anim_01_idle_breath` (126 canales) **fusionado dentro de `Marionett_ar.glb`** (samplers embebidos por spec, raíz de texturas intacta) y reproducido en bucle con `RenderableInstance.animate(true)`.
+- **Paseo autónomo**: circuito fijo de 6 paradas, un paso cada 3 s, giro hacia donde va, sin deslizarse, salto shimeji, 0.5 m/s — determinista (sin azar); paseo/bob/reacción se relevan con un solo animador.
+- **Diagnóstico honesto** (su reporte no trajo texto): si el modelo no carga en 10 s → `Log.e("ArMarionett")` con la causa, burbuja `ar_bubble_modelo_fallo` y tarjeta de respaldo — nunca pantalla vacía. La entrega pide el Logcat/build exacto para cerrar la causa raíz.
+- `.vrm` del cuarto intacto; GLB fusionado 18,059,644 B; batería **392 ok ×2**.
+
 ## 1.64.36 — Fix: los2 últimos errores (99 →0)
 
 - `ProgramacionWhatsAppUi`: import `android.graphics.ColorStateList`

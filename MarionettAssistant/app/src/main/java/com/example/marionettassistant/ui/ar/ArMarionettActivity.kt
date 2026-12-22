@@ -2,6 +2,7 @@ package com.example.marionettassistant.ui.ar
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.app.ActivityManager
 import android.content.Context
@@ -9,6 +10,7 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.util.Log
 import android.view.PixelCopy
 import android.view.animation.LinearInterpolator
 import android.widget.TextView
@@ -32,6 +34,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+
+private const val TAG_AR = "ArMarionett"
 
 /**
  * M32 — REALIDAD AUMENTADA (petición: «Función AR» con ARCore):
@@ -64,7 +68,18 @@ class ArMarionettActivity : AppCompatActivity() {
     private var colocado: AnchorNode? = null
     private var grupoChibi: Node? = null
     private var animChibi: ValueAnimator? = null
+    private var animModelo: ObjectAnimator? = null
     private var toquesChibi = 0
+    // Posición local de la figurita sobre el ancla (la escriben el
+    // paseo, el bob y las reacciones — siempre los tres la respetan).
+    private var posX = 0f
+    private var posZ = 0f
+    private var indiceRuta = 0
+    private var modeloListo = false
+    private var respaldoColocado = false
+    private val reloj = Handler(Looper.getMainLooper())
+    private var paseoPendiente: Runnable? = null
+    private var timeoutModelo: Runnable? = null
 
     override fun onCreate(savedInstanceState: android.os.Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,10 +114,14 @@ class ArMarionettActivity : AppCompatActivity() {
             vieja.setParent(null)
             colocado = null
         }
-        animChibi?.cancel()
-        animChibi = null
+        animChibi?.cancel(); animChibi = null
+        animModelo?.cancel(); animModelo = null
+        paseoPendiente?.let { reloj.removeCallbacks(it) }; paseoPendiente = null
+        timeoutModelo?.let { reloj.removeCallbacks(it) }; timeoutModelo = null
         grupoChibi = null
         toquesChibi = 0
+        posX = 0f; posZ = 0f; indiceRuta = 0
+        modeloListo = false; respaldoColocado = false
         val nodo = AnchorNode(anchor)
         val escena = fragment.arSceneView?.scene ?: run {
             anchor.detach()
@@ -120,19 +139,44 @@ class ArMarionettActivity : AppCompatActivity() {
         grupoChibi = grupo
         movible.setOnTapListener { _, _ -> reaccionarChibi() }
 
-        // Ella: el VRM (copia posada solo para la AR) — mismo mesh y
-        // texturas que en su cuarto; el .vrm original no se toca.
+        // M39: diagnóstico honesto — si el modelo no llega en10 s,
+        // se dice la causa real (Logcat) y se muestra la tarjeta:
+        // jamás pantalla vacía sin explicación.
+        val expirado = Runnable {
+            if (!modeloListo && !respaldoColocado) {
+                Log.e(TAG_AR, "ModelRenderable: tiempo agotado cargando Marionett_ar.glb")
+                burbuja.text = getString(R.string.ar_bubble_modelo_fallo)
+                colocarEtiquetaRespaldo(nodo, grupo)
+            }
+        }
+        timeoutModelo = expirado
+        reloj.postDelayed(expirado, 10_000L)
+
+        // Ella: el VRM (copia posada con su clip idle fusionado) —
+        // mismo mesh y texturas que en su cuarto; el .vrm no se toca.
         ModelRenderable.builder()
             .setSource(this, Uri.parse("file:///android_asset/Marionett_ar.glb"))
             .build()
             .thenAccept { renderable ->
+                timeoutModelo?.let { reloj.removeCallbacks(it) }; timeoutModelo = null
+                if (respaldoColocado) {
+                    Log.e(TAG_AR, "ModelRenderable: el modelo llegó tarde (ya había respaldo)")
+                    return@thenAccept
+                }
+                modeloListo = true
                 val modelo = Node()
                 modelo.setParent(grupo)
                 modelo.setLocalScale(
                     Vector3(ChibiAr.ESCALA_AR, ChibiAr.ESCALA_AR, ChibiAr.ESCALA_AR)
                 )
                 modelo.renderable = renderable
-                // El nombre de siempre, ahora flotando sobre su cabeza.
+                // Respiración real: el clip idle DENTRO del GLB
+                // (AnimatableModel: duración del clip, en bucle).
+                val instancia = modelo.renderableInstance
+                if (instancia.hasAnimations()) {
+                    animModelo = instancia.animate(true).also { it.start() }
+                }
+                // El nombre de siempre, flotando sobre su cabeza.
                 com.google.ar.sceneform.rendering.ViewRenderable.builder()
                     .setView(this, R.layout.ar_tarjeta)
                     .build()
@@ -148,12 +192,88 @@ class ArMarionettActivity : AppCompatActivity() {
                     .exceptionally { null }
                 burbuja.text = getString(R.string.ar_bubble_chibi_colocado)
                 iniciarBob(grupo)
+                programarPaseo(grupo)
             }
-            .exceptionally {
-                burbuja.text = getString(R.string.ar_bubble_fallo)
-                nodo.anchor?.detach()
+            .exceptionally { error ->
+                timeoutModelo?.let { reloj.removeCallbacks(it) }; timeoutModelo = null
+                Log.e(TAG_AR, "ModelRenderable: no se pudo cargar Marionett_ar.glb", error)
+                burbuja.text = getString(R.string.ar_bubble_modelo_fallo)
+                respaldoColocado = true
+                colocarEtiquetaRespaldo(nodo, grupo)
                 null
             }
+    }
+
+    /**
+     * Respaldo: si el modelo no carga, la tarjeta de siempre aparece
+     * igual — algo se ve y la burbuja dice la causa real.
+     */
+    private fun colocarEtiquetaRespaldo(nodo: AnchorNode, grupo: Node) {
+        com.google.ar.sceneform.rendering.ViewRenderable.builder()
+            .setView(this, R.layout.ar_tarjeta)
+            .build()
+            .thenAccept { renderable ->
+                renderable.isShadowReceiver = false
+                val etiqueta = Node()
+                etiqueta.setParent(grupo)
+                etiqueta.setLocalPosition(Vector3(0f, ChibiAr.Y_ETIQUETA, 0f))
+                etiqueta.renderable = renderable
+            }
+            .exceptionally { null }
+    }
+
+    /**
+     * M39 — PASEO AUTÓNOMO: cada3 s da un paso al siguiente punto de
+     * la ruta fija (sin azar), girando hacia donde va y con un salto
+     * corto en cada paso (no hay clip de caminar: el salto es su
+     * estilo shimeji, y los pies no se deslizan). UN solo animador
+     * del grupo vivo: el paseo, el bob y las reacciones se relevan.
+     */
+    private fun programarPaseo(grupo: Node) {
+        val siguiente = Runnable { caminarAlSiguiente(grupo) }
+        paseoPendiente = siguiente
+        reloj.postDelayed(siguiente, 3_000L)
+    }
+
+    private fun caminarAlSiguiente(grupo: Node) {
+        if (!modeloListo || colocado == null) return
+        val destino = ChibiAr.RUTA[indiceRuta % ChibiAr.RUTA.size]
+        indiceRuta += 1
+        val dx = destino[0] - posX
+        val dz = destino[1] - posZ
+        val dist = kotlin.math.sqrt(dx * dx + dz * dz)
+        if (dist < 0.05f) {
+            programarPaseo(grupo)
+            return
+        }
+        val angulo = Math.toDegrees(kotlin.math.atan2(dx.toDouble(), dz.toDouble())).toFloat()
+        val anterior = animChibi
+        val cam = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = ChibiAr.duracionPaseo(dist)
+            interpolator = LinearInterpolator()
+            addUpdateListener { a ->
+                val f = a.animatedValue as Float
+                posX = destino[0] - dx * (1f - f)
+                posZ = destino[1] - dz * (1f - f)
+                val salto = kotlin.math.sin(Math.PI * f).toFloat() * 0.05f
+                grupo.setLocalPosition(Vector3(posX, salto, posZ))
+                grupo.setLocalRotation(Quaternion.axisAngle(Vector3.up(), angulo))
+            }
+            addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(a: Animator) {
+                    if (animChibi === a) {
+                        posX = destino[0]; posZ = destino[1]
+                        grupo.setLocalPosition(Vector3(posX, 0f, posZ))
+                        grupo.setLocalRotation(Quaternion.axisAngle(Vector3.up(), 0f))
+                        iniciarBob(grupo)
+                        programarPaseo(grupo)
+                    }
+                }
+            })
+        }
+        animChibi = cam
+        anterior?.cancel()
+        cam.start()
     }
 
     /**
@@ -168,7 +288,7 @@ class ArMarionettActivity : AppCompatActivity() {
             repeatMode = ValueAnimator.REVERSE
             addUpdateListener { a ->
                 val f = a.animatedValue as Float
-                grupo.setLocalPosition(Vector3(0f, (f - 0.5f) * 0.024f, 0f))
+                grupo.setLocalPosition(Vector3(posX, (f - 0.5f) * 0.024f, posZ))
             }
         }
         animChibi = bob
@@ -189,7 +309,7 @@ class ArMarionettActivity : AppCompatActivity() {
                 val f = a.animatedValue as Float
                 if (rebote == ChibiAr.Reaccion.SALTO) {
                     val y = kotlin.math.sin(Math.PI * f).toFloat() * 0.10f
-                    grupo.setLocalPosition(Vector3(0f, y, 0f))
+                    grupo.setLocalPosition(Vector3(posX, y, posZ))
                 } else {
                     val g = (kotlin.math.sin(2.0 * Math.PI * f) * 10.0).toFloat()
                     grupo.setLocalRotation(Quaternion.axisAngle(Vector3.forward(), g))
@@ -200,7 +320,7 @@ class ArMarionettActivity : AppCompatActivity() {
                     // Solo si NOSOTROS seguimos siendo el animador vivo:
                     // si un toque nuevo o el cierre nos reemplazó, callar.
                     if (animChibi === a) {
-                        grupo.setLocalPosition(Vector3(0f, 0f, 0f))
+                        grupo.setLocalPosition(Vector3(posX, 0f, posZ))
                         grupo.setLocalRotation(Quaternion.axisAngle(Vector3.forward(), 0f))
                         iniciarBob(grupo)
                     }
@@ -284,8 +404,10 @@ class ArMarionettActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         alcance.cancel()
-        animChibi?.cancel()
-        animChibi = null
+        animChibi?.cancel(); animChibi = null
+        animModelo?.cancel(); animModelo = null
+        paseoPendiente?.let { reloj.removeCallbacks(it) }; paseoPendiente = null
+        timeoutModelo?.let { reloj.removeCallbacks(it) }; timeoutModelo = null
         colocado?.anchor?.detach()
         perceptor?.close()
         perceptor = null
