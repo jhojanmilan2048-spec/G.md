@@ -173,38 +173,60 @@ class ArMarionettActivity : AppCompatActivity() {
                         Log.e(TAG_AR, "ModelRenderable: el modelo llegó tarde (ya había respaldo)")
                         return@runOnUiThread
                     }
-                    modeloListo = true
-                    val modelo = Node()
-                    modelo.setParent(grupo)
-                    modelo.setLocalScale(
-                        Vector3(ChibiAr.ESCALA_AR, ChibiAr.ESCALA_AR, ChibiAr.ESCALA_AR)
-                    )
-                    modelo.renderable = renderable
-                    // Respiración real: el clip idle DENTRO del GLB
-                    // (AnimatableModel: duración del clip, en bucle).
-                    val instancia = modelo.renderableInstance
-                    if (instancia.hasAnimations()) {
-                        animModelo = instancia.animate(true).also { it.start() }
-                    }
-                    // El nombre de siempre, flotando sobre su cabeza.
-                    com.google.ar.sceneform.rendering.ViewRenderable.builder()
-                        .setView(this, R.layout.ar_tarjeta)
-                        .build()
-                        .thenAccept { etiquetaRenderable ->
-                            runOnUiThread {
-                                etiquetaRenderable.isShadowReceiver = false
-                                val etiqueta = Node()
-                                etiqueta.setParent(grupo)
-                                etiqueta.setLocalPosition(
-                                    Vector3(0f, ChibiAr.Y_ETIQUETA, 0f)
-                                )
-                                etiqueta.renderable = etiquetaRenderable
-                            }
+                    // M41 (su SIGABRT al colocar): asignar renderable
+                    // CONSTRUYE el asset en ESTE hilo (createAsset +
+                    // materiales + animator); si algo devuelve null el
+                    // fork lanza IllegalStateException("Failed to load
+                    // gltf") o NPE y la app moría sin más. Atrapado aquí:
+                    // jamás se cierra — log + burbuja con el motivo real.
+                    try {
+                        modeloListo = true
+                        val modelo = Node()
+                        modelo.setParent(grupo)
+                        modelo.setLocalScale(
+                            Vector3(ChibiAr.ESCALA_AR, ChibiAr.ESCALA_AR, ChibiAr.ESCALA_AR)
+                        )
+                        modelo.renderable = renderable
+                        // Respiración real: el clip idle DENTRO del GLB
+                        // (AnimatableModel: duración del clip, en bucle).
+                        val instancia = modelo.renderableInstance
+                        if (instancia.hasAnimations()) {
+                            animModelo = instancia.animate(true).also { it.start() }
                         }
-                        .exceptionally { null }
-                    burbuja.text = getString(R.string.ar_bubble_chibi_colocado)
-                    iniciarBob(grupo)
-                    programarPaseo(grupo)
+                        // El nombre de siempre, flotando sobre su cabeza.
+                        com.google.ar.sceneform.rendering.ViewRenderable.builder()
+                            .setView(this, R.layout.ar_tarjeta)
+                            .build()
+                            .thenAccept { etiquetaRenderable ->
+                                runOnUiThread {
+                                    etiquetaRenderable.isShadowReceiver = false
+                                    val etiqueta = Node()
+                                    etiqueta.setParent(grupo)
+                                    etiqueta.setLocalPosition(
+                                        Vector3(0f, ChibiAr.Y_ETIQUETA, 0f)
+                                    )
+                                    etiqueta.renderable = etiquetaRenderable
+                                }
+                            }
+                            .exceptionally { null }
+                        burbuja.text = getString(R.string.ar_bubble_chibi_colocado)
+                        iniciarBob(grupo)
+                        programarPaseo(grupo)
+                    } catch (t: Throwable) {
+                        val causa = t.cause ?: t
+                        Log.e(TAG_AR, "ModelRenderable: fallo al materializar el modelo", causa)
+                        modeloListo = false
+                        respaldoColocado = true
+                        burbuja.text =
+                            getString(R.string.ar_bubble_modelo_fallo) + "\n" +
+                            causa.javaClass.simpleName +
+                            (causa.message?.let { ": $it" } ?: "")
+                        try {
+                            colocarEtiquetaRespaldo(nodo, grupo)
+                        } catch (t2: Throwable) {
+                            Log.e(TAG_AR, "Respaldo: no se pudo montar la tarjeta", t2)
+                        }
+                    }
                 }
             }
             .exceptionally { error ->
@@ -230,19 +252,27 @@ class ArMarionettActivity : AppCompatActivity() {
      */
     private fun colocarEtiquetaRespaldo(nodo: AnchorNode, grupo: Node) {
         runOnUiThread {
-            com.google.ar.sceneform.rendering.ViewRenderable.builder()
-                .setView(this, R.layout.ar_tarjeta)
-                .build()
-                .thenAccept { renderable ->
-                    runOnUiThread {
-                        renderable.isShadowReceiver = false
-                        val etiqueta = Node()
-                        etiqueta.setParent(grupo)
-                        etiqueta.setLocalPosition(Vector3(0f, ChibiAr.Y_ETIQUETA, 0f))
-                        etiqueta.renderable = renderable
+            try {
+                com.google.ar.sceneform.rendering.ViewRenderable.builder()
+                    .setView(this, R.layout.ar_tarjeta)
+                    .build()
+                    .thenAccept { renderable ->
+                        runOnUiThread {
+                            try {
+                                renderable.isShadowReceiver = false
+                                val etiqueta = Node()
+                                etiqueta.setParent(grupo)
+                                etiqueta.setLocalPosition(Vector3(0f, ChibiAr.Y_ETIQUETA, 0f))
+                                etiqueta.renderable = renderable
+                            } catch (t: Throwable) {
+                                Log.e(TAG_AR, "Respaldo: no se pudo montar la tarjeta", t)
+                            }
+                        }
                     }
-                }
-                .exceptionally { null }
+                    .exceptionally { null }
+            } catch (t: Throwable) {
+                Log.e(TAG_AR, "Respaldo: ViewRenderable no pudo construirse", t)
+            }
         }
     }
 

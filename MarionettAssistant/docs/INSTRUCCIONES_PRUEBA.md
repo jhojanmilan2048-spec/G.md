@@ -993,6 +993,24 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    inventar («No conozco… míralo en el panel de dispositivos»).
 
 
+## M41 · Realidad aumentada: ya no se cierra (v1.64.87)
+
+**Su crash**: «se cierra al intentar poner a Marionett sola en la
+ventana de RA» (`Fatal signal 6`, hilo principal). Causa: la
+materialización del modelo corre en main y el fork lanza sin capturar
+si algo falla. **M41 la atrapa**: la app no se cierra — y la **burbuja
+enseña el motivo**.
+
+### Pasos (build v1.64.87)
+1. Herramientas → Realidad aumentada → Colocar.
+2. **Debe aparecer ella** (~1.6 m, respira, pasea) — ya sin cierres.
+3. Si algo falla: NO se cierra la app; la burbuja dice «No pude
+   cargar mi modelo…» y en una segunda línea el motivo real, p. ej.
+   `IllegalStateException: Failed to load gltf`. **Manda FOTO de esa
+   burbuja** (no hace falta logcat).
+4. Con el motivo concreto, el siguiente parche es de una línea.
+5. Tócala → reacciones; «Describir» intacto.
+
 ## M40 · Realidad aumentada: el avatar YA CARGA (v1.64.86) — causa raíz
 
 **Su Logcat cerró el misterio de M39**: `No RCB file at uri` = sceneform

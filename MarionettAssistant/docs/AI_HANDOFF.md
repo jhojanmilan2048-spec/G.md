@@ -2333,6 +2333,24 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   sandbox: compilar en Android Studio (v1.64.83) y probar en el
   teléfono según `INSTRUCCIONES_PRUEBA.md` (nueva sección M37).
 
+## v1.64.87 (v179) — M41: NUNCA MORIR AL COLOCAR (22/12/2026)
+**Su dato**: «se cierra al poner a Marionett en la RA» + `Fatal
+signal 6` ×2 hilo principal. Mecanismo leído en el fork (v1.24.0) +
+gltfio (Filament 1.72.1): `RenderableInstance` construye el asset EN
+SU CONSTRUCTOR (`createAsset` + `loadResources` + animator) al
+asignar `modelo.renderable` en main → null → `IllegalStateException
+("Failed to load gltf")`/NPE **sin catch** → FATAL → abort.
+- **Fix**: `try/catch (Throwable)` en la materialización y respaldo
+  (4 catches): log `ArMarionett` con causa desenvuelta +
+  **burbuja clase+mensaje** + tarjeta. La app no se cierra jamás.
+- **Archivo NO condenado**: Khronos validator **0 errores**;
+  `validateAnimation` gltfio acepta126 canales (pesos:151×57=8607,
+  semántica compartida por primitivos — un intento de «expandir×8»
+  fue CORREGIDO por el validador y revertido).
+- **Siguiente paso**: si la burbuja muestra el motivo concreto →
+  parche de una línea ahí mismo. Pedir FOTO de la burbuja (no logcat).
+- Batería **401 ok ×2**.
+
 ## v1.64.86 (v178) — M40: CAUSA RAÍZ CERRADA (22/12/2026)
 **Trajo el Logcat** — «No RCB file at uri: file:///android_asset/
 Marionett_ar.glb» + «ViewRenderable: Must be called from the UI thread».

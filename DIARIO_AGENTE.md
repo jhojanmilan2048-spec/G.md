@@ -1450,6 +1450,40 @@ Además: target **Java 17** obligatorio (Filament 1.72) y manifest con
 
 **Verificación**: batería **364 ok EXIT=0 ×2** · cero emojis ✓.
 
+## v1.64.87 (v179) — M41: NUNCA MORIR AL COLOCAR (22/12/2026)
+
+**Su dato**: «se cierra al intentar poner a Marionett sola en la
+ventana de RA» + `Fatal signal 6 (SIGABRT)` ×2 en el hilo principal.
+Investigación a fondo (sin tocar el código a ciegas):
+
+1. **Mecanismo** (fork `sceneview/sceneform-android` v1.24.0 +
+   Filament gltfio v1.72.1): `RenderableInstance` CONSTRUYE el asset
+   en su constructor — `loader.createAsset(gltfByteBuffer)` +
+   `loadResources` + animator — y eso corre al asignar
+   `modelo.renderable` **en el hilo principal**. Si `createAsset`
+   devuelve null (parseo, materiales, instancias) el fork lanza
+   `IllegalStateException("Failed to load gltf")`; si el animator sale
+   null → NPE en `filamentAnimator.getAnimationCount()`. Sin catch →
+   `FATAL EXCEPTION` → `abort()` → **su signal6**.
+2. **El archivo NO está condenado**: validador Khronos **0 errores**;
+   `validateAnimation` de gltfio acepta los126 canales (151×57=8607
+   de pesos — semántica COMPARTIDA por primitivos, igual que el
+   validador); imágenes31 PNG ≤2048; sin `node.weights` por defecto;
+   LINEAR; min/max completos. **Lección**: intenté «expandir» los
+   pesos a×8 y el validador me corrigió (8607 era lo correcto) —
+   revertido con `git checkout` (y de paso el `.git` local se había
+   recreado en cero: recuperado todo desde el remoto `90430f8`).
+3. **Fix M41**: `try/catch (Throwable)` en toda la materialización y
+   en el respaldo (4 catches): la app **nunca se cierra**; log con la
+   causa desenvuelta (`t.cause ?: t`) y **la burbuja enseña
+   clase+mensaje** — el usuario manda una FOTO, no un logcat.
+4. Si la burbuja muestra un motivo concreto → parche de una línea en
+   ese punto (el diseño del fork es fallar CON mensaje, no abortar —
+   el abort era nuestra falta de catch).
+
+- Batería **401 ok ×2** (5 M41). v1.64.87 v179 · ZIP+SHA · release
+  `android-v1.64.87`.
+
 ## v1.64.86 (v178) — M40: LA CAUSA RAÍZ DE SU LOGCAT (22/12/2026)
 
 **Trajo el Logcat** — y con él, la causa real de «no aparece el

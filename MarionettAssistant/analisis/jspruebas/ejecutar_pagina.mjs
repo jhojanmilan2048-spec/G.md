@@ -1765,5 +1765,32 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M40: el diagnóstico conserva la causa real en el log');
 })();
 
+
+// ══════════════════════════════════════════════════════════════
+// M41 · NUNCA MORIR AL COLOCAR — su SIGABRT (Fatal signal 6, hilo
+// principal) al poner a Marionett en la AR: asignar renderable
+// CONSTRUYE el asset en el hilo principal (AssetLoader.createAsset
+// + materiales + animator) y el fork lanza IllegalStateException
+// ("Failed to load gltf") / NPE SIN CAPTURAR -> FATAL -> abort().
+// Fix: try/catch en la materializacion y en el respaldo: log con la
+// causa + burbuja que MUESTRA el motivo (clase+mensaje) + tarjeta.
+// ══════════════════════════════════════════════════════════════
+(async () => {
+    const ar41 = readFileSync(join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/ar/ArMarionettActivity.kt'), 'utf8');
+    ok(ar41.includes('catch (t: Throwable)') &&
+        ar41.includes('fallo al materializar el modelo'),
+        'M41: la materializacion del modelo queda atrapada — la app nunca se cierra al colocar');
+    ok(ar41.includes('causa.javaClass.simpleName') &&
+        ar41.includes('ar_bubble_modelo_fallo'),
+        'M41: la burbuja ensena el motivo real (clase+mensaje) sin necesitar logcat');
+    ok(ar41.includes('val causa = t.cause ?: t'),
+        'M41: desenvuelve CompletionException para mostrar la causa raiz');
+    const nCatch = (ar41.match(/catch \(/g) || []).length;
+    ok(nCatch >= 4,
+        'M41: respaldo y sus callbacks tambien blindados — ' + nCatch + ' catches');
+    ok(ar41.includes('Respaldo: no se pudo montar la tarjeta'),
+        'M41: hasta el respaldo loguea si falla (cero silencios)');
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

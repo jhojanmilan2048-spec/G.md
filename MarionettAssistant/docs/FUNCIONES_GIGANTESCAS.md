@@ -790,6 +790,16 @@ dedos como siempre. El VRM (17 MB) sigue sin tocar la AR.
 
 **Batería**: **374 ok EXIT=0**.
 
+## v1.64.87 (v179) — M41: CATCH QUE SALVA VIDAS (22/12/2026)
+
+**Su crash**: SIGABRT hilo principal al colocar. `RenderableInstance`
+construye el asset en su constructor al asignar `modelo.renderable`
+(main); null → `IllegalStateException("Failed to load gltf")`/NPE sin
+capturar → abort. Fix en `colocarChibi` + `colocarEtiquetaRespaldo`:
+`try/catch (Throwable)` (4), log con causa desenvuelta y **burbuja
+con clase+mensaje**. Validador Khronos del GLB: **0 errores**.
+- **Batería**: **401 ok EXIT=0**.
+
 ## v1.64.86 (v178) — M40: EL FLAG QUE FALTABA (22/12/2026)
 
 **Su Logcat**: `No RCB file at uri` (cargador SFB) + `ViewRenderable:

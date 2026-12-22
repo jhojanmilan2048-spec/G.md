@@ -1,5 +1,23 @@
 # Registro de cambios
 
+## 1.64.87 (M41) — Nunca morir al colocar: su SIGABRT queda atrapado
+- **Su crash**: `Fatal signal 6 (SIGABRT)` en el hilo principal al
+  poner a Marionett en la AR. Mecanismo (leído en el fork v1.24.0 +
+  Filament gltfio1.72.1): asignar `modelo.renderable` **construye el
+  asset en ese hilo** (`AssetLoader.createAsset` + materiales +
+  animator); si algo devuelve null el fork lanza
+  `IllegalStateException("Failed to load gltf")`/NPE **sin capturar** →
+  `FATAL EXCEPTION` → `abort()`.
+- **Fix**: `try/catch (Throwable)` en toda la materialización y en el
+  respaldo: la app **no se cierra jamás**; `Log.e("ArMarionett")` con
+  la causa desenvuelta y **la burbuja muestra clase+mensaje** (p. ej.
+  `IllegalStateException: Failed to load gltf`) — diagnóstico en
+  pantalla, sin tocar logcat.
+- El GLB de v1.64.86 sigue **spec-validado (0 errores Khronos)**;
+  si la burbuja muestra un motivo concreto, el parche siguiente es de
+  una línea en ese punto exacto.
+- Batería **401 ok ×2** (5 nuevas M41).
+
 ## 1.64.86 (M40) — Causa raíz de «no aparece el avatar»: cargador SFB + hilo UI
 - **SU LOGCAT lo dijo**: `AssertionError: No RCB file at uri: file:///android_asset/Marionett_ar.glb` — en sceneform 1.24.0 `ModelRenderable.builder().setSource(uri)` sin más manda el archivo al **cargador SFB**; el GLB nunca se parsea. Fix: **`.setIsFilamentGltf(true)`** (igual que el sample oficial del fork: va a `LoadRenderableFromFilamentGltfTask` → gltfio, cabecera GLB + `inputStreamCreator` que ya resolvía el asset).
 - **Segundo error del log**: `ViewRenderable: Must be called from the UI thread` en el respaldo — los futures completan en `ThreadPoolExecutor`. Fix: **`runOnUiThread`** en `thenAccept`, `exceptionally` y `colocarEtiquetaRespaldo` (5 envoltorios); el log con la causa se queda donde está.
