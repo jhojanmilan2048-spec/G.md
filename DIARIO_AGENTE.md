@@ -130,13 +130,13 @@
 
 | Campo | Valor |
 |---|---|
-| Versión entregada | **v1.64.83** (versionCode **175**) |
+| Versión entregada | **v1.64.84** (versionCode **176**) |
 | Commit | (v1.64.28) ← `65e2284` (corrección sherpa) ← `cd2b86a` (diario+análisis) |
 | Rama | `arena/3e6c26aa-g-md` |
-| ZIP vigente | `MarionettAssistant-v1.64.83.zip` (SHA en `SHA256-v1.64.83.txt`) |
+| ZIP vigente | `MarionettAssistant-v1.64.84.zip` (SHA en `SHA256-v1.64.84.txt`) |
 | Paquete real | `com.example.marionettassistant` |
 | Métricas |164 archivos .kt · ~37.819 líneas ·12 layouts |
-| Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla + **M37 chibi3D en la AR — probar en el teléfono** |
+| Pendiente de Jhojan | **M11–M18 + M18-bis ENTREGADOS** (voz de compartir/dispositivos) + **M17 CASA entregada** — esperando su visto bueno para construirla + **M38 (VRM en la AR) — probar en el teléfono** |
 
 ---
 
@@ -1449,6 +1449,45 @@ Además: target **Java 17** obligatorio (Filament 1.72) y manifest con
 `TransformableNode`/`AnchorNode`/`rendering.ViewRenderable` existen.
 
 **Verificación**: batería **364 ok EXIT=0 ×2** · cero emojis ✓.
+
+## v1.64.84 (v176) — M38: LA VRM EN LA AR (21/12/2026)
+
+**Su veredicto sobre M37**: «Es horrible, cambia al chibi por el
+VRM» — la figurita de esferas no era ella. M38 coloca **el VRM**:
+mismo mesh y texturas que en su cuarto, en una copia posada solo
+para la AR.
+
+- **`assets/Marionett_ar.glb` (nuevo,17.7 MB)**: copia del VRM con
+  cirugía de pose **verificada numéricamente** (FK en python:
+  traslación+rotación por cadena): VRoid/VRM1.0 exporta en T-pose
+  (manos en y=1.282) → rotación de ±42° en `J_Bip_L/R_UpperArm` →
+  manos en **y=0.991** (brazos a ~45°), simétricas, sin desviación
+  en z. **El `.vrm` del cuarto NO se toca**: es un archivo aparte,
+  así ni materiales ni clips del cuarto corren riesgo.
+- **`ArMarionettActivity`**: `ModelRenderable.builder().setSource(ctx,
+  Uri.parse("file:///android_asset/Marionett_ar.glb"))` — Sceneform
+  detecta glTF **por contenido** (magic `glTF`), no por extensión, y
+  el builder entra a gltfio por tener `sourceUri` (verificado en el
+  fork: `isFilamentGltf()`). Escala `ESCALA_AR=0.28` (figurita de
+  ~45 cm; la escala con dos dedos). **Fuera** ShapeFactory y
+  materiales de esferas. Respiración, toque → reacción (impar =
+  salto / par = inclinación con frase) y etiqueta sobre la cabeza:
+  intactos de M37 (eso no se quejó).
+- **API verificada contra el fork (regla4)**: `ModelRenderable.builder()`
+  ✓ · `setSource(Context, Uri)` → `LoadHelper.fromUri` con
+  `file:///android_asset/` ✓ · `Node.setLocalScale(Vector3)` ✓ ·
+  burbujeo de taps ✓.
+- **Archivos tocados**: `ui/ar/ChibiAr.kt` (sin PARTES: solo
+  reacciones/escala/etiqueta), `ui/ar/ArMarionettActivity.kt`,
+  `assets/Marionett_ar.glb` (nuevo),
+  `analisis/jspruebas/ejecutar_pagina.mjs` (sección M37→M38: parsea
+  el GLB y exige brazos posados,21 texturas, sin restos de esferas),
+  `app/build.gradle.kts` (v1.64.84 v176), docs.
+
+**Verificación**: batería **380 ok EXIT=0 ×2** · cero emojis ✓ ·
+pose verificada con FK en python (copia reparseada, bufferViews
+dentro del archivo) · Kotlin SIN compilar aquí (regla9/19): su
+Android Studio.
 
 ## v1.64.83 (v175) — M37: EL CHIBI3D EN LA AR (21/12/2026)
 

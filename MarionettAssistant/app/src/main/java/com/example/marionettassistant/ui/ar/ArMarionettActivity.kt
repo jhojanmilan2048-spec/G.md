@@ -6,6 +6,7 @@ import android.animation.ValueAnimator
 import android.app.ActivityManager
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.view.PixelCopy
@@ -21,9 +22,7 @@ import com.google.ar.sceneform.AnchorNode
 import com.google.ar.sceneform.Node
 import com.google.ar.sceneform.math.Quaternion
 import com.google.ar.sceneform.math.Vector3
-import com.google.ar.sceneform.rendering.Color
-import com.google.ar.sceneform.rendering.MaterialFactory
-import com.google.ar.sceneform.rendering.ShapeFactory
+import com.google.ar.sceneform.rendering.ModelRenderable
 import com.google.ar.sceneform.ux.ArFragment
 import com.google.ar.sceneform.ux.TransformableNode
 import kotlinx.coroutines.CoroutineScope
@@ -33,15 +32,15 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
-import java.util.concurrent.CompletableFuture
 
 /**
  * M32 — REALIDAD AUMENTADA (petición: «Función AR» con ARCore):
  *
  * - Planos reales del mundo: tocas un plano horizontal y colocas a
- *   Marionett como CHIBI3D (M37: modelo de esferas con volumen, paleta
- *   de tu arte — piel/pelo/vestido/ojos — con la tarjeta de nombre
- *   flotando sobre la cabeza). El Avatar VRM jamás entra a la AR.
+ *   Marionett (M38: EL VRM — copia posada `Marionett_ar.glb`, brazos
+ *   a45°, con la tarjeta de nombre flotando sobre la cabeza; M37, la
+ *   figurita de esferas, la rechazó el dueño: «es horrible»). El
+ *   `.vrm` del cuarto NO se toca.
  *   Una sola Marionett a la vez (determinista: la nueva reemplaza a
  *   la anterior, nada de acumular anclas).
  * - «Describir lo que ves»: captura el fotograma AR (PixelCopy) y se
@@ -112,8 +111,7 @@ class ArMarionettActivity : AppCompatActivity() {
         nodo.setParent(escena)
         colocado = nodo
 
-        // Movible/escalable como siempre, pero su contenido es el
-        // modelo: el chibi3D de ChibiAr (nunca el VRM) + la etiqueta.
+        // Movible/escalable como siempre: ella (VRM posado) + etiqueta.
         val movible = TransformableNode(fragment.transformationSystem)
         movible.setParent(nodo)
         movible.select()
@@ -122,44 +120,30 @@ class ArMarionettActivity : AppCompatActivity() {
         grupoChibi = grupo
         movible.setOnTapListener { _, _ -> reaccionarChibi() }
 
-        // Materiales del arte (4 colores) y luego las esferas.
-        val colores = intArrayOf(
-            ChibiAr.COLOR_PIEL, ChibiAr.COLOR_PELO,
-            ChibiAr.COLOR_VESTIDO, ChibiAr.COLOR_OJOS
-        )
-        val futuros = colores.map { c ->
-            MaterialFactory.makeOpaqueWithColor(this, Color(c))
-        }
-        CompletableFuture.allOf(*futuros.toTypedArray())
-            .thenAccept {
-                val mats = futuros.map { f -> f.join() }
-                ChibiAr.PARTES.forEach { parte ->
-                    val idx = when (parte.colorArgb) {
-                        ChibiAr.COLOR_PIEL -> 0
-                        ChibiAr.COLOR_PELO -> 1
-                        ChibiAr.COLOR_VESTIDO -> 2
-                        else -> 3
-                    }
-                    val hijo = Node()
-                    hijo.setParent(grupo)
-                    hijo.renderable = ShapeFactory.makeSphere(
-                        parte.radio,
-                        Vector3(parte.x, parte.y, parte.z),
-                        mats[idx]
-                    )
-                }
+        // Ella: el VRM (copia posada solo para la AR) — mismo mesh y
+        // texturas que en su cuarto; el .vrm original no se toca.
+        ModelRenderable.builder()
+            .setSource(this, Uri.parse("file:///android_asset/Marionett_ar.glb"))
+            .build()
+            .thenAccept { renderable ->
+                val modelo = Node()
+                modelo.setParent(grupo)
+                modelo.setLocalScale(
+                    Vector3(ChibiAr.ESCALA_AR, ChibiAr.ESCALA_AR, ChibiAr.ESCALA_AR)
+                )
+                modelo.renderable = renderable
                 // El nombre de siempre, ahora flotando sobre su cabeza.
                 com.google.ar.sceneform.rendering.ViewRenderable.builder()
                     .setView(this, R.layout.ar_tarjeta)
                     .build()
-                    .thenAccept { renderable ->
-                        renderable.isShadowReceiver = false
+                    .thenAccept { etiquetaRenderable ->
+                        etiquetaRenderable.isShadowReceiver = false
                         val etiqueta = Node()
                         etiqueta.setParent(grupo)
                         etiqueta.setLocalPosition(
                             Vector3(0f, ChibiAr.Y_ETIQUETA, 0f)
                         )
-                        etiqueta.renderable = renderable
+                        etiqueta.renderable = etiquetaRenderable
                     }
                     .exceptionally { null }
                 burbuja.text = getString(R.string.ar_bubble_chibi_colocado)

@@ -789,3 +789,14 @@ alternando con frase cíclica, y la puedes mover/escalar/girar con dos
 dedos como siempre. El VRM (17 MB) sigue sin tocar la AR.
 
 **Batería**: **374 ok EXIT=0**.
+
+## v1.64.84 (v176) — M38: LA VRM EN LA AR (21/12/2026)
+
+**Su veredicto a M37**: «Es horrible, cambia al chibi por el VRM».
+La AR ahora coloca **ella misma** — el VRM con sus texturas, en una
+copia posada (brazos a45° en vez del T-pose de exportación) — como
+figurita de ~45 cm con la etiqueta de nombre arriba. Respira, la
+tocas → salta o se inclina con su frase, y la mueves/escalas/giras
+como siempre. El `.vrm` del cuarto no se tocó.
+
+**Batería**: **380 ok EXIT=0**.

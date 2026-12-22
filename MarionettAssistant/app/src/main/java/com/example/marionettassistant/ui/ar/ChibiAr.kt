@@ -1,56 +1,28 @@
 package com.example.marionettassistant.ui.ar
 
 /**
- * M37 — EL CHIBI3D DE LA AR: especificación PURA de la figurita con que
- * la realidad aumentada reemplaza a la tarjeta plana. Ella sale como
- * MODELO (esferas con volumen, se puede caminar alrededor), nunca el
- * Avatar VRM: en la AR no se carga el VRM (17 MB) — solo este chibi.
+ * M38 — LA FIGURA DE LA AR: especificación PURA de lo que se coloca
+ * sobre el plano. M37 puso una figurita de esferas y Jhojan la rechazó
+ * («es horrible, cambia al chibi por el VRM») → M38 coloca **ELLA**:
+ * el VRM tal cual, en una copia posada (`Marionett_ar.glb`, brazos a
+ * ~45° en vez del T-pose de exportación). El `.vrm` del cuarto NO se
+ * toca: es un archivo aparte.
  *
- * Sin azar (regla del proyecto): la geometría es una lista fija de
- * esferas en metros, y toques pares/impares deciden reacción y frase.
- * La paleta sale de tu arte real (res/drawable-nodpi/marionett_chibi.png,
- * muestreada píxel a píxel): piel crema, pelo vino oscuro, vestido casi
- * negro, ojos negros.
+ * Sin azar (regla del proyecto): reacción y frase salen de contadores
+ * pares/impares; la escala y la altura de la etiqueta son constantes.
  */
 object ChibiAr {
 
     enum class Reaccion { SALTO, INCLINAR }
 
-    /** Una esfera del modelo: centro y radio en metros, color ARGB. */
-    data class Parte(
-        val nombre: String,
-        val radio: Float,
-        val x: Float,
-        val y: Float,
-        val z: Float,
-        val colorArgb: Int
-    )
-
-    // Paleta (ARGB) tomada del arte — mismos colores en las pruebas.
-    val COLOR_PIEL = 0xFFF0E0D0.toInt()
-    val COLOR_PELO = 0xFF501030.toInt()
-    val COLOR_VESTIDO = 0xFF33222A.toInt()
-    val COLOR_OJOS = 0xFF101010.toInt()
-
-    /** Altura total aproximada de la figurita, en metros. */
-    const val ALTURA = 0.36f
+    /**
+     * Escala de la AR: ella mide ~1.6 m — a0.28 queda una figurita
+     * de ~45 cm sobre la mesa (y la escala con dos dedos si quieres).
+     */
+    const val ESCALA_AR = 0.28f
 
     /** Punto donde flota la etiqueta (tarjeta) sobre su cabeza. */
-    const val Y_ETIQUETA = 0.44f
-
-    /**
-     * El cuerpo completo, de abajo hacia arriba: el vestido toca el
-     * piso (centro = radio) y la cabeza se encima sin cuello — estilo
-     * chibi. El pelo es una esfera apenas mayor, retranqueada, para
-     * que la cara asome por delante.
-     */
-    val PARTES: List<Parte> = listOf(
-        Parte("vestido", 0.085f, 0f, 0.085f, 0f, COLOR_VESTIDO),
-        Parte("cabeza", 0.105f, 0f, 0.24f, 0f, COLOR_PIEL),
-        Parte("pelo", 0.112f, 0f, 0.252f, -0.018f, COLOR_PELO),
-        Parte("ojoIzquierdo", 0.016f, -0.038f, 0.235f, 0.088f, COLOR_OJOS),
-        Parte("ojoDerecho", 0.016f, 0.038f, 0.235f, 0.088f, COLOR_OJOS)
-    )
+    const val Y_ETIQUETA = 0.50f
 
     /** Impar = salto, par = inclinación: mismo toque, misma reacción. */
     fun reaccionPara(toques: Int): Reaccion =

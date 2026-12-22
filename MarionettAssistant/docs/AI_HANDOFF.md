@@ -2332,3 +2332,20 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
 - **Batería:374** (+10 checks M37). Kotlin sin compilar en el
   sandbox: compilar en Android Studio (v1.64.83) y probar en el
   teléfono según `INSTRUCCIONES_PRUEBA.md` (nueva sección M37).
+
+## v1.64.84 (v176) — M38: LA VRM EN LA AR (21/12/2026)
+
+- M37 (esferas) rechazada por el dueño («es horrible») → M38 coloca
+  **EL VRM** en la AR.
+- **`assets/Marionett_ar.glb`**: copia del `.vrm` con pose editada
+  (T-pose → brazos a45°: rotación ±42° en `J_Bip_L/R_UpperArm`,
+  verificada con FK). El `.vrm` del cuarto queda intacto.
+- **Carga**: `ModelRenderable.builder().setSource(this,
+  Uri.parse("file:///android_asset/Marionett_ar.glb"))` — gltfio por
+  `sourceUri` (el fork NO valida extensión; detecta magic `glTF`).
+  Escala0.28 (~45 cm). Sin ShapeFactory ni materiales manuales.
+- **M37 conservado**: respiración (bob), toque → reacción con un solo
+  animador, etiqueta `ar_tarjeta` sobre la cabeza, «Describir».
+- Batería **380** (la sección M38 parsea el GLB: brazos posados
+  w<0.966,21 texturas, bufferViews dentro del archivo). Kotlin sin
+  compilar en el sandbox: validar en Android Studio (v1.64.84).
