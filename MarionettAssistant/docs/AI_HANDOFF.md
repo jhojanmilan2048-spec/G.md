@@ -2333,6 +2333,21 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   sandbox: compilar en Android Studio (v1.64.83) y probar en el
   teléfono según `INSTRUCCIONES_PRUEBA.md` (nueva sección M37).
 
+## v1.64.88 (v180) — M42:291>256, LA RAÍZ (22/12/2026)
+**«Sigue el problema»** tras M41 → el abort es NATIVO. Cadena:
+gltfio `AssetLoader.cpp:910` `builder.skinning(joints_count)` →
+`RenderableManager.cpp:496` `FILAMENT_CHECK_PRECONDITION(count <=
+CONFIG_MAX_BONE_COUNT)` → `EngineEnums.h:149` **=256** → panic →
+abort en main al colocar. Nuestro VRM: **291 joints ×3 skins**
+(Face/Body/Hair con esqueleto completo). Solo **4/93/44** referenciados
+por vértices → **poda** (joints+IBM+JOINTS_0 remapeado, accessores
+nuevos por skin) → `[4,93,44]` ≤256, anims126 intactas, Khronos0
+errores, **cero cambio visual** (los podados no pesaban en vértices).
+- Si aún fallara: pedir la región de20 líneas SOBRE `Fatal signal 6`
+  (ahí está el `panic` con el mensaje `"bone count > …"`).
+- Batería **426 ok ×2** (25 M42; guardián: máximo JOINTS **por
+  primitivo**, no acumulado).
+
 ## v1.64.87 (v179) — M41: NUNCA MORIR AL COLOCAR (22/12/2026)
 **Su dato**: «se cierra al poner a Marionett en la RA» + `Fatal
 signal 6` ×2 hilo principal. Mecanismo leído en el fork (v1.24.0) +

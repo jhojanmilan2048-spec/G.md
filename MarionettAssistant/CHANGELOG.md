@@ -1,5 +1,24 @@
 # Registro de cambios
 
+## 1.64.88 (M42) — La causa raíz del SIGABRT:291 huesos >256
+- **Cadena completa probada**: gltfio llama `builder.skinning(
+  joints_count)` (AssetLoader.cpp:910) → `RenderableManager.cpp:496`
+  `FILAMENT_CHECK_PRECONDITION(count <= CONFIG_MAX_BONE_COUNT)` con
+  **`CONFIG_MAX_BONE_COUNT = 256`** (EngineEnums.h:149) — CHECK
+  **siempre activo en release** → `utils::panic` → **`abort()`** en el
+  hilo principal al colocar = su `Fatal signal 6`. Por eso M41 no
+  bastaba: es abort **nativo**, ningún catch lo detiene.
+- **El VRM traía291 joints en los TRES skins** (esqueleto completo
+  copiado en Face/Body/Hair). Medido: solo **4/93/44** tienen
+  influencia de vértices → **poda** de joints + IBM + remapeo de
+  `JOINTS_0` — sin cambio visual (los podados no movían ninguna
+  vértice).
+- Verificado: skins `[4,93,44]` ≤256, IBM cuadrado, `JOINTS_0` en
+  rango por primitivo, **animación126 canales intacta**, validador
+  Khronos **0 errores**.
+- Batería **426 ok ×2** (25 nuevas M42; un guardián corregido: el
+  máximo de JOINTS es **por primitivo**, no acumulado entre skins).
+
 ## 1.64.87 (M41) — Nunca morir al colocar: su SIGABRT queda atrapado
 - **Su crash**: `Fatal signal 6 (SIGABRT)` en el hilo principal al
   poner a Marionett en la AR. Mecanismo (leído en el fork v1.24.0 +

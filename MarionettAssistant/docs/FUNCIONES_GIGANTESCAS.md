@@ -790,6 +790,15 @@ dedos como siempre. El VRM (17 MB) sigue sin tocar la AR.
 
 **Batería**: **374 ok EXIT=0**.
 
+## v1.64.88 (v180) — M42: LA PODA DE256 HUESOS (22/12/2026)
+
+**Raíz del SIGABRT**: `builder.skinning(291)` choca con
+`CONFIG_MAX_BONE_COUNT=256` (CHECK de release → abort). Fix en el
+**asset** (`Marionett_ar.glb`): poda de joints sin pesos de vértices
+en los3 skins (291→4/93/44), IBM y `JOINTS_0` remapeados — sin
+cambio visual. Animación126 canales intacta; Khronos **0 errores**.
+- **Batería**: **426 ok EXIT=0**.
+
 ## v1.64.87 (v179) — M41: CATCH QUE SALVA VIDAS (22/12/2026)
 
 **Su crash**: SIGABRT hilo principal al colocar. `RenderableInstance`

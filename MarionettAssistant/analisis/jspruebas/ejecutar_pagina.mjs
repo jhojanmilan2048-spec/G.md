@@ -1792,5 +1792,67 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M41: hasta el respaldo loguea si falla (cero silencios)');
 })();
 
+
+// ══════════════════════════════════════════════════════════════
+// M42 · EL LÍMITE DE256 HUESOS — causa raíz del SIGABRT que
+// seguía tras M41: Filament gltfio llama builder.skinning(
+// joints_count) y RenderableManager.cpp:496 hace
+// FILAMENT_CHECK_PRECONDITION(count <= CONFIG_MAX_BONE_COUNT=256)
+// — SIEMPRE ACTIVO en release → panic → abort en el hilo
+// principal al colocar. Nuestro VRM traía291 joints en los TRES
+// skins (esqueleto completo copiado: Face/Body/Hair). Poda:
+// quedarse solo con los joints referenciados por vértices
+// (4/93/44), IBM y JOINTS_0 remapeados — sin cambio visual.
+// ══════════════════════════════════════════════════════════════
+(async () => {
+    const glbPath = join(raiz, 'app/src/main/assets/Marionett_ar.glb');
+    if (existsSync(glbPath)) {
+        const buf = readFileSync(glbPath);
+        const jlen = buf.readUInt32LE(12);
+        const glb = JSON.parse(buf.slice(20, 20 + jlen).toString('utf8'));
+        ok(glb.skins.length === 3 &&
+            glb.skins.every(s => s.joints.length <= 256),
+            'M42: los3 skins con <=256 joints (límite CONFIG_MAX_BONE_COUNT —291>256 = abort)');
+        ok(glb.skins.every(s =>
+            glb.accessors[s.inverseBindMatrices].count === s.joints.length),
+            'M42: IBM cuadrado con joints (spec: count == joints tras la poda)');
+        // JOINTS_0 en rango: leer el binario del accessor
+        const bh = 20 + jlen + ((4 - (jlen % 4)) % 4);
+        const blen = buf.readUInt32LE(bh);
+        const bstart = bh + 8;
+        let revisados = 0;
+        let peorMax = -1;
+        for (const n of glb.nodes) {
+            if (n.mesh === undefined || n.skin === undefined) continue;
+            const nJoints = glb.skins[n.skin].joints.length;
+            for (const p of glb.meshes[n.mesh].primitives) {
+                const ja = p.attributes.JOINTS_0;
+                if (ja === undefined) continue;
+                const acc = glb.accessors[ja];
+                const bv = glb.bufferViews[acc.bufferView];
+                const off = bstart + (bv.byteOffset || 0) + (acc.byteOffset || 0);
+                const ncomp = { VEC4: 4 }[acc.type];
+                const sz = { 5121: 1, 5123: 2, 5125: 4 }[acc.componentType];
+                let mx = -1;  // MAXIMO POR PRIMITIVO (no acumular entre skins)
+                for (let i = 0; i < acc.count * ncomp; i++) {
+                    const v = acc.componentType === 5121 ? buf.readUInt8(off + i * sz)
+                        : acc.componentType === 5123 ? buf.readUInt16LE(off + i * sz)
+                        : buf.readUInt32LE(off + i * sz);
+                    if (v > mx) mx = v;
+                }
+                revisados += 1;
+                if (mx > peorMax) peorMax = mx;
+                ok(mx < nJoints,
+                    'M42: primitivo con JOINTS_0 max ' + mx + ' en rango de skin con ' + nJoints + ' joints');
+            }
+        }
+        ok(revisados >= 3 && peorMax >= 0,
+            'M42: se revisaron ' + revisados + ' primitivos con skin (peor max ' + peorMax + ')');
+        ok(Array.isArray(glb.animations) && glb.animations.length === 1 &&
+            glb.animations[0].channels.length === 126,
+            'M42: la poda NO tocó la animación (126 canales intactos)');
+    }
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

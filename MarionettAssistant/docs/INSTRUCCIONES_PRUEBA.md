@@ -993,6 +993,23 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    inventar («No conozco… míralo en el panel de dispositivos»).
 
 
+## M42 · Realidad aumentada: LA RAÍZ —256 huesos (v1.64.88)
+
+**«Sigue el problema»**: el crash de M41 era **nativo** (catch no
+alcanza). Causa exacta: el VRM traía **291 joints** y Filament
+**aborta sobre256** (`CONFIG_MAX_BONE_COUNT`) al colocar. M42 poda los
+joints sin uso (4/93/44 quedan) — **sin cambio visual**.
+
+### Pasos (build v1.64.88)
+1. Herramientas → Realidad aumentada → Colocar → **debe aparecer ella
+   SIN cerrarse** (~1.6 m, brazos45°, etiqueta sobre la cabeza).
+2. Respira (clip idle) y cada ~3 s da un paso del circuito.
+3. Tócala → reacciones; mover/escalar/girar con dos dedos.
+4. «Describir» intacto.
+5. Si algo raro persiste: FOTO de la burbuja + la región de20 líneas
+   SOBRE `Fatal signal 6` (ahí saldría el mensaje del panic, si
+   existiera).
+
 ## M41 · Realidad aumentada: ya no se cierra (v1.64.87)
 
 **Su crash**: «se cierra al intentar poner a Marionett sola en la

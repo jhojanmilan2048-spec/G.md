@@ -1450,6 +1450,39 @@ Además: target **Java 17** obligatorio (Filament 1.72) y manifest con
 
 **Verificación**: batería **364 ok EXIT=0 ×2** · cero emojis ✓.
 
+## v1.64.88 (v180) — M42:291 HUESOS >256, LA RAÍZ DEL SIGABRT (22/12/2026)
+
+**«Sigue el problema»** tras el catch de M41 → correcto: el abort es
+**NATIVO** y ningún catch lo detiene. Cadena de evidencias hasta la
+línea exacta:
+
+1. gltfio `AssetLoader.cpp:910`: `builder.skinning(
+   node->skin->joints_count)` — la variante documentada «hasta255
+   huesos».
+2. `RenderableManager.cpp:496`:
+   `FILAMENT_CHECK_PRECONDITION(mSkinningBoneCount <=
+   CONFIG_MAX_BONE_COUNT) << "bone count > …"` — **CHECK siempre
+   activo** (release incluido) → `utils::panic` → `abort()`.
+3. `EngineEnums.h:149`: **`CONFIG_MAX_BONE_COUNT = 256`**.
+4. Nuestros skins: **291 joints ×3** (Face/Body/Hair cada uno con el
+   esqueleto COMPLETO copiado — VRoid).291 >256 → **boom en main
+   dentro de `createAsset` al colocar**. Encaja todo: M37 (esferas,
+   sin skin) OK; M38 nunca parseó (Sfb); M40+ primer parseo real →
+   crash; Khronos no lo ve (el límite es de Filament, no de la spec).
+5. **Fix**: medir referencias reales → solo **4 (Face) /93 (Body) /
+   44 (Hair)** joints tienen pesos de vértices → poda de `skin.joints`
+   + `inverseBindMatrices` + remapeo de `JOINTS_0` (accessores nuevos
+   por skin, nada compartido roto). Los podados no movían ninguna
+   vértice → **cero cambio visual**.
+6. Verificado: skins ≤256 ✓ IBM cuadrado ✓ JOINTS en rango POR
+   PRIMITIVO ✓ anims126 ✓ Khronos0 errores ✓.
+   **Lección de test**: mi primer guardián acumulaba el máximo de
+   JOINTS entre skins (Body92 vs Hair44 → falso fallo) — el máximo es
+   **por primitivo**; corregido.
+
+- Batería **426 ok ×2**. v1.64.88 v180 · ZIP+SHA · release
+  `android-v1.64.88`.
+
 ## v1.64.87 (v179) — M41: NUNCA MORIR AL COLOCAR (22/12/2026)
 
 **Su dato**: «se cierra al intentar poner a Marionett sola en la
