@@ -87,6 +87,7 @@ class AvatarView @JvmOverloads constructor(
     var onObjetoTocado: ((String) -> Unit)? = null
     var onCuerpoEvento: ((String) -> Unit)? = null
     var onPensamiento: ((String) -> Unit)? = null   // M7.9: conciencia
+    var onMundoEstado: ((Boolean) -> Unit)? = null  // M44-r3: mundo abierto/cerrado
     var onDispositivos: ((String) -> Unit)? = null  // M18-bis: espejo del panel de dispositivos
     var onMemoriaPedir: (() -> Unit)? = null        // M19: el panel de memoria pide el mapa
     var onMemoriaOperacion: ((String) -> Unit)? = null // M19: editar/borrar/fijar
@@ -100,6 +101,8 @@ class AvatarView @JvmOverloads constructor(
     // ─── M28 · paneles vivos + escáner + selector de archivos ────────
     /** true = hay un panel abierto: entonces SÍ toma los toques. */
     @Volatile var panelAbierto: Boolean = false
+    /** M44-r3: en el mundo los toques son de la PÁGINA (joystick, cámara). */
+    @Volatile var mundoPagina: Boolean = false
 
     /** La Activity debe lanzar el picker nativo (onShowFileChooser). */
     var onFileChooserPedir: (() -> Unit)? = null
@@ -319,8 +322,13 @@ class AvatarView @JvmOverloads constructor(
     }
 
     /** M1: entra o sale de su mundo (el cuarto 3D con día/noche y paseo). */
-    fun setMundo(encender: Boolean) =
+    fun setMundo(encender: Boolean) {
+        // M44-r3: mientras el mundo está abierto, la página recibe los
+        // toques (sin esto el joystick y la cámara1ª/3ª no respondían:
+        // onTouchEvent devolvía false y el evento se descartaba).
+        mundoPagina = encender
         ejecutarComandoVisual("if(window.setMundo) window.setMundo($encender)")
+    }
 
     /** M2: empieza una misión medible en el gimnasio (tipo + meta: reps o seg). */
     fun entrenar(tipo: String, meta: Int) =
@@ -438,7 +446,7 @@ class AvatarView @JvmOverloads constructor(
      */
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouchEvent(event: MotionEvent): Boolean =
-        if (panelAbierto) super.onTouchEvent(event) else false
+        if (panelAbierto || mundoPagina) super.onTouchEvent(event) else false
 
     // ─── JavascriptInterface (JS → Kotlin) ────────────────────────────
 
@@ -719,6 +727,18 @@ class AvatarView @JvmOverloads constructor(
                     ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
                 }
             }
+        }
+
+        /**
+         * M44-r3: la página avisa si el mundo está abierto para que la
+         * Activity aparte el chrome del chat (chips, hint, mensajes): esas
+         * vistas nativas se pintan ENCIMA del WebView.
+         */
+        @JavascriptInterface
+        fun onMundoEstado(estado: String) {
+            val encender = estado == "on"
+            Log.i(TAG, "onMundoEstado: $estado")
+            post { onMundoEstado?.invoke(encender) }
         }
 
         @JavascriptInterface

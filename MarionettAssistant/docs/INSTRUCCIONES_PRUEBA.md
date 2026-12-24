@@ -1000,7 +1000,9 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 3. **Conmutador1ª/3ª** (abajo-derecha, etiqueta «1ª»/«3ª»): en3ª ves a Marionett caminar delante de la cámara (la órbita la sigue; arrastrar gira alrededor de ella; pellizcar hace zoom).
 4. **Muebles en movimiento**: la casa abre con «Todo en movimiento» (puertas, nevera, ventilador y puerta corredera) y la cocina/cafetera añaden sus clips — salen de `Casa.glb` animada + `modelos/animaciones/`.
 5. **Zonas**: los botones/órdenes de zona siguen funcionando (misma planta → camina; cambio de planta → teletransporte); al llegar, el jugador nace en el spawn de esa zona.
-6. Si algo falla: `adb logcat -s chromium:D` muestra los avisos `[Avatar] camara/bucle/dibujo` y `[M44]`.
+6. **Chrome apartado (r3)**: en el mundo NO se ven los chips de arriba (Shimeji, Documentos, Estudio…), ni el hint, ni los mensajes: solo el mundo, el joystick, el conmutador y una barra de chat MÁS PEQUEÑA abajo. Al salir, todo vuelve.
+7. **Toques (r3)**: si el joystick o la cámara no responden, es que los toques no llegan a la página — en el mundo deben llegar (`mundoPagina`); verifica que el botón «1ª» responde (si él tampoco toca, el problema es nativo).
+8. Si algo falla: `adb logcat -s chromium:D` muestra los avisos `[Avatar] camara/bucle/dibujo` y `[M44]`; `adb logcat -s AvatarView:I` muestra `setOrientacion` y `onMundoEstado`.
 
 ## M43 · Casa + 277 animaciones (v1.64.89)
 

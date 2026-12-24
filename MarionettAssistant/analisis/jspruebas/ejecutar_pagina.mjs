@@ -1462,13 +1462,13 @@ ok(!concGestoBlock.includes('Math.random') &&
         lay28.includes('<TextView') &&
         lay28.includes('android:id="@+id/widget_barra"'),
         'M28: widget sin <View> plano — RemoteViews solo infla su lista blanca');
-    // 2) Toques: con panel abierto el WebView responde; sin panel,
-    //    atraviesa (comportamiento de siempre).
+    // 2) Toques: con panel abierto O en el mundo (M44-r3) el WebView
+    //    responde; en chat sin panel, atraviesa (comportamiento M28).
     const av28 = readFileSync(join(raiz,
         'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarView.kt'), 'utf8');
-    ok(av28.includes('if (panelAbierto) super.onTouchEvent(event) else false') &&
+    ok(av28.includes('if (panelAbierto || mundoPagina) super.onTouchEvent(event) else false') &&
         av28.includes('fun panelEstado(abierto: Boolean)'),
-        'M28: los toques van al WebView SOLO con panel abierto');
+        'M28/M44-r3: los toques van al WebView con panel abierto o en el mundo');
     const html28 = readFileSync(join(raiz,
         'app/src/main/assets/AvatarWebView.html'), 'utf8');
     ok(html28.includes('AndroidBridge.panelEstado(abierto)') &&
@@ -2118,7 +2118,7 @@ ok(!concGestoBlock.includes('Math.random') &&
         cuerpoSet44.includes("joyM44.classList.remove('activo')"),
         'M44: joystick/conmutador se muestran al entrar y ocultan al salir');
     //7) Zona: el jugador nace en el spawn mirando al centro.
-    ok(/M44\.jugX = z\.spawn\.x;[\s\S]{0,350}M44\.iniciado = true/.test(html),
+    ok(/M44\.jugX = z\.spawn\.x;[\s\S]{0,1100}M44\.iniciado = true/.test(html),
         'M44: entrarZonaCasa inicializa posición y rumbo del jugador');
     //8) Kotlin: puente de orientación.
     const kv44 = readFileSync(
@@ -2151,6 +2151,48 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(iHome44 > 0 &&
         /android:name="\.ui\.home\.HomeLauncherActivity"[\s\S]{0,500}android:configChanges="[^"]*orientation/.test(man44),
         'M44-r2: HomeLauncherActivity también (también aloja AvatarView)');
+    //11) M44-r3: los toques de la página en el mundo (joystick y cámara1ª/3ª).
+    const av44r3 = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarView.kt'),
+        'utf8');
+    ok(av44r3.includes('@Volatile var mundoPagina: Boolean = false') &&
+        av44r3.includes('if (panelAbierto || mundoPagina) super.onTouchEvent(event) else false'),
+        'M44-r3: en el mundo onTouchEvent deja pasar los toques a la página');
+    ok(av44r3.includes('mundoPagina = encender') &&
+        av44r3.includes('fun onMundoEstado(estado: String)'),
+        'M44-r3: setMundo marca mundoPagina y existe el puente onMundoEstado');
+    //12) M44-r3: la Activity aparta el chrome del chat y apaga gestos nativos.
+    const ca44r3 = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/chat/ChatActivity.kt'),
+        'utf8');
+    ok(ca44r3.includes('avatarView.onMundoEstado =') &&
+        ca44r3.includes('fun ocultarChromeMundo()') &&
+        ca44r3.includes('fun mostrarChromeMundo()'),
+        'M44-r3: ChatActivity suscribe onMundoEstado y oculta/muestra el chrome');
+    ok(ca44r3.includes('if (!mundoAbierto) gestosAvatar?.observar(event)'),
+        'M44-r3: gestos nativos apagados mientras el mundo está abierto');
+    ok(html.includes("AndroidBridge.onMundoEstado('on')") &&
+        html.includes("AndroidBridge.onMundoEstado('off')"),
+        'M44-r3: el HTML avisa on/off del mundo a la Activity');
+    //13) M44-r3: barra de chat más pequeña + joystick fuera de la barra.
+    const lay44 = readFileSync(join(raiz, 'app/src/main/res/layout/activity_main.xml'), 'utf8');
+    const iIn44 = lay44.indexOf('@+id/inputContainer');
+    const iUs44 = lay44.indexOf('@+id/userInput');
+    const tagIn44 = lay44.slice(iIn44, lay44.indexOf('>', iIn44));
+    const tagUs44 = lay44.slice(iUs44, lay44.indexOf('>', iUs44));
+    ok(iIn44 > 0 && tagIn44.includes('android:paddingVertical="3dp"') &&
+        tagIn44.includes('android:layout_marginBottom="6dp"') &&
+        iUs44 > 0 && tagUs44.includes('android:minHeight="34dp"'),
+        'M44-r3: barra de chat más pequeña (padding3dp, margin6dp, minHeight34dp)');
+    ok(html.includes('#m44-joystick{position:fixed;left:20px;bottom:84px') &&
+        html.includes('#m44-vista{position:fixed;right:16px;bottom:84px'),
+        'M44-r3: joystick y conmutador subidos (bottom:84px) sobre la barra');
+    //14) M44-r3: spawn sin mueble en la cara (empuje + rumbo libre).
+    ok(html.includes('function rumboBloqueadoM44') &&
+        /M44\.jugYaw = Math\.atan2[\s\S]{0,700}rumboBloqueadoM44\(M44\.jugX, M44\.jugZ, M44\.jugYaw, z\)/.test(html),
+        'M44-r3: entrarZonaCasa empuja el spawn y elige un rumbo libre');
+    ok(/const tmpZ = \{ x: M44\.jugX, z: M44\.jugZ \};\s*\n\s*salirDeCajas\(tmpZ, 0\.35\)/.test(html),
+        'M44-r3: el spawn pasa por salirDeCajas (radio0,35)');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

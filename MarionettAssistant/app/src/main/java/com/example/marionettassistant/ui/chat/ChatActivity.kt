@@ -489,7 +489,10 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     /** Observa los gestos del avatar sin consumirlos: la UI subyacente conserva sus eventos. */
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
-        gestosAvatar?.observar(event)
+        // M44-r3: en el mundo los toques son de la PÁGINA (joystick y
+        // cámara); los gestos nativos del avatar (pinch-zoom de la vista,
+        // rotación) se apagan para que no peleen con el modo jugador.
+        if (!mundoAbierto) gestosAvatar?.observar(event)
         return super.dispatchTouchEvent(event)
     }
 
@@ -625,6 +628,45 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun inicializarAvatar() {
         avatarController = AvatarController(avatarView)
+        // M44-r3: el mundo está abierto → se aparta el chrome del chat
+        // (chips, hint, mensajes, tarjeta): son vistas NATIVAS que se pintan
+        // ENCIMA del WebView y estorban al modo jugador.
+        avatarView.onMundoEstado = { encender ->
+            runOnUiThread {
+                if (encender) ocultarChromeMundo() else mostrarChromeMundo()
+            }
+        }
+    }
+
+    // ─── M44-r3: chrome del chat mientras el mundo está abierto ──────
+    private val chromeMundoGuardado = mutableMapOf<Int, Int>()
+    private var mundoAbierto = false
+
+    private fun ocultarChromeMundo() {
+        if (mundoAbierto) return
+        mundoAbierto = true
+        val vistas = listOf(
+            findViewById<View>(R.id.quickActionsScroll),
+            findViewById<View>(R.id.avatarGestureHint),
+            findViewById<View>(R.id.recyclerChat),
+            findViewById<View>(R.id.headerCard),
+            findViewById<View>(R.id.welcomePanel),
+            findViewById<View>(R.id.loadingIndicator),
+            findViewById<View>(R.id.liveShareStatusText)
+        )
+        for (v in vistas) {
+            chromeMundoGuardado[v.id] = v.visibility
+            v.visibility = View.GONE
+        }
+    }
+
+    private fun mostrarChromeMundo() {
+        if (!mundoAbierto) return
+        mundoAbierto = false
+        for ((id, vis) in chromeMundoGuardado) {
+            findViewById<View>(id)?.visibility = vis
+        }
+        chromeMundoGuardado.clear()
     }
 
     private fun configurarRecyclerView() {

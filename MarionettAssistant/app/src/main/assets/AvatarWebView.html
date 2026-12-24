@@ -60,13 +60,13 @@ background:#c9714f;color:#fff;font:600 13px/1 system-ui,sans-serif;letter-spacin
 box-shadow:0 3px 10px rgba(0,0,0,.35)}
 #btn-sala:active{transform:scale(.96)}
 /* M44 — modo jugador: joystick (izquierda) y conmutador 1ª/3ª persona */
-#m44-joystick{position:fixed;left:20px;bottom:60px;width:132px;height:132px;border-radius:50%;
+#m44-joystick{position:fixed;left:20px;bottom:84px;width:132px;height:132px;border-radius:50%;
 background:rgba(18,22,32,.40);border:2px solid rgba(255,255,255,.38);display:none;z-index:45;
 touch-action:none;user-select:none;-webkit-user-select:none}
 #m44-joystick.activo{display:block}
 #m44-joystick-knob{position:absolute;left:36px;top:36px;width:58px;height:58px;border-radius:50%;
 background:rgba(255,255,255,.58);box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}
-#m44-vista{position:fixed;right:16px;bottom:64px;min-width:58px;height:46px;padding:0 12px;
+#m44-vista{position:fixed;right:16px;bottom:84px;min-width:58px;height:46px;padding:0 12px;
 border-radius:12px;background:rgba(18,22,32,.58);color:#fff;border:1px solid rgba(255,255,255,.42);
 font:700 20px/1 system-ui,sans-serif;display:none;z-index:45;cursor:pointer;letter-spacing:1px}
 #m44-vista.activo{display:block}
@@ -353,6 +353,21 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         for (const nombre of clipsMundo.keys()) if (re.test(nombre)) return nombre;
         return null;
     }
+    /** M44-r3: ¿hay una caja sólida de la zona en el rumbo a3 m?
+     * (muestreo cada0,25 m — para no arrancar mirando DENTRO de un mueble:
+     * en la captura la pantalla salía pegada a la madera). */
+    function rumboBloqueadoM44(x, z, yaw, zc) {
+        if (!zc || !zc.cajas) return false;
+        const dx = Math.sin(yaw), dz = Math.cos(yaw);
+        for (let t = 0.5; t <= 3.0; t += 0.25) {
+            const px = x + dx * t, pz = z + dz * t;
+            for (const c of zc.cajas) {
+                if (px > c[0] - 0.1 && px < c[1] + 0.1 &&
+                    pz > c[2] - 0.1 && pz < c[3] + 0.1) return true;
+            }
+        }
+        return false;
+    }
     /** M44: muebles y objetos en movimiento. Casa.glb ya trae las10
      * animaciones maestras («Todo en movimiento» mueve puertas, nevera,
      * ventilador y puerta corredera); aquí se reproduce la maestra y se
@@ -619,6 +634,23 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         M44.jugZ = z.spawn.z;
         M44.jugYaw = Math.atan2(z.tgt.x - z.spawn.x, z.tgt.z - z.spawn.z);
         M44.jugPitch = -0.03;
+        // M44-r3: el spawn no arranca DENTRO de un sólido ni mirándole de
+        // cara: se empuja fuera y, si hay caja en el rumbo a3 m, se gira al
+        // primer rumbo libre de8 (pantalla «pegada» a un mueble = captura).
+        const tmpZ = { x: M44.jugX, z: M44.jugZ };
+        salirDeCajas(tmpZ, 0.35);
+        M44.jugX = Math.max(z.lim.minX + 0.35, Math.min(z.lim.maxX - 0.35, tmpZ.x));
+        M44.jugZ = Math.max(z.lim.minZ + 0.35, Math.min(z.lim.maxZ - 0.35, tmpZ.z));
+        if (rumboBloqueadoM44(M44.jugX, M44.jugZ, M44.jugYaw, z)) {
+            for (let k = 1; k <= 8; k++) {
+                const paso44 = Math.ceil(k / 2) * (Math.PI / 4);
+                const cand = M44.jugYaw + (k % 2 ? paso44 : -paso44);
+                if (!rumboBloqueadoM44(M44.jugX, M44.jugZ, cand, z)) {
+                    M44.jugYaw = cand;
+                    break;
+                }
+            }
+        }
         M44.iniciado = true;
         M44.moviendo = false;
         M44.caminando = false;
@@ -7428,6 +7460,11 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             if (typeof AndroidBridge !== 'undefined' && AndroidBridge.setOrientacion) {
                 AndroidBridge.setOrientacion('horizontal');
             }
+            // M44-r3: la Activity aparta su chrome (chips/hint/mensajes):
+            // son vistas nativas que se pintan ENCIMA del WebView.
+            if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onMundoEstado) {
+                AndroidBridge.onMundoEstado('on');
+            }
             // El cuarto tiene SUS luces: las base se apartan para que se vea
             // la luz del día/noche y las sombras del sol.
             luzAmbienteBase.intensity = 0.3;
@@ -7480,6 +7517,9 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             if (btnM44) btnM44.classList.remove('activo');
             if (typeof AndroidBridge !== 'undefined' && AndroidBridge.setOrientacion) {
                 AndroidBridge.setOrientacion('vertical');
+            }
+            if (typeof AndroidBridge !== 'undefined' && AndroidBridge.onMundoEstado) {
+                AndroidBridge.onMundoEstado('off');
             }
             if (currentVrm) currentVrm.scene.visible = true;
             M44.iniciado = false;
