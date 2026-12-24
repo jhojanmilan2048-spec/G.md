@@ -1707,9 +1707,9 @@ ok(!concGestoBlock.includes('Math.random') &&
         const buf = readFileSync(glbPath);
         const jlen = buf.readUInt32LE(12);
         const glb = JSON.parse(buf.slice(20, 20 + jlen).toString('utf8'));
-        ok(Array.isArray(glb.animations) && glb.animations.length === 1 &&
+        ok(Array.isArray(glb.animations) && glb.animations.length === 277 &&
             glb.animations[0].name === 'anim_01_idle_breath',
-            'M39: el clip idle fusionado DENTRO del GLB de la AR');
+            'M39: el clip idle fusionado DENTRO del GLB de la AR (277 = idle + 276 M43)');
         const an = glb.animations[0];
         ok(an.samplers.length === 126 && an.channels.length === 126 &&
             an.samplers.every(s => typeof s === 'object' && 'input' in s && 'output' in s),
@@ -1728,9 +1728,10 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(chibi.includes('val RUTA') && chibi.includes('fun duracionPaseo'),
         'M39: ruta de paseo fija y duracion determinista (sin azar)');
     const ar39 = readFileSync(join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/ar/ArMarionettActivity.kt'), 'utf8');
-    ok(ar39.includes('renderableInstance') && ar39.includes('animate(true)') &&
+    ok(ar39.includes('renderableInstance') &&
+        ar39.includes('animate("anim_01_idle_breath")') &&
         ar39.includes('hasAnimations()'),
-        'M39: respiracion esqueletica con el clip (AnimatableModel.animate)');
+        'M39: respiracion esqueletica con el clip (animate por NOMBRE, M43)');
     ok(ar39.includes('programarPaseo') && ar39.includes('caminarAlSiguiente') &&
         ar39.includes('Vector3.up()'),
         'M39: paseo autonomo por waypoints con giro hacia donde va');
@@ -1848,10 +1849,101 @@ ok(!concGestoBlock.includes('Math.random') &&
         }
         ok(revisados >= 3 && peorMax >= 0,
             'M42: se revisaron ' + revisados + ' primitivos con skin (peor max ' + peorMax + ')');
-        ok(Array.isArray(glb.animations) && glb.animations.length === 1 &&
+        ok(Array.isArray(glb.animations) && glb.animations.length === 277 &&
             glb.animations[0].channels.length === 126,
-            'M42: la poda NO tocó la animación (126 canales intactos)');
+            'M42: la poda NO tocó la animación (idle = 126 canales; M43 añadió 276)');
     }
+})();
+
+// ══════════════════════════════════════════════════════════════
+// M43 · LA CASA + DRIVE + RETARGET — reemplazo del cuarto por la
+// casa (plan M17) y las276 animaciones de Aiko retargeteadas al
+// esqueleto de Marionett para la AR (Marionett_ar.glb) y para el
+// mundo (Marionett_animset.glb). Retarget: delta de descanso
+// q_t = r_t ⊗ inv(r_s) ⊗ q_s en53 huesos (23 humanoides +30
+// dedos), caderas escaladas por k, canales weights descartados
+// (labios/cejas: la app). Guardián:277/276, targets válidos,
+// canales LOCALES (lección: channel.sampler es por animación) y
+// el .kt reproduce el idle POR NOMBRE (animate(true) apilaría
+// los277).
+// ══════════════════════════════════════════════════════════════
+(async () => {
+    // ── Marionett_ar.glb: idle + 276 clips de Aiko ──
+    const glbPath43 = join(raiz, 'app/src/main/assets/Marionett_ar.glb');
+    if (existsSync(glbPath43)) {
+        const buf = readFileSync(glbPath43);
+        const jlen = buf.readUInt32LE(12);
+        const glb = JSON.parse(buf.slice(20, 20 + jlen).toString('utf8'));
+        ok(glb.animations.length === 277,
+            'M43: Marionett_ar.glb con 277 clips (idle + 276 de Aiko)');
+        const nombres = glb.animations.map(a => a.name);
+        ok(nombres[0] === 'anim_01_idle_breath' &&
+            new Set(nombres.slice(1)).size === 276,
+            'M43: los 276 clips de Aiko con nombres únicos tras el idle');
+        ok(glb.animations.slice(1).every(a =>
+            a.channels.length > 0 &&
+            a.channels.every(c => c.sampler < a.samplers.length &&
+                glb.nodes[c.target.node] !== undefined)),
+            'M43: AR — canales con sampler LOCAL y nodo de destino existente');
+        ok(glb.skins.length === 3 &&
+            glb.skins.every(s => s.joints.length <= 256),
+            'M43: AR — skins siguen en <=256 tras el retarget');
+        ok((glb.samplers || []).every(s => !('input' in s)),
+            'M43: AR — la raíz samplers sigue siendo SOLO de texturas');
+    }
+    // ── Marionett_animset.glb: biblioteca para el mundo ──
+    const asPath = join(raiz, 'app/src/main/assets/Marionett_animset.glb');
+    ok(existsSync(asPath),
+        'M43: Marionett_animset.glb existe (biblioteca del mundo)');
+    if (existsSync(asPath)) {
+        const buf = readFileSync(asPath);
+        const jlen = buf.readUInt32LE(12);
+        const as = JSON.parse(buf.slice(20, 20 + jlen).toString('utf8'));
+        ok(as.animations.length === 276,
+            'M43: animset con 276 clips');
+        ok(as.nodes.length === 53 && as.nodes.every(n => n.name),
+            'M43: animset con 53 nodos mapeados con nombre');
+        ok(as.animations.every(a => a.channels.length > 0 &&
+            a.channels.every(c => c.sampler < a.samplers.length &&
+                as.nodes[c.target.node] !== undefined)),
+            'M43: animset — canales locales y targets en sus 53 nodos');
+        ok(as.animations.every(a => a.samplers.every(s =>
+            as.accessors[s.input] !== undefined &&
+            as.accessors[s.output] !== undefined)),
+            'M43: animset — samplers leen accessores existentes');
+        const vrmPath = join(raiz, 'app/src/main/assets/Marionett.vrm');
+        const vb = readFileSync(vrmPath);
+        const vj = vb.readUInt32LE(12);
+        const vrm = JSON.parse(vb.slice(20, 20 + vj).toString('utf8'));
+        const vnames = new Set(vrm.nodes.map(n => n.name).filter(Boolean));
+        ok(as.nodes.every(n => vnames.has(n.name)),
+            'M43: todo nodo del animset existe en Marionett.vrm');
+    }
+    // ── Mundo (AvatarWebView.html): cargador + hooks + un solo clip ──
+    const html43 = readFileSync(
+        join(raiz, 'app/src/main/assets/AvatarWebView.html'), 'utf8');
+    ok(html43.includes('Marionett_animset.glb') &&
+        html43.includes('window.__mundoClip'),
+        'M43: el mundo carga la biblioteca y expone __mundoClip');
+    ok(html43.includes('clipsMundo') &&
+        html43.includes('cancelarMundoClip') &&
+        html43.includes('mundoMixer.update(delta)'),
+        'M43: un solo clip del mundo a la vez (sustitución y mixer propio)');
+    ok(html43.includes('else updateCuerpoPropio(delta)'),
+        'M43: cuerpoPropio cede mientras dura un clip en el mundo');
+    // ── AR (.kt): idle POR NOMBRE (nunca animate(true) con 277 clips) ──
+    const ar43 = readFileSync(join(raiz,
+        'app/src/main/java/com/example/marionettassistant/ui/ar/ArMarionettActivity.kt'),
+        'utf8');
+    ok(ar43.includes('animate("anim_01_idle_breath")') &&
+        ar43.includes('ValueAnimator.INFINITE'),
+        'M43: la AR reproduce el idle POR NOMBRE en bucle (no apila 277)');
+    // ── Script de retarget: mapa de 53 + asserts ──
+    const script43 = readFileSync(join(raiz,
+        'analisis/retarget/retarget_aiko.py'), 'utf8');
+    ok(script43.includes('assert len(MAP) == 53') &&
+        script43.includes('qnorm') && script43.includes('--apply'),
+        'M43: retarget con mapa de 53 huesos, asserts y modo --apply');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

@@ -191,7 +191,14 @@ class ArMarionettActivity : AppCompatActivity() {
                         // (AnimatableModel: duración del clip, en bucle).
                         val instancia = modelo.renderableInstance
                         if (instancia.hasAnimations()) {
-                            animModelo = instancia.animate(true).also { it.start() }
+                            // M43: el GLB ahora trae 277 clips (idle + 276
+                            // retargeteados de Aiko); animate(true) = ofAllAnimations
+                            // los apilaría TODOS. Idle por nombre, en bucle, con
+                            // auto-cancel del fork para mantener UN solo animador.
+                            animModelo = instancia.animate("anim_01_idle_breath").also {
+                                it.repeatCount = ValueAnimator.INFINITE
+                                it.start()
+                            }
                         }
                         // El nombre de siempre, flotando sobre su cabeza.
                         com.google.ar.sceneform.rendering.ViewRenderable.builder()

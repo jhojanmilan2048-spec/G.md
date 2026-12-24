@@ -4122,6 +4122,12 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     let idleAnimationClip = null;
     let idleMixer        = null;
     let idleAnimationActive = false;
+    // M43: clips retargeteados de Aiko para SU MUNDO (Marionett_animset.glb).
+    // En el mundo no corre el idle: el mixer propio escribe en el paso 3 del
+    // loop, donde updateCuerpoPropio cede mientras el clip está activo.
+    const clipsMundo = new Map();          // nombre -> AnimationClip (solo huesos)
+    let mundoMixer = null, mundoMixerRoot = null;
+    let mundoClipNombre = null, mundoClipAction = null, mundoClipLoop = true;
     let isSpeaking       = false;
     let lipSyncValue     = 0;
     let blinkTimer       = 0;
@@ -4526,6 +4532,75 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             );
         }
     );
+
+    // ── M43: BIBLIOTECA DE CLIPS DEL MUNDO ────────────────────────────────
+    // Marionett_animset.glb: 276 clips retargeteados de Aiko con los nombres
+    // de hueso del VRM. Mismo mecanismo que el idle (mixer sobre vrm.scene;
+    // autoUpdateHumanBones=false ya quedó puesto al cargar el idle).
+    const animsetLoader = new GLTFLoader();
+    animsetLoader.load(
+        './Marionett_animset.glb',
+        (gltf) => {
+            let n = 0;
+            for (const clip of gltf.animations || []) {
+                const rig = clip.tracks.filter(
+                    t => !t.name.endsWith('.morphTargetInfluences'));
+                if (!rig.length) continue;
+                clipsMundo.set(clip.name,
+                    new THREE.AnimationClip(clip.name, clip.duration, rig));
+                n++;
+            }
+            if (gltf.scene) VRMUtils.deepDispose(gltf.scene);
+            console.info('[M43] Clips del mundo cargados: ' + n);
+        },
+        undefined,
+        (error) => console.warn(
+            '[M43] No se pudo cargar Marionett_animset.glb', error)
+    );
+
+    function cancelarMundoClip() {
+        if (mundoClipAction) { mundoClipAction.stop(); mundoClipAction = null; }
+        mundoClipNombre = null;
+    }
+
+    /** M43: reproduce un clip de la biblioteca por nombre en SU MUNDO.
+     *  loop=false → una vez; al terminar (o al salir del mundo) vuelve el
+     *  cuerpo propio. Un solo clip a la vez (sustituye al anterior). */
+    window.__mundoClip = function(nombre, loop) {
+        const clip = clipsMundo.get(nombre);
+        if (!clip || !currentVrm) return false;
+        if (!mundoMixer || mundoMixerRoot !== currentVrm.scene) {
+            if (mundoMixer) mundoMixer.stopAllAction();
+            mundoMixer = new THREE.AnimationMixer(currentVrm.scene);
+            mundoMixerRoot = currentVrm.scene;
+            mundoMixer.addEventListener('finished', (e) => {
+                if (e.action === mundoClipAction && !mundoClipLoop) {
+                    mundoClipAction.stop();
+                    mundoClipAction = null;
+                    mundoClipNombre = null;
+                }
+            });
+        }
+        if (mundoClipNombre === nombre) return true;
+        cancelarMundoClip();
+        const action = mundoMixer.clipAction(clip);
+        action.reset();
+        action.setLoop(loop === false ? THREE.LoopOnce : THREE.LoopRepeat,
+            Infinity);
+        action.clampWhenFinished = loop === false;
+        action.play();
+        mundoClipAction = action;
+        mundoClipNombre = nombre;
+        mundoClipLoop = loop !== false;
+        return true;
+    };
+    window.__mundoClipCancelar = cancelarMundoClip;
+    window.__mundoClipStats = () => ({
+        biblioteca: clipsMundo.size,
+        activo: mundoClipNombre,
+        mixer: !!mundoMixer
+    });
+    window.__mundoClipLista = () => Array.from(clipsMundo.keys());
 
     // ── Cargar VRM ────────────────────────────────────────────────────
     console.log('Iniciando carga de VRM...');
@@ -6253,7 +6328,14 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             // M7.2: sus PROPIOS movimientos con los HUESOS del VRM (sin
             // clips importados): pose natural (¡adiós a la pose T!),
             // caminata con piernas y brazos, respiración y emoción viva.
-            if (mundoOn) updateCuerpoPropio(delta);
+            // M43: mientras dure un clip retargeteado, él es el escritor
+            // absoluto del paso 3 y cuerpoPropio cede; al salir del mundo
+            // se cancela para que no quede congelado.
+            if (!mundoOn && mundoClipNombre) cancelarMundoClip();
+            if (mundoOn) {
+                if (mundoClipNombre && mundoMixer) mundoMixer.update(delta);
+                else updateCuerpoPropio(delta);
+            }
             // 4. Sumas sobre lo que dejó la animación: antes iban ANTES del idle,
             //    que las sobrescribía, así que el baile procedural no se veía.
             updateGesture(delta);
