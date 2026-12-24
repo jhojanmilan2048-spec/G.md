@@ -425,7 +425,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     let MUNDO_PISO = 0; // altura del suelo de la zona activa (0 PB / 2.9 PA)
     const ZONAS_CASA = {
         sala: { nombre: 'LA SALA', nivel: 0, piso: 0,
-            spawn: { x: 3.4, z: 6.2 }, tgt: { x: 0.6, y: 1.1, z: 5.6 },
+            spawn: { x: 3.4, z: 6.2 }, tgt: { x: 2.23, y: 1.0, z: 5.95 },
             cam: { yaw: 0.55, pitch: 0.30, radio: 5.4 },
             lc: { pitchMin: 0.10, pitchMax: 0.80, radioMin: 2.5, radioMax: 9 },
             lim: { minX: -4.2, maxX: 10.0, minZ: -6.2, maxZ: 9.2 },
@@ -435,21 +435,21 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
                     [1.4, 2.1, 7.9, 8.7]],
             paseo: [[3.4, 6.2], [5.5, 4.5], [6.5, 7.5], [2.0, 3.0], [8.0, 5.5]] },
         cocina: { nombre: 'LA COCINA', nivel: 0, piso: 0,
-            spawn: { x: 0.3, z: -0.8 }, tgt: { x: -1.6, y: 1.0, z: -2.6 },
+            spawn: { x: 0.3, z: -0.8 }, tgt: { x: -0.57, y: 1.0, z: -1.62 },
             cam: { yaw: 0.9, pitch: 0.34, radio: 4.6 },
             lc: { pitchMin: 0.12, pitchMax: 0.85, radioMin: 2.2, radioMax: 7 },
             lim: { minX: -4.4, maxX: 2.0, minZ: -6.4, maxZ: 2.2 },
             cajas: [[-4.4, 1.6, -6.4, -4.7], [-3.8, -1.1, -0.4, 2.4]],
             paseo: [[0.3, -0.8], [-1.0, -3.0], [0.5, -4.0], [-2.0, 0.0]] },
         jardin: { nombre: 'EL JARDÍN', nivel: 0, piso: 0,
-            spawn: { x: 2, z: -10 }, tgt: { x: 0, y: 0.9, z: -15 },
+            spawn: { x: 2, z: -10 }, tgt: { x: 1.55, y: 0.9, z: -11.11 },
             cam: { yaw: 0.15, pitch: 0.38, radio: 7 },
             lc: { pitchMin: 0.12, pitchMax: 0.95, radioMin: 3, radioMax: 14 },
             lim: { minX: -10, maxX: 18, minZ: -31, maxZ: -7 },
             cajas: [[-11, -5.5, -18.3, -8], [-10.5, 18.5, -31.5, -22]],
             paseo: [[2, -10], [-4, -12], [6, -16], [-7, -20], [0, -9]] },
         dormitorio: { nombre: 'MI CUARTO', nivel: 2, piso: 2.9,
-            spawn: { x: 5.6, z: 4.3 }, tgt: { x: 4.9, y: 3.9, z: 6.6 },
+            spawn: { x: 5.6, z: 4.3 }, tgt: { x: 5.25, y: 3.9, z: 5.45 },
             cam: { yaw: 0.35, pitch: 0.30, radio: 3.8 },
             lc: { pitchMin: 0.12, pitchMax: 0.82, radioMin: 2.0, radioMax: 6 },
             lim: { minX: 2.6, maxX: 7.3, minZ: 3.5, maxZ: 8.8 },
@@ -458,7 +458,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
                     [3.6, 4.7, 8.3, 9.0]],
             paseo: [[5.6, 4.3], [5.0, 5.5], [6.3, 5.0], [4.6, 4.6]] },
         cuartoJ: { nombre: 'EL CUARTO', nivel: 2, piso: 2.9,
-            spawn: { x: -4.6, z: 4.6 }, tgt: { x: -5.4, y: 3.9, z: 6.8 },
+            spawn: { x: -4.6, z: 4.6 }, tgt: { x: -5.01, y: 3.9, z: 5.73 },
             cam: { yaw: 2.5, pitch: 0.30, radio: 4.0 },
             lc: { pitchMin: 0.12, pitchMax: 0.82, radioMin: 2.0, radioMax: 6.5 },
             lim: { minX: -7.9, maxX: -2.0, minZ: 4.0, maxZ: 8.9 },
@@ -466,7 +466,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
                     [-8.3, -7.4, 7.0, 8.2], [-8.1, -7.5, 5.6, 6.3]],
             paseo: [[-4.6, 4.6], [-5.5, 5.2], [-3.5, 4.8], [-4.8, 6.0]] },
         bano: { nombre: 'EL BAÑO', nivel: 2, piso: 2.9,
-            spawn: { x: 0.5, z: 9.5 }, tgt: { x: 0.4, y: 3.9, z: 11.6 },
+            spawn: { x: 0.5, z: 9.5 }, tgt: { x: 0.44, y: 3.9, z: 10.7 },
             cam: { yaw: 0.1, pitch: 0.32, radio: 3.4 },
             lc: { pitchMin: 0.12, pitchMax: 0.85, radioMin: 1.8, radioMax: 5 },
             lim: { minX: -3.3, maxX: 2.7, minZ: 7.3, maxZ: 13.3 },
@@ -1226,6 +1226,10 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             grupo.add(mundoPelota);
         }
         cargarCasaM43(g);
+        // CRÍTICO: sin esto el grupo queda HUÉRFANO (nunca se dibuja) —
+        // era `g.visible=false; scene.add(g)` al final del cuerpo viejo.
+        g.visible = false;
+        scene.add(g);
         return g;
 
         // ── Piso de madera (textura procedural con vetas y juntas) ──

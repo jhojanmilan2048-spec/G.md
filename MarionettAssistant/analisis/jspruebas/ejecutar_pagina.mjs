@@ -1985,6 +1985,12 @@ ok(!concGestoBlock.includes('Math.random') &&
     const iSuelo = html43c.indexOf('const suelo = new THREE.Mesh');
     ok(iCarga > 0 && iSuelo > iCarga,
         'M43c: construirMundo retorna tras pedir la casa (cuarto viejo inerte)');
+    //3b) REGRESIÓN M43c-fix: el grupo DEBE engancharse a la escena en el
+    // camino temprano — sin scene.add(g) el mundo queda huérfano (pantalla
+    // vacía con el HUD «ESTA ES MI CASA» ya visible).
+    const iAdd = html43c.indexOf('scene.add(g)');
+    ok(iAdd > iCarga && iAdd < iSuelo && iAdd < html43c.indexOf('return g;', iCarga),
+        'M43c-fix: scene.add(g) ocurre en el retorno temprano (grupo no huérfano)');
     //4) Las 6 zonas con sus datos.
     const iZ = html43c.indexOf('const ZONAS_CASA = {');
     ok(iZ > 0, 'M43c: ZONAS_CASA definido');
