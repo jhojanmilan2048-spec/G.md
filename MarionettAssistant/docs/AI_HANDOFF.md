@@ -2333,6 +2333,18 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   sandbox: compilar en Android Studio (v1.64.83) y probar en el
   teléfono según `INSTRUCCIONES_PRUEBA.md` (nueva sección M37).
 
+## v1.64.90 (v182) — M44: MODO JUGADOR (24/12/2026)
+
+- **Estado M44** (`AvatarWebView.html`): `{primeraPersona:true, iniciado, joyX/joyY, jugX/jugZ, jugYaw/jugPitch, jugRumbo, moviendo, clipPrev, caminando, mixerCasa}`; UI `#m44-joystick`+`#m44-joystick-knob` (CSS `.activo`) y `#m44-vista` (conmutador1ª/3ª); joystick con `pointerdown/move/up`+`setPointerCapture` (stopPropagation para no luchar con la órbita); handler del conmutador alterna `M44.primeraPersona`, visibilidad de ella y HUD.
+- **`moverJugadorMundo(delta, enGim)`**: corre en `actualizarCamaraMundo` DESPUÉS del heal NaN; si `enGim` no hace nada (el gimnasio manda) y en1ª persona `return` antes de la órbita (la cámara la pone él: `position.set(jugX, piso+1.55, jugZ)` + `lookAt` con jugYaw/jugPitch). Input = joystick (adelante = −joyY relativo al rumbo:1ª = jugYaw,3ª = −MUNDO_CAM.yaw; strafe = (−dirZ, dirX)); velocidad2,2 m/s; **colisión**: `salirDeCajas(tmp, 0.32)` y DESPUÉS clamp a `zc.lim ±0,35` (la pared gana); TP: `raiz.rotation.y = initialAvatarYaw + atan2(mx,mz)` + clip caminata (`resolverClipM44(/caminar|walk/i)`, restaura `clipPrev` al soltar); sin input: sincroniza jugador desde `raiz` si `caminata.estado==='camina'` (irAZona) y congela `caminata.espera≥4` (sin paseos autónomos); al final `raiz.position.set(jugX, zc.piso, jugZ)` y `raiz.visible = !primeraPersona` (maneja VRM que carga tarde).
+- **Mirada FP**: rama al inicio de `camMover` (requiere `juego.fase==='reposo'`): `jugYaw −= dx·0,005`, `jugPitch` clamp [−1,1,0,9].
+- **Órbita3ª**: el tgt pasa a `jugX/(zc.piso+1.0)/jugZ` cuando `M44.iniciado`.
+- **Zona**: `entrarZonaCasa` inicializa `jugX/jugZ = spawn`, `jugYaw = atan2(tgt−spawn)`, `iniciado=true`.
+- **`setMundo`**: on → `M44` reset + `.activo` en UI + `AndroidBridge.setOrientacion('horizontal')`; off → clases fuera + `setOrientacion('vertical')` + `currentVrm.scene.visible = true` + reset.
+- **Animaciones de muebles**: `Casa.glb` **sustituida por la animada de Drive** (21.731.280 B,10 clips, «Todo en movimiento» = maestra en LoopRepeat sobre mixer de `casa`); `prepararAnimM44(glb, casa)` dispara en `cargarCasaM43` tras `__casaCargada`; extras `./modelos/animaciones/Cocina.glb` + `Cafetera.glb` vía `incorporarClipsExtrasM44` (nodos filtrados con `THREE.PropertyBinding.sanitizeNodeName`; solo clips con ≥1 pista enlazable).
+- **Kotlin**: `AvatarView.AndroidBridge.setOrientacion(modo)` → `(context as? Activity)?.requestedOrientation` con `SCREEN_ORIENTATION_SENSOR_LANDSCAPE/PORTRAIT` (imports `Activity`/`ActivityInfo`).
+- **Batería**: test M43c de animaciones ahora exige ≥10 + «Todo en movimiento»; bloque **M44** (+17 asserts) → **495 ok**.
+
 ## v1.64.89 (v181) — M43: CASA + 277 ANIMACIONES (24/12/2026)
 
 - **Retarget**: `analisis/retarget/retarget_aiko.py` (stdlib; dry-run / `--apply` / `--solo-animset`); `q_t = r_t ⊗ inv(r_s) ⊗ q_s` con descanso de destino; Hips `t_s·k`, k=1.2927; LINEAR; 53 nodos = 23 núcleo + 30 dedos `J_Bip_{L,R}_*1..3`; `weights` descartados; outputs int16 dequantizados (5122/32767). Salidas: `Marionett_ar.glb` **33.287.848 B / 277** y `Marionett_animset.glb` **14.859.920 B / 276 / 53**. **NO re-ejecutar `--apply`** sin `git checkout` del AR (asume AR sin clips).

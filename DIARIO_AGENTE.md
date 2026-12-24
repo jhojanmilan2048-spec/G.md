@@ -1450,6 +1450,16 @@ Además: target **Java 17** obligatorio (Filament 1.72) y manifest con
 
 **Verificación**: batería **364 ok EXIT=0 ×2** · cero emojis ✓.
 
+## v1.64.90 (v182) — M44: MODO JUGADOR (24/12/2026)
+
+**Misión**: «En la forma que entre a la habitación el usuario, será como un jugador, podrá moverse pero no atravesar las paredes, podre moverlo con un joystick, vista en primera persona, también podrá ver a Marionett con una vista aparte que será de tercera persona, y si o si deberá abrirse de manera horizontal. Y en drive estan las animaciones de los objetos y muebles.»
+
+- Drive (conector): `Animaciones de Todo los modelos y muebles (1).zip` (91.939.777 B = Modelos reempaquetado) y `(2).zip` (20.280.676 B = `Animaciones_3D_AIKO`: `Objetos_animados/` 11 GLB con41 clips, `Muebles/`35, máquinas4, INDICE/LEEME). Del LEEME: **la casa con animación está en `04_Escenarios/Casa.glb` del zip de modelos** → `assets/modelos/Casa.glb` **sustituida** (0→**10 anims**, «Todo en movimiento» incluido;596 nodos/334 mallas/69 imágenes verificados) + `modelos/animaciones/Cocina.glb` (18 clips) y `Cafetera.glb` (1 clip) como extras con filtro por nodos existentes.
+- HTML: estado `M44` (1ª persona por defecto); `moverJugadorMundo(delta, enGim)` corre en `actualizarCamaraMundo` y en1ª PERSONA corta la órbita (la cámara la pone él); joystick con pointer capture; conmutador `#m44-vista`; `camMover` con rama de mirada FP (jugYaw/jugPitch); `entrarZonaCasa` nace en `spawn` mirando al `tgt`; `setMundo` pide `setOrientacion('horizontal'|'vertical')`, conmuta la UI y restaura la visibilidad de ella al salir; clips de caminata por `resolverClipM44(/caminar|walk/i)` con restauración del clip previo.
+- Colisión: `salirDeCajas(tmp, 0.32)` (cajas sólidas de la zona) + clamp final a `zc.lim` con margen0,35 → la pared gana.
+- Kotlin: `AvatarView.AndroidBridge.setOrientacion(modo)` (`context as? Activity` → `requestedOrientation` con `ActivityInfo`).
+- **495 ok /0 ×2**; `.kt`: **`AvatarView.kt`**.
+
 ## v1.64.89 (v181) — M43: LA CASA DEL USUARIO + 277 ANIMACIONES (24/12/2026)
 
 **Misión**: «Reemplazaremos La habitación de Marionett por la casa, Analiza todo, en uno se encuentran modelos 3D que usaremos, y animaciones que nos servirán en el modo de realidad aumentada y en el mundo de Marionett.»

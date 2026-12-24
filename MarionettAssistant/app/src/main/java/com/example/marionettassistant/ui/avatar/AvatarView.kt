@@ -1,7 +1,9 @@
 package com.example.marionettassistant.ui.avatar
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.util.AttributeSet
 import android.util.Log
@@ -700,6 +702,25 @@ class AvatarView @JvmOverloads constructor(
     }
 
     inner class AndroidBridge {
+        /**
+         * M44: el mundo del jugador se abre SIEMPRE en horizontal y se
+         * devuelve a vertical al salir. La orientación la manda la Activity
+         * (dueña de `requestedOrientation`); el WebView solo lo pide.
+         * `modo`: "horizontal" | cualquier otra cosa = vertical.
+         */
+        @JavascriptInterface
+        fun setOrientacion(modo: String) {
+            val act = context as? Activity ?: return
+            Log.i(TAG, "setOrientacion: $modo")
+            post {
+                act.requestedOrientation = if (modo == "horizontal") {
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                } else {
+                    ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                }
+            }
+        }
+
         @JavascriptInterface
         fun onVrmaStarted(info: String) {
             Log.i(TAG, "Clip iniciado: $info")

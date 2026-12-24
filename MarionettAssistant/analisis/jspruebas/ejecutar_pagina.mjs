@@ -1962,7 +1962,10 @@ ok(!concGestoBlock.includes('Math.random') &&
         ok(escena && escena.name === 'Casa', 'M43c: escena nombrada «Casa»');
         ok((cj.nodes || []).length >= 500 && (cj.meshes || []).length >= 300,
             'M43c: la casa trae su mobiliario (≥500 nodos, ≥300 mallas)');
-        ok((cj.animations || []).length === 0, 'M43c: Casa.glb sin animaciones (van aparte)');
+        // M44: la Casa se cambió por la versión ANIMADA de Drive (10 clips).
+        const anims44 = cj.animations || [];
+        ok(anims44.length >= 10 && anims44.some((a) => a.name === 'Todo en movimiento'),
+            'M43c/M44: Casa.glb trae sus10 animaciones (incluye «Todo en movimiento») — hay ' + anims44.length);
         ok(cj.nodes[0] && cj.nodes[0].name === 'Casa', 'M43c: raíz «Casa»');
     }
     //2) El HTML: loader, zonas, piso y enganches (html ya está leído arriba).
@@ -2074,6 +2077,67 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M43d-heal: actualizarCamaraMundo sanea MUNDO_CAM.yaw con Number.isFinite');
     ok(/avisarErrorAlApp\('camara',\s*'orbita NaN reiniciada a los defaults'\)/.test(html),
         'M43d-heal: al sanear avisa por avisarErrorAlApp (logcat: chromium)');
+})();
+// ── M44: MODO JUGADOR (joystick,1ª/3ª persona, paredes, horizontal) ──
+(() => {
+    //1) UI: joystick + conmutador con su CSS.
+    ok(html.includes('id="m44-joystick"') && html.includes('id="m44-joystick-knob"'),
+        'M44: joystick virtual en el HTML');
+    ok(html.includes('id="m44-vista"') && html.includes('#m44-joystick.activo{display:block}'),
+        'M44: conmutador 1ª/3ª persona + CSS');
+    //2) Estado y enganche en el bucle.
+    ok(/const M44 = \{[\s\S]{0,400}primeraPersona: true/.test(html),
+        'M44: estado M44 (primeraPersona por defecto)');
+    ok(html.includes('function moverJugadorMundo') &&
+        /function actualizarCamaraMundo\([^)]*\)\s*\{[\s\S]{0,1600}moverJugadorMundo\(delta, enGim\)/.test(html),
+        'M44: moverJugadorMundo corre en actualizarCamaraMundo');
+    //3) Colisión: cajas sólidas + la caja de la zona (las paredes) al final.
+    ok(/function moverJugadorMundo[\s\S]{0,2400}salirDeCajas\(tmp, 0\.32\)/.test(html),
+        'M44: colisión con cajas sólidas (salirDeCajas)');
+    ok(/zc\.lim\.minX \+ m, Math\.min\(zc\.lim\.maxX - m, tmp\.x\)/.test(html) &&
+        /zc\.lim\.minZ \+ m, Math\.min\(zc\.lim\.maxZ - m, tmp\.z\)/.test(html),
+        'M44: la caja de la zona (paredes) se aplica AL FINAL');
+    //4)1ª persona: cámara a los ojos + arrastre = mirada.
+    ok(/const ojos = zc\.piso \+ 1\.55/.test(html) &&
+        /camera\.position\.set\(M44\.jugX, ojos, M44\.jugZ\)/.test(html),
+        'M44: cámara1ª persona a1,55 m sobre el piso de la zona');
+    ok(/function camMover\(ev\)[\s\S]{0,700}M44\.jugYaw -= fdx \* 0\.005/.test(html),
+        'M44: arrastrar en1ª persona gira la mirada (jugYaw)');
+    //5)3ª persona: ella camina y la órbita la sigue.
+    ok(html.includes('tgtX = M44.jugX; tgtY = zc.piso + 1.0; tgtZ = M44.jugZ'),
+        'M44: la órbita de3ª persona sigue al jugador');
+    ok(html.includes('resolverClipM44(/caminar|walk/i)'),
+        'M44: clip de caminata resuelto por la biblioteca del mundo');
+    //6) Horizontal forzado: setMundo pide y devuelve la orientación.
+    const iSet44 = html.indexOf('window.setMundo = function');
+    const cuerpoSet44 = html.slice(iSet44, iSet44 + 14000);
+    ok(cuerpoSet44.includes("AndroidBridge.setOrientacion('horizontal')") &&
+        cuerpoSet44.includes("AndroidBridge.setOrientacion('vertical')"),
+        'M44: entrar pide horizontal y salir devuelve vertical');
+    ok(cuerpoSet44.includes("joyM44.classList.add('activo')") &&
+        cuerpoSet44.includes("joyM44.classList.remove('activo')"),
+        'M44: joystick/conmutador se muestran al entrar y ocultan al salir');
+    //7) Zona: el jugador nace en el spawn mirando al centro.
+    ok(/M44\.jugX = z\.spawn\.x;[\s\S]{0,350}M44\.iniciado = true/.test(html),
+        'M44: entrarZonaCasa inicializa posición y rumbo del jugador');
+    //8) Kotlin: puente de orientación.
+    const kv44 = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarView.kt'),
+        'utf8');
+    ok(kv44.includes('fun setOrientacion(modo: String)') &&
+        kv44.includes('SCREEN_ORIENTATION_SENSOR_LANDSCAPE') &&
+        kv44.includes('SCREEN_ORIENTATION_SENSOR_PORTRAIT'),
+        'M44: AvatarView.kt expone setOrientacion (landscape forzado)');
+    //9) Animaciones de muebles: assets + disparo + filtro de nodos.
+    const animDir44 = join(raiz, 'app/src/main/assets/modelos/animaciones');
+    ok(existsSync(join(animDir44, 'Cocina.glb')) && existsSync(join(animDir44, 'Cafetera.glb')),
+        'M44: Cocina.glb y Cafetera.glb en assets (objetos animados)');
+    ok(html.includes('prepararAnimM44(glb, casa)') &&
+        html.includes("'./modelos/animaciones/Cocina.glb'"),
+        'M44: la casa dispara sus animaciones al cargar');
+    ok(html.includes('function incorporarClipsExtrasM44') &&
+        html.includes('nodos.has(t.name.split'),
+        'M44: clips extra se filtran por nodos existentes en la casa');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

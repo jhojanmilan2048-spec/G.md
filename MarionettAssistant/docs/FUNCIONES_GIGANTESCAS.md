@@ -790,6 +790,21 @@ dedos como siempre. El VRM (17 MB) sigue sin tocar la AR.
 
 **Batería**: **374 ok EXIT=0**.
 
+## v1.64.90 (v182) — M44: MODO JUGADOR (24/12/2026)
+
+- `AvatarView.kt`:
+  - `AndroidBridge.setOrientacion(modo)` (`@JavascriptInterface`) — fuerza la orientación de la Activity: `"horizontal"` → `SCREEN_ORIENTATION_SENSOR_LANDSCAPE`, resto → `SCREEN_ORIENTATION_SENSOR_PORTRAIT`; corre en `post{}` y avisa por `Log.i(TAG, …)`.
+- `AvatarWebView.html`:
+  - `M44` — estado del modo jugador (primeraPersona, joystick, posición/rumbo de la mirada, clip de caminata previo, mixer de la casa).
+  - `moverJugadorMundo(delta, enGim)` — movimiento por joystick (2,2 m/s), colisión `salirDeCajas(0,32)` + clamp final a `zc.lim` (las paredes ganan), cámara FP a `piso+1.55`, posición/rotación de ella en TP, clip de caminata con restauración, congelación de paseos autónomos y visibilidad según el modo.
+  - `resolverClipM44(re)` — busca un clip por nombre en `clipsMundo` (caminata/idle).
+  - `prepararAnimM44(glb, casa)` + `incorporarClipsExtrasM44(mixer, casa, glb)` — reproduce «Todo en movimiento» (maestra de `Casa.glb`) y aplica Cocina/Cafetera filtrando pistas por nodos existentes.
+  - Joystick IIFE (`#m44-joystick`, pointer capture) y conmutador IIFE (`#m44-vista`,1ª/3ª).
+  - Enganches: `setMundo` (horizontal/vertical + UI + visibilidad), `entrarZonaCasa` (init del jugador), `actualizarCamaraMundo` (llama a `moverJugadorMundo`; FP corta la órbita; TP sigue al jugador), `camMover` (rama de mirada FP), `cargarCasaM43` (dispara `prepararAnimM44`).
+- Assets: `modelos/Casa.glb` **sustituida** por la versión animada de Drive (21.731.280 B,10 clips); `modelos/animaciones/Cocina.glb` + `Cafetera.glb` nuevos.
+
+**Batería**: **495 ok EXIT=0**.
+
 ## v1.64.89 (v181) — M43: LA CASA Y LAS 277 ANIMACIONES (24/12/2026)
 
 - `analisis/retarget/retarget_aiko.py` — motor de retarget (dry-run / `--apply` / `--solo-animset`): mapea 53 huesos, rota relativo al descanso de destino (`q_t = r_t ⊗ inv(r_s) ⊗ q_s`), escala Hips con k=1.2927, empaqueta GLB con samplers LOCALES por animación (el bug de índice global ya corregido) y valida estructura antes de escribir.

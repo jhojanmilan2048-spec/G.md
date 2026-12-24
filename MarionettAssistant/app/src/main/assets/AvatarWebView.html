@@ -59,8 +59,22 @@
 background:#c9714f;color:#fff;font:600 13px/1 system-ui,sans-serif;letter-spacing:.3px;cursor:pointer;
 box-shadow:0 3px 10px rgba(0,0,0,.35)}
 #btn-sala:active{transform:scale(.96)}
+/* M44 — modo jugador: joystick (izquierda) y conmutador 1ª/3ª persona */
+#m44-joystick{position:fixed;left:20px;bottom:60px;width:132px;height:132px;border-radius:50%;
+background:rgba(18,22,32,.40);border:2px solid rgba(255,255,255,.38);display:none;z-index:45;
+touch-action:none;user-select:none;-webkit-user-select:none}
+#m44-joystick.activo{display:block}
+#m44-joystick-knob{position:absolute;left:36px;top:36px;width:58px;height:58px;border-radius:50%;
+background:rgba(255,255,255,.58);box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:none}
+#m44-vista{position:fixed;right:16px;bottom:64px;min-width:58px;height:46px;padding:0 12px;
+border-radius:12px;background:rgba(18,22,32,.58);color:#fff;border:1px solid rgba(255,255,255,.42);
+font:700 20px/1 system-ui,sans-serif;display:none;z-index:45;cursor:pointer;letter-spacing:1px}
+#m44-vista.activo{display:block}
+#m44-vista:active{transform:scale(.95)}
 </style>
 <button id="btn-sala" onclick="window.__toggleSala && window.__toggleSala()">IR A LA SALA</button>
+<div id="m44-joystick" aria-label="Joystick de movimiento"><div id="m44-joystick-knob"></div></div>
+<button id="m44-vista" type="button" aria-label="Cambiar entre primera y tercera persona">1ª</button>
 
 <style>
 /* M18 — G14/G15 (v1.64.56): dock + paneles de compartir y dispositivos. */
@@ -322,6 +336,117 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     const MUNDO_CAM = { yaw: 0.42, pitch: 0.30, radio: 4.6 };
     let __fotoFija = false; // M9: solo preview, congela la órbita para fotos libres
     const MUNDO_CAM_DEF = { yaw: 0.42, pitch: 0.30, radio: 4.6 };
+    // M44 — MODO JUGADOR: joystick,1ª/3ª persona y colisión con las paredes.
+    const M44 = {
+        primeraPersona: true,   // al entrar al mundo: sí (1ª persona)
+        iniciado: false,        // la zona actual ya fijó posición y rumbo
+        joyX: 0, joyY: 0,       // joystick (-1..1); joyY>0 = empuja hacia abajo
+        jugX: 0, jugZ: 0,       // posición del jugador (x y z)
+        jugYaw: 0, jugPitch: -0.03,  // rumbo e inclinación de la mirada
+        jugRumbo: 0,            // rumbo visual de ella (convención VRM)
+        moviendo: false,
+        clipPrev: null,         // clip que sonaba antes del de caminata
+        caminando: false,
+        mixerCasa: null
+    };
+    function resolverClipM44(re) {
+        for (const nombre of clipsMundo.keys()) if (re.test(nombre)) return nombre;
+        return null;
+    }
+    /** M44: muebles y objetos en movimiento. Casa.glb ya trae las10
+     * animaciones maestras («Todo en movimiento» mueve puertas, nevera,
+     * ventilador y puerta corredera); aquí se reproduce la maestra y se
+     * añaden cocina y cafetera (clips aparte, nodos presentes en la casa). */
+    function prepararAnimM44(glb, casa) {
+        const mixer = new THREE.AnimationMixer(casa);
+        M44.mixerCasa = mixer;
+        const anims = glb.animations || [];
+        let maestra = null;
+        for (const c of anims) if (c.name === 'Todo en movimiento') maestra = c;
+        if (maestra) mixer.clipAction(maestra).play();
+        const extras = ['./modelos/animaciones/Cocina.glb',
+                        './modelos/animaciones/Cafetera.glb'];
+        let pend = extras.length;
+        const alTerminar = () => { if (--pend === 0) console.info('[M44] Animaciones de muebles listas'); };
+        for (const ruta of extras) {
+            new GLTFLoader().load(ruta, (g) => {
+                try { incorporarClipsExtrasM44(mixer, casa, g); }
+                catch (e) { console.warn('[M44] extras', ruta, e); }
+                alTerminar();
+            }, undefined, () => { console.warn('[M44] no cargó', ruta); alTerminar(); });
+        }
+    }
+    function incorporarClipsExtrasM44(mixer, casa, glb) {
+        const san = (THREE.PropertyBinding && THREE.PropertyBinding.sanitizeNodeName)
+            ? THREE.PropertyBinding.sanitizeNodeName : (s) => s;
+        const nodos = new Set();
+        casa.traverse((o) => { if (o.name) nodos.add(san(o.name)); });
+        let n = 0;
+        for (const clip of glb.animations || []) {
+            // Solo las pistas cuyo nodo EXISTE en la casa (el resto no enlaza).
+            const pistas = clip.tracks.filter((t) => nodos.has(t.name.split('.')[0]));
+            if (!pistas.length) continue;
+            const c = new THREE.AnimationClip(clip.name, clip.duration, pistas);
+            mixer.clipAction(c).play();
+            n++;
+        }
+        console.info('[M44] clips de objetos aplicados: ' + n);
+    }
+    // Joystick virtual (abajo-izquierda): solo vive mientras el mundo esté.
+    (function m44Joystick() {
+        const base = document.getElementById('m44-joystick');
+        const knob = document.getElementById('m44-joystick-knob');
+        if (!base || !knob) return;
+        const MAX = 44; // px de recorrido máximo del knob
+        let id = null, cx = 0, cy = 0;
+        function centrar() {
+            const r = base.getBoundingClientRect();
+            cx = r.left + r.width / 2; cy = r.top + r.height / 2;
+        }
+        function mover(px, py) {
+            let dx = px - cx, dy = py - cy;
+            const d = Math.hypot(dx, dy);
+            if (d > MAX) { dx *= MAX / d; dy *= MAX / d; }
+            knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+            M44.joyX = Math.max(-1, Math.min(1, dx / MAX));
+            M44.joyY = Math.max(-1, Math.min(1, dy / MAX));
+        }
+        base.addEventListener('pointerdown', (ev) => {
+            if (!mundoOn) return;
+            ev.preventDefault(); ev.stopPropagation();
+            id = ev.pointerId;
+            try { base.setPointerCapture(id); } catch (e) { /* sin captura */ }
+            centrar(); mover(ev.clientX, ev.clientY);
+        });
+        base.addEventListener('pointermove', (ev) => {
+            if (id !== ev.pointerId) return;
+            ev.preventDefault(); ev.stopPropagation();
+            mover(ev.clientX, ev.clientY);
+        });
+        const soltar = (ev) => {
+            if (id !== ev.pointerId) return;
+            id = null;
+            M44.joyX = 0; M44.joyY = 0;
+            knob.style.transform = 'translate(0px,0px)';
+        };
+        base.addEventListener('pointerup', soltar);
+        base.addEventListener('pointercancel', soltar);
+    })();
+    // Conmutador 1ª/3ª persona (abajo-derecha).
+    (function m44Vista() {
+        const btn = document.getElementById('m44-vista');
+        if (!btn) return;
+        btn.addEventListener('click', (ev) => {
+            ev.preventDefault(); ev.stopPropagation();
+            if (!mundoOn) return;
+            M44.primeraPersona = !M44.primeraPersona;
+            btn.textContent = M44.primeraPersona ? '1ª' : '3ª';
+            if (currentVrm) currentVrm.scene.visible = !M44.primeraPersona;
+            hudPinta(M44.primeraPersona
+                ? 'PRIMERA PERSONA · TÚ ERES LA MIRADA'
+                : 'TERCERA PERSONA · AHÍ VOY YO', true);
+        });
+    })();
     // Límites de la órbita: nunca detrás de las paredes (caras simples),
     // nunca al ras del suelo ni tan lejos que entre el vacío al encuadre.
     const CAM_LIM = { yaw: 1.15, pitchMin: 0.10, pitchMax: 0.78,
@@ -489,6 +614,14 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         if (!z) return false;
         modoVista = id;
         MUNDO_PISO = z.piso;
+        // M44: el jugador empieza donde ella espera, mirando al centro.
+        M44.jugX = z.spawn.x;
+        M44.jugZ = z.spawn.z;
+        M44.jugYaw = Math.atan2(z.tgt.x - z.spawn.x, z.tgt.z - z.spawn.z);
+        M44.jugPitch = -0.03;
+        M44.iniciado = true;
+        M44.moviendo = false;
+        M44.caminando = false;
         if (currentVrm) {
             currentVrm.scene.position.set(z.spawn.x, MUNDO_PISO, z.spawn.z);
             currentVrm.scene.rotation.y = initialAvatarYaw +
@@ -1153,6 +1286,9 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
                 construirGimCasa(grupo);
                 hudPinta('ESTA ES MI CASA', true);
                 window.__casaCargada = true;
+                // M44: muebles y objetos en movimiento (maestra + cocina/café).
+                try { prepararAnimM44(glb, casa); }
+                catch (e) { console.warn('M44 anims', e); }
             }, undefined, function (err) {
                 console.error('Casa.glb no cargó', err);
                 hudPinta('NO CARGÓ LA CASA', false);
@@ -3177,6 +3313,90 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     }
 
     /** Cámara del modo mundo: vista general o encuadre del gimnasio, suave. */
+    /** M44: mueve al jugador con el joystick. Colisión = cajas sólidas de la
+     * zona (salirDeCajas) y después la caja de la zona (las PAREDES). En1ª
+     * persona la cámara es la mirada del jugador; en3ª persona ella camina y
+     * la cámara orbita detrás. */
+    function moverJugadorMundo(delta, enGim) {
+        if (!mundoOn || !M44.iniciado || enGim) return;
+        const zc = ZONAS_CASA[modoVista];
+        if (!zc) return;
+        const raiz = currentVrm ? currentVrm.scene : null;
+        // La visibilidad: en1ª no se ve a ella (la mirada es tuya), en3ª sí.
+        if (raiz) raiz.visible = !M44.primeraPersona;
+        const vx = M44.joyX, vy = M44.joyY;
+        const magnitud = Math.hypot(vx, vy);
+        const hayInput = magnitud > 0.10;
+        if (hayInput) {
+            // El jugador manda: se corta cualquier caminata autónoma.
+            caminata.estado = 'quieta';
+            caminata.alLlegar = null;
+            caminata.espera = 4;
+            // Rumbo:1ª = donde miras;3ª = relativo a la cámara (empuje).
+            let dirX, dirZ;
+            if (M44.primeraPersona) {
+                dirX = Math.sin(M44.jugYaw); dirZ = Math.cos(M44.jugYaw);
+            } else {
+                dirX = -Math.sin(MUNDO_CAM.yaw); dirZ = -Math.cos(MUNDO_CAM.yaw);
+            }
+            const norm = Math.min(1, magnitud);
+            // Adelante (-joyY) + strafe derecha (joyX): derecha = (-dirZ, dirX).
+            const mx = (dirX * (-vy) + (-dirZ) * vx) * norm;
+            const mz = (dirZ * (-vy) + (dirX) * vx) * norm;
+            const paso = 2.2 * delta;
+            M44.jugX += mx * paso;
+            M44.jugZ += mz * paso;
+            // Colisión primero contra sólidos (muebles/muros)…
+            const tmp = { x: M44.jugX, z: M44.jugZ };
+            salirDeCajas(tmp, 0.32);
+            // …y la caja de la zona manda al final: NO se atraviesan paredes.
+            const m = 0.35;
+            M44.jugX = Math.max(zc.lim.minX + m, Math.min(zc.lim.maxX - m, tmp.x));
+            M44.jugZ = Math.max(zc.lim.minZ + m, Math.min(zc.lim.maxZ - m, tmp.z));
+            M44.moviendo = true;
+            if (raiz && !M44.primeraPersona) {
+                M44.jugRumbo = initialAvatarYaw + Math.atan2(mx, mz);
+                raiz.rotation.y = M44.jugRumbo;
+                if (!M44.caminando) {
+                    const w = resolverClipM44(/caminar|walk/i);
+                    if (w) {
+                        const st = window.__mundoClipStats ? window.__mundoClipStats() : null;
+                        if (st && st.activo && st.activo !== w) M44.clipPrev = st.activo;
+                        if (window.__mundoClip(w, true)) M44.caminando = true;
+                    }
+                }
+            }
+        } else {
+            M44.moviendo = false;
+            // Zona en camino (irAZona): la cámara la sigue en ambos modos.
+            if (raiz && caminata.estado === 'camina') {
+                M44.jugX = raiz.position.x;
+                M44.jugZ = raiz.position.z;
+            }
+            if (M44.caminando) {
+                M44.caminando = false;
+                if (!(M44.clipPrev && window.__mundoClip(M44.clipPrev, true))
+                        && window.__mundoClipCancelar) {
+                    window.__mundoClipCancelar();
+                }
+                M44.clipPrev = null;
+            }
+        }
+        // Sin paseos autónomos dentro del mundo: el jugador decide.
+        if (caminata.espera < 4) caminata.espera = 4;
+        if (!raiz) return;
+        raiz.position.set(M44.jugX, zc.piso, M44.jugZ);
+        if (M44.primeraPersona) {
+            // La cámara ES la mirada: a la altura de los ojos, sin verla a ella.
+            const ojos = zc.piso + 1.55;
+            camera.position.set(M44.jugX, ojos, M44.jugZ);
+            const c = Math.cos(M44.jugPitch);
+            camera.lookAt(
+                M44.jugX + Math.sin(M44.jugYaw) * c,
+                ojos + Math.sin(M44.jugPitch),
+                M44.jugZ + Math.cos(M44.jugYaw) * c);
+        }
+    }
     function actualizarCamaraMundo(delta) {
         // G2: auto-sanear la órbita. Si un gesto dejó yaw/pitch/radio en NaN
         // (caso real: limCam() sin `yaw` → Math.min(undefined,x)=NaN), la
@@ -3191,15 +3411,23 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         }
         if (__fotoFija) return; // M9: foto libre fija
         const enGim = juego.fase !== 'reposo';
+        // M44: el jugador se mueve con el joystick (colisión con paredes).
+        // En1ª persona él PONE la cámara y aquí NO se orbita.
+        moverJugadorMundo(delta, enGim);
+        if (!enGim && M44.primeraPersona) return;
         let tx, ty, tz;
         let tgtX = 0, tgtY = CAM_MUNDO.lookY, tgtZ = 0;
         if (enGim) {
             tx = CAM_GIM.x; ty = CAM_GIM.y; tz = CAM_GIM.z;
         } else {
-            // M43: el objetivo de la órbita es la zona activa de la CASA.
+            // M43/M44: la órbita de3ª persona sigue al JUGADOR (donde esté
+            // ella); si la zona aún no lo inicializa, el tgt de la zona.
             const zc = ZONAS_CASA[modoVista];
             // M13 legado: el dormitorio o la sala del cuarto viejo (inerte).
-            if (zc) { tgtX = zc.tgt.x; tgtY = zc.tgt.y; tgtZ = zc.tgt.z; }
+            if (M44.iniciado && zc) {
+                tgtX = M44.jugX; tgtY = zc.piso + 1.0; tgtZ = M44.jugZ;
+            }
+            else if (zc) { tgtX = zc.tgt.x; tgtY = zc.tgt.y; tgtZ = zc.tgt.z; }
             else if (modoVista === 'sala') { tgtX = CAM_SALA.x; tgtY = CAM_SALA.y; tgtZ = CAM_SALA.z; }
             const c = Math.cos(MUNDO_CAM.pitch);
             tx = tgtX + Math.sin(MUNDO_CAM.yaw) * c * MUNDO_CAM.radio;
@@ -4002,6 +4230,17 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     window.addEventListener('pointerdown', camAbajo, { capture: true });
     function camMover(ev) {
         if (!mundoOn) return;
+        // M44: en1ª persona el arrastre es la MIRADA del jugador (yaw/pitch).
+        if (M44.primeraPersona && M44.iniciado && juego.fase === 'reposo') {
+            if (!__cam.activo || ev.pointerId !== __cam.id) return;
+            const fdx = ev.clientX - __cam.x0, fdy = ev.clientY - __cam.y0;
+            if (!__cam.arrastrando && Math.hypot(fdx, fdy) < 8) return;
+            __cam.arrastrando = true;
+            M44.jugYaw -= fdx * 0.005;
+            M44.jugPitch = Math.max(-1.1, Math.min(0.9, M44.jugPitch - fdy * 0.004));
+            __cam.x0 = ev.clientX; __cam.y0 = ev.clientY;
+            return;
+        }
         if (__dedos.has(ev.pointerId)) __dedos.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
         // Pellizco (2 dedos) → zoom.
         if (__dedos.size === 2) {
@@ -7177,6 +7416,18 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         mundoOn = on;
         if (mundoGrupo) mundoGrupo.visible = on;
         if (on) {
+            // M44: el mundo del jugador se abre SIEMPRE en horizontal y en
+            //1ª persona; el joystick y el conmutador entran con él.
+            M44.primeraPersona = true;
+            M44.iniciado = false;
+            M44.joyX = 0; M44.joyY = 0;
+            const joyM44 = document.getElementById('m44-joystick');
+            const btnM44 = document.getElementById('m44-vista');
+            if (joyM44) joyM44.classList.add('activo');
+            if (btnM44) { btnM44.classList.add('activo'); btnM44.textContent = '1ª'; }
+            if (typeof AndroidBridge !== 'undefined' && AndroidBridge.setOrientacion) {
+                AndroidBridge.setOrientacion('horizontal');
+            }
             // El cuarto tiene SUS luces: las base se apartan para que se vea
             // la luz del día/noche y las sombras del sol.
             luzAmbienteBase.intensity = 0.3;
@@ -7221,6 +7472,19 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
                 AndroidBridge.onCuerpoEvento(JSON.stringify({ tipo: 'sincronizar' }));
             }
         } else {
+            // M44: al salir se devuelve la pantalla a vertical y la vista al
+            // chat (ella otra vez visible, joystick y conmutador fuera).
+            const joyM44 = document.getElementById('m44-joystick');
+            const btnM44 = document.getElementById('m44-vista');
+            if (joyM44) joyM44.classList.remove('activo');
+            if (btnM44) btnM44.classList.remove('activo');
+            if (typeof AndroidBridge !== 'undefined' && AndroidBridge.setOrientacion) {
+                AndroidBridge.setOrientacion('vertical');
+            }
+            if (currentVrm) currentVrm.scene.visible = true;
+            M44.iniciado = false;
+            M44.joyX = 0; M44.joyY = 0;
+            M44.caminando = false;
             scene.background = null; // overlay transparente de siempre
             luzAmbienteBase.intensity = 0.8;
             dirLight.intensity = 0.8;

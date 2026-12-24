@@ -1,5 +1,14 @@
 # Registro de cambios
 
+## 1.64.90 (M44) — MODO JUGADOR: joystick,1ª/3ª persona, paredes y horizontal
+
+- **Modo jugador en la casa**: joystick virtual (abajo-izquierda) mueve al jugador a2,2 m/s; en **primera persona** la cámara está a1,55 m sobre el piso de la zona y arrastrar gira la mirada (yaw/pitch con límites); conmutador **1ª/3ª persona** (abajo-derecha): en3ª ella camina (clip de caminata resuelto por nombre en la biblioteca del mundo) y la órbita la sigue; en1ª ella no se ve (la mirada es tuya) y al salir vuelve visible para el chat.
+- **Colisión**: primero `salirDeCajas` con las cajas sólidas de la zona (radio0,32) y después la caja de la zona (`lim` + margen0,35) manda AL FINAL → **no se atraviesan paredes** (la caja de la zona gana) ni muebles sólidos.
+- **Horizontal forzado**: al entrar al mundo `AndroidBridge.setOrientacion('horizontal')` (nuevo `@JavascriptInterface` en `AvatarView.kt` → `SCREEN_ORIENTATION_SENSOR_LANDSCAPE`); al salir → `SCREEN_ORIENTATION_SENSOR_PORTRAIT`.
+- **Animaciones de objetos y muebles de Drive** (`Animaciones de Todo los modelos y muebles (1)/(2).zip`): la **Casa se reemplazó por la versión ANIMADA** (`04_Escenarios/Casa.glb`,21.731.280 B, **10 animaciones** — «Todo en movimiento» mueve puertas, nevera, ventilador y puerta corredera) + `modelos/animaciones/Cocina.glb` (18 clips) y `Cafetera.glb` (1 clip) aplicados con mixer propio filtrando SOLO pistas cuyo nodo existe en la casa.
+- Guardián **M44** (+17 asserts; el test de «Casa sin animaciones» pasa a exigir las10) → **batería495 ok**.
+- `.kt` tocado: `AvatarView.kt` (`setOrientacion`).
+
 ## 1.64.89 (M43) — LA CASA + 277 animaciones: el mundo deja de ser un cuarto
 
 - **Animaciones de Drive (`Animaciones_3D_AIKO.zip`) analizadas y retargeteadas**: motor propio `analisis/retarget/retarget_aiko.py` (estándar, sin dependencias) con rotación relativa `q_t = r_t ⊗ inv(r_s) ⊗ q_s` respecto al descanso de destino, traducción SOLO de Hips con k=1.2927, interpolación LINEAR. Resultado: **`Marionett_ar.glb` = 277 clips** (idle + 276 de Aiko) y **`Marionett_animset.glb` = 276 clips / 53 nodos** para el mundo; Khronos validator **0 errores** en ambos.
