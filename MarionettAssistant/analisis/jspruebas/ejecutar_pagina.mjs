@@ -2040,6 +2040,41 @@ ok(!concGestoBlock.includes('Math.random') &&
     })(modelosDir);
     ok(nGlb >= 38, 'M43c: ≥38 GLB en assets/modelos (37 piezas + Casa) — hay ' + nGlb);
 })();
+// M43d (ronda2): la casa se veía un segundo y la pantalla volvía a quedar
+// azul SIN error en logcat. Causa en fuente: limCam() devolvía el lc de la
+// zona tal cual, y los lc no tenían `yaw` → camMover hacía
+// Math.max(-undefined, Math.min(undefined, x)) = NaN → MUNDO_CAM.yaw = NaN →
+// la cámara en NaN no proyecta NADA (three.js no lanza) → pantalla azul.
+// Fix en dos capas: limCam() fusiona la lc sobre CAM_LIM, y
+// actualizarCamaraMundo auto-sanea cualquier NaN de la órbita.
+(() => {
+    const i0 = html.indexOf('function limCam');
+    ok(i0 >= 0, 'M43d-limCam: la función existe');
+    const cuerpo = html.slice(i0, html.indexOf('\n    }', i0) + 6);
+    ok(cuerpo.indexOf('Object.assign({}, CAM_LIM, z.lc)') >= 0,
+        'M43d-limCam: fusiona la lc de zona sobre CAM_LIM (Object.assign)');
+    const ZONAS_CASA = { sala: { lc: { pitchMin: 0.10, pitchMax: 0.80, radioMin: 2.5, radioMax: 9 } } };
+    const CAM_LIM = { yaw: 1.15, pitchMin: 0.10, pitchMax: 0.78, radioMin: 2.6, radioMax: 5.4 };
+    const CAM_LIM_SALA = { yaw: 1.05, pitchMin: 0.10, pitchMax: 0.78, radioMin: 2.6, radioMax: 8 };
+    const modoVista = 'sala';
+    try {
+        const fn = new Function('ZONAS_CASA', 'CAM_LIM', 'CAM_LIM_SALA', 'modoVista',
+            cuerpo + '; return limCam();');
+        const lim = fn(ZONAS_CASA, CAM_LIM, CAM_LIM_SALA, modoVista);
+        ok(lim.yaw === 1.15,
+            'M43d-limCam eval: lc sin yaw → yaw de CAM_LIM (1.15), no NaN (' + lim.yaw + ')');
+        ok(lim.radioMin === 2.5,
+            'M43d-limCam eval: el radioMin de la zona se respeta (' + lim.radioMin + ')');
+        ok(lim.pitchMax === 0.80,
+            'M43d-limCam eval: pitchMax de la zona se respeta (' + lim.pitchMax + ')');
+    } catch (e) {
+        ok(false, 'M43d-limCam eval: no lanzó (' + e.message + ')');
+    }
+    ok(/function actualizarCamaraMundo\([^)]*\)\s*\{[\s\S]{0,400}Number\.isFinite\(MUNDO_CAM\.yaw\)/.test(html),
+        'M43d-heal: actualizarCamaraMundo sanea MUNDO_CAM.yaw con Number.isFinite');
+    ok(/avisarErrorAlApp\('camara',\s*'orbita NaN reiniciada a los defaults'\)/.test(html),
+        'M43d-heal: al sanear avisa por avisarErrorAlApp (logcat: chromium)');
+})();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

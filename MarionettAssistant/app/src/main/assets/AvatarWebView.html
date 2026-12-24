@@ -416,7 +416,15 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     let mundoSalaLuz = null, mundoSalaArcLuz = null, mundoSalaMesaLuz = null;
     const CAM_SALA = { x: 0.7, y: 0.95, z: -4.5 };
     const CAM_LIM_SALA = { yaw: 2.7, pitchMin: 0.12, pitchMax: 0.92, radioMin: 2.0, radioMax: 4.8 };
-    function limCam() { const z = ZONAS_CASA[modoVista]; return (z && z.lc) ? z.lc : (modoVista === 'sala' ? CAM_LIM_SALA : CAM_LIM); }
+    // M13: el límite de la zona SOBRE el global. Un lc de zona sin algún campo
+    // (antes faltaba `yaw`) llegaba a Math.min(undefined, x) = NaN → la cámara
+    // se volvía NaN → three.js no lanza, pero NADA se proyecta: pantalla azul
+    // sin error (bug de la ronda 1). Con merge, todo campo ausente usa CAM_LIM.
+    function limCam() {
+        const z = ZONAS_CASA[modoVista];
+        return (z && z.lc) ? Object.assign({}, CAM_LIM, z.lc)
+            : (modoVista === 'sala' ? CAM_LIM_SALA : CAM_LIM);
+    }
     // ── M43: LA CASA (Modelos_3D_AIKO → 04_Escenarios/Casa.glb) ─────────────
     // El cuarto procedural queda reemplazado por el escenario completo que
     // entregó el usuario: dos plantas (PB y=0, PA y=2.9) con sus zonas ya
@@ -3170,6 +3178,17 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
 
     /** Cámara del modo mundo: vista general o encuadre del gimnasio, suave. */
     function actualizarCamaraMundo(delta) {
+        // G2: auto-sanear la órbita. Si un gesto dejó yaw/pitch/radio en NaN
+        // (caso real: limCam() sin `yaw` → Math.min(undefined,x)=NaN), la
+        // cámara en NaN hace que three.js NO proyecte NADA: pantalla azul sin
+        // ningún error en logcat. Se reinicia a los defaults y se avisa.
+        if (!Number.isFinite(MUNDO_CAM.yaw) || !Number.isFinite(MUNDO_CAM.pitch)
+                || !Number.isFinite(MUNDO_CAM.radio)) {
+            MUNDO_CAM.yaw = MUNDO_CAM_DEF.yaw;
+            MUNDO_CAM.pitch = MUNDO_CAM_DEF.pitch;
+            MUNDO_CAM.radio = MUNDO_CAM_DEF.radio;
+            avisarErrorAlApp('camara', 'orbita NaN reiniciada a los defaults');
+        }
         if (__fotoFija) return; // M9: foto libre fija
         const enGim = juego.fase !== 'reposo';
         let tx, ty, tz;
