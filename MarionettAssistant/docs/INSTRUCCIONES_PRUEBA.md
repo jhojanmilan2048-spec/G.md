@@ -1002,7 +1002,12 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 5. **Zonas**: los botones/órdenes de zona siguen funcionando (misma planta → camina; cambio de planta → teletransporte); al llegar, el jugador nace en el spawn de esa zona.
 6. **Chrome apartado (r3)**: en el mundo NO se ven los chips de arriba (Shimeji, Documentos, Estudio…), ni el hint, ni los mensajes: solo el mundo, el joystick, el conmutador y una barra de chat MÁS PEQUEÑA abajo. Al salir, todo vuelve.
 7. **Toques (r3)**: si el joystick o la cámara no responden, es que los toques no llegan a la página — en el mundo deben llegar (`mundoPagina`); verifica que el botón «1ª» responde (si él tampoco toca, el problema es nativo).
-8. Si algo falla: `adb logcat -s chromium:D` muestra los avisos `[Avatar] camara/bucle/dibujo` y `[M44]`; `adb logcat -s AvatarView:I` muestra `setOrientacion` y `onMundoEstado`.
+8. **r4 — ella es tuya de observar**: mueve el joystick → la cámara se mueve, **Marionett se queda en su sitio** (gírate para verla). En3ª no sale ningún cuerpo tuyo (solo la cámara por detrás).
+9. **r4 — subir a pie**: camina hasta la PUERTA DEL FONDO (la de atrás, con el escalón) → la cámara **se eleva** y estás en el piso de arriba; al volver a entrar por la misma puerta baja. No hay teletransporte.
+10. **r4 — zonas**: arriba al centro hay6 píldoras (SALA·COCINA·JARDÍN·MI CUARTO·CUARTO·BAÑO) — la activa sale morada. Antes solo había «IR A LA SALA».
+11. **r4 — muebles**: toca la **nevera** (abre/cierra), los **puertas de las habitaciones**, la **puerta corredera** y el **ventilador** (clips del modelo); toca **camas/sillas/sofás** → ella camina hasta ahí y se sienta. Si está muy lejos avisa.
+12. **r4 — caminata sin deformar**: al moverte ya no hay gestos encima del clip; si ella se sienta/camina por comando suyo, no debe haber brazos retorcidos.
+13. Si algo falla: `adb logcat -s chromium:D` muestra los avisos `[Avatar] camara/bucle/dibujo` y `[M44]`; `adb logcat -s AvatarView:I` muestra `setOrientacion` y `onMundoEstado`.
 
 ## M43 · Casa + 277 animaciones (v1.64.89)
 

@@ -1981,7 +1981,7 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M43c: navegación por zonas (entrarZonaCasa/irAZona + hooks)');
     ok(html43c.includes('let MUNDO_PISO = 0') &&
         html43c.includes('MUNDO_PISO = 0; // M43') &&
-        html43c.includes('raiz.position.y = MUNDO_PISO'),
+        html43c.includes('raiz.position.y = (mundoOn && M44.iniciado) ? M44.ellaPiso : MUNDO_PISO'),
         'M43c: piso por zona (MUNDO_PISO) y reset al salir');
     //3) Early-return: la casa entra ANTES del armazón procedural.
     const iCarga = html43c.indexOf('cargarCasaM43(g);');
@@ -2092,22 +2092,24 @@ ok(!concGestoBlock.includes('Math.random') &&
         /function actualizarCamaraMundo\([^)]*\)\s*\{[\s\S]{0,1600}moverJugadorMundo\(delta, enGim\)/.test(html),
         'M44: moverJugadorMundo corre en actualizarCamaraMundo');
     //3) Colisión: cajas sólidas + la caja de la zona (las paredes) al final.
-    ok(/function moverJugadorMundo[\s\S]{0,2400}salirDeCajas\(tmp, 0\.32\)/.test(html),
+    ok(/function moverJugadorMundo[\s\S]{0,4200}salirDeCajas\(tmp, 0\.32\)/.test(html),
         'M44: colisión con cajas sólidas (salirDeCajas)');
     ok(/zc\.lim\.minX \+ m, Math\.min\(zc\.lim\.maxX - m, tmp\.x\)/.test(html) &&
         /zc\.lim\.minZ \+ m, Math\.min\(zc\.lim\.maxZ - m, tmp\.z\)/.test(html),
         'M44: la caja de la zona (paredes) se aplica AL FINAL');
     //4)1ª persona: cámara a los ojos + arrastre = mirada.
-    ok(/const ojos = zc\.piso \+ 1\.55/.test(html) &&
+    ok(/const ojos = M44\.jugY \+ 1\.55/.test(html) &&
         /camera\.position\.set\(M44\.jugX, ojos, M44\.jugZ\)/.test(html),
-        'M44: cámara1ª persona a1,55 m sobre el piso de la zona');
+        'M44: cámara1ª persona a1,55 m sobre la altura del jugador (jugY)');
     ok(/function camMover\(ev\)[\s\S]{0,700}M44\.jugYaw -= fdx \* 0\.005/.test(html),
         'M44: arrastrar en1ª persona gira la mirada (jugYaw)');
-    //5)3ª persona: ella camina y la órbita la sigue.
-    ok(html.includes('tgtX = M44.jugX; tgtY = zc.piso + 1.0; tgtZ = M44.jugZ'),
-        'M44: la órbita de3ª persona sigue al jugador');
-    ok(html.includes('resolverClipM44(/caminar|walk/i)'),
-        'M44: clip de caminata resuelto por la biblioteca del mundo');
+    //5)3ª persona: sin cuerpo tuyo, la órbita sigue la altura del JUGADOR.
+    ok(html.includes('tgtX = M44.jugX; tgtY = M44.jugY + 1.0; tgtZ = M44.jugZ'),
+        'M44: la órbita de3ª persona sigue al jugador (sin cuerpo)');
+    ok(!html.slice(html.indexOf('function moverJugadorMundo'),
+            html.indexOf('function actualizarCamaraMundo')).includes('window.__mundoClip(') &&
+        html.includes('window.__mundoClip = function'),
+        'M44-r4: el joystick ya no reproduce clips de ella (biblioteca intacta para otros usos)');
     //6) Horizontal forzado: setMundo pide y devuelve la orientación.
     const iSet44 = html.indexOf('window.setMundo = function');
     const cuerpoSet44 = html.slice(iSet44, iSet44 + 14000);
@@ -2117,9 +2119,11 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(cuerpoSet44.includes("joyM44.classList.add('activo')") &&
         cuerpoSet44.includes("joyM44.classList.remove('activo')"),
         'M44: joystick/conmutador se muestran al entrar y ocultan al salir');
-    //7) Zona: el jugador nace en el spawn mirando al centro.
-    ok(/M44\.jugX = z\.spawn\.x;[\s\S]{0,1100}M44\.iniciado = true/.test(html),
-        'M44: entrarZonaCasa inicializa posición y rumbo del jugador');
+    //7) Zona: el jugador nace UN PASO ADELANTE de ella (no dentro de su
+    //    malla) con el piso de la zona; ella se coloca al cierre.
+    ok(/M44\.jugX = z\.spawn\.x \+ \(dxT4 \/ dT4\) \* 1\.4;[\s\S]{0,2600}M44\.iniciado = true/.test(html) &&
+        html.includes('M44.jugY = z.piso;'),
+        'M44-r4: entrarZonaCasa separa al jugador de ella y fija su piso');
     //8) Kotlin: puente de orientación.
     const kv44 = readFileSync(
         join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarView.kt'),
@@ -2193,6 +2197,41 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M44-r3: entrarZonaCasa empuja el spawn y elige un rumbo libre');
     ok(/const tmpZ = \{ x: M44\.jugX, z: M44\.jugZ \};\s*\n\s*salirDeCajas\(tmpZ, 0\.35\)/.test(html),
         'M44-r3: el spawn pasa por salirDeCajas (radio0,35)');
+    // ── M44-r4 (24/12): reglas del usuario — ella NPC observable, subida a
+    //    pie por la puerta, HUD de zonas, muebles tocables, sin deformidad ──
+    const mov4 = (() => {
+        const i = html.indexOf('function moverJugadorMundo');
+        const j = html.indexOf('function actualizarCamaraMundo');
+        return html.slice(i, j > i ? j : i + 6000);
+    })();
+    ok(!mov4.includes('raiz.position.set(M44.jugX') &&
+        mov4.includes('const ojos = M44.jugY + 1.55'),
+        'M44-r4: el joystick ya NO mueve a ella; la cámara FP usa jugY');
+    ok(html.includes('M44.ellaPiso') &&
+        html.includes('raiz.position.y = (mundoOn && M44.iniciado) ? M44.ellaPiso : MUNDO_PISO'),
+        'M44-r4: ella se queda en SU piso (no flota ni se hunde al cambiar de zona)');
+    ok(html.includes("const PUERTA_M44 = { x0: 2.9, x1: 4.6, z0: 7.25, z1: 7.95 }") &&
+        html.includes("M44.subida = { t: 0, y0: 0, y1: 2.9, zona: 'dormitorio' }") &&
+        html.includes('function cambiarZonaM44'),
+        'M44-r4: la puerta del fondo SUBE a pie (elevación suave, sin teletransporte)');
+    ok(html.includes('id="m44-zonas"') && html.includes('data-zona="bano"') &&
+        html.includes('window.__irAZona(b.dataset.zona)') &&
+        html.includes('window.pintarZonaHUD'),
+        'M44-r4: HUD de zonas — las6 alcanzables a un toque (antes solo btn-sala)');
+    ok(html.includes('function accionCasaM44') &&
+        html.includes("'Abrir nevera'") &&
+        html.includes('caminataHacia(punto.x, punto.z'),
+        'M44-r4: tocar muebles = clips del Casa.glb (nevera/puertas/ventilador) o se sienta');
+    ok(html.includes('if (!(mundoOn && mundoClipNombre)) {') &&
+        html.includes('updateGesture(delta);'),
+        'M44-r4: mientras el clip escribe los huesos, gestos NO se suman (deformidad)');
+    ok(mov4.includes('chequearPuertaM44') && html.includes('function esControlM44'),
+        'M44-r4: puerta chequeada en el paso y toques de controles aislados de la cámara');
+    ok(html.includes('lim: { minX: -4.2, maxX: 13.5'),
+        'M44-r4: la lim de sala ya no corta el piso visible (barrera invisible)');
+    ok(html.includes("M44.puertaPrev = M44.jugX > PUERTA_M44.x0") &&
+        mov4.includes('M44.subida'),
+        'M44-r4: la subida vive en el bucle del jugador con enfriamiento');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
