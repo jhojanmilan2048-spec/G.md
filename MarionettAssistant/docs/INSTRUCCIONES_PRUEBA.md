@@ -995,7 +995,7 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 
 ## M44 · Modo jugador (v1.64.90)
 
-1. **Entrada**: al abrir el mundo la pantalla **se fuerza a horizontal** (vuelve a vertical al salir) y arrancas en **primera persona** dentro de LA SALA.
+1. **Entrada**: al abrir el mundo la pantalla **se fuerza a horizontal SIN reiniciar la app** (si la Activity se recreara, el mundo se perdería y solo verías la app girada — por eso `ChatActivity`/`HomeLauncherActivity` llevan `configChanges`); vuelve a vertical al salir y arrancas en **primera persona** dentro de LA SALA.
 2. **Joystick** (abajo-izquierda): mueve al jugador; no atraviesas paredes (la caja de la zona manda) ni muebles sólidos. En1ª persona arrastrar la pantalla gira la mirada (arriba/abajo inclina).
 3. **Conmutador1ª/3ª** (abajo-derecha, etiqueta «1ª»/«3ª»): en3ª ves a Marionett caminar delante de la cámara (la órbita la sigue; arrastrar gira alrededor de ella; pellizcar hace zoom).
 4. **Muebles en movimiento**: la casa abre con «Todo en movimiento» (puertas, nevera, ventilador y puerta corredera) y la cocina/cafetera añaden sus clips — salen de `Casa.glb` animada + `modelos/animaciones/`.

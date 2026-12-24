@@ -2138,6 +2138,19 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(html.includes('function incorporarClipsExtrasM44') &&
         html.includes('nodos.has(t.name.split'),
         'M44: clips extra se filtran por nodos existentes en la casa');
+    //10) M44-r2: girar a horizontal NO puede recrear la Activity (si se
+    // recrea, el WebView recarga y el mundo se pierde: el usuario solo veía
+    // la app girada «y ya»). ChatActivity y HomeLauncherActivity alojan
+    // AvatarView → ambas necesitan configChanges.
+    const man44 = readFileSync(join(raiz, 'app/src/main/AndroidManifest.xml'), 'utf8');
+    const iChat44 = man44.indexOf('.ui.chat.ChatActivity');
+    ok(iChat44 > 0 &&
+        /android:name="\.ui\.chat\.ChatActivity"[\s\S]{0,400}android:configChanges="[^"]*orientation[^"]*screenSize/.test(man44),
+        'M44-r2: ChatActivity con configChanges (el giro no recrea la Activity)');
+    const iHome44 = man44.indexOf('.ui.home.HomeLauncherActivity');
+    ok(iHome44 > 0 &&
+        /android:name="\.ui\.home\.HomeLauncherActivity"[\s\S]{0,500}android:configChanges="[^"]*orientation/.test(man44),
+        'M44-r2: HomeLauncherActivity también (también aloja AvatarView)');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

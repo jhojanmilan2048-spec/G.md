@@ -7,6 +7,7 @@
 - **Horizontal forzado**: al entrar al mundo `AndroidBridge.setOrientacion('horizontal')` (nuevo `@JavascriptInterface` en `AvatarView.kt` → `SCREEN_ORIENTATION_SENSOR_LANDSCAPE`); al salir → `SCREEN_ORIENTATION_SENSOR_PORTRAIT`.
 - **Animaciones de objetos y muebles de Drive** (`Animaciones de Todo los modelos y muebles (1)/(2).zip`): la **Casa se reemplazó por la versión ANIMADA** (`04_Escenarios/Casa.glb`,21.731.280 B, **10 animaciones** — «Todo en movimiento» mueve puertas, nevera, ventilador y puerta corredera) + `modelos/animaciones/Cocina.glb` (18 clips) y `Cafetera.glb` (1 clip) aplicados con mixer propio filtrando SOLO pistas cuyo nodo existe en la casa.
 - Guardián **M44** (+17 asserts; el test de «Casa sin animaciones» pasa a exigir las10) → **batería495 ok**.
+- **Ronda2 (fix)**: «al intentar ir a su habitacion solo se puso de manera horizontal y ya» → **`ChatActivity` no tenía `android:configChanges`**: girar a horizontal **recreaba la Activity** (WebView recargado, mundo perdido, solo la app girada). Ahora **`ChatActivity` y `HomeLauncherActivity`** (ambas alojan `AvatarView`) llevan `configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"` → el giro NO recrea y el resize lo hace el HTML (`asegurarTamano` + listener `resize`). Guardián **M44-r2** → **batería497 ok**.
 - `.kt` tocado: `AvatarView.kt` (`setOrientacion`).
 
 ## 1.64.89 (M43) — LA CASA + 277 animaciones: el mundo deja de ser un cuarto

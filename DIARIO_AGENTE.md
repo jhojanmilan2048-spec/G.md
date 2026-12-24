@@ -1459,6 +1459,7 @@ Además: target **Java 17** obligatorio (Filament 1.72) y manifest con
 - Colisión: `salirDeCajas(tmp, 0.32)` (cajas sólidas de la zona) + clamp final a `zc.lim` con margen0,35 → la pared gana.
 - Kotlin: `AvatarView.AndroidBridge.setOrientacion(modo)` (`context as? Activity` → `requestedOrientation` con `ActivityInfo`).
 - **495 ok /0 ×2**; `.kt`: **`AvatarView.kt`**.
+- **Ronda2 (24/12)**: usuario —«al intentar ir a su habitacion solo se puso de manera horizontal y ya». Diagnóstico en fuente: `ChatActivity` (y `HomeLauncherActivity`) **sin `android:configChanges`** → el `setOrientacion('horizontal')` giraba la pantalla y Android **recreaba la Activity** (WebView nuevo → chat inicial → «y ya»). Fix: `configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"` en ambas; el resize del renderer ya lo cubre `asegurarTamano` + listener `resize`. Guardián **M44-r2** (lee el manifest) → **497 ok ×2**. Ojo: el sandbox volvió a resetear el working tree al base → recuperado con `git reset --hard origin/arena/3e6c26aa-g-md` (= `d0bef5f`).
 
 ## v1.64.89 (v181) — M43: LA CASA DEL USUARIO + 277 ANIMACIONES (24/12/2026)
 

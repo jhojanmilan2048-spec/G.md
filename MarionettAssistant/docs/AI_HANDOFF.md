@@ -2344,6 +2344,7 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
 - **Animaciones de muebles**: `Casa.glb` **sustituida por la animada de Drive** (21.731.280 B,10 clips, «Todo en movimiento» = maestra en LoopRepeat sobre mixer de `casa`); `prepararAnimM44(glb, casa)` dispara en `cargarCasaM43` tras `__casaCargada`; extras `./modelos/animaciones/Cocina.glb` + `Cafetera.glb` vía `incorporarClipsExtrasM44` (nodos filtrados con `THREE.PropertyBinding.sanitizeNodeName`; solo clips con ≥1 pista enlazable).
 - **Kotlin**: `AvatarView.AndroidBridge.setOrientacion(modo)` → `(context as? Activity)?.requestedOrientation` con `SCREEN_ORIENTATION_SENSOR_LANDSCAPE/PORTRAIT` (imports `Activity`/`ActivityInfo`).
 - **Batería**: test M43c de animaciones ahora exige ≥10 + «Todo en movimiento»; bloque **M44** (+17 asserts) → **495 ok**.
+- **Ronda2 (fix)**: el giro a horizontal **recreaba** `ChatActivity`/`HomeLauncherActivity` (sin `configChanges`) → mundo perdido («solo se puso horizontal y ya»). Manifest: `android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"` en ambas (ambas alojan `AvatarView`); resize cubierto por `asegurarTamano`+listener `resize` del HTML. Guardián **M44-r2** → **497 ok**.
 
 ## v1.64.89 (v181) — M43: CASA + 277 ANIMACIONES (24/12/2026)
 

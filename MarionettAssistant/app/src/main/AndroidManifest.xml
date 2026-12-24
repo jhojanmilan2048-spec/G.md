@@ -101,9 +101,15 @@
         <uses-native-library android:name="libOpenCL.so" android:required="false" />
 
         <!-- Activity principal -->
+        <!-- M44-r2: girar a horizontal NO puede recrear la Activity: si se
+             recrea, el WebView recarga y el mundo (setMundo) se pierde —
+             el usuario solo veía la app girada «y ya». Con configChanges la
+             Activity sobrevive al giro y el resize lo hace el propio HTML
+             (asegurarTamano + listener resize). -->
         <activity
             android:name=".ui.chat.ChatActivity"
             android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -136,12 +142,15 @@
         <!-- M8.3: el cuarto de Marionett como pantalla de inicio.
              Reversible siempre: «Salir del modo inicio» abre los ajustes
              del home del sistema. -->
+        <!-- M44-r2: igual que ChatActivity — también aloja AvatarView y el
+             mundo debe sobrevivir al giro a horizontal. -->
         <activity
             android:name=".ui.home.HomeLauncherActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:excludeFromRecents="true"
-            android:stateNotNeeded="true">
+            android:stateNotNeeded="true"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
