@@ -2333,6 +2333,15 @@ WebSocket API (`auth_required` → `auth` → `get_states`/`subscribe_events`/
   sandbox: compilar en Android Studio (v1.64.83) y probar en el
   teléfono según `INSTRUCCIONES_PRUEBA.md` (nueva sección M37).
 
+## v1.64.89 (v181) — M43: CASA + 277 ANIMACIONES (24/12/2026)
+
+- **Retarget**: `analisis/retarget/retarget_aiko.py` (stdlib; dry-run / `--apply` / `--solo-animset`); `q_t = r_t ⊗ inv(r_s) ⊗ q_s` con descanso de destino; Hips `t_s·k`, k=1.2927; LINEAR; 53 nodos = 23 núcleo + 30 dedos `J_Bip_{L,R}_*1..3`; `weights` descartados; outputs int16 dequantizados (5122/32767). Salidas: `Marionett_ar.glb` **33.287.848 B / 277** y `Marionett_animset.glb` **14.859.920 B / 276 / 53**. **NO re-ejecutar `--apply`** sin `git checkout` del AR (asume AR sin clips).
+- **AR**: `ArMarionettActivity.kt` l194 → `animate("anim_01_idle_breath")` + `ValueAnimator.INFINITE`; `animate(true)` = `ofAllAnimations` (apilaría los 277 → evitar).
+- **Mundo (clips)**: estado `clipsMundo`/`mundoMixer`/`mundoClip*`; loader `animsetLoader` filtra `.morphTargetInfluences` + `deepDispose`; `window.__mundoClip(nombre, loop)` / `__mundoClipCancelar` / `__mundoClipStats` / `__mundoClipLista`; en el loop: `else updateCuerpoPropio(delta)` (el cuerpo propio cede mientras dura un clip).
+- **Casa (guardián M43c)**: `modelos/Casa.glb` **22.032.248 B** (escena `Casa`, 596 nodos, 334 mallas, 69 imágenes, 0 anims; PB y=0 / PA y=2.9). `cargarCasaM43(g)` anidada en `construirMundo` con early `return g` (el cuerpo procedural queda inerte); `ZONAS_CASA` (sala/cocina/jardín/dormitorio/cuartoJ/bano: `spawn`, `tgt`, `cam`, `lc`, `lim`, `cajas`, `paseo`, `piso`); `entrarZonaCasa`/`irAZona`/`__irAZona`/`__zonasCasa`; `MUNDO_PISO` (0 PB / 2.9 PA) aplicado en `aplicarPosturaCuerpo`, el reset del tramo, el breath y el reset de salida; `limitarMundo`/`salirDeCajas`/`actualizarCamaraMundo`/paseo ramifican por zona; M13 (`salaWalkIn/Out`, `__vistaSala`) → `irAZona`; entrada del mundo → `entrarZonaCasa('sala', true)`; `GIM_X=2, GIM_Z=-14` (jardín) + `construirGimCasa` (tapete `obj_gimnasio`, espalderas, rack, pesas, `mundoPelota`) + `window.entrenar` cambia a zona jardín; pelota con paredes ±4 m del tapete.
+- **Piezas**: `assets/modelos/` = 37 GLB de `Modelos_3D_AIKO` + Casa = 38 (muestreo Khronos 0 errores; las máquinas vienen del ZIP de animaciones con sus clips).
+- **Batería**: bloque **M43c** (+28 asserts) → **470 ok**; guardianes M39/M42 actualizados a 277.
+
 ## v1.64.88 (v180) — M42:291>256, LA RAÍZ (22/12/2026)
 **«Sigue el problema»** tras M41 → el abort es NATIVO. Cadena:
 gltfio `AssetLoader.cpp:910` `builder.skinning(joints_count)` →

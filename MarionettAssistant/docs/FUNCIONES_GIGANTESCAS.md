@@ -790,6 +790,21 @@ dedos como siempre. El VRM (17 MB) sigue sin tocar la AR.
 
 **Batería**: **374 ok EXIT=0**.
 
+## v1.64.89 (v181) — M43: LA CASA Y LAS 277 ANIMACIONES (24/12/2026)
+
+- `analisis/retarget/retarget_aiko.py` — motor de retarget (dry-run / `--apply` / `--solo-animset`): mapea 53 huesos, rota relativo al descanso de destino (`q_t = r_t ⊗ inv(r_s) ⊗ q_s`), escala Hips con k=1.2927, empaqueta GLB con samplers LOCALES por animación (el bug de índice global ya corregido) y valida estructura antes de escribir.
+- `ArMarionettActivity.kt` — `animate("anim_01_idle_breath")` con `ValueAnimator.INFINITE`: idle por NOMBRE en bucle con 277 clips disponibles en el GLB (nunca `animate(true)` = `ofAllAnimations`).
+- `AvatarWebView.html`:
+  - `cargarCasaM43(g)` — carga `./modelos/Casa.glb` dentro del grupo del mundo, crea `mundoSol` (sombras ±18) y `mundoHemi` (los gobierna la paleta horaria) y llama a `construirGimCasa`; expone `window.__casaCargada`.
+  - `construirGimCasa(g)` — rincón de gimnasio REUBICADO en el jardín: tapete `obj_gimnasio`, espalderas con toallas, rack de discos, pesas, botella y `mundoPelota` (física), todo con offset respecto a las coordenadas del cuarto viejo.
+  - `ZONAS_CASA` + `entrarZonaCasa(id, silencio)` + `irAZona(id)` — 6 zonas (sala/cocina/jardín en PB; mi cuarto/el cuarto/baño en PA con `piso:2.9`): spawn, objetivo y órbita de cámara (`cam`), límites de arrastre (`lc`), recinto de caminata (`lim`), muebles sólidos (`cajas`) y puntos de paseo autónomo (`paseo`).
+  - `MUNDO_PISO` — altura del suelo activo; lo aplican `aplicarPosturaCuerpo`, el reset del tramo, el breath de `updateIdle` y se pone a 0 al salir del mundo.
+  - `limitarMundo` / `salirDeCajas` / `actualizarCamaraMundo` / paseo — ramifican por `ZONAS_CASA[modoVista]` (el camino legado del cuarto queda como fallback y sus cadenas siguen en el archivo).
+  - `salaWalkIn` / `salaWalkOut` / `__vistaSala` — el botón #btn-sala entra/sale a LA SALA vía `irAZona` (misma planta camina; cambio de planta = teletransporte con aviso).
+  - `window.entrenar` — al iniciar una misión cambia a la zona del jardín (el gimnasio vive allí desde M43) antes de la fase `yendo`.
+  - Ganchos: `window.__zonasCasa`, `window.__irAZona(id)`, `window.__casaCargada`.
+- `app/src/main/assets/modelos/` — 37 piezas de `Modelos_3D_AIKO` (por subcarpeta: gimnasio/cuarto/cocina/biblioteca/bano/sala/terraza/varios) + `Casa.glb`.
+
 ## v1.64.88 (v180) — M42: LA PODA DE256 HUESOS (22/12/2026)
 
 **Raíz del SIGABRT**: `builder.skinning(291)` choca con

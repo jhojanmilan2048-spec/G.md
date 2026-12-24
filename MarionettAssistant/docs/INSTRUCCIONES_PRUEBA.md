@@ -993,6 +993,16 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
    inventar («No conozco… míralo en el panel de dispositivos»).
 
 
+## M43 · Casa + 277 animaciones (v1.64.89)
+
+1. **Mundo (AvatarWebView)**: entra al mundo → ella espera en **LA SALA** de la casa (mobiliario real de `Casa.glb`). El botón «IR A LA SALA» / «VOLVER AL CUARTO» navega entre LA SALA y MI CUARTO (planta alta, y=2.9). Arrastrar gira la órbita por zona; la rueda respeta `limCam` de la zona.
+2. **Zonas (6)**: sala, cocina, jardín (PB) · mi cuarto, el cuarto, baño (PA). Misma planta → camina hasta el spawn; cambio de planta → teletransporte con aviso en el HUD.
+3. **Gimnasio**: di «entrena saltos» (o toca el tapete) → la zona cambia al **jardín** (`GIM_X=2, GIM_Z=-14`: tapete + rack + pelota con física).
+4. **Clips en el mundo**: `window.__mundoClip('anim_276_sit_idle', false)` reproduce UN clip (auto-sustituye al anterior; al terminar vuelve el cuerpo propio). `window.__mundoClipStats()` → `{biblioteca:276, activo, mixer}`; `window.__mundoClipLista()` lista los nombres.
+5. **AR**: coloca el avatar → idle por nombre en bucle (277 clips en `Marionett_ar.glb`; el animset es solo del mundo).
+6. **Batería**: `cd MarionettAssistant/analisis/jspruebas && node ejecutar_pagina.mjs` → «Documento y ganchos: todo correcto» (**470 ok**) — ejecutar **dos veces** seguidas.
+7. Si la casa no aparece: el HUD avisa «NO CARGÓ LA CASA» → comprobar que `app/src/main/assets/modelos/Casa.glb` exista (22.032.248 B) y reiniciar el mundo.
+
 ## M42 · Realidad aumentada: LA RAÍZ —256 huesos (v1.64.88)
 
 **«Sigue el problema»**: el crash de M41 era **nativo** (catch no

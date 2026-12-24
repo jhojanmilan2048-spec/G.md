@@ -1946,5 +1946,94 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M43: retarget con mapa de 53 huesos, asserts y modo --apply');
 })();
 
+// ── M43c: LA CASA del usuario (Modelos_3D_AIKO → 04_Escenarios/Casa.glb) ──
+(() => {
+    //1) El archivo de la casa: existe, es glTF válido y trae la escena Casa.
+    const casaRuta = join(raiz, 'app/src/main/assets/modelos/Casa.glb');
+    ok(existsSync(casaRuta), 'M43c: modelos/Casa.glb existe en assets');
+    if (existsSync(casaRuta)) {
+        const cb = readFileSync(casaRuta);
+        ok(cb.length > 20 * 1024 * 1024 && cb.slice(0, 4).toString() === 'glTF',
+            'M43c: Casa.glb >20 MB con cabecera glTF');
+        const jLen = cb.readUInt32LE(12);
+        const cj = JSON.parse(cb.slice(20, 20 + jLen).toString('utf8'));
+        ok(cj.asset && cj.asset.version === '2.0', 'M43c: Casa.glb es glTF 2.0');
+        const escena = (cj.scenes || [])[cj.scene || 0];
+        ok(escena && escena.name === 'Casa', 'M43c: escena nombrada «Casa»');
+        ok((cj.nodes || []).length >= 500 && (cj.meshes || []).length >= 300,
+            'M43c: la casa trae su mobiliario (≥500 nodos, ≥300 mallas)');
+        ok((cj.animations || []).length === 0, 'M43c: Casa.glb sin animaciones (van aparte)');
+        ok(cj.nodes[0] && cj.nodes[0].name === 'Casa', 'M43c: raíz «Casa»');
+    }
+    //2) El HTML: loader, zonas, piso y enganches (html ya está leído arriba).
+    const html43c = html;
+    ok(html43c.includes("cl.load('./modelos/Casa.glb'") &&
+        html43c.includes('function cargarCasaM43') &&
+        html43c.includes('window.__casaCargada'),
+        'M43c: el mundo carga Casa.glb y expone __casaCargada');
+    ok(html43c.includes('function entrarZonaCasa') &&
+        html43c.includes('function irAZona') &&
+        html43c.includes('window.__irAZona') &&
+        html43c.includes('window.__zonasCasa'),
+        'M43c: navegación por zonas (entrarZonaCasa/irAZona + hooks)');
+    ok(html43c.includes('let MUNDO_PISO = 0') &&
+        html43c.includes('MUNDO_PISO = 0; // M43') &&
+        html43c.includes('raiz.position.y = MUNDO_PISO'),
+        'M43c: piso por zona (MUNDO_PISO) y reset al salir');
+    //3) Early-return: la casa entra ANTES del armazón procedural.
+    const iCarga = html43c.indexOf('cargarCasaM43(g);');
+    const iSuelo = html43c.indexOf('const suelo = new THREE.Mesh');
+    ok(iCarga > 0 && iSuelo > iCarga,
+        'M43c: construirMundo retorna tras pedir la casa (cuarto viejo inerte)');
+    //4) Las 6 zonas con sus datos.
+    const iZ = html43c.indexOf('const ZONAS_CASA = {');
+    ok(iZ > 0, 'M43c: ZONAS_CASA definido');
+    if (iZ > 0) {
+        const bloque = html43c.slice(iZ, html43c.indexOf('\n    };', iZ));
+        for (const id of ['sala:', 'cocina:', 'jardin:', 'dormitorio:', 'cuartoJ:', 'bano:']) {
+            ok(bloque.includes(id), 'M43c: zona presente → ' + id.slice(0, -1));
+        }
+        ok((bloque.match(/piso: 2\.9/g) || []).length === 3 &&
+            (bloque.match(/piso: 0/g) || []).length === 3,
+            'M43c: 2 plantas — 3 zonas en PB (piso 0) y 3 en PA (piso 2.9)');
+        const lims = bloque.match(/lim: \{ minX: -?[\d.]+, maxX: -?[\d.]+, minZ: -?[\d.]+, maxZ: -?[\d.]+ \}/g) || [];
+        ok(lims.length === 6, 'M43c: las 6 zonas traen límites');
+        let limOk = lims.length === 6;
+        for (const l of lims) {
+            const n = l.match(/minX: (-?[\d.]+), maxX: (-?[\d.]+), minZ: (-?[\d.]+), maxZ: (-?[\d.]+)/);
+            if (!n || !(+n[1] < +n[2] && +n[3] < +n[4])) limOk = false;
+        }
+        ok(limOk, 'M43c: límites coherentes (min < max en X y Z)');
+        ok((bloque.match(/cajas: \[/g) || []).length === 6 &&
+            (bloque.match(/paseo: \[/g) || []).length === 6,
+            'M43c: cada zona tiene cajas sólidas y puntos de paseo');
+    }
+    //5) El gimnasio reubicado en el jardín + tapete reconstruido.
+    const gimM = html43c.match(/const GIM_X = (-?[\d.]+), GIM_Z = (-?[\d.]+);/);
+    ok(gimM && +gimM[2] < -6 && +gimM[1] > -10 && +gimM[1] < 18,
+        'M43c: GIM_X/GIM_Z reubicados dentro del jardín');
+    const iGim = html43c.indexOf('function construirGimCasa');
+    ok(iGim > 0 && html43c.indexOf("tapete.name = 'obj_gimnasio'") > iGim &&
+        html43c.indexOf('mundoPelota = new THREE.Mesh') > iGim,
+        'M43c: tapete obj_gimnasio + pelota reconstruidos en el jardín');
+    //6) Los enganches M13 apuntan a las zonas de la casa.
+    ok(html43c.includes("irAZona('sala')") && html43c.includes("irAZona('dormitorio')"),
+        'M43c: el botón de la sala entra/sale por irAZona');
+    ok(html43c.includes("entrarZonaCasa('sala', true)"),
+        'M43c: al entrar al mundo ella espera en LA SALA');
+    ok(html43c.includes("if (mundoOn) entrarZonaCasa('jardin', true);"),
+        'M43c: entrenar cambia a la zona del jardín');
+    //7) Inventario de muebles copiados.
+    const modelosDir = join(raiz, 'app/src/main/assets/modelos');
+    let nGlb = 0;
+    (function contar(d) {
+        for (const e of readdirSync(d, { withFileTypes: true })) {
+            if (e.isDirectory()) contar(join(d, e.name));
+            else if (e.name.endsWith('.glb')) nGlb++;
+        }
+    })(modelosDir);
+    ok(nGlb >= 38, 'M43c: ≥38 GLB en assets/modelos (37 piezas + Casa) — hay ' + nGlb);
+})();
+
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
 if (fallos > 0) process.exit(1);

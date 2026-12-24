@@ -1,5 +1,16 @@
 # Registro de cambios
 
+## 1.64.89 (M43) — LA CASA + 277 animaciones: el mundo deja de ser un cuarto
+
+- **Animaciones de Drive (`Animaciones_3D_AIKO.zip`) analizadas y retargeteadas**: motor propio `analisis/retarget/retarget_aiko.py` (estándar, sin dependencias) con rotación relativa `q_t = r_t ⊗ inv(r_s) ⊗ q_s` respecto al descanso de destino, traducción SOLO de Hips con k=1.2927, interpolación LINEAR. Resultado: **`Marionett_ar.glb` = 277 clips** (idle + 276 de Aiko) y **`Marionett_animset.glb` = 276 clips / 53 nodos** para el mundo; Khronos validator **0 errores** en ambos.
+- **AR**: el idle corre **por nombre** (`animate("anim_01_idle_breath")` en bucle) — `animate(true)` con 277 clips habría apilado todos a la vez (`ofAllAnimations`).
+- **Mundo**: biblioteca `Marionett_animset.glb` con `mundoMixer` propio + API `__mundoClip(nombre, loop)` (auto-sustitución, fin automático, el cuerpo propio cede mientras dura el clip).
+- **LA CASA**: `04_Escenarios/Casa.glb` (22 MB, dos plantas: PB y=0, PA y=2.9) **reemplaza el cuarto** en `AvatarWebView.html`: carga en `construirMundo`, 6 zonas (sala, cocina, jardín | mi cuarto, el cuarto, baño) con spawn/cámara/límites/cajas/paseo, piso por zona (`MUNDO_PISO`), botón de sala → `irAZona`, y el **gimnasio reubicado al jardín** (tapete `obj_gimnasio` + pelota con física). El armazón procedural del cuarto queda definido pero inerte.
+- **37 piezas de muebles** de `Modelos_3D_AIKO` en `assets/modelos/` (gimnasio con las 4 máquinas animadas del ZIP de animaciones, cuarto, cocina, biblioteca, baño, sala, terraza).
+- Drive: `Modelos_3D_AIKO.zip` (111,8 MB) supera el límite de 100 MiB del conector → el usuario lo subió comprimido como **`Modelos_3D_AIKO.7z` (94,1 MB)** y se descargó completo (416 archivos).
+- Guardián **M43c** (+28 asserts: Casa.glb válido, zonas completas, gimnasio en el jardín, ≥38 GLB) → **batería 470 ok**.
+- `.kt` tocado: `ArMarionettActivity.kt` (idle por nombre).
+
 ## 1.64.88 (M42) — La causa raíz del SIGABRT:291 huesos >256
 - **Cadena completa probada**: gltfio llama `builder.skinning(
   joints_count)` (AssetLoader.cpp:910) → `RenderableManager.cpp:496`

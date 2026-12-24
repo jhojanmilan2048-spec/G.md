@@ -1450,6 +1450,18 @@ Además: target **Java 17** obligatorio (Filament 1.72) y manifest con
 
 **Verificación**: batería **364 ok EXIT=0 ×2** · cero emojis ✓.
 
+## v1.64.89 (v181) — M43: LA CASA DEL USUARIO + 277 ANIMACIONES (24/12/2026)
+
+**Misión**: «Reemplazaremos La habitación de Marionett por la casa, Analiza todo, en uno se encuentran modelos 3D que usaremos, y animaciones que nos servirán en el modo de realidad aumentada y en el mundo de Marionett.»
+
+- Drive: `Animaciones_3D_AIKO.zip` (11,68 MB) descargado y analizado; `Modelos_3D_AIKO.zip` (111,8 MB) NO entra en el conector (techo 100 MiB) → el usuario lo subió como **`Modelos_3D_AIKO.7z` (94,1 MB)** y se extrajo completo: 416 archivos (personajes, ropa, objetos, 4 escenarios + INDICE/LEEME).
+- Retarget de **276 clips Aiko → Marionett** (53 huesos, LINEAR, k=1.2927, descansos tomados del VRM/AR): AR = **277 clips**, animset = **276/53**; Khronos **0 errores**. Motor con asserts y `--apply` en `analisis/retarget/retarget_aiko.py`.
+- AR: `animate("anim_01_idle_breath")` en bucle (parche en `ArMarionettActivity.kt`); nunca `animate(true)` con 277 clips (los apila todos).
+- Mundo: `Marionett_animset.glb` + `mundoMixer` propio + `window.__mundoClip(nombre, loop)`.
+- **La casa**: el usuario aclaró «La casa no se construye se usa lo que te pase» → se integra **`Casa.glb` tal cual** (escenario del juego, dos plantas, muebles incluidos), NO un armazón propio: 6 zonas navegables, gimnasio al jardín, cuarto procedural queda inerte (las cadenas de la batería se conservan).
+- Batería: **470 ok × 0 fallos**; sintaxis del módulo verificada con `node --check`.
+- Entrega: ZIP + SHA-256 + release `android-v1.64.89`.
+
 ## v1.64.88 (v180) — M42:291 HUESOS >256, LA RAÍZ DEL SIGABRT (22/12/2026)
 
 **«Sigue el problema»** tras el catch de M41 → correcto: el abort es

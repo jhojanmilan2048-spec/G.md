@@ -312,7 +312,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     // M2: gimnasio — la mecánica pura vive en js/mundo_juego.js; aquí solo
     // la escena y el tick. Declarado ANTES de animate() (regla TDZ 1.15).
     const juego = { fase: 'reposo', tiempo: 0, ciclo: 0, gim: new Gimnasio() };
-    const GIM_X = 0.7, GIM_Z = 0.6; // tapete, dentro de los límites del cuarto
+    const GIM_X = 2.0, GIM_Z = -14.0; // M43: tapete REUBICADO en el jardín de la casa
     // Cámara del modo mundo y del gimnasio (se interpola, nunca salta).
     const CAM_MUNDO = { x: 0, y: 1.35, z: 6.4, lookY: 0.95 };
     // M7: cámara ORBITABLE en su mundo (arrastrar gira, rueda/pellizco zoom).
@@ -359,7 +359,9 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     /** Saca (x,z) de la primera caja sólida que ocupe; true si hubo choque. */
     function salirDeCajas(pos, r) {
         let toco = false;
-        for (const c of MUNDO_CAJAS) {
+        const zc = ZONAS_CASA[modoVista];
+        const lista = zc ? zc.cajas : MUNDO_CAJAS;
+        for (const c of lista) {
             const xMin = c[0] - r, xMax = c[1] + r;
             const zMin = c[2] - r, zMax = c[3] + r;
             if (pos.x > xMin && pos.x < xMax && pos.z > zMin && pos.z < zMax) {
@@ -414,7 +416,106 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     let mundoSalaLuz = null, mundoSalaArcLuz = null, mundoSalaMesaLuz = null;
     const CAM_SALA = { x: 0.7, y: 0.95, z: -4.5 };
     const CAM_LIM_SALA = { yaw: 2.7, pitchMin: 0.12, pitchMax: 0.92, radioMin: 2.0, radioMax: 4.8 };
-    function limCam() { return modoVista === 'sala' ? CAM_LIM_SALA : CAM_LIM; }
+    function limCam() { const z = ZONAS_CASA[modoVista]; return (z && z.lc) ? z.lc : (modoVista === 'sala' ? CAM_LIM_SALA : CAM_LIM); }
+    // ── M43: LA CASA (Modelos_3D_AIKO → 04_Escenarios/Casa.glb) ─────────────
+    // El cuarto procedural queda reemplazado por el escenario completo que
+    // entregó el usuario: dos plantas (PB y=0, PA y=2.9) con sus zonas ya
+    // amuebladas. Cada zona trae: piso, spawn, objetivo de cámara, límites
+    // de órbita, cajas sólidas (muebles) y puntos de paseo autónomo.
+    let MUNDO_PISO = 0; // altura del suelo de la zona activa (0 PB / 2.9 PA)
+    const ZONAS_CASA = {
+        sala: { nombre: 'LA SALA', nivel: 0, piso: 0,
+            spawn: { x: 3.4, z: 6.2 }, tgt: { x: 0.6, y: 1.1, z: 5.6 },
+            cam: { yaw: 0.55, pitch: 0.30, radio: 5.4 },
+            lc: { pitchMin: 0.10, pitchMax: 0.80, radioMin: 2.5, radioMax: 9 },
+            lim: { minX: -4.2, maxX: 10.0, minZ: -6.2, maxZ: 9.2 },
+            cajas: [[-4.5, -3.8, 4.0, 8.9], [0.4, 3.4, 5.8, 7.0],
+                    [-1.3, 0.2, 5.4, 6.9], [-1.5, 2.6, 8.5, 9.4],
+                    [1.2, 2.6, 3.6, 4.9], [4.9, 6.0, 5.5, 6.6],
+                    [1.4, 2.1, 7.9, 8.7]],
+            paseo: [[3.4, 6.2], [5.5, 4.5], [6.5, 7.5], [2.0, 3.0], [8.0, 5.5]] },
+        cocina: { nombre: 'LA COCINA', nivel: 0, piso: 0,
+            spawn: { x: 0.3, z: -0.8 }, tgt: { x: -1.6, y: 1.0, z: -2.6 },
+            cam: { yaw: 0.9, pitch: 0.34, radio: 4.6 },
+            lc: { pitchMin: 0.12, pitchMax: 0.85, radioMin: 2.2, radioMax: 7 },
+            lim: { minX: -4.4, maxX: 2.0, minZ: -6.4, maxZ: 2.2 },
+            cajas: [[-4.4, 1.6, -6.4, -4.7], [-3.8, -1.1, -0.4, 2.4]],
+            paseo: [[0.3, -0.8], [-1.0, -3.0], [0.5, -4.0], [-2.0, 0.0]] },
+        jardin: { nombre: 'EL JARDÍN', nivel: 0, piso: 0,
+            spawn: { x: 2, z: -10 }, tgt: { x: 0, y: 0.9, z: -15 },
+            cam: { yaw: 0.15, pitch: 0.38, radio: 7 },
+            lc: { pitchMin: 0.12, pitchMax: 0.95, radioMin: 3, radioMax: 14 },
+            lim: { minX: -10, maxX: 18, minZ: -31, maxZ: -7 },
+            cajas: [[-11, -5.5, -18.3, -8], [-10.5, 18.5, -31.5, -22]],
+            paseo: [[2, -10], [-4, -12], [6, -16], [-7, -20], [0, -9]] },
+        dormitorio: { nombre: 'MI CUARTO', nivel: 2, piso: 2.9,
+            spawn: { x: 5.6, z: 4.3 }, tgt: { x: 4.9, y: 3.9, z: 6.6 },
+            cam: { yaw: 0.35, pitch: 0.30, radio: 3.8 },
+            lc: { pitchMin: 0.12, pitchMax: 0.82, radioMin: 2.0, radioMax: 6 },
+            lim: { minX: 2.6, maxX: 7.3, minZ: 3.5, maxZ: 8.8 },
+            cajas: [[5.9, 8.2, 6.2, 9.1], [1.9, 2.9, 5.2, 6.5],
+                    [3.4, 4.6, 7.4, 8.6], [6.7, 7.4, 5.6, 6.3],
+                    [3.6, 4.7, 8.3, 9.0]],
+            paseo: [[5.6, 4.3], [5.0, 5.5], [6.3, 5.0], [4.6, 4.6]] },
+        cuartoJ: { nombre: 'EL CUARTO', nivel: 2, piso: 2.9,
+            spawn: { x: -4.6, z: 4.6 }, tgt: { x: -5.4, y: 3.9, z: 6.8 },
+            cam: { yaw: 2.5, pitch: 0.30, radio: 4.0 },
+            lc: { pitchMin: 0.12, pitchMax: 0.82, radioMin: 2.0, radioMax: 6.5 },
+            lim: { minX: -7.9, maxX: -2.0, minZ: 4.0, maxZ: 8.9 },
+            cajas: [[-8.1, -5.2, 3.4, 5.5], [-4.6, -1.9, 5.6, 8.3],
+                    [-8.3, -7.4, 7.0, 8.2], [-8.1, -7.5, 5.6, 6.3]],
+            paseo: [[-4.6, 4.6], [-5.5, 5.2], [-3.5, 4.8], [-4.8, 6.0]] },
+        bano: { nombre: 'EL BAÑO', nivel: 2, piso: 2.9,
+            spawn: { x: 0.5, z: 9.5 }, tgt: { x: 0.4, y: 3.9, z: 11.6 },
+            cam: { yaw: 0.1, pitch: 0.32, radio: 3.4 },
+            lc: { pitchMin: 0.12, pitchMax: 0.85, radioMin: 1.8, radioMax: 5 },
+            lim: { minX: -3.3, maxX: 2.7, minZ: 7.3, maxZ: 13.3 },
+            cajas: [[0.2, 3.1, 11.9, 13.3], [2.2, 3.1, 11.3, 12.5],
+                    [-3.6, -2.4, 11.9, 13.2], [2.4, 3.2, 10.9, 12.1]],
+            paseo: [[0.5, 9.5], [0.0, 10.5], [1.0, 11.0]] }
+    };
+    function zonaActual() { return ZONAS_CASA[modoVista] || null; }
+    /** Coloca a la cámara/ella en una zona de la casa (teletransporte). */
+    function entrarZonaCasa(id, silencio) {
+        const z = ZONAS_CASA[id];
+        if (!z) return false;
+        modoVista = id;
+        MUNDO_PISO = z.piso;
+        if (currentVrm) {
+            currentVrm.scene.position.set(z.spawn.x, MUNDO_PISO, z.spawn.z);
+            currentVrm.scene.rotation.y = initialAvatarYaw +
+                Math.atan2(z.tgt.x - z.spawn.x, z.tgt.z - z.spawn.z);
+            currentVrm.scene.rotation.x = 0;
+            currentVrm.scene.rotation.z = 0;
+        }
+        MUNDO_CAM.yaw = z.cam.yaw;
+        MUNDO_CAM.pitch = z.cam.pitch;
+        MUNDO_CAM.radio = z.cam.radio;
+        const c = Math.cos(z.cam.pitch);
+        camera.position.set(
+            z.tgt.x + Math.sin(z.cam.yaw) * c * z.cam.radio,
+            z.tgt.y + Math.sin(z.cam.pitch) * z.cam.radio,
+            z.tgt.z + Math.cos(z.cam.yaw) * c * z.cam.radio);
+        camera.lookAt(z.tgt.x, z.tgt.y, z.tgt.z);
+        caminata.estado = 'quieta';
+        caminata.alLlegar = null;
+        caminata.espera = 2;
+        if (typeof updateSalaBtn === 'function') updateSalaBtn();
+        if (!silencio) hudPinta('ESTOY EN ' + z.nombre, true);
+        return true;
+    }
+    /** Camina a una zona (misma planta) o salta (cambia de planta). */
+    function irAZona(id) {
+        const z = ZONAS_CASA[id];
+        if (!z || !mundoOn) return false;
+        if (!currentVrm) { entrarZonaCasa(id); return true; }
+        const za = zonaActual();
+        if (!za || za.nivel !== z.nivel) { entrarZonaCasa(id); return true; }
+        caminataHacia(z.spawn.x, z.spawn.z, () => entrarZonaCasa(id));
+        return true;
+    }
+    window.__zonasCasa = function() { return Object.keys(ZONAS_CASA); };
+    window.__irAZona = function(id) { if (!mundoOn) window.setMundo(true); return entrarZonaCasa(id); };
     const CAJA_PUERTA_CERRADA = [2.26, 3.22, -2.34, -2.16];
     function syncCajasPuerta() {
         const i = MUNDO_CAJAS.indexOf(CAJA_PUERTA_CERRADA);
@@ -422,6 +523,12 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         if (!puertaAbierta && i < 0) MUNDO_CAJAS.push(CAJA_PUERTA_CERRADA);
     }
     function limitarMundo(x, z) {
+        const zc = ZONAS_CASA[modoVista];
+        if (zc) {
+            // M43: dentro de la casa el límite es el de SU zona.
+            return [Math.max(zc.lim.minX, Math.min(zc.lim.maxX, x)),
+                    Math.max(zc.lim.minZ, Math.min(zc.lim.maxZ, z))];
+        }
         let cx = Math.max(-MUNDO_LIMITE_X, Math.min(MUNDO_LIMITE_X, x));
         let cz = Math.max(-MUNDO_LIMITE_Z, Math.min(MUNDO_LIMITE_Z, z));
         const inCorr = x > 1.3 && x < 3.05 && z > -2.1 && z < 0.75;
@@ -771,12 +878,13 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         f.vz *= 0.986;
         m.position.x += f.vx * dt;
         m.position.z += f.vz * dt;
-        // Paredes del cuarto: rebote con pérdida (0.6).
-        const lx = 3.3 - f.r, lz = 2.2 - f.r;
-        if (m.position.x > lx) { m.position.x = lx; f.vx = -Math.abs(f.vx) * 0.6; }
-        if (m.position.x < -lx) { m.position.x = -lx; f.vx = Math.abs(f.vx) * 0.6; }
-        if (m.position.z > lz) { m.position.z = lz; f.vz = -Math.abs(f.vz) * 0.6; }
-        if (m.position.z < -lz) { m.position.z = -lz; f.vz = Math.abs(f.vz) * 0.6; }
+        // M43: paredes = caja de 4 m alrededor del tapete del JARDÍN (pérdida 0.6).
+        const bx1 = GIM_X + 4 - f.r, bx0 = GIM_X - 4 + f.r;
+        const bz1 = GIM_Z + 4 - f.r, bz0 = GIM_Z - 4 + f.r;
+        if (m.position.x > bx1) { m.position.x = bx1; f.vx = -Math.abs(f.vx) * 0.6; }
+        if (m.position.x < bx0) { m.position.x = bx0; f.vx = Math.abs(f.vx) * 0.6; }
+        if (m.position.z > bz1) { m.position.z = bz1; f.vz = -Math.abs(f.vz) * 0.6; }
+        if (m.position.z < bz0) { m.position.z = bz0; f.vz = Math.abs(f.vz) * 0.6; }
         // Choque contra su cuerpo: al caminar la empuja (y si va rápida,
         // la pega un rebote hacia arriba — como en el mundo real).
         if (currentVrm) {
@@ -1009,6 +1117,116 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
                 color, side: THREE.DoubleSide, shininess: 8, specular: 0x1a1a1a,
                 bumpMap: texPliegues(), bumpScale: 0.012 }));
         };
+
+        // ── M43: LA CASA (Modelos_3D_AIKO → Casa.glb) reemplaza el cuarto ──
+        // La casa entra en este MISMO grupo (carga asíncrona). El armazón
+        // procedural de abajo queda definido pero inerte: la batería exige
+        // sus cadenas y documenta el diseño anterior del cuarto.
+        function cargarCasaM43(grupo) {
+            const cl = new GLTFLoader();
+            cl.load('./modelos/Casa.glb', function (glb) {
+                const casa = glb.scene;
+                casa.name = 'casa_m43';
+                grupo.add(casa);
+                // Luces propias de la casa (la paleta del día/noche ya las gobierna).
+                mundoSol = new THREE.DirectionalLight(0xffffff, 0.9);
+                mundoSol.position.set(-6, 12, -4);
+                mundoSol.castShadow = true;
+                mundoSol.shadow.mapSize.set(2048, 2048);
+                mundoSol.shadow.camera.near = 0.5;
+                mundoSol.shadow.camera.far = 60;
+                mundoSol.shadow.camera.left = -18;
+                mundoSol.shadow.camera.right = 18;
+                mundoSol.shadow.camera.top = 18;
+                mundoSol.shadow.camera.bottom = -18;
+                grupo.add(mundoSol);
+                mundoHemi = new THREE.HemisphereLight(0xffffff, 0x8a7f6f, 0.45);
+                grupo.add(mundoHemi);
+                construirGimCasa(grupo);
+                hudPinta('ESTA ES MI CASA', true);
+                window.__casaCargada = true;
+            }, undefined, function (err) {
+                console.error('Casa.glb no cargó', err);
+                hudPinta('NO CARGÓ LA CASA', false);
+            });
+        }
+        /** M43/C4: rincón de gimnasio REUBICADO en el jardín (tapete obj_gimnasio,
+         *  espalderas, rack de discos, pesas y la pelota con física). */
+        function construirGimCasa(grupo) {
+            const dx = GIM_X - 0.7, dz = GIM_Z - 0.6; // respecto al cuarto viejo
+            const tapete = new THREE.Mesh(
+                new THREE.BoxGeometry(1.35, 0.035, 0.95),
+                new THREE.MeshLambertMaterial({ map: texTapete() })
+            );
+            tapete.position.set(GIM_X, 0.018, GIM_Z);
+            tapete.receiveShadow = true;
+            tapete.name = 'obj_gimnasio';
+            grupo.add(tapete);
+            const espX = -0.55 + dx;
+            for (const lado of [-1, 1]) {
+                const montanteGim = caja(0.06, 1.6, 0.06, mat(0x9a7b5f));
+                montanteGim.position.set(espX + lado * 0.28, 0.85, -2.12 + dz);
+                sombra(montanteGim); grupo.add(montanteGim);
+            }
+            for (let r = 0; r < 6; r++) {
+                const travesanio = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.022, 0.022, 0.56, 8), mat(0xb8905c));
+                travesanio.rotation.z = Math.PI / 2;
+                travesanio.position.set(espX, 0.3 + r * 0.24, -2.12 + dz);
+                grupo.add(travesanio);
+            }
+            const toallaMat = mat(0x9fd4c9);
+            const toallaA = caja(0.28, 0.34, 0.02, toallaMat);
+            toallaA.position.set(espX + 0.12, 0.92, -2.06 + dz);
+            toallaA.rotation.x = 0.12;
+            grupo.add(toallaA);
+            const toallaB = caja(0.28, 0.3, 0.02, toallaMat);
+            toallaB.position.set(espX + 0.12, 0.9, -2.16 + dz);
+            toallaB.rotation.x = -0.14;
+            grupo.add(toallaB);
+            const rackX = GIM_X + 1.05, rackZ = GIM_Z + 0.1;
+            for (const lado of [-1, 1]) {
+                const pieRack = caja(0.08, 0.3, 0.3, mat(0x4a4f58));
+                pieRack.position.set(rackX + lado * 0.3, 0.15, rackZ);
+                sombra(pieRack); grupo.add(pieRack);
+            }
+            const barraGim = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.9, 10), mat(0xb9c0c8));
+            barraGim.rotation.z = Math.PI / 2;
+            barraGim.position.set(rackX, 0.36, rackZ);
+            grupo.add(barraGim);
+            for (const lado of [-1, 1]) {
+                for (const fuera of [0.36, 0.43]) {
+                    const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.05, 16), mat(0x33383f));
+                    disco.rotation.z = Math.PI / 2;
+                    disco.position.set(rackX + lado * fuera, 0.36, rackZ);
+                    grupo.add(disco);
+                }
+            }
+            const pesas = [[-0.7 + dx, 1.05 + dz, 0.1], [-0.42 + dx, 1.1 + dz, 0.08]];
+            for (const kp of pesas) {
+                const bola = new THREE.Mesh(new THREE.SphereGeometry(kp[2], 12, 10), mat(0x3f6f7a));
+                bola.position.set(kp[0], kp[2] + 0.02, kp[1]);
+                sombra(bola); grupo.add(bola);
+                const asa = new THREE.Mesh(
+                    new THREE.TorusGeometry(kp[2] * 0.7, 0.02, 8, 14, Math.PI), mat(0x355f68));
+                asa.position.set(kp[0], kp[2] * 2 + 0.02, kp[1]);
+                grupo.add(asa);
+            }
+            const botella = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.22, 10), mat(0x9fd4c9));
+            botella.position.set(1.3 + dx, 0.13, 1.15 + dz);
+            sombra(botella); grupo.add(botella);
+            // M7: PELOTA con física real — ahora vive junto al tapete del jardín.
+            mundoPelota = new THREE.Mesh(
+                new THREE.SphereGeometry(pelotaFis.r, 16, 12),
+                new THREE.MeshLambertMaterial({ color: 0xcf8f6f })
+            );
+            mundoPelota.position.set(GIM_X + 0.2, pelotaFis.r, GIM_Z + 0.75);
+            sombra(mundoPelota);
+            mundoPelota.name = 'obj_pelota';
+            grupo.add(mundoPelota);
+        }
+        cargarCasaM43(g);
+        return g;
 
         // ── Piso de madera (textura procedural con vetas y juntas) ──
         const suelo = new THREE.Mesh(
@@ -2955,13 +3173,21 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         if (enGim) {
             tx = CAM_GIM.x; ty = CAM_GIM.y; tz = CAM_GIM.z;
         } else {
-            // M13: el objetivo de la órbita es el dormitorio o la sala.
-            if (modoVista === 'sala') { tgtX = CAM_SALA.x; tgtY = CAM_SALA.y; tgtZ = CAM_SALA.z; }
+            // M43: el objetivo de la órbita es la zona activa de la CASA.
+            const zc = ZONAS_CASA[modoVista];
+            // M13 legado: el dormitorio o la sala del cuarto viejo (inerte).
+            if (zc) { tgtX = zc.tgt.x; tgtY = zc.tgt.y; tgtZ = zc.tgt.z; }
+            else if (modoVista === 'sala') { tgtX = CAM_SALA.x; tgtY = CAM_SALA.y; tgtZ = CAM_SALA.z; }
             const c = Math.cos(MUNDO_CAM.pitch);
             tx = tgtX + Math.sin(MUNDO_CAM.yaw) * c * MUNDO_CAM.radio;
             ty = tgtY + Math.sin(MUNDO_CAM.pitch) * MUNDO_CAM.radio;
             tz = tgtZ + Math.cos(MUNDO_CAM.yaw) * c * MUNDO_CAM.radio;
-            if (modoVista === 'sala') {
+            if (zc) {
+                // La cámara no sale de la planta ni se clava en el suelo.
+                tx = Math.max(zc.lim.minX - 1.5, Math.min(zc.lim.maxX + 1.5, tx));
+                ty = Math.max(zc.piso + 0.45, Math.min(zc.piso + 6, ty));
+                tz = Math.max(zc.lim.minZ - 1.5, Math.min(zc.lim.maxZ + 1.5, tz));
+            } else if (modoVista === 'sala') {
                 tx = Math.max(-1.45, Math.min(3.05, tx));
                 ty = Math.max(0.5, Math.min(2.72, ty));
                 tz = Math.max(-6.35, Math.min(-2.45, tz));
@@ -3098,7 +3324,8 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
                 cuerpo.paseoEspera += delta;
                 if (cuerpo.paseoEspera >= PASEO_ESPERAS[cuerpo.paseoI % PASEO_ESPERAS.length]) {
                     cuerpo.paseoEspera = 0;
-                    const listaP = (modoVista === 'sala' && puertaAbierta) ? SALA_PASEO_PUNTOS : PASEO_PUNTOS;
+                    const zp = ZONAS_CASA[modoVista];
+                    const listaP = zp ? zp.paseo : ((modoVista === 'sala' && puertaAbierta) ? SALA_PASEO_PUNTOS : PASEO_PUNTOS);
                     const p = listaP[cuerpo.paseoI % listaP.length];
                     cuerpo.paseoI += 1;
                     caminataHacia(p[0], p[1]);
@@ -3255,7 +3482,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     /** M6: postura visible por etapa corporal (raíz; nunca huesos). */
     function aplicarPosturaCuerpo(raiz) {
         const ec = cuerpo.etapaCorporal;
-        raiz.position.y = 0;                       // NUNCA bajo del piso
+        raiz.position.y = MUNDO_PISO;              // suelo de la zona (NUNCA bajo del piso)
         raiz.scale.set(1, ESCALA_ETAPA[ec], 1);
         raiz.rotation.x = INCLINACION_ETAPA[ec];
         raiz.rotation.z = 0;
@@ -3521,7 +3748,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         caminata.alLlegar = null;
         caminata.estado = 'quieta';
         if (currentVrm) {
-            currentVrm.scene.position.y = 0;
+            currentVrm.scene.position.y = MUNDO_PISO;
             currentVrm.scene.rotation.y = initialAvatarYaw;
             currentVrm.scene.rotation.x = INCLINACION_ETAPA[cuerpo.etapaCorporal];
             aplicarPosturaCuerpo(currentVrm.scene);
@@ -3863,26 +4090,22 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
     };
 
     // M13: acceso caminable a la sala y cámara de la segunda habitación.
-    function setSalaCamDefault() { MUNDO_CAM.yaw = 0.45; MUNDO_CAM.pitch = 0.36; MUNDO_CAM.radio = 3.8; }
-    function setBedCamDefault() { MUNDO_CAM.yaw = MUNDO_CAM_DEF.yaw; MUNDO_CAM.pitch = MUNDO_CAM_DEF.pitch; MUNDO_CAM.radio = MUNDO_CAM_DEF.radio; }
+    function setSalaCamDefault() { const z = ZONAS_CASA.sala; MUNDO_CAM.yaw = z.cam.yaw; MUNDO_CAM.pitch = z.cam.pitch; MUNDO_CAM.radio = z.cam.radio; }
+    function setBedCamDefault() { const z = ZONAS_CASA.dormitorio; MUNDO_CAM.yaw = z.cam.yaw; MUNDO_CAM.pitch = z.cam.pitch; MUNDO_CAM.radio = z.cam.radio; }
     function updateSalaBtn() {
         const b = document.getElementById('btn-sala');
         if (b) b.textContent = modoVista === 'sala' ? 'VOLVER AL CUARTO' : 'IR A LA SALA';
     }
+    // M43: la puerta del fondo ya no conecta cuartos: conecta la SALA de la
+    // casa con MI CUARTO (arriba). Misma planta → camina; cambia de planta →
+    // teletransporte con aviso (la casa tiene dos niveles reales).
     function salaWalkIn() {
         puertaAbierta = true; syncCajasPuerta();
-        caminataHacia(2.6, -1.5, () => caminataHacia(2.72, -2.75, () =>
-            caminataHacia(1.3, -3.7, () => { modoVista = 'sala'; setSalaCamDefault(); updateSalaBtn(); hudPinta('ESTOY EN LA SALA', true); })));
+        irAZona('sala');
     }
     function salaWalkOut() {
-        caminataHacia(2.72, -2.75, () => caminataHacia(2.5, -1.0, () =>
-            caminataHacia(0, 0, () => {
-                modoVista = 'dormitorio'; setBedCamDefault(); updateSalaBtn();
-                puertaAbierta = false; syncCajasPuerta();
-                const grp = mundoGrupo && mundoGrupo.getObjectByName('obj_puerta');
-                if (grp) cuerpo.react = { kind: 'puerta', t: 0, dur: 0.8, desde: grp.rotation.y, hasta: 0, fin: () => { grp.userData.abierto = false; } };
-                hudPinta('VOLVÍ AL DORMITORIO', true);
-            })));
+        puertaAbierta = false; syncCajasPuerta();
+        irAZona('dormitorio');
     }
     window.__toggleSala = function() {
         if (!mundoOn) window.setMundo(true);
@@ -3903,9 +4126,8 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         return modoVista;
     };
     window.__vistaSala = function(on) {
-        modoVista = on ? 'sala' : 'dormitorio';
-        if (on) setSalaCamDefault(); else setBedCamDefault();
-        updateSalaBtn(); return modoVista;
+        entrarZonaCasa(on ? 'sala' : 'dormitorio');
+        return modoVista;
     };
     window.__fotoPuerta = function(abrir) {
         const grp = mundoGrupo && mundoGrupo.getObjectByName('obj_puerta');
@@ -4827,7 +5049,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             breathTimer   += delta;
             idleSwayTimer += delta;
             if (currentVrm.scene)
-                currentVrm.scene.position.y = Math.sin(breathTimer * 0.8) * 0.008;
+                currentVrm.scene.position.y = MUNDO_PISO + Math.sin(breathTimer * 0.8) * 0.008;
             if (idleSwayTimer >= 3.0) {
                 idleSwayTimer = 0;
                 idleSwayTarget = (Math.random() - 0.5) * 0.06;
@@ -6966,6 +7188,8 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             camera.lookAt(0, CAM_MUNDO.lookY, 0);
             caminata.estado = 'quieta';
             caminata.espera = 2;
+            // M43: ella te recibe en LA SALA de la casa (zona por defecto).
+            entrarZonaCasa('sala', true);
             // M7: nada de clips importados en su mundo — si había uno, se corta.
             if (vrma.activo) detenerVrma(true);
             // M6.1: pide su nivel/etapa REALES (si no, el motor quedaría
@@ -7004,6 +7228,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             caminata.alLlegar = null;
             caminata.estado = 'quieta';
             mundoLuzManual = null;
+            MUNDO_PISO = 0; // M43: fuera de la casa vuelve el suelo del chat
             // M6.1: nada de escala/inclinación fuera de su mundo.
             if (currentVrm) {
                 currentVrm.scene.scale.set(1, 1, 1);
@@ -7041,9 +7266,14 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
                 x: Math.round(currentVrm.scene.position.x * 100) / 100,
                 z: Math.round(currentVrm.scene.position.z * 100) / 100
             } : null,
-            dentroDeLimites: !currentVrm ||
-                (Math.abs(currentVrm.scene.position.x) <= MUNDO_LIMITE_X + 0.1 &&
-                 Math.abs(currentVrm.scene.position.z) <= MUNDO_LIMITE_Z + 0.1),
+            dentroDeLimites: !currentVrm || (function() {
+                const z = ZONAS_CASA[modoVista];
+                if (!z) return Math.abs(currentVrm.scene.position.x) <= MUNDO_LIMITE_X + 0.1 &&
+                    Math.abs(currentVrm.scene.position.z) <= MUNDO_LIMITE_Z + 0.1;
+                const p = currentVrm.scene.position;
+                return p.x >= z.lim.minX - 0.1 && p.x <= z.lim.maxX + 0.1 &&
+                       p.z >= z.lim.minZ - 0.1 && p.z <= z.lim.maxZ + 0.1;
+            })(),
             // M2: la misión es MEDIBLE: meta, hecho y unidad a la vista.
             gimnasio: juego.gim.estado(),
             gimFase: juego.fase,
@@ -7075,6 +7305,9 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         if (!mundoOn) window.setMundo(true);
         const r = juego.gim.iniciar(String(tipo || ''), Number(meta) || 0);
         if (!r.ok) return r;
+        // M43: el gimnasio vive en el JARDÍN de la casa (C4): la zona cambia
+        // antes de caminar para que la cámara la siga hasta el tapete.
+        if (mundoOn) entrarZonaCasa('jardin', true);
         juego.fase = 'yendo';
         juego.tiempo = 0;
         juego.ciclo = 0;
