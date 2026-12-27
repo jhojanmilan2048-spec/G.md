@@ -2306,6 +2306,19 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(vm.includes('PerfilMusical.resumen(getApplication())') &&
         vm.includes('java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)'),
         'M45-r2: «¿qué sabes de mi música?» responde con datos reales (acentos normalizados)');
+    // ── M45-r3 (27/12): «me llamo X» anotaba el NOMBRE como gusto musical ──
+    // «llamo» contiene «amo» sin límite de palabra → el verbo matcheaba
+    // dentro del nombre. R3: lookaround en los verbos + el flujo del nombre
+    // gana SIEMPRE + tu nombre nunca es un gusto.
+    ok(vm.includes('(?<![a-záéíóúñü])(?:me\\s+encanta(?:n)?|me\\s+fascina|me\\s+gusta(?:s)?|amo)') &&
+        vm.includes('(?<![a-záéíóúñü])(?:odio|detesto|no\\s+soporto|no\\s+me\\s+gusta)') &&
+        vm.includes('substringBefore(" y ")'),
+        'M45-r3: verbos de gusto/odio con límite de palabra (llamo≠amo) y1 cosa por enseñanza');
+    ok(vm.includes('if (RE_NOMBRE_USUARIO.containsMatchIn(texto)) return null'),
+        'M45-r3: «no me llamo X» jamás anota gustos (el flujo del nombre gana)');
+    ok(vm.includes('limpio.equals(TsunderePersonality.nombreUsuario, ignoreCase = true)') &&
+        vm.includes('limpio.equals(TsunderePersonality.ASSISTANT_NAME, ignoreCase = true)'),
+        'M45-r3: tu nombre y «Marionett» no pueden ser gustos musicales');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

@@ -2662,14 +2662,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             """que\s+sabes\s+de\s+mi\s+musica)""",
         RegexOption.IGNORE_CASE
     )
+    // M45-r3: límites de palabra REALES con lookaround (el \b de Java es
+    // ASCII y con «á» falla) — antes «llamo» contenía «amo» como substring
+    // y «me llamo X» / «no me llamo X» anotaba el NOMBRE como gusto musical.
     private val RE_ODIO_MUSICAL = Regex(
-        """(?:odio|detesto|no\s+soporto|no\s+me\s+gusta)\s+(?:el\s+|la\s+|los\s+|las\s+)?""" +
+        """(?<![a-záéíóúñü])(?:odio|detesto|no\s+soporto|no\s+me\s+gusta)\s+(?:el\s+|la\s+|los\s+|las\s+)?""" +
             """([a-záéíóúñü0-9' ]{2,40})""",
         RegexOption.IGNORE_CASE
     )
     private val RE_GUSTO_MUSICAL = Regex(
-        """(?:me\s+encanta(?:n)?|me\s+fascina|me\s+gusta(?:s)?|amo)\s+(?:el\s+|la\s+|los\s+|las\s+)?""" +
-            """([a-záéíóúñü0-9' ]{2,40})""",
+        """(?<![a-záéíóúñü])(?:me\s+encanta(?:n)?|me\s+fascina|me\s+gusta(?:s)?|amo)\s+""" +
+            """(?:el\s+|la\s+|los\s+|las\s+)?([a-záéíóúñü0-9' ]{2,40})""",
         RegexOption.IGNORE_CASE
     )
     // Capturas que NO son un gusto/odio musical («no me gusta verte así»).
@@ -2703,6 +2706,9 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // reglas comparan sin tildes, como el resto de las políticas).
         val bajo = java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)
             .replace(Regex("\\p{M}+"), "").lowercase(java.util.Locale.ROOT)
+        // M45-r3: si el mensaje habla del NOMBRE («me llamo…», «no me
+        // llamo…»), es del flujo del nombre — jamás se enseña un gusto con él.
+        if (RE_NOMBRE_USUARIO.containsMatchIn(texto)) return null
         if (RE_PERFIL_MUSICAL.containsMatchIn(bajo)) {
             return PerfilMusical.resumen(getApplication())
         }
@@ -2710,8 +2716,14 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             ?: primeraEnsenanzaMusical(RE_GUSTO_MUSICAL, texto, like = true))
             ?: return null
         val limpio = ensenanza.first.trim().trimEnd('.', '!', '?', ',', ';').trim()
+            // M45-r3: una sola cosa por enseñanza — «odio el reguetón y la
+            // cumbia» anota «Reguetón», no la frase entera.
+            .substringBefore(" y ").substringBefore(" ni ").trim()
         if (limpio.length < 3 || limpio.length > 40 || limpio.split(' ').size > 4) return null
         if (NO_MUSICA_INICIO.any { limpio.lowercase(java.util.Locale.ROOT).startsWith(it.trim()) }) return null
+        // M45-r3: tu nombre y el de ella NO son gustos musicales.
+        if (limpio.equals(TsunderePersonality.nombreUsuario, ignoreCase = true) ||
+            limpio.equals(TsunderePersonality.ASSISTANT_NAME, ignoreCase = true)) return null
         PerfilMusical.fijarGusto(getApplication(), limpio, ensenanza.second)
         val bonito = limpio.replaceFirstChar { it.uppercase(java.util.Locale.ROOT) }
         return if (ensenanza.second)
