@@ -103,20 +103,20 @@ class MusicReactionController(
                 aplicar(cancion)
             }
         }
-        // Latido: mientras el avatar baila, se re-consultan las sesiones de
-        // música cada 2,5 s DESDE la app, sin depender del servicio de
-        // notificaciones. HyperOS y otros fabricantes matan ese servicio sin
-        // avisar y su sondeo muere con él: la música paraba y el avatar seguía
-        // bailando para siempre. `sincronizarSesiones` publica en el mismo
-        // StateFlow, así que si algo cambió, el `collect` de arriba lo aplica;
-        // si no cambió nada, el flujo lo descarta y no se repite trabajo.
+        // Latido: re-consulta las sesiones de música cada 2,5 s DESDE la app,
+        // sin depender del servicio de notificaciones. HyperOS y otros
+        // fabricantes matan ese servicio sin avisar y su sondeo muere con él.
+        // M45-r4: el latido es INCONDICIONAL — antes solo sincronizaba si ya
+        // estaba bailando, y eso creaba un callejón sin salida: la música
+        // empezaba con ella quieta → no sincronizaba → nunca se enteraba de
+        // que sonaba algo (el usuario lo vivió: solo bailaba al abrir el
+        // panel, porque refresh() sincroniza a mano). Ahora es la misma vía
+        // del panel, automatizada: si nada cambió, el StateFlow descarta el
+        // valor igual y no se repite trabajo.
         scope.launch {
             while (true) {
                 kotlinx.coroutines.delay(LATIDO_MS)
-                val estado = _state.value
-                if (estado.dancing || estado.usaAnimacion || estado.party) {
-                    NowPlayingWatcher.sincronizarSesiones(context)
-                }
+                NowPlayingWatcher.sincronizarSesiones(context)
             }
         }
     }

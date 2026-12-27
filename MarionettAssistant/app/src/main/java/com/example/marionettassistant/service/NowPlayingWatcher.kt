@@ -91,6 +91,11 @@ class NowPlayingWatcher : NotificationListenerService() {
         stopPolling()
         publicar(null)
         _nowPlaying.value = null
+        // M45-r4: HyperOS mata el vínculo sin avisar; sin esto, el sondeo
+        // moría para siempre hasta reabrir la app. `pedirReconexion` ya
+        // comprueba el permiso y que no esté conectado; si el sistema
+        // rebindea, onListenerConnected reanuda el sondeo solo.
+        pedirReconexion(this)
     }
 
     override fun onDestroy() {

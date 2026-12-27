@@ -2319,6 +2319,19 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(vm.includes('limpio.equals(TsunderePersonality.nombreUsuario, ignoreCase = true)') &&
         vm.includes('limpio.equals(TsunderePersonality.ASSISTANT_NAME, ignoreCase = true)'),
         'M45-r3: tu nombre y «Marionett» no pueden ser gustos musicales');
+    // ── M45-r4 (27/12): «ya no baila cuando suena la música» — callejón del
+    //    latido: solo sincronizaba si YA bailaba; si la música empezaba con
+    //    ella quieta, jamás se enteraba (HyperOS mata el servicio y su sondeo).
+    const mrc = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/avatar/MusicReactionController.kt'),
+        'utf8'
+    );
+    ok(mrc.includes('el latido es INCONDICIONAL') &&
+        !mrc.includes('if (estado.dancing || estado.usaAnimacion || estado.party) {'),
+        'M45-r4: el latido sincroniza SIEMPRE (antes solo si ya bailaba = callejón)');
+    ok(watcher.includes('pedirReconexion(this)') &&
+        watcher.includes('M45-r4: HyperOS mata el vínculo'),
+        'M45-r4: al desconectar el servicio pide rebindeo (el sondeo se reanuda solo)');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
