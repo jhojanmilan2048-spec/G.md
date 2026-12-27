@@ -2269,6 +2269,43 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(vm.includes('Buenos días, ${TsunderePersonality.nombreUsuario}') &&
         vm.includes('¡Feliz cumpleaños, ${TsunderePersonality.nombreUsuario}!'),
         'M45-r1: saludos proactivos y cumpleaños con el nombre vigente');
+    // ── M45-r2 (27/12): perfil musical — historial de Mochy, gustos y odios,
+    // «aleatorio» desde TU historial sin lo que detestas ──
+    const perfil = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/PerfilMusical.kt'),
+        'utf8'
+    );
+    const watcher = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/service/NowPlayingWatcher.kt'),
+        'utf8'
+    );
+    ok(perfil.includes('fun registrar(') && perfil.includes('fun historial(') &&
+        perfil.includes('fun fijarGusto(') && perfil.includes('fun esOdiado(') &&
+        perfil.includes('fun elegirAleatorio(') && perfil.includes('fun resumen(') &&
+        perfil.includes('MAX_HISTORIAL = 200'),
+        'M45-r2: PerfilMusical — historial (máx200) + gustos/odios + aleatorio propio');
+    ok(watcher.includes('apuntarEnPerfil(np, this)') &&
+        watcher.includes('apuntarEnPerfil(np, context)') &&
+        watcher.includes('PerfilMusical.registrar(context, np.title, np.artist)'),
+        'M45-r2: el watcher apunta lo que suena (sondeo y a demanda)');
+    ok(perfil.includes('10 * 60_000L'),
+        'M45-r2: dedup de10 minutos — el sondeo no infla el conteo');
+    ok(vm.includes('interpretarPerfilMusical(original)?.let { return it }') &&
+        vm.indexOf('interpretarPerfilMusical(original)') <
+            vm.indexOf('interpretarOrdenDeMusica(original)'),
+        'M45-r2: el perfil musical se procesa ANTES que las órdenes de música');
+    ok(vm.includes('CONSULTAS_ALEATORIAS') &&
+        vm.includes('PerfilMusical.elegirAleatorio(getApplication())'),
+        'M45-r2: «aleatoria/random» elige del historial propio');
+    ok(vm.includes('PerfilMusical.esOdiado(getApplication(), consulta)') &&
+        vm.includes('elige otra cosa y te la pongo'),
+        'M45-r2: lo enseñado como odio NO se reproduce (ni pedido a la letra)');
+    ok(vm.includes('RE_ODIO_MUSICAL') && vm.includes('RE_GUSTO_MUSICAL') &&
+        vm.includes('PerfilMusical.fijarGusto(getApplication(), limpio, ensenanza.second)'),
+        'M45-r2: «odio X» / «me gusta X» queda anotado en el perfil');
+    ok(vm.includes('PerfilMusical.resumen(getApplication())') &&
+        vm.includes('java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)'),
+        'M45-r2: «¿qué sabes de mi música?» responde con datos reales (acentos normalizados)');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

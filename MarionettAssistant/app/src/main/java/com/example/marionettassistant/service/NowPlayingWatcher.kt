@@ -17,6 +17,7 @@ import com.example.marionettassistant.domain.music.NowPlaying
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.example.marionettassistant.data.local.PerfilMusical
 
 /**
  * NowPlayingWatcher.kt
@@ -30,7 +31,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * notificaciones; nunca se pide por sorpresa y la app funciona igual sin ello.
  *
  * Lo que se lee es solo: paquete, título, artista y si está reproduciendo. **No
- * se lee el contenido de las notificaciones** ni se guarda nada en disco.
+ * se lee el contenido de las notificaciones**. M45-r2: de lo que SUENA se
+ * apunta título/artista/fecha en el perfil musical (`PerfilMusical`, máximo200
+ * pistas) para gustos, odios y el «aleatorio» propio — nada de audio ni texto.
  *
  * **Hay dos caminos, y esto es importante:**
  *
@@ -105,7 +108,9 @@ class NowPlayingWatcher : NotificationListenerService() {
     private fun refresh() {
         val activa = leerSesionActiva(this)
         publicar(activa)
-        _nowPlaying.value = activa?.let { leerNowPlaying(it) }
+        val np = activa?.let { leerNowPlaying(it) }
+        _nowPlaying.value = np
+        apuntarEnPerfil(np, this)
     }
 
     companion object {
@@ -113,6 +118,10 @@ class NowPlayingWatcher : NotificationListenerService() {
         private const val POLL_INTERVAL_MS = 1_500L
 
         private val _nowPlaying = MutableStateFlow<NowPlaying?>(null)
+
+        // M45-r2: la última pista apuntada al perfil (para no re-apuntar cada1,5 s).
+        @Volatile private var ultimaClavePerfil: String? = null
+        @Volatile private var ultimaClavePerfilMs = 0L
 
         /** F5: el último aviso clasificado. La marca de tiempo distingue repetidos. */
         data class Aviso(val tipo: String, val enMs: Long)
@@ -170,8 +179,28 @@ class NowPlayingWatcher : NotificationListenerService() {
             if (!isPermissionGranted(context)) return false
             val activa = leerSesionActiva(context)
             publicar(activa)
-            _nowPlaying.value = activa?.let { leerNowPlaying(it) }
+            val np = activa?.let { leerNowPlaying(it) }
+            _nowPlaying.value = np
+            apuntarEnPerfil(np, context)
             return true
+        }
+
+        /**
+         * M45-r2: apunta lo que SUENA en el perfil musical (título/artista/
+         * fecha; máximo200 pistas). Solo metadatos de MediaSession — nunca
+         * audio ni contenido de notificaciones. La MISMA pista que sigue
+         * sonando no se re-apunta durante10 minutos (el sondeo corre cada
+         * 1,5 s; el dedup fino lo hace `PerfilMusical.registrar`).
+         */
+        private fun apuntarEnPerfil(np: NowPlaying?, context: Context) {
+            if (np == null || !np.isPlaying) return
+            val clave = (np.artist.orEmpty() + "|" + np.title.orEmpty())
+                .lowercase(java.util.Locale.ROOT)
+            val ahora = System.currentTimeMillis()
+            if (clave == ultimaClavePerfil && ahora - ultimaClavePerfilMs < 10 * 60_000L) return
+            ultimaClavePerfil = clave
+            ultimaClavePerfilMs = ahora
+            PerfilMusical.registrar(context, np.title, np.artist)
         }
 
         /**

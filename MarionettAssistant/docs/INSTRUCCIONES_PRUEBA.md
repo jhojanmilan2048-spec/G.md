@@ -1010,6 +1010,8 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 13. Si algo falla: `adb logcat -s chromium:D` muestra los avisos `[Avatar] camara/bucle/dibujo` y `[M44]`; `adb logcat -s AvatarView:I` muestra `setOrientacion` y `onMundoEstado`.
 14. **M45-r1 — tu nombre**: escríbele «no me llamo Jhojan, me llama Milan» → debe confirmar anotado. Cierra y reabre la app y pregunta «cómo me llamo» → debe SEGUIR diciendo Milan (queda guardado). Un «no me llamo X» sin dar otro nombre no cambia nada.
 15. **M45-r1 — música**: «reproduce ado» → «Buscando «ado» en la música… si en unos segundos no suena nada, el reproductor no encontró nada»: el reproductor (Mochy-Music/Spotify) se abre con la búsqueda; si no suena, no encontró nada (ahora te lo dice).
+16. **M45-r2 — enseña tus gustos**: escucha algo en Mochy-Music un rato (con el acceso a notificaciones activo — se apunta solo). Luego: «me gusta Ado», «odio el reguetón» → anota y responde en su voz. Consulta «¿qué sabes de mi música?» → top de lo más escuchado, última pista, gustos y NUNCA.
+17. **M45-r2 — aleatorio tuyo**: «reproduce música aleatoria» → elige del historial propio y anuncia «De TU historial: «X» de Y». El reguetón enseñado como odio NO sale ahí; y si pides «reproduce reguetón» a la letra, te lo niega. Sin historial (nada apuntado aún) lo dice y pide que le enseñes un gusto.
 
 ## M43 · Casa + 277 animaciones (v1.64.89)
 

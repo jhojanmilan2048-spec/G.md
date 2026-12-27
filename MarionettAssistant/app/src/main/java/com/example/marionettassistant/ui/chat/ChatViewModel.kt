@@ -12,6 +12,7 @@ import com.example.marionettassistant.AppDatabase
 import com.example.marionettassistant.MemoriaIA
 import com.example.marionettassistant.core.personality.ContextoPrompt
 import com.example.marionettassistant.core.personality.TsunderePersonality
+import com.example.marionettassistant.data.local.PerfilMusical
 import com.example.marionettassistant.data.local.CofreStore
 import com.example.marionettassistant.data.local.HechosStore
 import com.example.marionettassistant.data.local.MemoriaAfectiva
@@ -2648,6 +2649,77 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         return "$nombre. Vale, anotado: para mí eres $nombre desde ahora. No se me olvida, así que no hace falta que me lo repitas."
     }
 
+    // ── M45-r2: perfil musical — gustos, odios e historial real ──────
+    // «Reproduce música aleatoria» la elegía el REPRODUCTOR y metió
+    // reguetón que detestas. Ahora: lo que suena se apunta (historial de
+    // PerfilMusical vía NowPlayingWatcher), lo que amas/odias queda
+    // anotado en el chat, el aleatorio sale de TU historial sin lo odiado
+    // y lo odiado no se reproduce ni pedido a la letra.
+    private val RE_PERFIL_MUSICAL = Regex(
+        """(?:mis\s+gustos\s+musicales|mi\s+historial\s+de\s+musica|""" +
+            """que\s+he\s+escuchado(?:\s+ultimamente|\s+últimamente)?|""" +
+            """que\s+musica\s+(?:me\s+gusta|odio|escucho)|""" +
+            """que\s+sabes\s+de\s+mi\s+musica)""",
+        RegexOption.IGNORE_CASE
+    )
+    private val RE_ODIO_MUSICAL = Regex(
+        """(?:odio|detesto|no\s+soporto|no\s+me\s+gusta)\s+(?:el\s+|la\s+|los\s+|las\s+)?""" +
+            """([a-záéíóúñü0-9' ]{2,40})""",
+        RegexOption.IGNORE_CASE
+    )
+    private val RE_GUSTO_MUSICAL = Regex(
+        """(?:me\s+encanta(?:n)?|me\s+fascina|me\s+gusta(?:s)?|amo)\s+(?:el\s+|la\s+|los\s+|las\s+)?""" +
+            """([a-záéíóúñü0-9' ]{2,40})""",
+        RegexOption.IGNORE_CASE
+    )
+    // Capturas que NO son un gusto/odio musical («no me gusta verte así»).
+    private val NO_MUSICA_INICIO = listOf(
+        "que ", "cuando ", "como ", "porque ", "verte", "verme", "si ", "se me",
+        "esta app", "la app", "tú ", "tu ", "hagas", "sea ", "mientas", "diga"
+    )
+    /** «aleatoria/aleatorio/random/cualquier cosa» como ÚNICA consulta. */
+    private val CONSULTAS_ALEATORIAS = setOf("aleatoria", "aleatorio", "random", "cualquier cosa")
+
+    /** Primer match cuyo contexto no sea una negación ni una frase ajena. */
+    private fun primeraEnsenanzaMusical(re: Regex, texto: String, like: Boolean): Pair<String, Boolean>? {
+        for (m in re.findAll(texto)) {
+            val previo = texto.substring(maxOf(0, m.range.first - 3), m.range.first)
+                .lowercase(java.util.Locale.ROOT)
+            // «no me gusta X» ya matchea su propio patrón (odio); para el de
+            // gusto hay que saltarse el «no …» que lo precede.
+            if (like && (previo.endsWith("no ") || previo.endsWith(" no"))) continue
+            return m.groupValues[1].trim() to like
+        }
+        return null
+    }
+
+    /**
+     * M45-r2: enseña gustos/odios («me gusta Ado», «odio el reguetón»),
+     * contesta el perfil («¿qué sabes de mi música?») y devuelve `null`
+     * si el mensaje no es de este flujo.
+     */
+    private fun interpretarPerfilMusical(texto: String): String? {
+        // Normaliza acentos: «qué música odio» → «que musica odio» (las
+        // reglas comparan sin tildes, como el resto de las políticas).
+        val bajo = java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase(java.util.Locale.ROOT)
+        if (RE_PERFIL_MUSICAL.containsMatchIn(bajo)) {
+            return PerfilMusical.resumen(getApplication())
+        }
+        val ensenanza = (primeraEnsenanzaMusical(RE_ODIO_MUSICAL, texto, like = false)
+            ?: primeraEnsenanzaMusical(RE_GUSTO_MUSICAL, texto, like = true))
+            ?: return null
+        val limpio = ensenanza.first.trim().trimEnd('.', '!', '?', ',', ';').trim()
+        if (limpio.length < 3 || limpio.length > 40 || limpio.split(' ').size > 4) return null
+        if (NO_MUSICA_INICIO.any { limpio.lowercase(java.util.Locale.ROOT).startsWith(it.trim()) }) return null
+        PerfilMusical.fijarGusto(getApplication(), limpio, ensenanza.second)
+        val bonito = limpio.replaceFirstChar { it.uppercase(java.util.Locale.ROOT) }
+        return if (ensenanza.second)
+            "$bonito: anotado entre lo que te gusta. Cuando no sepas qué poner, el aleatorio sale de ahí."
+        else
+            "$bonito: anotado como NUNCA. El aleatorio sale de lo que escuchas y eso NO entra; y si lo pides a la letra, te lo voy a negar."
+    }
+
     /**
      * Si el mensaje es una orden de música, la ejecuta y devuelve la respuesta.
      * Si no lo es, devuelve `null` y el mensaje sigue su curso normal.
@@ -2656,6 +2728,31 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val sonando = NowPlayingWatcher.nowPlaying.value?.isPlaying == true
         val orden = MusicCommandPolicy.interpretarOrden(texto, sonando) ?: return null
         val consulta = orden.consulta
+
+        // M45-r2: el «aleatorio» sale de TU historial (el reproductor metió
+        // reguetón que detestas) y lo enseñado como odio NO se reproduce.
+        if (orden.accion == MusicCommandPolicy.Accion.REPRODUCIR && !consulta.isNullOrBlank()) {
+            val c = consulta.trim().lowercase(java.util.Locale.ROOT)
+            if (c in CONSULTAS_ALEATORIAS) {
+                val elegida = PerfilMusical.elegirAleatorio(getApplication())
+                if (elegida == null) {
+                    return "No tengo todavía nada tuyo para elegir: suena algo con Mochy abierto y lo apunto sola, o dime «me gusta X» y lo uso."
+                }
+                val objetivo = listOf(elegida.artista, elegida.titulo)
+                    .filter { it.isNotBlank() }.joinToString(" ")
+                val res = MusicControl.abrirReproduccion(getApplication(), objetivo)
+                return if (res == MusicControl.Resultado.OK) {
+                    val quien = if (elegida.artista.isNotBlank()) " de ${elegida.artista}" else ""
+                    "De TU historial: «${elegida.titulo}»$quien. Nada de lo que odias, tranquilo."
+                } else {
+                    "El reproductor no aceptó la búsqueda de «$objetivo». Puede que se haya cerrado."
+                }
+            }
+            if (PerfilMusical.esOdiado(getApplication(), consulta)) {
+                return "«$consulta» no. Tú me enseñaste que eso NO te gusta; elige otra cosa y te la pongo."
+            }
+        }
+
         val resultado = if (orden.accion == MusicCommandPolicy.Accion.REPRODUCIR &&
             !consulta.isNullOrBlank()
         ) {
@@ -2925,6 +3022,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // M45-r1 — NOMBRE DEL USUARIO: «no me llamo Jhojan, me llama Milan»
         // se fija y QUEDA; va antes que música/archivos (no es orden de app).
         interpretarCorreccionNombre(original)?.let { return it }
+
+        // M45-r2 — PERFIL MUSICAL: enseñar gustos/odios y consultas del
+        // historial («odio el reguetón» NO es una orden de reproducción).
+        interpretarPerfilMusical(original)?.let { return it }
 
         // v1.31 — La voz de Daniela: «instala tu voz», «usa tu voz nueva»,
         // «usa la voz del sistema», «prueba tu voz», «¿qué voz usas?».
