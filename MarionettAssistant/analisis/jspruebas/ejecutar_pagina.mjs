@@ -2332,6 +2332,25 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(watcher.includes('pedirReconexion(this)') &&
         watcher.includes('M45-r4: HyperOS mata el vínculo'),
         'M45-r4: al desconectar el servicio pide rebindeo (el sondeo se reanuda solo)');
+    // ── M45-r5 (27/12): el baile importado moría en segundos (una pieza rota
+    //    mataba la coreografía) y el programa solo giraba UNA base +2 remates
+    //    («3-4 bailes iguales» sin importar el género) ──
+    const coreo = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/avatar/CoreografiaDeBaile.kt'),
+        'utf8'
+    );
+    ok(html.includes('async function intentarPieza') &&
+        html.includes('intentarPieza(p, Number(bpm) || 0)') &&
+        html.includes('const ok = await intentarPieza(pieza, vrma.bpmObjetivo)'),
+        'M45-r5: el reject de una pieza rota se traduce a false y se salta (no mata la coreografía)');
+    ok(html.includes('c.fallosSeguidos') && !html.includes('c.transiciones < c.piezas.length * 3'),
+        'M45-r5: límite de FALLOS SEGUIDOS (las transiciones acumuladas agotaban el salto)');
+    ok(coreo.includes('MAX_BASES_EN_PROGRAMA') && coreo.includes('(inicio + i) % bases.size') &&
+        coreo.includes('M45-r5'),
+        'M45-r5: el programa ROTA por todas las bases (antes: una base +2 remates en bucle)');
+    ok(chat.includes('erroresBaileSeguidos') && chat.includes('erroresBaileSeguidos >= 3') &&
+        chat.includes('erroresBaileSeguidos = 0 // M45-r5'),
+        'M45-r5: un error de baile no descarta las animaciones de la sesión al primer golpe');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

@@ -6639,6 +6639,23 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             .finally(() => { c.avanzando = false; });
     }
 
+    // M45-r5: intenta una pieza y TRADUCE el reject a false. Antes un clip
+    // roto que RECHAZABA (carga/decode) subía por el await hasta el catch de
+    // lanzarSiguientePieza y mataba la coreografía entera: el baile importado
+    // duraba segundos y caía al procedural de «Baile y gestos» (queja del
+    // usuario del 27/12).
+    async function intentarPieza(pieza, bpmPieza) {
+        try {
+            return await reproducirVrma(
+                pieza.ruta, pieza.nombre || pieza.ruta, true,
+                bpmPieza, 'baile', pieza.vueltas || 1
+            );
+        } catch (e) {
+            console.warn('[Avatar] Pieza rota (reject): ' + (pieza.ruta || pieza.nombre));
+            return false;
+        }
+    }
+
     async function avanzarPieza() {
         const c = vrma.coreografia;
         c.indice++;
@@ -6649,14 +6666,17 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         const pieza = c.piezas[c.indice];
         if (!pieza) { c.activa = false; detenerVrma(); return; }
         c.transiciones++;
-        const ok = await reproducirVrma(
-            pieza.ruta, pieza.nombre || pieza.ruta, true,
-            vrma.bpmObjetivo, 'baile', pieza.vueltas || 1
-        );
+        const ok = await intentarPieza(pieza, vrma.bpmObjetivo);
         if (ok === false) {
-            // Una pieza que no carga no debe cortar el baile: se salta.
-            console.warn('[Avatar] Pieza descartada: ' + (pieza.ruta || pieza.nombre));
-            if (c.transiciones < c.piezas.length * 3) {
+            // M45-r5: una pieza que no carga se SALTA — por false O por reject.
+            // El límite es de FALLOS SEGUIDOS (una vuelta entera de piezas
+            // rotas), no de transiciones acumuladas: con remates de 0,33 s las
+            // transiciones agotaban el límite viejo en minutos y un único
+            // fallo acababa el baile importado para siempre.
+            c.fallosSeguidos = (c.fallosSeguidos || 0) + 1;
+            console.warn('[Avatar] Pieza descartada: ' + (pieza.ruta || pieza.nombre) +
+                ' (fallos seguidos: ' + c.fallosSeguidos + ')');
+            if (c.fallosSeguidos <= c.piezas.length) {
                 await avanzarPieza();
             } else {
                 c.activa = false;
@@ -6664,6 +6684,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             }
             return;
         }
+        c.fallosSeguidos = 0;
         // Mezcla corta entre piezas: 0,5 es suficiente para que no se note el
         // corte y no tan larga como para que el baile parezca borroso.
         vrma.entrando = 0.5;
@@ -7978,16 +7999,22 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         precargarPieza(0);
         precargarPieza(1);
 
-        const primera = c.piezas[0];
-        const ok = await reproducirVrma(
-            primera.ruta, primera.nombre, true,
-            Number(bpm) || 0, 'baile', primera.vueltas
-        );
-        if (ok === false) { c.activa = false; return false; }
+        // M45-r5: la primera pieza TAMBIÉN salta si está rota (false o reject):
+        // antes su fallo mataba todo y volvía el procedural en segundos.
+        c.fallosSeguidos = 0;
+        let primeraOk = false;
+        let saltos = 0;
+        while (!primeraOk && saltos < c.piezas.length) {
+            const p = c.piezas[c.indice % c.piezas.length];
+            primeraOk = await intentarPieza(p, Number(bpm) || 0);
+            if (!primeraOk) { c.indice++; saltos++; }
+        }
+        if (!primeraOk) { c.activa = false; return false; }
+        const sonando = c.piezas[c.indice % c.piezas.length];
         if (window.AndroidBridge && window.AndroidBridge.onVrmaStarted) {
             try {
                 window.AndroidBridge.onVrmaStarted(JSON.stringify({
-                    nombre: primera.nombre, coreografia: true, piezas: c.piezas.length
+                    nombre: sonando.nombre, coreografia: true, piezas: c.piezas.length
                 }));
             } catch (e) { /* noop */ }
         }

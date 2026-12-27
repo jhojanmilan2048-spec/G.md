@@ -1094,6 +1094,10 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     /** Clip que está sonando ahora mismo, para no reiniciarlo en cada refresco. */
     private var baileAnimadoActivo: String? = null
+
+    /** M45-r5: fallos de baile CONSECUTIVOS; solo 3 seguidos descartan las
+     *  animaciones de la sesión (antes 1 error las mataba para siempre). */
+    private var erroresBaileSeguidos = 0
     private var bpmAplicado = 0
 
     /**
@@ -1193,6 +1197,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
                 baileAnimadoActivo = programa.first().ruta
                 bpmAplicado = bpmClip
+                erroresBaileSeguidos = 0 // M45-r5: arrancó bien, el contador vuelve a cero
                 // El motivo lo pone el motor ('baile'): es lo que permite volver al
                 // baile procedural si el clip falla.
                 avatarController.bailarCoreografia(
@@ -1422,9 +1427,15 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     Toast.LENGTH_LONG
                 ).show()
                 if (motivo == "baile") {
+                    // M45-r5: el motor YA salta la pieza rota; aquí ya no se
+                    // descarta TODO por el primer error — solo tras 3 seguidos
+                    // se vuelve al procedural (protección anti-bucle).
+                    erroresBaileSeguidos++
                     baileAnimadoActivo = null
                     bpmAplicado = 0
-                    musicReactionController.descartarAnimaciones()
+                    if (erroresBaileSeguidos >= 3) {
+                        musicReactionController.descartarAnimaciones()
+                    }
                 }
             }
         }

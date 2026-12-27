@@ -1013,6 +1013,7 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 16. **M45-r2 — enseña tus gustos**: escucha algo en Mochy-Music un rato (con el acceso a notificaciones activo — se apunta solo). Luego: «me gusta Ado», «odio el reguetón» → anota y responde en su voz. Consulta «¿qué sabes de mi música?» → top de lo más escuchado, última pista, gustos y NUNCA.
 17. **M45-r2 — aleatorio tuyo**: «reproduce música aleatoria» → elige del historial propio y anuncia «De TU historial: «X» de Y». El reguetón enseñado como odio NO sale ahí; y si pides «reproduce reguetón» a la letra, te lo niega. Sin historial (nada apuntado aún) lo dice y pide que le enseñes un gusto.
 18. **M45-r4 — baile automático**: abre la app, deja el chat abierto y DALE PLAY desde Mochy-Music (sin abrir ningún panel) → en menos de3 segundos debe empezar a bailar sola (antes solo bailaba si abrías el panel de música). Si pausas la música, debe parar sola también.
+19. **M45-r5 — coreografía importada continua y variada**: con música sonando y clips importados, ella debe quedarse con los clips de baile importados (sin caer a los movimientos de fórmula a los segundos) y la cadena debe GIRAR por toda tu biblioteca de bailes (antes repetía una base +2 remates = 3-4 iguales). Si un clip está roto, se salta solo y sigue con los demás.
 
 ## M43 · Casa + 277 animaciones (v1.64.89)
 

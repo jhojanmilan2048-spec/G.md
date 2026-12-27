@@ -38,6 +38,8 @@ object CoreografiaDeBaile {
     const val REMATE_MAXIMO = 3.0
     /** Cuántas vueltas se le pide a la base antes de meter un remate. */
     const val VUELTAS_BASE = 2
+    /** M45-r5: techo de bases por programa (bibliotecas grandes). */
+    const val MAX_BASES_EN_PROGRAMA = 12
 
     /**
      * Separa los candidatos en bases y remates.
@@ -80,30 +82,29 @@ object CoreografiaDeBaile {
         val (bases, remates) = clasificar(candidatos)
         if (bases.isEmpty()) return emptyList()
 
-        val base = preferida?.let { ruta -> bases.firstOrNull { it.ruta == ruta } }
-            ?: bases[(aleatorio.coerceIn(0.0, 0.999999) * bases.size).toInt()
-                .coerceIn(0, bases.size - 1)]
-        val programa = mutableListOf(Pieza(base.ruta, VUELTAS_BASE))
-
-        // Sin remates, la coreografía es la base repitiéndose: sigue sirviendo,
-        // porque el motor la encadena consigo misma y no vuelve a reposo.
-        if (remates.isEmpty()) {
-            programa.add(Pieza(base.ruta, VUELTAS_BASE))
-            return programa
+        // M45-r5: ROTACIÓN — la elegida (aprobada del ensayo → por ritmo →
+        // azar) abre y el resto de bases entra en orden circular. Antes el
+        // programa era UNA base repetida y hasta 2 remates en bucle eterno:
+        // el usuario veía «3-4 bailes iguales» sin importar el género. Ahora
+        // el bucle recorre TODA la biblioteca (hasta MAX_BASES_EN_PROGRAMA;
+        // cada cambio de canción reprograma con otra apertura).
+        val inicio = bases.indexOfFirst { it.ruta == preferida }
+            .takeIf { it >= 0 }
+            ?: ((aleatorio.coerceIn(0.0, 0.999999) * bases.size).toInt()
+                .coerceIn(0, bases.size - 1))
+        val rotacion = List(minOf(bases.size, MAX_BASES_EN_PROGRAMA)) { i ->
+            bases[(inicio + i) % bases.size]
         }
-
-        // Dos remates distintos si se puede; si solo hay uno, se alterna.
-        val elegidos = if (remates.size == 1) {
-            listOf(remates[0], remates[0])
-        } else {
-            val primero = remates[(aleatorio.coerceIn(0.0, 0.999999) * remates.size).toInt()
-                .coerceIn(0, remates.size - 1)]
-            val segundo = remates.first { it.ruta != primero.ruta }
-            listOf(primero, segundo)
-        }
-        for (remate in elegidos) {
+        val programa = mutableListOf<Pieza>()
+        var remate = 0
+        for (base in rotacion) {
             programa.add(Pieza(base.ruta, VUELTAS_BASE))
-            programa.add(Pieza(remate.ruta, 1))
+            // Sin remates, la coreografía es la rotación sola: sigue sirviendo,
+            // porque el motor encadena piezas y nunca vuelve a reposo.
+            if (remates.isNotEmpty()) {
+                programa.add(Pieza(remates[remate % remates.size].ruta, 1))
+                remate++
+            }
         }
         return programa
     }
