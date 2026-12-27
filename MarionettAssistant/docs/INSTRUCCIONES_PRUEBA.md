@@ -1008,6 +1008,8 @@ node analisis/jspruebas/ejecutar_pagina.mjs  # 22 pruebas
 11. **r4 — muebles**: toca la **nevera** (abre/cierra), los **puertas de las habitaciones**, la **puerta corredera** y el **ventilador** (clips del modelo); toca **camas/sillas/sofás** → ella camina hasta ahí y se sienta. Si está muy lejos avisa.
 12. **r4 — caminata sin deformar**: al moverte ya no hay gestos encima del clip; si ella se sienta/camina por comando suyo, no debe haber brazos retorcidos.
 13. Si algo falla: `adb logcat -s chromium:D` muestra los avisos `[Avatar] camara/bucle/dibujo` y `[M44]`; `adb logcat -s AvatarView:I` muestra `setOrientacion` y `onMundoEstado`.
+14. **M45-r1 — tu nombre**: escríbele «no me llamo Jhojan, me llama Milan» → debe confirmar anotado. Cierra y reabre la app y pregunta «cómo me llamo» → debe SEGUIR diciendo Milan (queda guardado). Un «no me llamo X» sin dar otro nombre no cambia nada.
+15. **M45-r1 — música**: «reproduce ado» → «Buscando «ado» en la música… si en unos segundos no suena nada, el reproductor no encontró nada»: el reproductor (Mochy-Music/Spotify) se abre con la búsqueda; si no suena, no encontró nada (ahora te lo dice).
 
 ## M43 · Casa + 277 animaciones (v1.64.89)
 

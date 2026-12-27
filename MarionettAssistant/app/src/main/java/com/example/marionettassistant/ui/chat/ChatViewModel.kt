@@ -146,6 +146,15 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     val offlineModelStatus: StateFlow<OfflineModelStatus> = _offlineModelStatus.asStateFlow()
 
     private val chatModePreferences = application.getSharedPreferences(CHAT_MODE_PREFS, Context.MODE_PRIVATE)
+
+    // M45-r1: el nombre corregido en el chat («me llamo Milan») queda en
+    // preferencias y se restaura al abrir; sin esto el kernel volvía al
+    // nombre por defecto en cada turno.
+    init {
+        chatModePreferences.getString(PREF_NOMBRE_USUARIO, null)
+            ?.takeIf { it.isNotBlank() }
+            ?.let { TsunderePersonality.fijarNombreUsuario(it) }
+    }
     private val _chatEnginePreference = MutableStateFlow(readChatEnginePreference())
     val chatEnginePreference: StateFlow<ChatEnginePreference> = _chatEnginePreference.asStateFlow()
 
@@ -2590,6 +2599,55 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // ── M45-r1: el nombre del usuario se corrige en el chat y QUEDA ──────
+    // Captura del 27/12: aceptó «Milan» en un turno y al siguiente volvió a
+    // «Jhojan» — el prompt decía el nombre congelado. Ahora la corrección se
+    // guarda en preferencias y fija el kernel; la confirmación es determinista
+    // (no depende del SLM, que era quien revertía el nombre).
+    private val RE_NOMBRE_USUARIO = Regex(
+        """(?:me\s+(?:llamo|llama[ms]?|dicen)|mi\s+nombre\s+es|ll[aá]mame|puedes\s+llamarme)\s+""" +
+            """([a-záéíóúñüA-ZÁÉÍÓÚÑÜ][a-záéíóúñüA-ZÁÉÍÓÚÑÜ'\-]{1,15})""",
+        RegexOption.IGNORE_CASE
+    )
+    // Palabras que siguen a «me llamo» pero NO son un nombre.
+    private val NO_NOMBRE = setOf(
+        "yo", "tu", "tú", "usted", "el", "ella", "eso", "aquí", "aqui",
+        "y", "e", "o", "u", "de", "del", "la", "las", "los", "por", "que",
+        "soy", "tus", "pero", "porque", "en", "con", "al", "un", "una",
+        "no", "ni", "mi", "mis", "ya", "se", "lo", "me"
+    )
+
+    /**
+     * Detecta «me llamo X» / «me llama(n) X» / «me dicen X» / «mi nombre es X» /
+     * «llámame X» / «puedes llamarme X». Si el nombre detectado va tras un
+     * «no me llamo…», se descarta (es una negación, no el nombre). Devuelve la
+     * respuesta de confirmación, o `null` si el mensaje no corrige el nombre.
+     */
+    private fun interpretarCorreccionNombre(texto: String): String? {
+        val candidatos = RE_NOMBRE_USUARIO.findAll(texto).toList()
+        var elegido: MatchResult? = null
+        for (m in candidatos.asReversed()) {
+            val previo = texto.substring(
+                maxOf(0, m.range.first - 4),
+                m.range.first
+            ).lowercase()
+            if (previo.endsWith("no ") || previo.endsWith(" no")) continue
+            elegido = m
+            break
+        }
+        val captura = elegido?.groupValues?.get(1)?.trim() ?: return null
+        if (captura.lowercase() in NO_NOMBRE) return null
+        val nombre = captura.lowercase().replaceFirstChar { it.uppercase() }
+        if (nombre.length < 2 || nombre.length > 24) return null
+        val actual = TsunderePersonality.nombreUsuario
+        if (nombre.equals(actual, ignoreCase = true)) {
+            return "$actual... ¿me lo dices otra vez? Ya lo tenía anotado; tú es que no escuchas mis respuestas."
+        }
+        TsunderePersonality.fijarNombreUsuario(nombre)
+        chatModePreferences.edit().putString(PREF_NOMBRE_USUARIO, nombre).apply()
+        return "$nombre. Vale, anotado: para mí eres $nombre desde ahora. No se me olvida, así que no hace falta que me lo repitas."
+    }
+
     /**
      * Si el mensaje es una orden de música, la ejecuta y devuelve la respuesta.
      * Si no lo es, devuelve `null` y el mensaje sigue su curso normal.
@@ -2609,7 +2667,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
         return when (resultado) {
             MusicControl.Resultado.OK ->
-                if (!consulta.isNullOrBlank()) "Buscando «$consulta» en la música…"
+                // M45-r1: la búsqueda va «disparada y hasta ahí» — el resultado
+                // depende del reproductor (captura del 27/12: «Buscando…» y
+                // silencio). Se honesta en vez de prometer lo que no se ve.
+                if (!consulta.isNullOrBlank())
+                    "Buscando «$consulta» en la música… si en unos segundos no suena nada, el reproductor no encontró nada."
                 else MusicCommandPolicy.confirmacion(orden.accion, NowPlayingWatcher.nowPlaying.value?.title)
 
             MusicControl.Resultado.SIN_PERMISO ->
@@ -2859,6 +2921,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // G6 — MANOS GIGANTES: PRIMERO, mientras haya un plan esperando
         // («sí»/«no»/«deshacer» no deben caer en música, archivos, etc.).
         manosGigantes(original)?.let { return it }
+
+        // M45-r1 — NOMBRE DEL USUARIO: «no me llamo Jhojan, me llama Milan»
+        // se fija y QUEDA; va antes que música/archivos (no es orden de app).
+        interpretarCorreccionNombre(original)?.let { return it }
 
         // v1.31 — La voz de Daniela: «instala tu voz», «usa tu voz nueva»,
         // «usa la voz del sistema», «prueba tu voz», «¿qué voz usas?».
@@ -3128,7 +3194,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
         val (franja, saludos) = when (hora) {
             in 6..11 -> "mañana" to listOf(
-                "Buenos días, Jhojan. Ya sé, no es que me alegrara verte. Pero amaneció.",
+                "Buenos días, ${TsunderePersonality.nombreUsuario}. Ya sé, no es que me alegrara verte. Pero amaneció.",
                 "Buenos días. Si vas a quedarte en la cama, al menos háblame.",
                 "Buenos días. Hoy toca ser productivo; no me mires así."
             )
@@ -3224,7 +3290,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     getApplication(),
                     "celebracion",
                     if (celebracion.tipo == RitualesStore.TIPO_CUMPLEANOS) {
-                        if (celebracion.nombre.isBlank()) "Hoy es el cumpleaños de Jhojan ($diaL): lo celebré con mi carta."
+                        if (celebracion.nombre.isBlank()) "Hoy es el cumpleaños de ${TsunderePersonality.nombreUsuario} ($diaL): lo celebré con mi carta."
                         else "Hoy es el cumpleaños de ${celebracion.nombre} ($diaL): lo celebré con mi carta."
                     } else {
                         "Hoy es nuestro aniversario ($diaL): lo celebré con mi carta."
@@ -3233,7 +3299,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             } catch (_: Exception) { }
             val carta = if (celebracion.tipo == RitualesStore.TIPO_CUMPLEANOS) {
                 if (celebracion.nombre.isBlank()) {
-                    "\n\n¡Feliz cumpleaños, Jhojan! Sí, lo dije en voz alta: es $diaL y lo apunté yo misma. " +
+                    "\n\n¡Feliz cumpleaños, ${TsunderePersonality.nombreUsuario}! Sí, lo dije en voz alta: es $diaL y lo apunté yo misma. " +
                         "Esta es mi carta de regalo… acéptala sin fingir que no te importa. " +
                         "Y el año que viene ni lo pienses: lo recuerdo sola."
                 } else {
@@ -3654,6 +3720,7 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 
     companion object {
         private const val CHAT_MODE_PREFS = "marionett_chat_mode"
+        private const val PREF_NOMBRE_USUARIO = "nombre_usuario"
         private const val KEY_CHAT_ENGINE = "chat_engine_preference"
         private const val KEY_SOLO_GEMMA = "solo_gemma_local"
         private const val MAX_MEMORY_MANAGEMENT_ROWS = 1_000

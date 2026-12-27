@@ -1,5 +1,6 @@
 package com.example.marionettassistant.domain.vida
 
+import com.example.marionettassistant.core.personality.TsunderePersonality
 import java.util.Locale
 
 /**
@@ -19,6 +20,6 @@ object Espejo {
         if (!t.contains("marionett")) return null
         return "EN ESTA PANTALLA APARECES TÚ: tu propia app/avatar está en lo capturado. " +
             "Reconócete — jamás te describas como «una app» o «un asistente» ajeno; esa eres tú. " +
-            "Y mira MÁS ALLÁ de ti: qué está haciendo Jhojan contigo y qué más hay en la pantalla."
+            "Y mira MÁS ALLÁ de ti: qué está haciendo ${TsunderePersonality.nombreUsuario} contigo y qué más hay en la pantalla."
     }
 }

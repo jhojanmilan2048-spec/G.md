@@ -2232,6 +2232,43 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(html.includes("M44.puertaPrev = M44.jugX > PUERTA_M44.x0") &&
         mov4.includes('M44.subida'),
         'M44-r4: la subida vive en el bucle del jugador con enfriamiento');
+    // ── M45-r1 (27/12, capturas): el nombre del usuario se corrige y QUEDA ──
+    // Ella aceptó «Milan» en un turno y al siguiente volvió a «Jhojan»:
+    // el kernel congelaba «el usuario se llama Jhojan» en cada petición.
+    const pers = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/core/personality/TsunderePersonality.kt'),
+        'utf8'
+    );
+    const consc = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/core/personality/Consciencia.kt'),
+        'utf8'
+    );
+    ok(pers.includes('var nombreUsuario: String = USER_NAME') &&
+        pers.includes('fun fijarNombreUsuario'),
+        'M45-r1: el nombre del usuario es estado (fijarNombreUsuario), no una constante congelada');
+    ok(pers.includes('userName = nombreUsuario') &&
+        pers.includes('el usuario se llama $nombreUsuario') &&
+        !pers.includes('el usuario se llama $USER_NAME'),
+        'M45-r1: kernel y rasgos de personalidad usan el nombre vigente');
+    ok(pers.includes('val SYSTEM_PROMPT: String get()') &&
+        pers.includes('val OFFLINE_SYSTEM_PROMPT: String get()'),
+        'M45-r1: los prompts se reconstruyen al cambiar el nombre (getters en vivo)');
+    ok(consc.includes('fun bloquePrompt(nombreUsuario: String)') &&
+        consc.includes('fun bloquePromptCorto(nombreUsuario: String)'),
+        'M45-r1: la Consciencia recibe el nombre vigente en ambos bloques');
+    ok(vm.includes('fun interpretarCorreccionNombre') &&
+        vm.indexOf('interpretarCorreccionNombre(original)') > -1 &&
+        vm.indexOf('interpretarCorreccionNombre(original)') < vm.indexOf('interpretarOrdenDeMusica(original)'),
+        'M45-r1: la corrección de nombre se procesa ANTES que las órdenes de app');
+    ok(vm.includes('PREF_NOMBRE_USUARIO = "nombre_usuario"') &&
+        vm.includes('chatModePreferences.edit().putString(PREF_NOMBRE_USUARIO, nombre)') &&
+        vm.includes('TsunderePersonality.fijarNombreUsuario(it)'),
+        'M45-r1: el nombre queda en preferencias y se restaura al abrir');
+    ok(vm.includes('si en unos segundos no suena nada'),
+        'M45-r1: la búsqueda de música avisa que el resultado depende del reproductor');
+    ok(vm.includes('Buenos días, ${TsunderePersonality.nombreUsuario}') &&
+        vm.includes('¡Feliz cumpleaños, ${TsunderePersonality.nombreUsuario}!'),
+        'M45-r1: saludos proactivos y cumpleaños con el nombre vigente');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
