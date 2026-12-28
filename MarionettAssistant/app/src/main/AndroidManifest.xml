@@ -51,6 +51,14 @@
         android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
         tools:ignore="ScopedStorage" />
 
+    <!-- M45-r8 — listar TODAS las apps instaladas para poder enviarlas como
+         APK entre dispositivos (Android 11+ oculta la lista sin esto).
+         Instalación por ZIP (no Play Store): uso legítimo elegido por el
+         usuario, igual que MANAGE_EXTERNAL_STORAGE. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+
     <!-- Foreground Service -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />

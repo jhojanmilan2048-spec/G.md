@@ -111,6 +111,10 @@ class AvatarView @JvmOverloads constructor(
     var onCompartidoTexto: ((texto: String) -> Unit)? = null
     /** Captura de su mundo: PNG base64 → hoja nativa. */
     var onCompartidoCaptura: ((nombre: String, base64: String) -> Unit)? = null
+    /** M45-r8: el panel pide la lista de apps instaladas para enviarlas. */
+    var onAppsListar: (() -> Unit)? = null
+    /** M45-r8: extraer el APK de una app y sacarlo por la hoja nativa. */
+    var onAppCompartir: ((paquete: String) -> Unit)? = null
 
     // ─── M28 · paneles vivos + escáner + selector de archivos ────────
     /** true = hay un panel abierto: entonces SÍ toma los toques. */
@@ -534,6 +538,11 @@ class AvatarView @JvmOverloads constructor(
         "if(window.__compartidosEstado) window.__compartidosEstado(${JSONObject.quote(texto)})"
     )
 
+    /** M45-r8 — la lista de apps instaladas viaja al panel en JSON. */
+    fun publicarApps(json: String) = ejecutarComandoVisual(
+        "if(window.__appsPintar) window.__appsPintar(${JSONObject.quote(json)})"
+    )
+
     /**
      * M28 — la Activity devuelve los URIs del picker nativo al WebView
      * (onShowFileChooser): el input type=file recibe sus archivos y el
@@ -902,6 +911,20 @@ class AvatarView @JvmOverloads constructor(
             // Captura de su mundo: PNG en base64 → hoja nativa.
             if (released) return
             post { if (!released) onCompartidoCaptura?.invoke(nombre, base64) }
+        }
+
+        @JavascriptInterface
+        fun appsListar() {
+            // M45-r8: enviar APLICACIONES — pedir la lista de instaladas.
+            if (released) return
+            post { if (!released) onAppsListar?.invoke() }
+        }
+
+        @JavascriptInterface
+        fun appCompartir(paquete: String) {
+            // M45-r8: extraer el APK y sacarlo por la hoja nativa.
+            if (released) return
+            post { if (!released) onAppCompartir?.invoke(paquete) }
         }
 
         @JavascriptInterface

@@ -2398,6 +2398,26 @@ ok(!concGestoBlock.includes('Math.random') &&
         chat.includes('EXTRA_STREAM') && chat.includes('EXTRA_TEXT') &&
         chat.includes('OpenableColumns.DISPLAY_NAME'),
         'M45-r7: archivos (1 o varios) y texto recibidos → catálogo real con nombre visible');
+    // ── M45-r8 (27/12): también se pueden ENVIAR APLICACIONES (APK) ──
+    const apk = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/aplicaciones/ExtractoraDeApks.kt'),
+        'utf8'
+    );
+    ok(apk.includes('fun listar(context: Context)') && apk.includes('fun extraer(') &&
+        apk.includes('application/vnd.android.package-archive') && apk.includes('.apks'),
+        'M45-r8: ExtractoraDeApks — lista instaladas y extrae APK (.apk o .apks con splits)');
+    ok(manifest.includes('QUERY_ALL_PACKAGES'),
+        'M45-r8: QUERY_ALL_PACKAGES para ver todas las apps (Android 11+)');
+    ok(avv.includes('fun appsListar') && avv.includes('fun appCompartir') &&
+        avv.includes('fun publicarApps'),
+        'M45-r8: puente para listar apps y extraer/enviar el APK');
+    ok(chat.includes('fun listarAppsCompartibles') && chat.includes('fun compartirAplicacion') &&
+        chat.includes('ExtractoraDeApks.extraer'),
+        'M45-r8: ChatActivity lista y extrae el APK a la carpeta temporal compartida');
+    ok(html.includes('id="comp-apps"') && html.includes('window.__appsPintar') &&
+        html.includes('AndroidBridge.appCompartir(') &&
+        html.includes("btn.textContent = 'enviar'"),
+        'M45-r8: panel con «Aplicaciones del teléfono…» y botón «enviar» por app');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

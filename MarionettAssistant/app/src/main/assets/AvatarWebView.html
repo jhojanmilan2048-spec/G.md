@@ -169,6 +169,9 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
   </div>
   <ul class="m18-list" id="comp-lista"></ul>
   <button class="act" id="comp-leer" type="button">Leer un documento (y recordarlo)</button>
+  <h4>Aplicaciones · enviar a otro dispositivo</h4>
+  <button class="act" id="comp-apps" type="button">Aplicaciones del teléfono…</button>
+  <ul class="m18-list" id="comp-apps-lista" style="max-height:190px"></ul>
   <h4>De Marionett</h4>
   <button class="act" id="comp-captura" type="button">Captura de su mundo</button>
   <button class="act" id="comp-enlace" type="button">Enlace de la casa</button>
@@ -9302,6 +9305,13 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
                 AndroidBridge.leerDocumento();
             }
         });
+        // M45-r8: enviar APLICACIONES entre dispositivos.
+        $('comp-apps').addEventListener('click', () => {
+            if (typeof AndroidBridge !== 'undefined' && AndroidBridge.appsListar) {
+                estadoComp('Listando aplicaciones del teléfono…');
+                AndroidBridge.appsListar();
+            }
+        });
 
         // — G14 entrada: selector + arrastrar-soltar —
         Compartir.cargar();
@@ -9362,6 +9372,44 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             } catch (e) { /* catálogo roto: seguimos con el de sesión */ }
         };
         window.__compartidosEstado = function(t) { estadoComp(String(t || '')); };
+        // M45-r8: la lista de apps instaladas llega del Kotlin (QUERY_ALL_
+        // PACKAGES) y cada una se puede ENVIAR como APK por la hoja nativa.
+        window.__appsPintar = function(json) {
+            let lista = [];
+            try {
+                const d = JSON.parse(json);
+                if (Array.isArray(d)) lista = d;
+            } catch (e) { /* lista rota: nada */ }
+            const ul = document.getElementById('comp-apps-lista');
+            if (!ul) return;
+            ul.innerHTML = '';
+            for (const a of lista) {
+                const li = document.createElement('li');
+                const nom = document.createElement('span');
+                nom.textContent = a.nombre + (a.sistema ? ' · sistema' : '');
+                const meta = document.createElement('span');
+                meta.className = 'm18-meta';
+                meta.textContent = (a.version || '') + ' · ' +
+                    (a.tam / 1024 / 1024).toFixed(1) + ' MB';
+                const btn = document.createElement('button');
+                btn.className = 'act sec';
+                btn.type = 'button';
+                btn.textContent = 'enviar';
+                btn.title = 'Extraer el APK y mandarlo por la hoja del sistema';
+                btn.addEventListener('click', () => {
+                    if (!window.AndroidBridge || !AndroidBridge.appCompartir) return;
+                    estadoComp('Extrayendo «' + a.nombre + '»… puede tardar si es grande.');
+                    AndroidBridge.appCompartir(a.paquete);
+                });
+                li.append(nom, meta, btn);
+                ul.appendChild(li);
+            }
+            if (!lista.length) {
+                const li = document.createElement('li');
+                li.textContent = 'Sin aplicaciones visibles.';
+                ul.appendChild(li);
+            }
+        };
         function base64De(file) {
             return new Promise((res) => {
                 const r = new FileReader();

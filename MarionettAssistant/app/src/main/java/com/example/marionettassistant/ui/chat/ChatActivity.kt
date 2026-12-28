@@ -2722,6 +2722,8 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         avatarView.onCompartidoCaptura = { nombre, base64 ->
             compartirCapturaDeHtml(nombre, base64)
         }
+        avatarView.onAppsListar = { listarAppsCompartibles() }
+        avatarView.onAppCompartir = { paquete -> compartirAplicacion(paquete) }
         publicarCompartidos()
     }
 
@@ -2977,6 +2979,59 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             } catch (e: Exception) {
                 publicarEstadoComp("No pude guardar el texto recibido: " + (e.message ?: "error"))
             }
+        }
+    }
+
+    // ─── M45-r8 · Enviar APLICACIONES (APK) a otro dispositivo ────────────
+    // Lista lo instalado, extrae el APK (base o .apks con splits) a la
+    // carpeta temporal compartida y lo saca por la hoja nativa. Instalarlo
+    // en el otro teléfono lo hace el sistema de allá — aquí solo se envía.
+
+    private fun listarAppsCompartibles() {
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            publicarEstadoComp("Listando aplicaciones del teléfono…")
+            val apps = com.example.marionettassistant.domain.aplicaciones
+                .ExtractoraDeApks.listar(this@ChatActivity)
+            val json = org.json.JSONArray()
+            for (app in apps) {
+                json.put(
+                    org.json.JSONObject()
+                        .put("nombre", app.nombre)
+                        .put("paquete", app.paquete)
+                        .put("version", app.version)
+                        .put("tam", app.tamBase)
+                        .put("sistema", app.esSistema)
+                )
+            }
+            avatarView.publicarApps(json.toString())
+            publicarEstadoComp(
+                if (apps.isEmpty()) "No pude ver tus aplicaciones (revisa el permiso del sistema)."
+                else "${apps.size} aplicaciones: toca «enviar» en la que quieras."
+            )
+        }
+    }
+
+    private fun compartirAplicacion(paquete: String) {
+        publicarEstadoComp("Extrayendo el APK de «$paquete»… puede tardar si es grande.")
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val extraido = com.example.marionettassistant.domain.aplicaciones
+                .ExtractoraDeApks.extraer(this@ChatActivity, paquete)
+            if (extraido == null) {
+                publicarEstadoComp("No pude extraer «$paquete»: el sistema lo protegió.")
+                return@launch
+            }
+            val (archivo, tipo) = extraido
+            val enviar = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                this.type = tipo
+                putExtra(android.content.Intent.EXTRA_STREAM, uriCompartido(archivo))
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            runOnUiThread {
+                startActivity(android.content.Intent.createChooser(enviar, archivo.name))
+            }
+            publicarEstadoComp(
+                "APK listo (${archivo.length() / 1024 / 1024} MB): elige Quick Share y mándalo al otro teléfono."
+            )
         }
     }
 
