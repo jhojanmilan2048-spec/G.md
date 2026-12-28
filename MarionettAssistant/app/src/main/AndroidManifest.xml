@@ -283,6 +283,17 @@
             android:enabled="true"
             android:exported="true"
             android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+        <!-- M45-r6 — Compartir archivos REAL: los compartidos salen por
+             ACTION_SEND con permiso de lectura (hoja nativa del sistema). -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.compartidos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/compartido_paths" />
+        </provider>
         <!-- M32 — ARCore opcional (min24): ArFragment gestiona la
              instalación/actualización del servicio de AR. -->
         <meta-data

@@ -98,6 +98,20 @@ class AvatarView @JvmOverloads constructor(
     /** F4: llega la foto del avatar como data URL PNG. */
     var onFotoLista        : ((String) -> Unit)? = null
 
+    // ─── M45-r6 · Compartir archivos REAL (entrada/salida) ─────────────
+    /** Un archivo compartido al panel llegó en base64: se guarda en disco. */
+    var onCompartidoGuardar: ((nombre: String, tipo: String, base64: String) -> Unit)? = null
+    /** El panel pide el catálogo REAL (persistente) de compartidos. */
+    var onCompartidoListar: (() -> Unit)? = null
+    /** Sacar un compartido por la hoja nativa (ACTION_SEND). */
+    var onCompartidoCompartir: ((ruta: String) -> Unit)? = null
+    /** Dárselo a Marionett AHORA (lector + pregunta + análisis). */
+    var onCompartidoAbrir: ((ruta: String) -> Unit)? = null
+    /** Salida de texto real (enlace/mensaje) por la hoja nativa. */
+    var onCompartidoTexto: ((texto: String) -> Unit)? = null
+    /** Captura de su mundo: PNG base64 → hoja nativa. */
+    var onCompartidoCaptura: ((nombre: String, base64: String) -> Unit)? = null
+
     // ─── M28 · paneles vivos + escáner + selector de archivos ────────
     /** true = hay un panel abierto: entonces SÍ toma los toques. */
     @Volatile var panelAbierto: Boolean = false
@@ -510,6 +524,16 @@ class AvatarView @JvmOverloads constructor(
         "if(window.__dispEscaneo) window.__dispEscaneo(${JSONObject.quote(json)})"
     )
 
+    /** M45-r6 — el catálogo REAL de compartidos viaja al panel en JSON. */
+    fun publicarCompartidos(json: String) = ejecutarComandoVisual(
+        "if(window.__compartidosPintar) window.__compartidosPintar(${JSONObject.quote(json)})"
+    )
+
+    /** M45-r6 — estado del panel Compartir (guardado / descartado / error). */
+    fun compartidosPintarEstado(texto: String) = ejecutarComandoVisual(
+        "if(window.__compartidosEstado) window.__compartidosEstado(${JSONObject.quote(texto)})"
+    )
+
     /**
      * M28 — la Activity devuelve los URIs del picker nativo al WebView
      * (onShowFileChooser): el input type=file recibe sus archivos y el
@@ -833,6 +857,51 @@ class AvatarView @JvmOverloads constructor(
             // M19: corregir/borrar/fijar un recuerdo desde el panel de memoria.
             if (released) return
             post { if (!released) onMemoriaOperacion?.invoke(json) }
+        }
+
+        // ── M45-r6 · Compartir archivos REAL ──────────────────────────────
+
+        @JavascriptInterface
+        fun compartidoGuardar(nombre: String, tipo: String, base64: String) {
+            // La página manda el archivo en base64: el Kotlin lo escribe en
+            // files/compartidos y devuelve el catálogo real por el puente.
+            if (released) return
+            post { if (!released) onCompartidoGuardar?.invoke(nombre, tipo, base64) }
+        }
+
+        @JavascriptInterface
+        fun compartidoListar() {
+            // El catálogo que sobrevive a recargar la página (disco, no JS).
+            if (released) return
+            post { if (!released) onCompartidoListar?.invoke() }
+        }
+
+        @JavascriptInterface
+        fun compartidoCompartir(ruta: String) {
+            // Sacar el archivo por la hoja nativa (FileProvider + ACTION_SEND).
+            if (released) return
+            post { if (!released) onCompartidoCompartir?.invoke(ruta) }
+        }
+
+        @JavascriptInterface
+        fun compartidoAbrir(ruta: String) {
+            // Dárselo a Marionett AHORA: lector + pregunta + análisis real.
+            if (released) return
+            post { if (!released) onCompartidoAbrir?.invoke(ruta) }
+        }
+
+        @JavascriptInterface
+        fun compartirTextoDesdeHtml(texto: String) {
+            // «Enlace de la casa» / «Su mensaje»: hoja nativa de texto.
+            if (released) return
+            post { if (!released) onCompartidoTexto?.invoke(texto) }
+        }
+
+        @JavascriptInterface
+        fun compartirCaptura(nombre: String, base64: String) {
+            // Captura de su mundo: PNG en base64 → hoja nativa.
+            if (released) return
+            post { if (!released) onCompartidoCaptura?.invoke(nombre, base64) }
         }
 
         @JavascriptInterface

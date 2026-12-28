@@ -458,6 +458,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         observarAvisosDelSistema()
         observarMusicaParaBailar()
         observarErroresDeAnimacion()
+        inicializarCompartidos() // M45-r6: compartir archivos REAL
         // Sin esto, tras reiniciar la app el motor no conocía ningún clip:
         // ni reposos automáticos ni baile con animación. Solo se enviaba al importar.
         actualizarCatalogoAnimaciones()
@@ -2675,6 +2676,177 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         val mensaje = if (exito) getString(R.string.foto_guardada, nombre)
         else getString(R.string.foto_error)
         Toast.makeText(this, mensaje, Toast.LENGTH_LONG).show()
+    }
+
+    // ─── M45-r6 · Compartir archivos REAL (entrada/salida) ────────────────
+    // Antes el panel «Compartir archivos» era una SIMULACIÓN: los archivos
+    // vivían solo en memoria de la página (al recargar quedaba un catálogo
+    // fantasma) y la salida usaba navigator.share/<a download>, que en un
+    // WebView no hacen nada. Ahora: disco real + hoja nativa del sistema.
+
+    /** Carpeta real (persistente) de lo que le compartes. */
+    private fun carpetaCompartidos(): java.io.File =
+        java.io.File(filesDir, "compartidos").apply { if (!exists()) mkdirs() }
+
+    private val bloqueoCompartidos = Any()
+
+    /** Índice del catálogo real: {id,nombre,tam,tipo,fecha,ruta}. */
+    private fun indiceCompartidos(): org.json.JSONArray = try {
+        val f = java.io.File(carpetaCompartidos(), "indice.json")
+        org.json.JSONArray(if (f.exists()) f.readText() else "[]")
+    } catch (e: Exception) {
+        org.json.JSONArray()
+    }
+
+    private fun guardarIndiceCompartidos(indice: org.json.JSONArray) {
+        try {
+            java.io.File(carpetaCompartidos(), "indice.json").writeText(indice.toString())
+        } catch (e: Exception) { /* sin índice no hay catálogo; los archivos quedan */ }
+    }
+
+    private fun nombreSeguroCompartido(nombre: String): String =
+        nombre.substringAfterLast('/')
+            .replace(Regex("[^a-zA-Z0-9._ -]"), "_")
+            .take(80)
+
+    private fun inicializarCompartidos() {
+        avatarView.onCompartidoGuardar = { nombre, tipo, base64 ->
+            guardarCompartido(nombre, tipo, base64)
+        }
+        avatarView.onCompartidoListar = { publicarCompartidos() }
+        avatarView.onCompartidoCompartir = { ruta -> compartirCompartido(ruta) }
+        avatarView.onCompartidoAbrir = { ruta -> usarCompartido(ruta) }
+        avatarView.onCompartidoTexto = { texto -> compartirTextoDeHtml(texto) }
+        avatarView.onCompartidoCaptura = { nombre, base64 ->
+            compartirCapturaDeHtml(nombre, base64)
+        }
+        publicarCompartidos()
+    }
+
+    /** Techo honesto: ~8 MB por archivo (base64 sin saltos ≈ 11 M de caracteres). */
+    private fun guardarCompartido(nombre: String, tipo: String, base64: String) {
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            if (base64.isBlank() || base64.length > 11_000_000) {
+                publicarEstadoComp("Demasiado grande: máximo 8 MB por archivo.")
+                return@launch
+            }
+            try {
+                val bytes = android.util.Base64.decode(base64, android.util.Base64.NO_WRAP)
+                val limpio = nombreSeguroCompartido(nombre.ifBlank { "archivo" })
+                val destino = java.io.File(
+                    carpetaCompartidos(),
+                    System.currentTimeMillis().toString() + "_" + limpio
+                )
+                destino.writeBytes(bytes)
+                synchronized(bloqueoCompartidos) {
+                    val indice = indiceCompartidos()
+                    indice.put(
+                        org.json.JSONObject()
+                            .put("id", "arc-" + (indice.length() + 1).toString().padStart(4, '0'))
+                            .put("nombre", limpio)
+                            .put("tam", bytes.size.toLong())
+                            .put("tipo", tipo.ifBlank { "application/octet-stream" })
+                            .put("fecha", System.currentTimeMillis())
+                            .put("ruta", destino.absolutePath)
+                    )
+                    while (indice.length() > 50) indice.remove(0) // techo honesto
+                    guardarIndiceCompartidos(indice)
+                }
+                publicarCompartidos()
+                publicarEstadoComp("«$limpio» guardado de verdad: «usar» se lo da a Marionett, «↗» lo saca.")
+            } catch (e: Exception) {
+                publicarEstadoComp("No pude guardar «$nombre»: ${e.message ?: "error"}")
+            }
+        }
+    }
+
+    private fun publicarEstadoComp(texto: String) {
+        runOnUiThread { avatarView.compartidosPintarEstado(texto) }
+    }
+
+    /** El catálogo que sobrevive a recargar la página (disco, no JS). */
+    private fun publicarCompartidos() {
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val indice = indiceCompartidos()
+            val vivos = org.json.JSONArray()
+            for (i in 0 until indice.length()) {
+                val o = indice.optJSONObject(i) ?: continue
+                if (java.io.File(o.optString("ruta")).exists()) vivos.put(o)
+            }
+            if (vivos.length() != indice.length()) guardarIndiceCompartidos(vivos)
+            avatarView.publicarCompartidos(vivos.toString())
+        }
+    }
+
+    private fun uriCompartido(archivo: java.io.File): android.net.Uri =
+        androidx.core.content.FileProvider.getUriForFile(
+            this, packageName + ".compartidos", archivo
+        )
+
+    private fun archivoDeRuta(ruta: String): java.io.File? {
+        val archivo = java.io.File(ruta)
+        if (!archivo.exists() ||
+            !archivo.canonicalPath.startsWith(carpetaCompartidos().canonicalPath)
+        ) return null
+        return archivo
+    }
+
+    /** Salida real: hoja nativa del sistema con el archivo adjunto. */
+    private fun compartirCompartido(ruta: String) {
+        val archivo = archivoDeRuta(ruta) ?: run {
+            publicarEstadoComp("Ese archivo ya no está: vuelve a compartirlo.")
+            return
+        }
+        val tipo = indiceCompartidos().let { indice ->
+            (0 until indice.length())
+                .mapNotNull { indice.optJSONObject(it) }
+                .firstOrNull { it.optString("ruta") == ruta }
+                ?.optString("tipo").orBlank()
+        }.ifBlank { "application/octet-stream" }
+        val enviar = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            this.type = tipo
+            putExtra(android.content.Intent.EXTRA_STREAM, uriCompartido(archivo))
+            addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        startActivity(android.content.Intent.createChooser(enviar, archivo.name))
+    }
+
+    /** «Usar»: Marionett lo lee AHORA por la vía real del chat. */
+    private fun usarCompartido(ruta: String) {
+        val archivo = archivoDeRuta(ruta) ?: run {
+            publicarEstadoComp("Ese archivo ya no está: vuelve a compartirlo.")
+            return
+        }
+        procesarDocumentoLocal(uriCompartido(archivo))
+    }
+
+    private fun compartirTextoDeHtml(texto: String) {
+        if (texto.isBlank()) return
+        val enviar = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(android.content.Intent.EXTRA_TEXT, texto)
+        }
+        startActivity(android.content.Intent.createChooser(enviar, null))
+    }
+
+    private fun compartirCapturaDeHtml(nombre: String, base64: String) {
+        try {
+            val bytes = android.util.Base64.decode(base64, android.util.Base64.NO_WRAP)
+            val carpeta = java.io.File(cacheDir, "compartidos").apply { if (!exists()) mkdirs() }
+            val destino = java.io.File(
+                carpeta,
+                nombreSeguroCompartido(nombre).ifBlank { "marionett.png" }
+            )
+            destino.writeBytes(bytes)
+            val enviar = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
+                type = "image/png"
+                putExtra(android.content.Intent.EXTRA_STREAM, uriCompartido(destino))
+                addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(android.content.Intent.createChooser(enviar, destino.name))
+        } catch (e: Exception) {
+            Toast.makeText(this, R.string.foto_error, Toast.LENGTH_SHORT).show()
+        }
     }
 
     // ─── F5: reaccionar a los avisos del sistema ──────────────────────

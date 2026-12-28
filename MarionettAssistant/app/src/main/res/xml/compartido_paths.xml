@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- M45-r6 — rutas que Marionett puede SACAR del teléfono al compartir:
+     los archivos que le compartes (files/compartidos) y sus capturas
+     temporales (cache/compartidos). Solo esas dos carpetas. -->
+<paths>
+    <files-path name="compartidos" path="compartidos/" />
+    <cache-path name="capturas" path="compartidos/" />
+</paths>

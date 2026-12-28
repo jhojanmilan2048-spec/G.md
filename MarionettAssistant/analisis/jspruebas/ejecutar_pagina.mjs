@@ -2351,6 +2351,38 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(chat.includes('erroresBaileSeguidos') && chat.includes('erroresBaileSeguidos >= 3') &&
         chat.includes('erroresBaileSeguidos = 0 // M45-r5'),
         'M45-r5: un error de baile no descarta las animaciones de la sesión al primer golpe');
+    // ── M45-r6 (27/12): «compartir archivos» era SIMULACIÓN — ahora REAL ──
+    // Los archivos vivían solo en memoria JS (catálogo fantasma al recargar)
+    // y la salida usaba navigator.share/<a download>, que en WebView no hacen
+    // nada. Ahora: disco real + hoja nativa + Marionett lo usa.
+    const avv = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/ui/avatar/AvatarView.kt'),
+        'utf8'
+    );
+    const manifest = readFileSync(
+        join(raiz, 'app/src/main/AndroidManifest.xml'),
+        'utf8'
+    );
+    ok(chat.includes('fun guardarCompartido') && chat.includes('carpetaCompartidos()') &&
+        chat.includes('androidx.core.content.FileProvider.getUriForFile'),
+        'M45-r6: los compartidos se GUARDAN en disco (files/compartidos) y salen por FileProvider');
+    ok(chat.includes('fun usarCompartido') && chat.includes('procesarDocumentoLocal(uriCompartido(archivo))'),
+        'M45-r6: «usar» le da el archivo a Marionett por la vía real (lector + análisis)');
+    ok(chat.includes('android.content.Intent.createChooser'),
+        'M45-r6: salida real por la hoja nativa (ACTION_SEND + chooser)');
+    ok(manifest.includes('androidx.core.content.FileProvider') &&
+        manifest.includes('${applicationId}.compartidos'),
+        'M45-r6: FileProvider declarado en el manifest (authority .compartidos)');
+    ok(avv.includes('fun compartidoGuardar') && avv.includes('fun compartidoAbrir') &&
+        avv.includes('fun compartirCaptura'),
+        'M45-r6: puente JS→Kotlin para guardar/listar/compartir/abrir/captura');
+    ok(html.includes('window.__compartidosPintar') &&
+        html.includes('AndroidBridge.compartidoGuardar(') &&
+        html.includes("usar.textContent = 'usar'"),
+        'M45-r6: el panel persiste de verdad (catálogo del disco) y tiene el botón «usar»');
+    ok(html.includes('AndroidBridge.compartirCaptura') &&
+        html.includes('AndroidBridge.compartirTextoDesdeHtml'),
+        'M45-r6: captura/enlace/mensaje salen por la hoja nativa (no navigator.share)');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

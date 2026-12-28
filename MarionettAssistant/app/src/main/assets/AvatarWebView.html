@@ -9305,6 +9305,11 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
 
         // — G14 entrada: selector + arrastrar-soltar —
         Compartir.cargar();
+        // M45-r6: pide el catálogo REAL (disco) — el localStorage era solo
+        // metadatos y al recargar quedaban entradas fantasma.
+        if (window.AndroidBridge && AndroidBridge.compartidoListar) {
+            AndroidBridge.compartidoListar();
+        }
         function pintarLista() {
             const ul = $('comp-lista');
             ul.innerHTML = '';
@@ -9315,19 +9320,73 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
                 const meta = document.createElement('span');
                 meta.className = 'm18-meta';
                 meta.textContent = (f.tam / 1024).toFixed(1) + ' KB';
+                // M45-r6: «usar» = dárselo a Marionett AHORA (lector + análisis).
+                const usar = document.createElement('button');
+                usar.className = 'act sec';
+                usar.type = 'button';
+                usar.textContent = 'usar';
+                usar.title = 'Dárselo a Marionett ahora';
+                usar.addEventListener('click', () => {
+                    if (!f.ruta || !window.AndroidBridge || !AndroidBridge.compartidoAbrir) {
+                        estadoComp('Ese no está guardado todavía: vuelve a elegirlo.');
+                        return;
+                    }
+                    estadoComp('Abriendo «' + f.nombre + '» para que lo lea…');
+                    AndroidBridge.compartidoAbrir(f.ruta);
+                });
                 const btn = document.createElement('button');
                 btn.className = 'act sec';
                 btn.type = 'button';
                 btn.textContent = '↗';
                 btn.title = 'Compartir de vuelta';
                 btn.addEventListener('click', () => reenviar(f));
-                li.append(nom, meta, btn);
+                li.append(nom, meta, usar, btn);
                 ul.appendChild(li);
             }
         }
         function estadoComp(txt) { $('comp-estado').textContent = txt; }
+        // M45-r6: el Kotlin empuja el catálogo REAL (disco) y el estado.
+        window.__compartidosPintar = function(json) {
+            try {
+                const d = JSON.parse(json);
+                if (!Array.isArray(d)) return;
+                // Los de la sesión actual (con bytes) que aún no están en disco.
+                const sesion = Compartir.recibidos.filter(f => f._file &&
+                    !d.some(r => r.nombre === f.nombre && r.tam === f.tam));
+                Compartir.recibidos = d.map(r => ({
+                    id: r.id, nombre: r.nombre, tam: r.tam, tipo: r.tipo,
+                    fecha: r.fecha, ruta: r.ruta
+                })).concat(sesion);
+                Compartir.guardar();
+                pintarLista();
+            } catch (e) { /* catálogo roto: seguimos con el de sesión */ }
+        };
+        window.__compartidosEstado = function(t) { estadoComp(String(t || '')); };
+        function base64De(file) {
+            return new Promise((res) => {
+                const r = new FileReader();
+                r.onload = () => res(String(r.result).split(',')[1] || '');
+                r.onerror = () => res('');
+                r.readAsDataURL(file);
+            });
+        }
         async function reenviar(f) {
-            if (!f._file) { estadoComp('Ese archivo vive en el catálogo, no en memoria.'); return; }
+            // M45-r6: salida REAL — hoja nativa del sistema con el archivo.
+            if (f.ruta && window.AndroidBridge && AndroidBridge.compartidoCompartir) {
+                AndroidBridge.compartidoCompartir(f.ruta);
+                estadoComp('Abriendo la hoja para compartir «' + f.nombre + '»…');
+                return;
+            }
+            // Sin ruta (solo sesión): primero se guarda en disco, luego se saca.
+            if (f._file && window.AndroidBridge && AndroidBridge.compartidoGuardar) {
+                const b64 = await base64De(f._file);
+                if (b64) {
+                    AndroidBridge.compartidoGuardar(f.nombre, f.tipo || 'application/octet-stream', b64);
+                    estadoComp('Guardado. Toca «↗» otra vez para sacarlo.');
+                    return;
+                }
+            }
+            if (!f._file) { estadoComp('Ese archivo ya no está: vuelve a elegirlo.'); return; }
             const r = await Compartir.compartir('De Marionett: ' + f.nombre, [f._file]);
             estadoComp(r === 'nativa' ? vozDe(COMP_FRASES.nativa, Compartir.seq)
                 : r === 'cancelada' ? 'Cancelado. Como si nada.'
@@ -9337,9 +9396,28 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         }
         async function recibirArchivos(lista) {
             if (!lista || !lista.length) { estadoComp(vozDe(COMP_FRASES.vacio, Compartir.seq)); return; }
-            for (const file of lista) Compartir.recibir(file);
+            let grandes = 0, guardados = 0;
+            for (const file of lista) {
+                Compartir.recibir(file);
+                // M45-r6: persistencia REAL — el archivo va al disco del app;
+                // sin esto, al recargar quedaba un catálogo fantasma.
+                if (file.size > 8 * 1024 * 1024) { grandes++; continue; }
+                const b64 = await base64De(file);
+                if (b64 && window.AndroidBridge && AndroidBridge.compartidoGuardar) {
+                    AndroidBridge.compartidoGuardar(
+                        file.name || 'archivo', file.type || 'application/octet-stream', b64
+                    );
+                    guardados++;
+                }
+            }
             pintarLista();
-            estadoComp(vozDe(COMP_FRASES.recibe, Compartir.seq));
+            if (grandes > 0) {
+                estadoComp('«' + grandes + '» demasiado grande(s): máximo 8 MB por archivo.');
+            } else if (guardados > 0) {
+                estadoComp(vozDe(COMP_FRASES.recibe, Compartir.seq) + ' Guardado(s) de verdad.');
+            } else {
+                estadoComp(vozDe(COMP_FRASES.recibe, Compartir.seq));
+            }
         }
         $('comp-elegir').addEventListener('click', () => $('comp-input').click());
         $('comp-input').addEventListener('change', (e) => recibirArchivos(e.target.files));
@@ -9355,6 +9433,15 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         // — G14 salida: sus tres regalos —
         $('comp-captura').addEventListener('click', async () => {
             const cap = Compartir.capturarMundo();
+            // M45-r6: salida REAL — el PNG viaja al Kotlin y sale por la hoja
+            // nativa (navigator.share NO existe en el WebView: antes el botón
+            // caía siempre a «descarga» que tampoco hacía nada).
+            const b64 = String(cap.url).split(',')[1] || '';
+            if (b64 && window.AndroidBridge && AndroidBridge.compartirCaptura) {
+                AndroidBridge.compartirCaptura(cap.nombre, b64);
+                estadoComp('Abriendo la hoja para compartir tu captura…');
+                return;
+            }
             const archivo = await Compartir.archivoDeDataUrl(cap.nombre, cap.url);
             const r = await Compartir.compartir('Captura de mi mundo', [archivo]);
             if (r === 'descarga') Compartir.descargar(cap.nombre, cap.url);
@@ -9365,6 +9452,11 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         $('comp-enlace').addEventListener('click', async () => {
             const url = 'https://github.com/jhojanmilan2048-spec/G.md/blob/main/' +
                 'CASA_MARIONETT-planos-y-arquitectura.zip';
+            if (window.AndroidBridge && AndroidBridge.compartirTextoDesdeHtml) {
+                AndroidBridge.compartirTextoDesdeHtml(url);
+                estadoComp('Abriendo la hoja con el enlace…');
+                return;
+            }
             const r = await Compartir.compartirTexto('La casa de Marionett', url);
             estadoComp(r === 'nativa' ? vozDe(COMP_FRASES.nativa, Compartir.seq + 2)
                 : r === 'cancelada' ? 'Cancelado. La casa sigue ahí.'
@@ -9373,6 +9465,11 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
         });
         $('comp-mensaje').addEventListener('click', async () => {
             const texto = vozDe(COMP_FRASES.recibe, Compartir.seq + 3) + ' — Marionett';
+            if (window.AndroidBridge && AndroidBridge.compartirTextoDesdeHtml) {
+                AndroidBridge.compartirTextoDesdeHtml(texto);
+                estadoComp('Abriendo la hoja con tu mensaje…');
+                return;
+            }
             const r = await Compartir.compartirTexto('De Marionett', texto);
             estadoComp(r === 'nativa' ? vozDe(COMP_FRASES.nativa, Compartir.seq + 3)
                 : r === 'cancelada' ? 'Cancelado. El mensaje se queda conmigo.'
