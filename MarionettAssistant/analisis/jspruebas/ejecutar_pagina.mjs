@@ -2383,6 +2383,21 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(html.includes('AndroidBridge.compartirCaptura') &&
         html.includes('AndroidBridge.compartirTextoDesdeHtml'),
         'M45-r6: captura/enlace/mensaje salen por la hoja nativa (no navigator.share)');
+    // ── M45-r7 (27/12): compartir ENTRE DISPOSITIVOS — Marionett aparece en
+    //    la hoja del sistema como receptor (Quick Share/WhatsApp/Galería) y
+    //    lo que llega entra al catálogo real ──
+    ok(manifest.includes('android.intent.action.SEND"') &&
+        manifest.includes('android.intent.action.SEND_MULTIPLE') &&
+        manifest.includes('launchMode="singleTask"'),
+        'M45-r7: Marionett es receptor del sistema (SEND/SEND_MULTIPLE, singleTask)');
+    ok(chat.includes('fun procesarIntentCompartido') &&
+        chat.includes('procesarIntentCompartido(intent) // M45-r7') &&
+        chat.split('procesarIntentCompartido(intent)').length >= 3,
+        'M45-r7: el intent compartido se procesa en frío (onCreate) y en caliente (onNewIntent)');
+    ok(chat.includes('fun recibirCompartidoDeOtroDispositivo') &&
+        chat.includes('EXTRA_STREAM') && chat.includes('EXTRA_TEXT') &&
+        chat.includes('OpenableColumns.DISPLAY_NAME'),
+        'M45-r7: archivos (1 o varios) y texto recibidos → catálogo real con nombre visible');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

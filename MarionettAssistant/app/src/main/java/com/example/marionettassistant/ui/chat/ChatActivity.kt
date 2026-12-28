@@ -459,6 +459,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         observarMusicaParaBailar()
         observarErroresDeAnimacion()
         inicializarCompartidos() // M45-r6: compartir archivos REAL
+        procesarIntentCompartido(intent) // M45-r7: llegó algo compartido de otro dispositivo
         // Sin esto, tras reiniciar la app el motor no conocía ningún clip:
         // ni reposos automáticos ni baile con animación. Solo se enviaba al importar.
         actualizarCatalogoAnimaciones()
@@ -486,6 +487,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             window.decorView.post { mostrarCentroAcciones() }
             intent.removeExtra(LocalActionNotification.EXTRA_OPEN_ACTION_CENTER)
         }
+        procesarIntentCompartido(intent) // M45-r7: la app ya estaba abierta
     }
 
     /** Observa los gestos del avatar sin consumirlos: la UI subyacente conserva sus eventos. */
@@ -2846,6 +2848,135 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             startActivity(android.content.Intent.createChooser(enviar, destino.name))
         } catch (e: Exception) {
             Toast.makeText(this, R.string.foto_error, Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // ─── M45-r7 · Compartir ENTRE DISPOSITIVOS (recepción) ────────────────
+    // El envío sale por la hoja nativa (r6). Aquí está el OTRO lado:
+    // Marionett aparece en la hoja de compartir del sistema — desde Quick
+    // Share, WhatsApp, Galería o Archivos, «Compartir → Marionett» entrega
+    // el archivo al catálogo real de este teléfono (r6). De ahí puede
+    // «usarlo» o sacarlo de vuelta (↗). Ella ya lee TODO el almacenamiento
+    // (MANAGE_EXTERNAL_STORAGE): este catálogo es la puerta de lo que llega
+    // de FUERA del teléfono.
+
+    private fun procesarIntentCompartido(intent: Intent?) {
+        if (intent == null) return
+        when (intent.action) {
+            android.content.Intent.ACTION_SEND -> {
+                val uri = @Suppress("DEPRECATION")
+                    intent.getParcelableExtra<android.net.Uri>(
+                        android.content.Intent.EXTRA_STREAM
+                    ) as? android.net.Uri
+                val texto = intent.getStringExtra(android.content.Intent.EXTRA_TEXT)
+                when {
+                    uri != null -> recibirCompartidoDeOtroDispositivo(uri, intent.type.orEmpty())
+                    !texto.isNullOrBlank() -> guardarTextoRecibido(texto)
+                }
+            }
+            android.content.Intent.ACTION_SEND_MULTIPLE -> {
+                @Suppress("DEPRECATION")
+                val lista = intent.getParcelableArrayListExtra<android.net.Uri>(
+                    android.content.Intent.EXTRA_STREAM
+                )
+                if (!lista.isNullOrEmpty()) {
+                    for (uri in lista) {
+                        recibirCompartidoDeOtroDispositivo(uri, intent.type.orEmpty())
+                    }
+                }
+            }
+        }
+    }
+
+    /** Nombre visible de un Uri del sistema (query DISPLAY_NAME). */
+    private fun nombreDeUri(uri: android.net.Uri): String? = try {
+        contentResolver.query(
+            uri,
+            arrayOf(android.provider.OpenableColumns.DISPLAY_NAME),
+            null, null, null
+        )?.use { cursor ->
+            val i = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+            if (i >= 0 && cursor.moveToFirst()) cursor.getString(i) else null
+        }
+    } catch (e: Exception) {
+        uri.lastPathSegment?.substringAfterLast('/')
+    }
+
+    /** Alta en el catálogo real (indice.json) del archivo que llegó. */
+    private fun agregarAlIndice(nombre: String, tam: Long, tipo: String, ruta: String) {
+        synchronized(bloqueoCompartidos) {
+            val indice = indiceCompartidos()
+            indice.put(
+                org.json.JSONObject()
+                    .put("id", "arc-" + (indice.length() + 1).toString().padStart(4, '0'))
+                    .put("nombre", nombre)
+                    .put("tam", tam)
+                    .put("tipo", tipo)
+                    .put("fecha", System.currentTimeMillis())
+                    .put("ruta", ruta)
+            )
+            while (indice.length() > 50) indice.remove(0) // techo honesto
+            guardarIndiceCompartidos(indice)
+        }
+    }
+
+    private fun recibirCompartidoDeOtroDispositivo(uri: android.net.Uri, tipoMime: String) {
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                if (bytes == null || bytes.isEmpty()) return@launch
+                val limpio = nombreSeguroCompartido(nombreDeUri(uri) ?: "recibido")
+                val destino = java.io.File(
+                    carpetaCompartidos(),
+                    System.currentTimeMillis().toString() + "_" + limpio
+                )
+                destino.writeBytes(bytes)
+                agregarAlIndice(
+                    limpio, bytes.size.toLong(),
+                    tipoMime.ifBlank { "application/octet-stream" },
+                    destino.absolutePath
+                )
+                publicarCompartidos()
+                runOnUiThread {
+                    Toast.makeText(
+                        this@ChatActivity,
+                        "Recibido: «$limpio» quedó en Compartir archivos.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (e: Exception) {
+                runOnUiThread {
+                    Toast.makeText(
+                        this@ChatActivity,
+                        "No pude recibir el archivo: " + (e.message ?: "error"),
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+    }
+
+    private fun guardarTextoRecibido(texto: String) {
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val nombre = "texto-" + System.currentTimeMillis() + ".txt"
+                val destino = java.io.File(carpetaCompartidos(), nombre)
+                destino.writeText(texto)
+                agregarAlIndice(
+                    nombre, texto.toByteArray().size.toLong(), "text/plain",
+                    destino.absolutePath
+                )
+                publicarCompartidos()
+                runOnUiThread {
+                    Toast.makeText(
+                        this@ChatActivity,
+                        "Texto recibido: quedó en Compartir archivos.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            } catch (e: Exception) {
+                publicarEstadoComp("No pude guardar el texto recibido: " + (e.message ?: "error"))
+            }
         }
     }
 
