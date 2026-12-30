@@ -1137,3 +1137,41 @@ adjunto: el diagnóstico está instrumentado y el dato se le pide.
 
 Estado: **implementado y con batería380 ✓ — compilación y prueba en
 el teléfono: TUYAS.**
+
+## M45-r9 · Privacidad de respaldo, techo del receptor y firma estable (v1.64.100)
+
+1. Compila e instala **v1.64.100** (Android Studio → Run). La PRIMERA
+   vez pasan dos cosas nuevas, ambas de una sola vez: gradle crea
+   `app/marionett.keystore` (mensaje «M45-r9: keystore creado…» en la
+   ventana Build) y Android te pedirá DESINSTALAR la versión vieja
+   (la firma cambió). Ojo: SOLO esta vez se pierden los datos de la
+   versión anterior. GUARDA el `app/marionett.keystore` que se genera
+   (cópialo a un lugar seguro): sin él, las updates futuras vuelven a
+   pedir desinstalar. Si prefieres tu propia contraseña:
+   `MARIONETT_STORE_FILE / MARIONETT_STORE_PASSWORD / MARIONETT_KEY_ALIAS /
+   MARIONETT_KEY_PASSWORD` en `local.properties`.
+2. Batería: `node analisis/jspruebas/ejecutar_pagina.mjs` → **559 ok**
+   (4 guardianes nuevos de r9 al final).
+3. **Privacidad del respaldo (N1)**: Ajustes → Google → Copia de
+   seguridad → respalda ahora; luego revisa qué subió — del teléfono
+   de Marionett NO debe salir nada: ni diario de vida, ni perfil
+   musical, ni conversaciones, ni tu nombre. Con cable:
+   `adb shell bmgr backupnow com.example.marionettassistant` y
+   revisa que no viaje ningún `.xml` de prefs. Al configurar un
+   teléfono nuevo (transferencia directa), Marionett empieza LIMPIO
+   (ella se presenta desde cero, como la primera vez).
+4. **Techo del receptor (N2)**: desde Galería o Archivos comparte a
+   Marionett un vídeo GRANDE (más de300 MB): ella avisa
+   «pasa de300 MB: no lo acepto para proteger la memoria del
+   teléfono» y la app NO se cierra. Con uno pequeño: «Recibido…»
+   normal en el catálogo de Compartir (r7).
+5. **Firma estable (N3)**: vuelve a compilar (o compila en otra
+   máquina) e instala el APK por encima: ya NO pide desinstalar —
+   la misma firma en cualquier máquina.
+6. **Tests unitarios**: `gradlew test` en Android Studio → verdes,
+   incluidos los3 nuevos (`TsunderePersonalityTest`,
+   `PerfilMusicalLogicaTest`, `EmpaquetadoApksTest`) y los2
+   reparados (`ConscienciaTest`, `CoreografiaDeBaileTest`).
+
+Estado: **implementado y con batería559 ✓ — compilación y prueba en
+el teléfono: TUYAS.**
