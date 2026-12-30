@@ -2418,6 +2418,32 @@ ok(!concGestoBlock.includes('Math.random') &&
         html.includes('AndroidBridge.appCompartir(') &&
         html.includes("btn.textContent = 'enviar'"),
         'M45-r8: panel con «Aplicaciones del teléfono…» y botón «enviar» por app');
+    // ── M45-r9 (27/12): N1 privacidad de respaldo + N2 techo del receptor +
+    //    N3 firma estable + N5 guardianes JVM ──
+    const backupXml = readFileSync(
+        join(raiz, 'app/src/main/res/xml/backup_rules.xml'), 'utf8');
+    const extraccionXml = readFileSync(
+        join(raiz, 'app/src/main/res/xml/data_extraction_rules.xml'), 'utf8');
+    ok(backupXml.includes('<exclude domain="sharedpref" path="." />') &&
+        backupXml.includes('<exclude domain="database" path="." />') &&
+        extraccionXml.includes('<cloud-backup>') &&
+        extraccionXml.includes('<device-transfer>') &&
+        extraccionXml.split('<exclude domain=').length >= 8,
+        'M45-r9: nada personal sale en respaldo ni transferencia (exclusión por dominio)');
+    ok(chat.includes('TOPE_RECIBIDO') && chat.includes('ByteArray(64 * 1024)') &&
+        !chat.includes('it.readBytes()'),
+        'M45-r9: receptor con techo de 300 MB y copia por bloques (sin readBytes completo)');
+    const gradleSrc = readFileSync(join(raiz, 'app/build.gradle.kts'), 'utf8');
+    ok(gradleSrc.includes('tasks.register("asegurarKeystore")') &&
+        gradleSrc.includes('signingConfig = signingConfigs.getByName("release")') &&
+        gradleSrc.includes('signingConfigs.getByName("release")') &&
+        gradleSrc.match(/buildTypes \{[\s\S]*?debug \{[\s\S]*?signingConfig/s) !== null,
+        'M45-r9: firma estable (keystore autogenerado, release y debug con la misma clave)');
+    ok(existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/TsunderePersonalityTest.kt')) &&
+        existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/PerfilMusicalLogicaTest.kt')) &&
+        existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/EmpaquetadoApksTest.kt')) &&
+        existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/ConscienciaTest.kt')),
+        'M45-r9: guardianes JVM (TsunderePersonality, PerfilMusical, empaquetado, Consciencia)');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

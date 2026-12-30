@@ -77,11 +77,23 @@ object ExtractoraDeApks {
     private fun carpetaSalida(context: Context): File =
         File(context.cacheDir, "compartidos").apply { if (!exists()) mkdirs() }
 
-    private fun nombreArchivo(nombre: String, version: String, extension: String): String {
+    /** M45-r9 (N5): nombre de archivo PURO (sin Android) para tests. */
+    internal fun nombreDeArchivo(nombre: String, version: String, extension: String): String {
         val limpio = nombre.replace(Regex("[^a-zA-Z0-9._ -]"), "").trim().take(40)
             .ifBlank { "app" }
         val sufijo = if (version.isBlank()) "" else "-v" + version.replace(Regex("[^a-zA-Z0-9._-]"), "")
         return "$limpio$sufijo$extension"
+    }
+
+    /** M45-r9 (N5): empaquetado PURO (base + splits → .apks), testeable en JVM. */
+    internal fun empaquetar(destino: File, partes: List<Pair<String, File>>) {
+        ZipOutputStream(destino.outputStream()).use { zip ->
+            for ((nombreEntrada, archivo) in partes) {
+                zip.putNextEntry(ZipEntry(nombreEntrada))
+                FileInputStream(archivo).use { it.copyTo(zip) }
+                zip.closeEntry()
+            }
+        }
     }
 
     /**
@@ -109,7 +121,7 @@ object ExtractoraDeApks {
                 val origen = File(ai.sourceDir ?: return null)
                 val destino = File(
                     carpetaSalida(context),
-                    nombreArchivo(nombre, version, ".apk")
+                    nombreDeArchivo(nombre, version, ".apk")
                 )
                 FileInputStream(origen).use { entrada ->
                     destino.outputStream().use { salida -> entrada.copyTo(salida) }
@@ -118,19 +130,15 @@ object ExtractoraDeApks {
             } else {
                 val destino = File(
                     carpetaSalida(context),
-                    nombreArchivo(nombre, version, ".apks")
+                    nombreDeArchivo(nombre, version, ".apks")
                 )
-                ZipOutputStream(destino.outputStream()).use { zip ->
-                    val partes = listOf(ai.sourceDir ?: return null) + splits
-                    for ((i, parte) in partes.withIndex()) {
-                        val entrada = ZipEntry(
-                            if (i == 0) "base.apk" else "split_" + i + ".apk"
-                        )
-                        zip.putNextEntry(entrada)
-                        FileInputStream(File(parte)).use { it.copyTo(zip) }
-                        zip.closeEntry()
-                    }
+                val partes = mutableListOf<Pair<String, File>>(
+                    "base.apk" to File(ai.sourceDir ?: return null)
+                )
+                splits.forEachIndexed { i, ruta ->
+                    partes.add("split_" + (i + 1) + ".apk" to File(ruta))
                 }
+                empaquetar(destino, partes)
                 destino to "application/zip"
             }
         } catch (e: Exception) {

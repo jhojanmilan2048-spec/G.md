@@ -2692,6 +2692,10 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private val bloqueoCompartidos = Any()
 
+    /** M45-r9 (N2): techo honesto de lo que llega por «Compartir» (300 MB):
+     *  archivos mayores se rechazan con aviso en vez de cerrar por memoria. */
+    private val TOPE_RECIBIDO = 300L * 1024 * 1024
+
     /** Índice del catálogo real: {id,nombre,tam,tipo,fecha,ruta}. */
     private fun indiceCompartidos(): org.json.JSONArray = try {
         val f = java.io.File(carpetaCompartidos(), "indice.json")
@@ -2923,18 +2927,44 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun recibirCompartidoDeOtroDispositivo(uri: android.net.Uri, tipoMime: String) {
+        // M45-r9 (N2): copia POR BLOQUES con techo — antes el readBytes()
+        // completo cargaba el archivo entero en memoria y un vídeo de 4 GB
+        // compartido desde otra app cerraba Marionett por OOM.
+        val limpio = nombreSeguroCompartido(nombreDeUri(uri) ?: "recibido")
+        val destino = java.io.File(
+            carpetaCompartidos(),
+            System.currentTimeMillis().toString() + "_" + limpio
+        )
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             try {
-                val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                if (bytes == null || bytes.isEmpty()) return@launch
-                val limpio = nombreSeguroCompartido(nombreDeUri(uri) ?: "recibido")
-                val destino = java.io.File(
-                    carpetaCompartidos(),
-                    System.currentTimeMillis().toString() + "_" + limpio
-                )
-                destino.writeBytes(bytes)
+                var total = 0L
+                var cancelado = false
+                contentResolver.openInputStream(uri)?.use { entrada ->
+                    java.io.FileOutputStream(destino).use { salida ->
+                        val buffer = ByteArray(64 * 1024)
+                        while (true) {
+                            val leidos = entrada.read(buffer)
+                            if (leidos < 0) break
+                            total += leidos
+                            if (total > TOPE_RECIBIDO) { cancelado = true; break }
+                            salida.write(buffer, 0, leidos)
+                        }
+                    }
+                } ?: return@launch
+                if (cancelado) {
+                    destino.delete()
+                    publicarEstadoComp(
+                        "«$limpio» pasa de " + (TOPE_RECIBIDO / 1024 / 1024) +
+                            " MB: no lo acepto para proteger la memoria del teléfono."
+                    )
+                    return@launch
+                }
+                if (total == 0L) {
+                    destino.delete()
+                    return@launch
+                }
                 agregarAlIndice(
-                    limpio, bytes.size.toLong(),
+                    limpio, total,
                     tipoMime.ifBlank { "application/octet-stream" },
                     destino.absolutePath
                 )
@@ -2947,6 +2977,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                     ).show()
                 }
             } catch (e: Exception) {
+                if (destino.exists()) destino.delete()
                 runOnUiThread {
                     Toast.makeText(
                         this@ChatActivity,

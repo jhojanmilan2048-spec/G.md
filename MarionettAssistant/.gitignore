@@ -13,4 +13,8 @@
 .externalNativeBuild
 .cxx
 local.properties
+# M45-r9 (N3): la firma determinista se crea en la PRIMERA compilación
+# (task asegurarKeystore). El keystore es de la máquina del usuario:
+# jamás al git (GUÁRDALO fuera del repo para no perderlo).
+app/marionett.keystore
 

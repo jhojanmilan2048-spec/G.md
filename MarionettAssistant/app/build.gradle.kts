@@ -20,8 +20,8 @@ android {
         applicationId = "com.example.marionettassistant"
         minSdk = 26
         targetSdk = 36
-        versionCode = 191
-        versionName = "1.64.99"
+        versionCode = 192
+        versionName = "1.64.100"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Clave de desarrollo desde local.properties; no es un secreto en el APK.
@@ -51,9 +51,73 @@ android {
         )
     }
 
+    // ── M45-r9 (N3): FIRMA ESTABLE ENTRE MÁQUINAS ────────────────────────
+    // Antes cada build firmaba con la clave debug de SU máquina: instalar una
+    // update por ZIP hecha en otra máquina fallaba («app no instalada») y
+    // tocaba desinstalar+instalar perdiendo datos. Ahora gradle CREA el
+    // keystore la primera vez con datos fijos (misma firma en cualquier
+    // máquina) y si falta el JDK keytool, el error es explícito.
+    // Personalízalo con MARIONETT_STORE_FILE / MARIONETT_STORE_PASSWORD /
+    // MARIONETT_KEY_ALIAS / MARIONETT_KEY_PASSWORD en local.properties.
+    val keystorePredeterminado = file("marionett.keystore")
+    val storeFileProp = localProperties.getProperty("MARIONETT_STORE_FILE")
+    val archivoKeystore = storeFileProp?.let { file(it) } ?: keystorePredeterminado
+    val storePassword = localProperties.getProperty("MARIONETT_STORE_PASSWORD") ?: "marionett2026"
+    val keyAlias = localProperties.getProperty("MARIONETT_KEY_ALIAS") ?: "marionett"
+    val keyPassword = localProperties.getProperty("MARIONETT_KEY_PASSWORD") ?: storePassword
+
+    val asegurarKeystore = tasks.register("asegurarKeystore") {
+        outputs.file(archivoKeystore)
+        onlyIf { !archivoKeystore.exists() }
+        doLast {
+            val home = System.getProperty("java.home")
+                ?: throw GradleException("No hay java.home: no puedo crear el keystore.")
+            val bin = File(home, "bin")
+            val keytool = File(bin, "keytool.exe").takeIf { it.exists() } ?: File(bin, "keytool")
+            val comando = listOf(
+                keytool.absolutePath,
+                "-genkeypair", "-v",
+                "-keystore", archivoKeystore.absolutePath,
+                "-alias", keyAlias,
+                "-keyalg", "RSA", "-keysize", "2048", "-validity", "10950",
+                "-storepass", storePassword,
+                "-keypass", keyPassword,
+                "-dname", "CN=Marionett Assistant, OU=Personal, O=Marionett, C=PE"
+            )
+            val proceso = ProcessBuilder(comando).redirectErrorStream(true).start()
+            val salida = proceso.inputStream.bufferedReader().readText()
+            if (proceso.waitFor() != 0) {
+                throw GradleException("No pude crear el keystore: $salida")
+            }
+            logger.lifecycle(
+                "M45-r9: keystore creado en ${archivoKeystore.absolutePath} — " +
+                    "firma estable entre máquinas. GUÁRDALO: sin él, las updates " +
+                    "futuras exigen desinstalar."
+            )
+        }
+    }
+    tasks.matching { it.name.startsWith("validateSigning") || it.name.startsWith("assemble") || it.name.startsWith("bundle") }
+        .configureEach { dependsOn(asegurarKeystore) }
+
+    signingConfigs {
+        create("release") {
+            storeFile = archivoKeystore
+            storePassword = storePassword
+            keyAlias = keyAlias
+            keyPassword = keyPassword
+        }
+    }
+
     buildTypes {
+        debug {
+            // La misma firma estable en debug: instalar por ZIP desde cualquier
+            // máquina ya no exige desinstalar la anterior. OJO: la PRIMERA
+            // instalación tras esta versión sí exige desinstalar la vieja (una vez).
+            signingConfig = signingConfigs.getByName("release")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

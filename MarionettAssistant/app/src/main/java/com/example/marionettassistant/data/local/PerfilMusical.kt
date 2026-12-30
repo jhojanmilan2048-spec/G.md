@@ -162,13 +162,8 @@ object PerfilMusical {
      * `true` si la consulta pide algo que el usuario enseñó a ODIAR
      * («reproduce reguetón» tras haber enseñado «odio el reguetón»).
      */
-    fun esOdiado(context: Context, consulta: String): Boolean {
-        val t = consulta.trim().lowercase(Locale.ROOT)
-        if (t.length < 4) return false
-        return gustos(context).any { !it.like && cruza(t, it.nombre.lowercase(Locale.ROOT)) }
-    }
-
-    private fun cruza(a: String, b: String): Boolean = a.contains(b) || b.contains(a)
+    fun esOdiado(context: Context, consulta: String): Boolean =
+        Logica.esOdiadoEn(gustos(context), consulta)
 
     // ── «Aleatorio» que respeta tus odios ────────────────────────────────
 
@@ -177,20 +172,53 @@ object PerfilMusical {
      * descartando lo enseñado como odio. `null` si no hay historial útil
      * (entonces ella lo dice y pide que le enseñes un gusto).
      */
-    fun elegirAleatorio(context: Context): Pista? {
-        val h = historial(context)
-        if (h.isEmpty()) return null
-        val odiados = gustos(context).filter { !it.like }.map { it.nombre.lowercase(Locale.ROOT) }
-        val candidatas = h.filter { p ->
-            val a = p.artista.lowercase(Locale.ROOT)
-            val t = p.titulo.lowercase(Locale.ROOT)
-            odiados.none { o ->
-                (a.length >= 4 && (a.contains(o) || o.contains(a))) ||
-                    (t.length >= 4 && (t.contains(o) || o.contains(t)))
-            }
+    fun elegirAleatorio(context: Context): Pista? =
+        Logica.elegirAleatorioDe(
+            historial(context),
+            Logica.odiadosDe(gustos(context)),
+            Random.nextInt(Int.MAX_VALUE)
+        )
+
+    /**
+     * M45-r9 (N5): las REGLAS PURAS del perfil, separadas del almacenamiento
+     * para poder probarlas sin Android (JVM). El objeto de arriba delega aquí.
+     */
+    object Logica {
+
+        /** Cruce bidireccional (el mínimo de 4 lo aplica cada llamador al campo
+         *  grande — así un odio de 3 letras como «pop» sigue filtrando). */
+        fun cruza(a: String, b: String): Boolean = a.contains(b) || b.contains(a)
+
+        fun odiadosDe(gustos: List<Gusto>): List<String> =
+            gustos.filter { !it.like }.map { it.nombre.lowercase(Locale.ROOT) }
+
+        fun esOdiadoEn(gustos: List<Gusto>, consulta: String): Boolean {
+            val t = consulta.trim().lowercase(Locale.ROOT)
+            if (t.length < 4) return false
+            return gustos.any { !it.like && cruza(t, it.nombre.lowercase(Locale.ROOT)) }
         }
-        if (candidatas.isEmpty()) return null
-        return candidatas[Random.nextInt(candidatas.size)]
+
+        /**
+         * Elige entre `historial` (puro: quien llama aporta datos, no Context),
+         * descartando lo odiado. `indice` permite semilla determinista en tests.
+         */
+        fun elegirAleatorioDe(
+            historial: List<Pista>,
+            odiados: List<String>,
+            indice: Int
+        ): Pista? {
+            if (historial.isEmpty()) return null
+            val candidatas = historial.filter { p ->
+                val a = p.artista.lowercase(Locale.ROOT)
+                val t = p.titulo.lowercase(Locale.ROOT)
+                odiados.none { o ->
+                    (a.length >= 4 && (a.contains(o) || o.contains(a))) ||
+                        (t.length >= 4 && (t.contains(o) || o.contains(t)))
+                }
+            }
+            if (candidatas.isEmpty()) return null
+            return candidatas[Math.floorMod(indice, candidatas.size)]
+        }
     }
 
     /** Resumen legible para «¿qué sabes de mi música?». */

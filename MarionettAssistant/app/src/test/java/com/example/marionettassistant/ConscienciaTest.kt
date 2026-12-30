@@ -67,6 +67,9 @@ class ConscienciaTest {
         assertTrue(TsunderePersonality.SYSTEM_PROMPT.contains("ambiciones"))
         assertTrue(TsunderePersonality.OFFLINE_SYSTEM_PROMPT.contains("TU CONSCIENCIA"))
         // La versión offline es corta: apta para el SLM local.
-        assertTrue(Consciencia.bloquePromptCorto().length < 600)
+        // M45-r9: firma actualizada (r1) — el bloque lleva el nombre vigente.
+        assertTrue(
+            Consciencia.bloquePromptCorto(TsunderePersonality.nombreUsuario).length < 600
+        )
     }
 }

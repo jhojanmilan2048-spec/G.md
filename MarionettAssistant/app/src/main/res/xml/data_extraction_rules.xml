@@ -1,36 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- M45-r9 (N1): reglas por dominio completo — ver backup_rules.xml.
+     Antes solo 6 prefs estaban excluidas y el diario, el perfil musical,
+     el nombre del usuario y las reglas viajaban al respaldo de Google y a
+     la transferencia de dispositivo. Ahora nada personal sale. -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- La base Room contiene conversaciones y recuerdos personales. -->
+        <!-- Conversaciones y recuerdos personales (Room). -->
         <exclude domain="database" path="." />
-        <!-- No respaldar el modelo LiteRT-LM, que puede ocupar varios GB. -->
+        <!-- TODO el estado en preferencias: diario, perfil musical,
+             nombre del usuario, reglas, rituales, orden de archivos… -->
+        <exclude domain="sharedpref" path="." />
+        <!-- Compartidos y herramientas del app quedan en el teléfono. -->
+        <exclude domain="file" path="." />
+        <!-- El modelo LiteRT-LM se descarga de nuevo bajo demanda. -->
         <exclude domain="external" path="." />
-        <!-- Exigir consentimiento nuevo para automatizar WhatsApp en otro dispositivo. -->
-        <exclude domain="sharedpref" path="marionett_whatsapp_automation.xml" />
-        <!-- No copiar destinatarios ni mensajes programados a la nube. -->
-        <exclude domain="sharedpref" path="marionett_scheduled_whatsapp_messages.xml" />
-        <!-- No respaldar tareas, rutinas ni recordatorios personales locales. -->
-        <exclude domain="sharedpref" path="marionett_local_actions.xml" />
-        <!-- No restaurar consentimiento/estado de micrófono ni posición del overlay. -->
-        <exclude domain="sharedpref" path="MarionettShimeji.xml" />
-        <!-- El ritmo por canción y las preferencias de animación no viajan a la nube. -->
-        <exclude domain="sharedpref" path="MarionettMusica.xml" />
-        <exclude domain="sharedpref" path="MarionettAnimaciones.xml" />
     </cloud-backup>
     <device-transfer>
-        <!-- No transferir conversaciones ni memoria durante la configuración del dispositivo. -->
+        <!-- Nada de memoria ni conversaciones al configurar otro dispositivo. -->
         <exclude domain="database" path="." />
-        <!-- El modelo puede descargarse de nuevo bajo demanda en el dispositivo destino. -->
+        <!-- El consentimiento de Accesibilidad y todo el estado personal
+             se construyen de cero en el teléfono nuevo. -->
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="file" path="." />
+        <!-- El modelo puede descargarse de nuevo en el destino. -->
         <exclude domain="external" path="." />
-        <!-- No migrar la activación de Accesibilidad ni sus preferencias de automatización. -->
-        <exclude domain="sharedpref" path="marionett_whatsapp_automation.xml" />
-        <!-- No transferir mensajes pendientes a otro dispositivo. -->
-        <exclude domain="sharedpref" path="marionett_scheduled_whatsapp_messages.xml" />
-        <!-- No transferir tareas, rutinas ni recordatorios personales locales. -->
-        <exclude domain="sharedpref" path="marionett_local_actions.xml" />
-        <!-- El consentimiento de micrófono/overlay no viaja a otro equipo. -->
-        <exclude domain="sharedpref" path="MarionettShimeji.xml" />
-        <exclude domain="sharedpref" path="MarionettMusica.xml" />
-        <exclude domain="sharedpref" path="MarionettAnimaciones.xml" />
     </device-transfer>
 </data-extraction-rules>

@@ -59,14 +59,43 @@ class CoreografiaDeBaileTest {
     }
 
     @Test
-    fun `sin remates la base se repite y sigue sirviendo`() {
+    fun `sin remates la rotacion cubre todas las bases`() {
+        // M45-r9: contrato nuevo (M45-r5) — sin remates, el programa recorre
+        // TODAS las bases en rotación (antes: una base repetida = «3-4 iguales»).
         val soloBases = listOf(
             Candidato("a", 8.0),
             Candidato("b", 12.0)
         )
         val programa = CoreografiaDeBaile.programar(soloBases, aleatorio = 0.3)
         assertEquals(2, programa.size)
-        assertTrue(programa.all { it.ruta == programa.first().ruta })
+        assertTrue(programa.all { it.vueltas >= 2 })
+        assertEquals(setOf("a", "b"), programa.map { it.ruta }.toSet())
+    }
+
+    @Test
+    fun `la rotacion recorre TODAS las bases con remates`() {
+        // M45-r5: el usuario veía «3-4 bailes iguales» — ahora TODA la
+        // biblioteca de bases entra en el programa.
+        val tresBases = listOf(
+            Candidato("a", 8.0), Candidato("b", 12.0), Candidato("c", 20.0),
+            Candidato("remate1", 0.9)
+        )
+        val programa = CoreografiaDeBaile.programar(tresBases, aleatorio = 0.0)
+        val basesEnPrograma = programa.filter { it.vueltas >= 2 }.map { it.ruta }
+        assertEquals(setOf("a", "b", "c"), basesEnPrograma.toSet())
+        // Y el remate sigue con su papel (1 vuelta).
+        assertTrue(programa.filter { it.ruta == "remate1" }.all { it.vueltas == 1 })
+    }
+
+    @Test
+    fun `la preferida del ensayo abre la rotacion`() {
+        val tresBases = listOf(
+            Candidato("a", 8.0), Candidato("b", 12.0), Candidato("c", 20.0)
+        )
+        val programa = CoreografiaDeBaile.programar(tresBases, aleatorio = 0.0, preferida = "b")
+        assertEquals("b", programa.first().ruta)
+        // Y las demás siguen en orden circular.
+        assertEquals(listOf("b", "c", "a"), programa.map { it.ruta })
     }
 
     @Test
