@@ -2444,6 +2444,24 @@ ok(!concGestoBlock.includes('Math.random') &&
         existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/EmpaquetadoApksTest.kt')) &&
         existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/ConscienciaTest.kt')),
         'M45-r9: guardianes JVM (TsunderePersonality, PerfilMusical, empaquetado, Consciencia)');
+    // ── M45-r10 (27/12): el ESCÁNER de dispositivos inteligentes FUNCIONA ──
+    const esc10 = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/dispositivos/DispositivosEscaneo.kt'),
+        'utf8'
+    );
+    ok(esc10.includes('HandlerThread') && esc10.includes('stopServiceDiscovery') &&
+        esc10.includes('ConcurrentLinkedQueue') && esc10.includes('compareAndSet') &&
+        !esc10.includes('Looper.getMainLooper()'),
+        'M45-r10: NSD descubre/resuelve/para FUERA del hilo principal (Android 12+ lo rechazaba) y resolución en cola');
+    ok(esc10.includes('createMulticastLock') && esc10.includes('lock.release') &&
+        esc10.includes('LOCATION') && esc10.includes('friendlyName') &&
+        esc10.includes('TRANSPORT_WIFI') && esc10.includes('object Logica') &&
+        esc10.includes('_hue._tcp.'),
+        'M45-r10: multicast lock en uso, SSDP con LOCATION+friendlyName, chequeo de Wi-Fi, +tipos mDNS');
+    ok(existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/DispositivosEscaneoLogicaTest.kt')) &&
+        html.includes('Array.isArray(datos)') && html.includes('datos.avisos') &&
+        html.includes('AndroidBridge.dispositivosEscanear()'),
+        'M45-r10: panel acepta {lista, avisos} y el parseo SSDP tiene test JVM');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

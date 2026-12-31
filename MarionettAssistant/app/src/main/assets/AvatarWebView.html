@@ -9600,20 +9600,39 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
             }
         }
         window.__dispPintar = pintarDisp;
-        // M28 — resultado del escaneo REAL (Kotlin → avisarEscaneo):
-        // la lista del panel se llena solo con lo encontrado; los
-        // compatibles (MQTT/HA) ofrecen «Usar» con la URL precargada.
+        // M28 — resultado del escaneo REAL (Kotlin → avisarEscaneo).
+        // M45-r10 — formato nuevo {lista, avisos}: el porqué honesto del
+        // vacío (sin Wi-Fi, mDNS bloqueado…) se muestra en el panel;
+        // compat: un array suelto se sigue aceptando como lista.
         window.__dispEscaneo = function (json) {
-            let lista = [];
-            try { lista = JSON.parse(json) || []; } catch (e) { lista = []; }
+            let datos = null;
+            try { datos = JSON.parse(json); } catch (e) { datos = null; }
+            const lista = Array.isArray(datos) ? datos
+                : (datos && Array.isArray(datos.lista) ? datos.lista : []);
+            const avisos = (datos && !Array.isArray(datos) && Array.isArray(datos.avisos))
+                ? datos.avisos : [];
             if (Disp.conectado && Disp.modo !== 'demo') {
-                estadoDisp('Escaneo terminado: ' + lista.length + ' encontrado(s).');
+                estadoDisp('Escaneo terminado: ' + lista.length + ' encontrado(s).' +
+                    (avisos.length ? ' ' + avisos.join(' ') : ''));
                 return;
             }
             const cont = $('disp-lista');
             cont.innerHTML = '';
+            avisos.forEach(a => {
+                const fila = document.createElement('div');
+                fila.className = 'm18-dev';
+                const nom = document.createElement('div');
+                nom.className = 'm18-nom';
+                const s = document.createElement('span');
+                s.textContent = 'Aviso: ' + a;
+                nom.appendChild(s);
+                fila.appendChild(nom);
+                cont.appendChild(fila);
+            });
             if (!lista.length) {
-                estadoDisp('Escaneo terminado: sin dispositivos compatibles en tu red. Elige Demo o configura a mano.');
+                estadoDisp(avisos.length
+                    ? 'Escaneo terminado sin resultados: ' + avisos.join(' · ')
+                    : 'Escaneo terminado: sin dispositivos compatibles en tu red. Elige Demo o configura a mano.');
                 return;
             }
             estadoDisp('Escaneo: ' + lista.length + ' encontrado(s) — elige uno compatible.');
@@ -9627,7 +9646,7 @@ display:inline-block;margin-bottom:6px;letter-spacing:.04em}
                 const s = document.createElement('span');
                 s.textContent = d.compatible
                     ? ('Compatible · ' + (d.detalle || d.motor))
-                    : (d.detalle || 'Detectado');
+                    : ((d.detalle || 'Detectado') + (d.host ? ' · ' + d.host : ''));
                 nom.append(b, s);
                 fila.appendChild(nom);
                 if (d.compatible && d.host) {
