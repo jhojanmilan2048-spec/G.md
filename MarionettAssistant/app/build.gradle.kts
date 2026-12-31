@@ -20,8 +20,8 @@ android {
         applicationId = "com.example.marionettassistant"
         minSdk = 26
         targetSdk = 36
-        versionCode = 193
-        versionName = "1.64.101"
+        versionCode = 194
+        versionName = "1.64.102"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Clave de desarrollo desde local.properties; no es un secreto en el APK.
@@ -62,9 +62,14 @@ android {
     val keystorePredeterminado = file("marionett.keystore")
     val storeFileProp = localProperties.getProperty("MARIONETT_STORE_FILE")
     val archivoKeystore = storeFileProp?.let { file(it) } ?: keystorePredeterminado
-    val storePassword = localProperties.getProperty("MARIONETT_STORE_PASSWORD") ?: "marionett2026"
-    val keyAlias = localProperties.getProperty("MARIONETT_KEY_ALIAS") ?: "marionett"
-    val keyPassword = localProperties.getProperty("MARIONETT_KEY_PASSWORD") ?: storePassword
+    // Nombres SIN colisión (r10-r2): storePassword/keyAlias/keyPassword son
+    // propiedades del SigningConfig — un val local con el mismo nombre hace
+    // que Kotlin resuelva la autoasignación contra el val LOCAL (no contra
+    // la propiedad del receptor) y el sync muere con «Val cannot be
+    // reassigned». Los locals se llaman passStore/aliasClave/passClave.
+    val passStore = localProperties.getProperty("MARIONETT_STORE_PASSWORD") ?: "marionett2026"
+    val aliasClave = localProperties.getProperty("MARIONETT_KEY_ALIAS") ?: "marionett"
+    val passClave = localProperties.getProperty("MARIONETT_KEY_PASSWORD") ?: passStore
 
     val asegurarKeystore = tasks.register("asegurarKeystore") {
         outputs.file(archivoKeystore)
@@ -78,10 +83,10 @@ android {
                 keytool.absolutePath,
                 "-genkeypair", "-v",
                 "-keystore", archivoKeystore.absolutePath,
-                "-alias", keyAlias,
+                "-alias", aliasClave,
                 "-keyalg", "RSA", "-keysize", "2048", "-validity", "10950",
-                "-storepass", storePassword,
-                "-keypass", keyPassword,
+                "-storepass", passStore,
+                "-keypass", passClave,
                 "-dname", "CN=Marionett Assistant, OU=Personal, O=Marionett, C=PE"
             )
             val proceso = ProcessBuilder(comando).redirectErrorStream(true).start()
@@ -102,9 +107,9 @@ android {
     signingConfigs {
         create("release") {
             storeFile = archivoKeystore
-            storePassword = storePassword
-            keyAlias = keyAlias
-            keyPassword = keyPassword
+            storePassword = passStore
+            keyAlias = aliasClave
+            keyPassword = passClave
         }
     }
 

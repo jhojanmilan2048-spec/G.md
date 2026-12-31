@@ -2439,6 +2439,11 @@ ok(!concGestoBlock.includes('Math.random') &&
         gradleSrc.includes('signingConfigs.getByName("release")') &&
         gradleSrc.match(/buildTypes \{[\s\S]*?debug \{[\s\S]*?signingConfig/s) !== null,
         'M45-r9: firma estable (keystore autogenerado, release y debug con la misma clave)');
+    ok(gradleSrc.includes('storePassword = passStore') &&
+        gradleSrc.includes('keyAlias = aliasClave') &&
+        gradleSrc.includes('keyPassword = passClave') &&
+        !/storePassword = storePassword|keyAlias = keyAlias|keyPassword = keyPassword/.test(gradleSrc),
+        'M45-r10-r2: firma sin colisión de nombres (los locales no pisan SigningConfig)');
     ok(existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/TsunderePersonalityTest.kt')) &&
         existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/PerfilMusicalLogicaTest.kt')) &&
         existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/EmpaquetadoApksTest.kt')) &&
