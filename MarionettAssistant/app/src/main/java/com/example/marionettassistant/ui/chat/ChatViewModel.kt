@@ -2769,7 +2769,6 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     private val estudioEvitadas = HashSet<String>()
     private var estudioAciertosSesion = 0
     private var estudioTotalSesion = 0
-    private val ESTUDIO_RONDAS = 8
 
     private fun interpretarEstudio(texto: String): String? {
         val bajo = java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)

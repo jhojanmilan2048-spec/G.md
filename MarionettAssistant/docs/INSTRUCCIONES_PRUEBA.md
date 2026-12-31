@@ -1336,3 +1336,11 @@ saltes el trámite de inscripción. Confirma siempre el Anexo 03 oficial
 de tu convocatoria.
 
 Batería: **572 ok ✓ — compilación y prueba en el teléfono: TUYAS.**
+
+### M45-r13-r2 (v1.64.107) — fix de compilación del modo estudio
+
+Los 4 errores de `ChatViewModel.kt` («Conflicting declarations: val
+ESTUDIO_RONDAS») eran un duplicado que dejé yo al corregir el `const`
+en la ronda anterior. Corregido: una sola declaración + guardián que
+evita duplicados. Baja el ZIP v1.64.107 y compila — el resto del modo
+estudio (plan, quiz, «cómo voy») no cambia.

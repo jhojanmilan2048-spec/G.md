@@ -2517,6 +2517,10 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(vm.includes('M45-r13') && vm.includes('interpretarEstudio') &&
         vm.includes('RE_ESTUDIO_QUIZ') && vm.includes('interpretarEstudio(original)?.let { return it }'),
         'M45-r13: el chat atiende estudio (plan/quiz/progreso) antes del modelo');
+    ok((vm.match(/private val ESTUDIO_RONDAS/g) || []).length === 1 &&
+        !vm.includes('const val ESTUDIO_RONDAS') &&
+        (vm.match(/private var estudioPreguntaActiva/g) || []).length === 1,
+        'M45-r13-r2: símbolos de la sesión de estudio SIN declaraciones duplicadas');
     ok(html && chat.includes('tools_estudio_una') &&
         chat.includes('enviarMensaje("modo estudio UNA")'),
         'M45-r13: chip «Estudio UNA 2027» en Herramientas');
