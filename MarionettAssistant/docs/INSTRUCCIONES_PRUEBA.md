@@ -1263,3 +1263,33 @@ Si AÚN así sale vacío: revisa que el teléfono esté en el MISMO Wi-Fi
 panel dice exactamente qué brazo falló.
 
 Batería: **567 ok ✓ — compilación y prueba en el teléfono: TUYAS.**
+
+## M45-r12 · FIN de las desinstalaciones en cada versión (v1.64.105)
+
+### Qué pasaba de verdad (honestidad completa)
+Encontré la causa raíz de que «se desinstaló» OTRA vez — y no era lo
+que te dije antes. El archivo de la firma (`marionett.keystore`) vivía
+DENTRO de la carpeta del proyecto. Como tú instalas cada versión desde
+un ZIP nuevo descomprimido en una carpeta nueva, cada carpeta nacía sin
+firma → Android Studio generaba una firma DISTINTA → Android pedía
+desinstalar. Por eso pasaba EN CADA VERSIÓN. Ahora el keystore vive en
+una carpeta de TU usuario que ninguna versión borra:
+`C:\Users\<tu-usuario>\.marionett\marionett.keystore`.
+
+### Para que NUNCA más pida desinstalar (2 minutos, UNA vez)
+1. Copia el keystore de la carpeta donde compilaste la versión actual:
+   `D:\app\MarionettAssistant-v1.64.104\MarionettAssistant\app\marionett.keystore`
+2. Pégalo en (crea la carpeta si no existe):
+   `C:\Users\<tu-usuario>\.marionett\marionett.keystore`
+3. Descarga v1.64.105, compila e instala → **entra por ENCIMA de la
+   actual, sin desinstalar, conservando todo** (y gradle te lo confirmará
+   en la ventana Build: «keystore MIGRADO» o «creado»).
+- Si ya borraste la carpeta de la v1.64.104 y no tienes el keystore:
+  la desinstalación de v1.64.105 será la ÚLTIMA de tu vida — de ahí en
+  adelante todas las versiones comparten la firma de la carpeta
+  `.marionett`.
+- El modelo local: si lo habías re-descargado, cópialo también de
+  `Android/data/…/files/Download` (o re-descárgalo UNA vez más); desde
+  v1.64.104 vive en `Download/Marionett/` y ya no se pierde nunca.
+
+Batería: **568 ok ✓ — compilación y prueba en el teléfono: TUYAS.**
