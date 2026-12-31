@@ -1367,9 +1367,14 @@ Seis mejoras de alto valor. Qué probar después de compilar:
 5. **Banco ampliado 48→72 preguntas**: más preguntas por asignatura
    (matemática 12, biología 11, química/RM/RV 9, física 8, historia 6,
    geografía 5, cívica 3).
-6. **CI nuevo** (no lo ves en el teléfono, pero te protege): con cada
-   cambio, GitHub Actions compila el Kotlin con Gradle real y corre la
-   batería de guardianes. Si una versión mía rompiera la compilación
-   (como pasó en v1.64.106), el fallo se ve en la pestaña Actions ANTES
-   de que tú intentes compilar.
+6. **CI con compilador real** (no lo ves en el teléfono, pero te protege):
+   el workflow está en `analisis/ci/bateria.yml`. Para activarlo UNA vez:
+   en la web de GitHub, botón «Add file» → «Create new file», nómbralo
+   `.github/workflows/bateria.yml` y pega el contenido de ese archivo
+   (mi conexión a GitHub no tiene permiso para crear workflows, por eso
+   no pude dejarlo ya puesto). Desde ese momento, con cada cambio GitHub
+   Actions compila el Kotlin con Gradle real y corre la batería de
+   guardianes; si una versión mía rompiera la compilación (como pasó en
+   v1.64.106), el fallo se ve en la pestaña Actions ANTES de que tú
+   intentes compilar.
 
