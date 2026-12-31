@@ -357,7 +357,7 @@ object DispositivosEscaneo {
                     try { nsd.stopServiceDiscovery(l) } catch (_: Exception) {}
                 }
             }
-            try { if (lock?.isHeld == true) lock.release() } catch (_: Exception) {}
+            try { if (lock != null && lock.isHeld) lock.release() } catch (_: Exception) {}
             entregar()
             hilo.quitSafely()
         }, VENTANA_MS)

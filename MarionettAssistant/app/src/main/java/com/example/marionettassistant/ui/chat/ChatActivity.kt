@@ -2809,7 +2809,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             (0 until indice.length())
                 .mapNotNull { indice.optJSONObject(it) }
                 .firstOrNull { it.optString("ruta") == ruta }
-                ?.optString("tipo").orBlank()
+                ?.optString("tipo").orEmpty()
         }.ifBlank { "application/octet-stream" }
         val enviar = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
             this.type = tipo

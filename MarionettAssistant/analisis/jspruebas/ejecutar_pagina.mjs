@@ -2444,6 +2444,18 @@ ok(!concGestoBlock.includes('Math.random') &&
         gradleSrc.includes('keyPassword = passClave') &&
         !/storePassword = storePassword|keyAlias = keyAlias|keyPassword = keyPassword/.test(gradleSrc),
         'M45-r10-r2: firma sin colisión de nombres (los locales no pisan SigningConfig)');
+    // ── M45-r10-r3 (31/12): bugs que solo ve el COMPILADOR (la batería
+    //    es textual — aquí no hay JDK). orBlank NO existe en la stdlib de
+    //    Kotlin (r6 lo inventó); el release del lock sin smart-cast. ──
+    const esc10r3 = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/dispositivos/DispositivosEscaneo.kt'),
+        'utf8'
+    );
+    ok(!chat.includes('.orBlank(') && chat.includes('?.optString("tipo").orEmpty()'),
+        'M45-r10-r3: orBlank (API inventada, no existe en stdlib) fuera del código Kotlin');
+    ok(esc10r3.includes('if (lock != null && lock.isHeld) lock.release()') &&
+        !esc10r3.includes('lock?.isHeld == true) lock.release()'),
+        'M45-r10-r3: release del MulticastLock con smart-cast válido (el ?. no castea)');
     ok(existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/TsunderePersonalityTest.kt')) &&
         existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/PerfilMusicalLogicaTest.kt')) &&
         existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/EmpaquetadoApksTest.kt')) &&
