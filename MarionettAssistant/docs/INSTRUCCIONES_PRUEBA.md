@@ -1202,3 +1202,14 @@ el teléfono: TUYAS.**
 
 Estado: **implementado y con batería562 ✓ — compilación y prueba en
 el teléfono: TUYAS.**
+
+### M45-r10-r2 (v1.64.102) — fix del sync
+
+Si bajaste el ZIP v1.64.101 y Android Studio decía
+«Gradle project sync failed — Val cannot be reassigned» en
+`app/build.gradle.kts`: era un choque de nombres en MI código de firma
+(variables locales pisando propiedades del signing). Corregido en
+**v1.64.102** — baja el ZIP nuevo y el sync pasa. El aviso naranja
+«Gradle 8.13 is deprecated» es SOLO advertencia: no impide compilar ni
+instalar. Lo demás de la prueba (escáner, Wi-Fi, «Usar», batería 563)
+no cambia.
