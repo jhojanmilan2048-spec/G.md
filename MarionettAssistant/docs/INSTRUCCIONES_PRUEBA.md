@@ -1226,3 +1226,40 @@ queda en 565 ok. Si aparece OTRO error de compilación, mándame la
 captura: cada uno que sale es de código que tu build ve por primera
 vez (aquí no hay compilador) — pero los archivos nuevos ya pasaron
 pre-auditoría completa.
+
+## M45-r11 · El modelo ya no se borra + escáner que encuentra aunque nadie anuncie (v1.64.104)
+
+### Sobre la desinstalación que hiciste (importante)
+Fue de UNA sola vez: la firma cambió con la versión de la firma
+estable. Desde v1.64.102 en adelante, compilar e instalar sobre la
+misma máquina ACTUALIZA sin desinstalar (los datos se conservan).
+Corrección honesta: si algún día compilas en OTRA máquina, copia el
+archivo `app/marionett.keystore` de esta máquina a la nueva — sin él,
+la firma sería otra y volvería a pedir desinstalar.
+
+### El modelo local (2,59 GB)
+Confirmado: la desinstalación lo borró (Android elimina la carpeta
+privada de la app; no queda cache). Recuperarlo:
+1. Herramientas → **«IA local»** → elige **Wi-Fi** (2,59 GB, con
+   verificación SHA-256 automática).
+2. Desde v1.64.104 el modelo vive en `Download/Marionett/` (carpeta
+   PÚBLICA): **las futuras desinstalaciones ya NO lo borran** — al
+   reinstalar, la app lo encuentra ahí y no re-descarga. Si haces una
+   ACTUALIZACIÓN sin desinstalar, el modelo viejo se migra solo a la
+   carpeta pública (sin re-descargar).
+
+### El escáner (ahora con sondeo directo)
+Si tu red filtra el multicast (routers de ISP, MIUI), mDNS/SSDP no ven
+nada aunque funcionen. v1.64.104 añade el **sondeo directo**: escanea
+los 254 equipos de tu red en los puertos que Marionett reconoce.
+1. Wi-Fi de casa → Herramientas → Dispositivos → re-escanear.
+2. Espera los ~6 s: ahora debe aparecer TU router/servidor web
+   («Servicio web · Directo · puerto 80 abierto»), TVs/Chromecast
+   (puerto 8009) y, si tienes Home Assistant o un broker MQTT, su fila
+   **«Compatible · listo para conectar»** aunque no se anuncie.
+3. «Usar» precarga `ws://ip:puerto` → Conectar.
+Si AÚN así sale vacío: revisa que el teléfono esté en el MISMO Wi-Fi
+(no invitados) y mándame el mensaje de aviso del panel — ahora el
+panel dice exactamente qué brazo falló.
+
+Batería: **567 ok ✓ — compilación y prueba en el teléfono: TUYAS.**
