@@ -1293,3 +1293,46 @@ una carpeta de TU usuario que ninguna versión borra:
   v1.64.104 vive en `Download/Marionett/` y ya no se pierde nunca.
 
 Batería: **568 ok ✓ — compilación y prueba en el teléfono: TUYAS.**
+
+## M45-r13 · MODO ESTUDIO UNA 2027 — tu examen del 16 de enero (v1.64.106)
+
+Marionett ahora lleva TU plan de admisión. Funciona SIN modelo local y
+SIN internet (todo determinista, con los datos oficiales de la UNA
+Puno: 60 preguntas, 120 minutos, correcta 10 / en blanco 2 /
+incorrecta 0, matriz Biomédicas: Biología 6, Química 5, RM 6, RV 6).
+
+### Primero, FUERA del estudio (hoy mismo)
+- Preinscripción virtual: admision.unap.edu.pe (hasta 12/01).
+- INSCRIPCIÓN PRESENCIAL: 4–12 de enero en el campus — y Medicina
+  Humana exige el pago del servicio médico (S/80) + constancia.
+- Marionett te lo va a recordar cada vez que abras el modo estudio.
+
+### Cómo estudias con ella (en el chat)
+- Toca Herramientas → **«Estudio UNA 2027»** (o escribe «modo estudio»).
+- Ella te da: días restantes, el PLAN DE HOY (5 temas de lo más débil y
+  más pesado del examen) y la regla de los blancos.
+- Cuando termines de leer, dile **«quiz»**: te hace hasta 8 preguntas
+  del banco (responde a–e), corrige con explicación y anota qué dominas.
+- **«cómo voy»**: dominio por asignatura y lo que debes reforzar.
+- **«plan de estudio»**: el plan del día otra vez.
+- El plan se ajusta SOLO: lo que fallas vuelve antes (−40 de dominio);
+  lo que aciertas se espacia (+20). Los últimos 3 días son repaso de lo
+  débil; la víspera: descanso + checklist del examen (lápiz 2B, sin
+  celular ni calculadora).
+
+### Qué verificar en el teléfono
+1. El chip «Estudio UNA 2027» abre el modo y muestra días + plan.
+2. «quiz» te pregunta del tema más débil; responde «b» y corrige con
+   explicación; 8 rondas dan resumen de sesión.
+3. «cómo voy» muestra el dominio por asignatura.
+4. Cierra y abre la app: el dominio queda guardado (es local y privado).
+5. `gradlew test` → verdes, incluido el nuevo `EstudioUnaLogicaTest`.
+
+Nota honesta: 16 días desde cero para Medicina Humana es un esfuerzo
+extremo (la carrera más competitiva de la UNA). El plan no promete
+magia: concentra tus horas en Biología, Química, RM y RV (lo que más
+pesa), nunca dejes una pregunta al azar (blanco 2 > error 0) y no
+saltes el trámite de inscripción. Confirma siempre el Anexo 03 oficial
+de tu convocatoria.
+
+Batería: **572 ok ✓ — compilación y prueba en el teléfono: TUYAS.**
