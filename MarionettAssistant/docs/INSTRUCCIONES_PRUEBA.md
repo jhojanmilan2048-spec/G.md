@@ -1213,3 +1213,16 @@ Si bajaste el ZIP v1.64.101 y Android Studio decía
 «Gradle 8.13 is deprecated» es SOLO advertencia: no impide compilar ni
 instalar. Lo demás de la prueba (escáner, Wi-Fi, «Usar», batería 563)
 no cambia.
+
+### M45-r10-r3 (v1.64.103) — fix de compilación
+
+El error de compilación «Unresolved reference 'orBlank'» en
+`ChatActivity.kt` (y el «Cannot infer type…» que lo acompañaba) era
+una API que escribí mal en la ronda del compartir real (r6): **no
+existe** en Kotlin — el correcto es `orEmpty`. Corregido, más un
+error latente del escáner que habría explotado después (release del
+multicast lock). **Baja el ZIP v1.64.103 y compila**: la batería
+queda en 565 ok. Si aparece OTRO error de compilación, mándame la
+captura: cada uno que sale es de código que tu build ve por primera
+vez (aquí no hay compilador) — pero los archivos nuevos ya pasaron
+pre-auditoría completa.
