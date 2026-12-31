@@ -1378,3 +1378,36 @@ Seis mejoras de alto valor. Qué probar después de compilar:
    v1.64.106), el fallo se ve en la pestaña Actions ANTES de que tú
    intentes compilar.
 
+## M45-r15 · «Jornada real» — tu meta de 5–6 h por día (v1.64.109)
+
+Contaste tú mismo: mínimo 5–6 horas de estudio al día. Marionett ahora
+te arma la jornada y te lleva la cuenta. Qué probar:
+
+1. **Plan por bloques**: «plan de estudio» → la jornada de HOY en 6
+   bloques de 50 min con descansos de 10 (5 h efectivas, ≈6 h con los
+   descansos), tema por bloque.
+2. **Cronómetro**: al abrir un bloque, «empecé a estudiar»; al acabarlo,
+   «terminé» → anota los minutos REALES. Si no cierras el bloque, no
+   anota nada (no inventa tiempo). ¿Ya estudiaste sin cronómetro?
+   «estudié 3 horas», «estudié 45 minutos», «estudié 2 horas y 30
+   minutos».
+3. **Meta y racha**: «cómo voy» → minutos de hoy contra la meta de 5 h,
+   racha de días cumplidos y tu último simulacro.
+4. **Simulacro completo**: «simulacro» → 48 preguntas con la matriz REAL
+   del examen (biología 6, química 5, RM 6, RV 6, física 5, matemáticas
+   10, historia 4, geografía 3, cívica 3). Responde con letra, o «blanco»
+   si no sabes: vale 2 puntos como en el examen y no penaliza el dominio
+   del tema. Al final: puntaje base de 480 con la regla real, guardado.
+   «mis simulacros» para el historial. Dedícale ~96 min (2 min por
+   pregunta), en silencio, como el examen.
+5. **Método**: «cómo estudiar» → los 4 pasos activos de cada bloque:
+   leer 15 min → recitar en voz alta 10 → quiz 20 → releer solo los
+   fallos 5. El descanso es DESCANSO real: sin celular.
+6. **Banco 90 preguntas**: entraron 18 nuevas (matemática 15, biología
+   14, química 12, RM/RV 11, física 10, historia 7, geografía 6, cívica
+   4) — por eso el simulacro siempre tiene de dónde escoger en cada
+   asignatura.
+7. Recordatorio: el CI con compilador real sigue PENDIENTE de activar
+   (paso 6 de la r14) — la batería local no compila Kotlin; el workflow
+   sí.
+
