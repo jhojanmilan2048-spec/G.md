@@ -98,4 +98,29 @@ class DispositivosEscaneoLogicaTest {
         assertEquals(5000, r.locationPuerto)
         assertEquals("InternetGatewayDevice", Logica.nombreDe(r))
     }
+
+    @Test
+    fun `ipsDeSubred cubre 1 a 254 en little-endian`() {
+        // 192.168.1.10 tal como llega en dhcpInfo.ipAddress (int little-endian).
+        val ip = 10 or (1 shl 8) or (168 shl 16) or (192 shl 24)
+        val ips = Logica.ipsDeSubred(ip)
+        assertEquals(254, ips.size)
+        assertEquals("192.168.1.1", ips.first())
+        assertEquals("192.168.1.254", ips.last())
+        assertFalse(ips.contains("192.168.1.0"))
+        assertFalse(ips.contains("192.168.1.255"))
+        assertTrue(ips.contains("192.168.1.42"))
+    }
+
+    @Test
+    fun `los puertos del sondeo son solo los que la app usa`() {
+        val puertos = Logica.puertosSondeados()
+        assertEquals(6, puertos.size)
+        assertEquals(8123, puertos.first { it.second == "ha" }.first)
+        assertTrue(puertos.filter { it.second == "mqtt" }.map { it.first }
+            .containsAll(listOf(1883, 1884)))
+        // Lo no compatible SIEMPRE lleva etiqueta humana (nunca fila sin nombre).
+        assertTrue(puertos.filter { it.second.isEmpty() }.all { it.third.isNotBlank() })
+        assertTrue(puertos.none { it.second == "ha" && it.first != 8123 })
+    }
 }

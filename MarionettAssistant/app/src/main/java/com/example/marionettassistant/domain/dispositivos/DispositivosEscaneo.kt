@@ -20,6 +20,8 @@ import java.net.URI
 import java.net.URL
 import java.util.Collections
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -48,10 +50,16 @@ import java.util.concurrent.atomic.AtomicInteger
  *     aunque el escaneo muriera al arrancar. Ahora el resultado lleva
  *     `{lista, avisos}` y el panel muestra el porqué honesto.
  *
- * Dos brazos en paralelo, ventana FIJA de [VENTANA_MS] ms (sin azar):
+ * Dos brazos de anuncio + un sondeo directo, en paralelo, ventana FIJA
+ * de [VENTANA_MS] ms (sin azar):
  *  1. mDNS/DNS-SD (NsdManager): Home Assistant, MQTT, Chromecast, Hue,
  *     AirPlay, Spotify Connect.
  *  2. SSDP/UPnP (multicast UDP239.255.255.250:1900): todo lo UPnP.
+ *  3. M45-r11 — SONDEO DIRECTO TCP de la subred (/24 del Wi-Fi actual,
+ *     puertos de Home Assistant/MQTT/Chromecast/web, 96 hilos): encuentra
+ *     los equipos AUNQUE no anuncien nada por mDNS/SSDP (routers que
+ *     filtran multicast, MIUI, dispositivos callados). Si tu Home
+ *     Assistant está en 192.168.1.x:8123, aparece sin anunciarse.
  *
  * «compatible» solo para lo que nuestros motores (MQTT / Home
  * Assistant, ya reales en el HTML) pueden usar de verdad — honestidad
@@ -135,6 +143,33 @@ object DispositivosEscaneo {
         fun claveSsdp(r: RespuestaSsdp): String =
             if (r.locationHost.isBlank()) "ssdp|" + r.st + "|" + r.server.take(24)
             else "ssdp|" + r.locationHost + ":" + r.locationPuerto
+
+        /**
+         * M45-r11 — puertos del sondeo directo: (puerto, motor, etiqueta).
+         * Solo puertos de cosas que NUESTRA app usa o reconoce: 6 por
+         * equipo, no un escaneo agresivo de puertos.
+         */
+        fun puertosSondeados(): List<Triple<Int, String, String>> = listOf(
+            Triple(8123, "ha", "Home Assistant"),
+            Triple(1883, "mqtt", "Broker MQTT"),
+            Triple(1884, "mqtt", "Broker MQTT (WebSocket)"),
+            Triple(8009, "", "Chromecast o Android TV"),
+            Triple(80, "", "Servicio web"),
+            Triple(8080, "", "Servicio web")
+        )
+
+        /**
+         * M45-r11 — los 254 equipos de la subred /24 que contiene
+         * `ipLocal` (un int little-endian, como `dhcpInfo.ipAddress`):
+         * «192.168.1.10» → de «192.168.1.1» a «192.168.1.254» (sin el .0
+         * de red ni el .255 de broadcast).
+         */
+        fun ipsDeSubred(ipLocal: Int): List<String> {
+            val a = ipLocal and 0xFF
+            val b = (ipLocal shr 8) and 0xFF
+            val c = (ipLocal shr 16) and 0xFF
+            return (1..254).map { n -> "$a.$b.$c.$n" }
+        }
     }
 
     /**
@@ -349,6 +384,26 @@ object DispositivosEscaneo {
             }
         }.start()
 
+        // ── Brazo3: sondeo DIRECTO de la subred (M45-r11) ────────────
+        // 96 hilos × timeout 300 ms cubren 254 equipos × 6 puertos dentro
+        // de la ventana; no depende de que nadie anuncie nada.
+        val sondeos: ExecutorService? = ipWifiLocal(ctx)?.let { ipLocal ->
+            val pool = Executors.newFixedThreadPool(96)
+            for (ip in Logica.ipsDeSubred(ipLocal)) {
+                for ((puerto, motor, etiqueta) in Logica.puertosSondeados()) {
+                    pool.execute {
+                        sondearPuerto(ip, puerto, motor, etiqueta, ::agregar) { clave ->
+                            synchronized(encontrados) { encontrados.containsKey(clave) }
+                        }
+                    }
+                }
+            }
+            pool
+        }
+        if (sondeos == null) {
+            avisos.add("No pude leer la IP de tu Wi-Fi: el sondeo directo se omite.")
+        }
+
         // ── Cierre de la ventana FIJA (determinista, en el hilo NSD) ──
         handler.postDelayed({
             if (nsd != null) {
@@ -358,6 +413,7 @@ object DispositivosEscaneo {
                 }
             }
             try { if (lock != null && lock.isHeld) lock.release() } catch (_: Exception) {}
+            try { sondeos?.shutdownNow() } catch (_: Exception) {}
             entregar()
             hilo.quitSafely()
         }, VENTANA_MS)
@@ -390,5 +446,53 @@ object DispositivosEscaneo {
         }
     } catch (_: Exception) {
         null
+    }
+
+    /** IP del Wi-Fi actual como int little-endian (dhcpInfo); null si no hay. */
+    private fun ipWifiLocal(context: Context): Int? = try {
+        val wm = context.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        val ip = wm?.connectionInfo?.ipAddress ?: 0
+        if (ip == 0) null else ip
+    } catch (_: Exception) {
+        null
+    }
+
+    /**
+     * M45-r11 — un equipo responde si el puerto TCP abre (timeout 300 ms).
+     * Un equipo = UNA fila compatible (la primera por orden de puertos);
+     * las filas «web» solo se añaden si el equipo no tiene ya una compatible.
+     */
+    private fun sondearPuerto(
+        ip: String,
+        puerto: Int,
+        motor: String,
+        etiqueta: String,
+        agregar: (String, JSONObject) -> Unit,
+        hayFila: (String) -> Boolean
+    ) {
+        try {
+            java.net.Socket().use { s ->
+                s.connect(InetSocketAddress(InetAddress.getByName(ip), puerto), 300)
+                val compatible = motor == "ha" || motor == "mqtt"
+                if (!compatible && hayFila("tcp|$ip|principal")) return
+                val clave = if (compatible) "tcp|$ip|principal" else "tcp|$ip|web"
+                agregar(
+                    clave,
+                    JSONObject()
+                        .put("nombre", etiqueta)
+                        .put("motor", motor)
+                        .put("host", ip)
+                        .put("puerto", puerto)
+                        .put(
+                            "detalle",
+                            "Directo · puerto $puerto abierto" +
+                                if (compatible) " · listo para conectar" else ""
+                        )
+                        .put("compatible", compatible)
+                )
+            }
+        } catch (_: Exception) {
+            // Puerto cerrado o equipo ausente: es lo esperado en la mayoría.
+        }
     }
 }

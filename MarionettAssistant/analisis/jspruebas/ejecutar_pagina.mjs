@@ -2479,6 +2479,18 @@ ok(!concGestoBlock.includes('Math.random') &&
         html.includes('Array.isArray(datos)') && html.includes('datos.avisos') &&
         html.includes('AndroidBridge.dispositivosEscanear()'),
         'M45-r10: panel acepta {lista, avisos} y el parseo SSDP tiene test JVM');
+    // ── M45-r11 (31/12): modelo que sobrevive desinstalaciones + sondeo directo ──
+    const instalador = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/OfflineModelInstaller.kt'), 'utf8');
+    ok(instalador.includes('setDestinationInExternalPublicDir') &&
+        instalador.includes('"Marionett/$MODEL_FILE_NAME"') &&
+        instalador.includes('migrarDelDirectorioPrivado') &&
+        instalador.includes('getExternalStoragePublicDirectory'),
+        'M45-r11: modelo en Download/Marionett pública (sobrevive desinstalar) + migración del viejo');
+    ok(esc10r3.includes('newFixedThreadPool(96)') && esc10r3.includes('ipsDeSubred') &&
+        esc10r3.includes('puertosSondeados') && esc10r3.includes('sondearPuerto') &&
+        esc10r3.includes('shutdownNow'),
+        'M45-r11: sondeo directo de la subred — tercer brazo del escáner');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

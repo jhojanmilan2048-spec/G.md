@@ -29,9 +29,20 @@ class OfflineModelInstaller(context: Context) {
     private val downloadManager = appContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
     private val preferences = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
+    /**
+     * M45-r11 — el modelo vive ahora en la carpeta PÚBLICA
+     * `Download/Marionett/`: la desinstalación de la app ya NO lo borra
+     * (antes estaba en Android/data/…/files/Download, que Android elimina
+     * al desinstalar — el usuario perdió el modelo al pasar a la versión
+     * firmada). Lectura: MANAGE_EXTERNAL_STORAGE (el app ya lo tiene);
+     * si un Android viejo bloquea la lectura, `isInstalled` degrada con
+     * honestidad a re-descarga (runCatching).
+     */
     private val downloadDirectory: File
-        get() = appContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
-            ?: throw IOException("El almacenamiento de descargas de la app no está disponible.")
+        get() = File(
+            Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
+            "Marionett"
+        )
 
     val modelFile: File
         get() = File(downloadDirectory, MODEL_FILE_NAME)
@@ -39,12 +50,46 @@ class OfflineModelInstaller(context: Context) {
     private val verificationMarker: File
         get() = File(downloadDirectory, "$MODEL_FILE_NAME.sha256")
 
+    /** El modelo en el directorio PRIVADO viejo (instalaciones anteriores a r11). */
+    private val modeloPrivadoViejo: File?
+        get() = appContext.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS)
+            ?.let { File(it, MODEL_FILE_NAME) }
+
     fun isInstalled(): Boolean = runCatching {
+        if (instalacionValida()) return@runCatching true
+        if (migrarDelDirectorioPrivado()) return@runCatching true
+        false
+    }.getOrDefault(false)
+
+    /** Tamaño exacto + marker con el SHA fijado = instalado y verificado. */
+    private fun instalacionValida(): Boolean =
         modelFile.isFile &&
             modelFile.length() == MODEL_SIZE_BYTES &&
             verificationMarker.isFile &&
             verificationMarker.readText(Charsets.US_ASCII).trim().equals(MODEL_SHA256, ignoreCase = true)
-    }.getOrDefault(false)
+
+    /**
+     * M45-r11 — una ACTUALIZACIÓN (sin desinstalar) conserva Android/data:
+     * si el modelo viejo sigue ahí y es válido, se MUEVE a la carpeta
+     * pública (mismo volumen: el rename es instantáneo) y la app no vuelve
+     * a descargar 2,59 GB. Con desinstalación previa no hay nada que
+     * mover: toca re-descargar.
+     */
+    private fun migrarDelDirectorioPrivado(): Boolean {
+        val viejo = modeloPrivadoViejo ?: return false
+        val viejoMarker = File(viejo.parentFile, "$MODEL_FILE_NAME.sha256")
+        if (!viejo.isFile || viejo.length() != MODEL_SIZE_BYTES) return false
+        if (!viejoMarker.isFile ||
+            !viejoMarker.readText(Charsets.US_ASCII).trim().equals(MODEL_SHA256, ignoreCase = true)
+        ) return false
+        downloadDirectory.mkdirs()
+        val movido = try {
+            viejo.renameTo(modelFile) && viejoMarker.renameTo(verificationMarker)
+        } catch (_: Exception) {
+            false
+        }
+        return movido && instalacionValida()
+    }
 
     fun currentDownloadId(): Long? = preferences.getLong(KEY_DOWNLOAD_ID, INVALID_DOWNLOAD_ID)
         .takeIf { it != INVALID_DOWNLOAD_ID }
@@ -93,7 +138,10 @@ class OfflineModelInstaller(context: Context) {
             setAllowedOverMetered(allowMetered)
             setAllowedOverRoaming(false)
             setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            setDestinationInExternalFilesDir(appContext, Environment.DIRECTORY_DOWNLOADS, MODEL_FILE_NAME)
+            setDestinationInExternalPublicDir(
+                Environment.DIRECTORY_DOWNLOADS,
+                "Marionett/$MODEL_FILE_NAME"
+            )
         }
 
         val id = downloadManager.enqueue(request)
