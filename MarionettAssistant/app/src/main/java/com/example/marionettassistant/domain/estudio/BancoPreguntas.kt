@@ -1,14 +1,15 @@
 package com.example.marionettassistant.domain.estudio
 
 /**
- * M45-r13 — BANCO de práctica para la admisión UNA Puno (Biomédicas).
- * 48 preguntas de nivel verificado, 5 alternativas (A–E) como el examen
- * real, cada una con su explicación corta. Determinista: la práctica
- * funciona SIN modelo local y SIN internet.
+ * M45-r13/r14/r15 — BANCO de práctica para la admisión UNA Puno
+ * (Biomédicas). 90 preguntas de nivel verificado, 5 alternativas (A–E)
+ * como el examen real, cada una con su explicación corta. Determinista:
+ * la práctica funciona SIN modelo local y SIN internet.
  *
- * Distribución según el peso Biomédicas de referencia: Biología 8,
- * Química 6, RMatemático 6, RVerbal 6, Física 5, Matemáticas 8,
- * Historia 4, Geografía 3, Cívica 2.
+ * Distribución por peso Biomédicas: Biología 14, Química 12,
+ * RMatemático 11, RVerbal 11, Física 10, Matemáticas 15, Historia 7,
+ * Geografía 6, Cívica 4. Con eso el SIMULACRO de 48 conocimientos
+ * (matriz real) siempre tiene preguntas suficientes por asignatura.
  */
 object BancoPreguntas {
 
@@ -545,6 +546,133 @@ object BancoPreguntas {
             listOf("El cóndor", "El himno nacional", "La quena", "El sombrero", "La vicuña"),
             1,
             "Bandera, escudo e himno nacional son los tres símbolos oficiales."
+        ),
+        // ── M45-r15 (banco 72 → 90): 18 preguntas nuevas ────────────────
+        Pregunta(
+            "bio-12", "bio-genetica",
+            "En un cruzamiento entre plantas heterocigotas (Aa × Aa), la proporción FENOTÍPICA esperada en la descendencia es:",
+            listOf("3:1", "1:2:1", "1:1", "9:3:3:1", "100 % dominante"),
+            0,
+            "Aa × Aa → 1 AA : 2 Aa : 1 aa; AA y Aa muestran el fenotipo dominante: 3:1 (1:2:1 es la genotípica)."
+        ),
+        Pregunta(
+            "bio-13", "bio-transporte",
+            "Si se coloca una célula animal en una solución HIPERTÓNICA, la célula:",
+            listOf("Se hincha hasta romperse", "Se deshidrata y se encoge", "Mantiene su volumen", "Divide su núcleo", "Pasa a turgencia"),
+            1,
+            "Hipertónica = más solutos afuera → el agua SALE por osmosis; la célula se encoge (turgencia ocurre en hipotónica y en vegetales)."
+        ),
+        Pregunta(
+            "bio-14", "bio-mitosis",
+            "El proceso que reduce a la MITAD el número de cromosomas (2n → n) es:",
+            listOf("Mitosis", "Meiosis", "Interfase", "Citocinesis", "Apoptosis"),
+            1,
+            "La meiosis son dos divisiones sucesivas que producen 4 células haploides (gametos); la mitosis conserva el número 2n."
+        ),
+        Pregunta(
+            "qui-10", "qui-mol",
+            "¿Cuántos gramos de agua (H2O, masa molar 18 g/mol) hay en 2 moles?",
+            listOf("9 g", "18 g", "36 g", "54 g", "72 g"),
+            2,
+            "m = n × M = 2 mol × 18 g/mol = 36 g."
+        ),
+        Pregunta(
+            "qui-11", "qui-ph",
+            "Una solución con [H+] = 10⁻³ M tiene un pH de:",
+            listOf("1", "3", "7", "11", "−3"),
+            1,
+            "pH = −log[H+] = −log(10⁻³) = 3 → solución ácida (7 sería neutra)."
+        ),
+        Pregunta(
+            "qui-12", "qui-enlace",
+            "El enlace que se forma entre un METAL y un NO METAL por transferencia de electrones es:",
+            listOf("Covalente simple", "Iónico", "Metálico", "Puente de hidrógeno", "De London"),
+            1,
+            "El metal cede electrones al no metal → iones de carga opuesta se atraen (ej.: NaCl). El covalente COMPARTE."
+        ),
+        Pregunta(
+            "rm-10", "rm-secuencias",
+            "¿Qué número continúa la secuencia 2, 6, 12, 20, 30, …?",
+            listOf("36", "40", "42", "44", "46"),
+            2,
+            "Las diferencias crecen de 2 en 2 (4, 6, 8, 10, 12): 30 + 12 = 42. Patrón general: n × (n+1)."
+        ),
+        Pregunta(
+            "rm-11", "rm-promedio",
+            "El promedio de 5 notas es 12. Si una nota de 16 se reemplaza por una de 8, el nuevo promedio es:",
+            listOf("10", "10,4", "11", "11,2", "12"),
+            1,
+            "Suma original: 5 × 12 = 60; nueva suma: 60 − 16 + 8 = 52; 52 ÷ 5 = 10,4."
+        ),
+        Pregunta(
+            "rv-10", "rv-analogia",
+            "PALA es a CAVAR como CUCHILLO es a:",
+            listOf("Cocina", "Cortar", "Cuchara", "Filoso", "Pan"),
+            1,
+            "Relación instrumento → función: la pala sirve para cavar; el cuchillo, para cortar (Cocina es el LUGAR, no la función)."
+        ),
+        Pregunta(
+            "rv-11", "rv-conector",
+            "El conector adecuado en «Estudió toda la semana; ____, aprobó el examen» es:",
+            listOf("sin embargo", "por lo tanto", "mientras", "aunque", "por ejemplo"),
+            1,
+            "Relación causa → efecto: «por lo tanto» introduce la conclusión; «sin embargo» y «aunque» marcan contraste."
+        ),
+        Pregunta(
+            "fis-9", "fis-energia",
+            "Un cuerpo de 2 kg se mueve a 3 m/s. Su energía cinética es:",
+            listOf("3 J", "6 J", "9 J", "12 J", "18 J"),
+            2,
+            "Ec = ½ × m × v² = ½ × 2 × 3² = 9 julios (¡no olvidar el cuadrado de la velocidad!)."
+        ),
+        Pregunta(
+            "fis-10", "fis-presion",
+            "En un líquido (P = ρ·g·h), si se DUPLICA la profundidad, la presión:",
+            listOf("Se reduce a la mitad", "No cambia", "Se duplica", "Se cuadruplica", "Se anula"),
+            2,
+            "P es proporcional a h con ρ y g constantes: doble profundidad → doble presión."
+        ),
+        Pregunta(
+            "mat-13", "mat-fracciones",
+            "¿Cuál es el resultado de (2/3) + (1/6)?",
+            listOf("3/9", "1/2", "5/6", "2/9", "3/4"),
+            2,
+            "MCM(3,6) = 6: 2/3 = 4/6; 4/6 + 1/6 = 5/6 (sumar numeradores con el MISMO denominador)."
+        ),
+        Pregunta(
+            "mat-14", "mat-cuadratica",
+            "Las soluciones de x² − 5x + 6 = 0 son:",
+            listOf("x = 1 y x = 6", "x = −2 y x = −3", "x = 2 y x = 3", "x = −1 y x = −6", "x = 0 y x = 5"),
+            2,
+            "Factoriza (x − 2)(x − 3) = 0 → x = 2 o x = 3 (dos números que suman 5 y multiplican 6)."
+        ),
+        Pregunta(
+            "mat-15", "mat-pitagoras",
+            "En un triángulo rectángulo de catetos 6 y 8, la hipotenusa mide:",
+            listOf("9", "10", "12", "14", "48"),
+            1,
+            "h² = 6² + 8² = 36 + 64 = 100 → h = 10 (terna pitagórica 3-4-5 ampliada ×2)."
+        ),
+        Pregunta(
+            "his-7", "his-independencia",
+            "La independencia del Perú se PROCLAMÓ el:",
+            listOf("28 de julio de 1821", "9 de diciembre de 1824", "5 de mayo de 1821", "28 de julio de 1811", "21 de agosto de 1820"),
+            0,
+            "San Martín proclamó la independencia el 28 de julio de 1821; Ayacucho (9/12/1824) consolidó el fin del poder español."
+        ),
+        Pregunta(
+            "geo-6", "geo-relieve",
+            "La región natural entre 4 100 y 4 800 msnm, de mesetas con pastos para alpaca y vicuña, se llama:",
+            listOf("Quechua", "Suni", "Puna", "Yunga", "Rupa Rupa"),
+            2,
+            "Puna: 4 100–4 800 msnm, mesetas altoandinas; el altiplano de Puno está en la transición Suni–Puna (Puno ciudad ≈ 3 810 m)."
+        ),
+        Pregunta(
+            "civ-4", "civ-estado",
+            "¿Cuántos años dura el mandato de un congresista de la República en el Perú?",
+            listOf("3 años", "4 años", "5 años", "6 años", "7 años"),
+            2,
+            "El Congreso dura 5 años (Constitución 1993, art. 90); el presidente también 5, sin reelección inmediata."
         )
     )
 
@@ -555,4 +683,30 @@ object BancoPreguntas {
 
     /** Letra (A–E) de la opción correcta. */
     fun letraDe(p: Pregunta): String = "ABCDE"[p.correcta].toString()
+
+    // ── M45-r15: SIMULACRO con la matriz REAL (48 conocimientos) ──
+
+    /** Mapa tema → asignatura (para armar el simulacro por asignatura). */
+    private val asignaturaDeTema: Map<String, String> =
+        UnaAdmision.TEMAS.associate { it.id to it.asignatura }
+
+    /** Todas las preguntas de UNA asignatura, en orden fijo por id. */
+    fun deAsignatura(asignaturaId: String): List<Pregunta> =
+        TODAS.filter { asignaturaDeTema[it.tema] == asignaturaId }
+            .sortedBy { it.id }
+
+    /**
+     * Las 48 preguntas de conocimientos del simulacro con el NÚMERO REAL de
+     * cada asignatura en la matriz Biomédicas (bio 6, qui 5, RM 6, RV 6,
+     * física 5, matemáticas 10, historia 4, geografía 3, cívica 3).
+     * Determinista y SIN azar: la selección ROTA según el día del año —
+     * el mismo día siempre da el mismo set; al día siguiente cambia la
+     * rotación y entran preguntas que antes no salían.
+     */
+    fun simulacro(diaDelAnio: Int): List<Pregunta> = UnaAdmision.ASIGNATURAS.flatMap { a ->
+        val pool = deAsignatura(a.id)
+        val n = minOf(a.preguntas, pool.size)
+        val inicio = diaDelAnio % pool.size.coerceAtLeast(1)
+        (0 until n).map { i -> pool[(inicio + i) % pool.size] }
+    }
 }

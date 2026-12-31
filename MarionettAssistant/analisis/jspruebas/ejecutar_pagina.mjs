@@ -2511,9 +2511,9 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M45-r13: UNA 2027 — plan determinista con la regla REAL del examen (60/120min, blanco 2) y checklist oficial');
     ok(existsSync(join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/EstudioUnaStore.kt')) &&
         existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/EstudioUnaLogicaTest.kt')) &&
-        (banco.match(/^ {8}Pregunta\(/gm) || []).length === 72 &&
-        banco.includes('"bio-1"') && banco.includes('"civ-3"') && banco.includes('letraDe'),
-        'M45-r13: banco de 72 preguntas (5 alternativas + explicación) con store y test JVM');
+        (banco.match(/^ {8}Pregunta\(/gm) || []).length === 90 &&
+        banco.includes('"bio-1"') && banco.includes('"civ-4"') && banco.includes('letraDe'),
+        'M45-r13: banco de 90 preguntas (5 alternativas + explicación) con store y test JVM');
     ok(vm.includes('M45-r13') && vm.includes('interpretarEstudio') &&
         vm.includes('RE_ESTUDIO_QUIZ') && vm.includes('interpretarEstudio(original)?.let { return it }'),
         'M45-r13: el chat atiende estudio (plan/quiz/progreso) antes del modelo');
@@ -2545,6 +2545,37 @@ ok(!concGestoBlock.includes('Math.random') &&
         readFileSync(join(raiz, 'analisis', 'ci', 'bateria.yml'), 'utf8')
             .includes('testDebugUnitTest'),
         'M45-r14: CI con compilador real (workflow listo; se activa en .github/workflows)');
+    // ── M45-r15 (01/01/2027): «jornada real» — bloques 5-6 h, cronómetro,
+    //    simulacro de 48 con la matriz real y banco de 90 ──
+    const unaSrc = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/estudio/UnaAdmision.kt'), 'utf8');
+    const storeSrc = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/EstudioUnaStore.kt'), 'utf8');
+    const testEstudio = readFileSync(
+        join(raiz, 'app/src/test/java/com/example/marionettassistant/EstudioUnaLogicaTest.kt'), 'utf8');
+    ok(unaSrc.includes('fun planDeHoras') && unaSrc.includes('const val META_MINUTOS = BLOQUES_DIA * BLOQUE_MIN') &&
+        unaSrc.includes('fun racha(') && unaSrc.includes('fun textoMinutos') &&
+        unaSrc.includes('const val BLOQUES_DIA = 6'),
+        'M45-r15: jornada de 6×50 min + descansos (META 300 min) y racha, en la lógica pura');
+    ok(banco.includes('fun simulacro(diaDelAnio: Int)') && banco.includes('fun deAsignatura('),
+        'M45-r15: simulacro de 48 conocimientos con la matriz real, rotación por día sin azar');
+    ok(storeSrc.includes('fun marcarInicioBloque') && storeSrc.includes('fun cerrarBloque') &&
+        storeSrc.includes('fun sumarMinutos') && storeSrc.includes('fun anotarSimulacro') &&
+        storeSrc.includes('fun minutosPorDia'),
+        'M45-r15: store guarda minutos por día, cronómetro de bloque e historial de simulacros');
+    ok(vm.includes('RE_ESTUDIO_SIMULACRO') && vm.includes('respuestaSimulacroEstudio') &&
+        vm.includes('enSimulacro') && vm.includes('textoPreguntaSimulacro') &&
+        vm.includes('RE_ESTUDIO_SIMULACROS_HIST') &&
+        vm.includes('limpiarSimulacro()'),
+        'M45-r15: «simulacro» 48 rondas con blanco (vale 2) e historial («mis simulacros»)');
+    ok(vm.includes('RE_ESTUDIO_BLOQUE_INI') && vm.includes('RE_ESTUDIO_BLOQUE_FIN') &&
+        vm.includes('RE_ESTUDIO_HORAS') && vm.includes('RE_ESTUDIO_METODO') &&
+        vm.includes('planDeHoras'),
+        'M45-r15: cronómetro por chat («empecé a estudiar»/«terminé»/«estudié N horas») y método activo');
+    ok(testEstudio.includes('fun `la jornada de hoy son 6 bloques de 50 min con descansos (r15)`') &&
+        testEstudio.includes('fun `el simulacro replica la matriz real de 48 conocimientos (r15)`') &&
+        testEstudio.includes('90, BancoPreguntas.TODAS.size'),
+        'M45-r15: tests JVM de jornada, simulacro, racha y banco 90');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

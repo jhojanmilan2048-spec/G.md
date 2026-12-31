@@ -2791,12 +2791,65 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             "(?:que\\s+)?(?:yo\\s+)?(?:me\\s+)?(?:gusta|odio|odias|detesto)",
         RegexOption.IGNORE_CASE
     )
+    // M45-r15 — jornada real: método, simulacro completo y cronómetro.
+    private val RE_ESTUDIO_METODO = Regex(
+        "(?:como\\s+(?:debo\\s+|mejor\\s+)?estudiar|como\\s+estudio|" +
+            "metodo\\s+de\\s+estudio|tecnica\\s+de\\s+estudio)",
+        RegexOption.IGNORE_CASE
+    )
+    private val RE_ESTUDIO_SIMULACROS_HIST = Regex(
+        "(?:mis\\s+simulacros|historial\\s+de\\s+(?:los\\s+)?simulacros|" +
+            "mis\\s+resultados\\s+de\\s+simulacro)",
+        RegexOption.IGNORE_CASE
+    )
+    // OJO: «simulacro corto» sigue siendo el quiz de 8 rondas (RE_ESTUDIO_QUIZ).
+    private val RE_ESTUDIO_SIMULACRO = Regex(
+        "simulacro(?!\\s*corto)(?:\\s+(?:completo|de\\s+examen|real))?|" +
+            "examen\\s+de\\s+practica|practicar\\s+el\\s+examen",
+        RegexOption.IGNORE_CASE
+    )
+    private val RE_ESTUDIO_BLOQUE_FIN = Regex(
+        "(?:termine|acabe|fin\\s+del\\s+bloque|parar\\s+el\\s+cronometro|" +
+            "corta\\s+el\\s+cronometro)" +
+            "(?:\\s+(?:el\\s+|de\\s+)?(?:bloque|estudiar|repasar|la\\s+jornada))?",
+        RegexOption.IGNORE_CASE
+    )
+    private val RE_ESTUDIO_BLOQUE_INI = Regex(
+        "(?:empec(?:e|o)|arranqu?e|arranco|comenc?e|inici(?:e|o)|" +
+            "cronometra(?:rme|me)?|ya\\s+estoy\\s+estudiando)" +
+            "(?:\\s+(?:el\\s+|a\\s+|la\\s+|mi\\s+)?(?:bloque|estudi[oa]r|jornada|repaso|tarea))?",
+        RegexOption.IGNORE_CASE
+    )
+    private val RE_ESTUDIO_HORAS = Regex(
+        "(?:estudie|repase|dedique)\\s+(\\d{1,2})\\s*(?:horas?|hs?|h)" +
+            "\\s*(?:y\\s*)?(\\d{1,2})?\\s*(?:min(?:utos?)?)?|" +
+            "(?:estudie|repase|dedique)\\s+(\\d{1,3})\\s*min(?:utos?)?",
+        RegexOption.IGNORE_CASE
+    )
 
     private var estudioPreguntaActiva:
         com.example.marionettassistant.domain.estudio.BancoPreguntas.Pregunta? = null
     private val estudioEvitadas = HashSet<String>()
     private var estudioAciertosSesion = 0
     private var estudioTotalSesion = 0
+    // M45-r15 — sesión de SIMULACRO completo (48 preguntas, blanco vale 2).
+    private val simulacroIds = ArrayList<String>()
+    private var simulacroIndice = 0
+    private var simulacroCorrectas = 0
+    private var simulacroBlancos = 0
+    private var simulacroErrores = 0
+    private var enSimulacro = false
+
+    /** Deja la sesión de simulacro limpia (y sin pregunta activa). */
+    private fun limpiarSimulacro() {
+        simulacroIds.clear()
+        simulacroIndice = 0
+        simulacroCorrectas = 0
+        simulacroBlancos = 0
+        simulacroErrores = 0
+        enSimulacro = false
+        estudioPreguntaActiva = null
+    }
 
     private fun interpretarEstudio(texto: String): String? {
         val bajo = java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)
@@ -2806,15 +2859,30 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val banco = com.example.marionettassistant.domain.estudio.BancoPreguntas
         val dias = una.diasRestantes(System.currentTimeMillis())
 
-        // 1) RESPUESTA al quiz activo: «b», «la b», «respuesta es la b».
+        // 1) RESPUESTA al quiz/simulacro activo: «b», «la b», «respuesta es la b».
         val activa = estudioPreguntaActiva
         if (activa != null) {
             if (RE_ESTUDIO_FIN.containsMatchIn(bajo)) {
+                if (enSimulacro) {
+                    val pts = simulacroCorrectas * una.PTS_CORRECTA +
+                        simulacroBlancos * una.PTS_BLANCO
+                    val respondidas = simulacroIndice
+                    val c = simulacroCorrectas
+                    val b = simulacroBlancos
+                    limpiarSimulacro()
+                    return "Simulacro frenado tras $respondidas de 48 preguntas: " +
+                        "$c correctas y $b blanco(s) (parcial: $pts pts). " +
+                        "No lo guardo como resultado final. Dime «simulacro» " +
+                        "para empezar uno nuevo desde la pregunta 1."
+                }
                 val resumen = "Quiz frenado: $estudioAciertosSesion de " +
                     "$estudioTotalSesion correctas. Lo que fallaste quedó con " +
                     "dominio bajo y vuelve antes. Dime «quiz» cuando quieras otra ronda."
                 estudioPreguntaActiva = null
                 return resumen
+            }
+            if (enSimulacro) {
+                return respuestaSimulacroEstudio(bajo, activa, store)
             }
             val letra = extraerAlternativaEstudio(bajo) ?: return null
             val correcta = banco.letraDe(activa)
@@ -2852,9 +2920,23 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             }
             val peores = una.ordenDebil(store.dominio()).take(3)
                 .joinToString("; ") { "${it.nombre} (0 %)" }
+            val hoyISO = una.fechaHoyISO(System.currentTimeMillis())
+            val minHoy = store.minutosDe(hoyISO)
+            val racha = una.rachaHoy(store.minutosPorDia(), System.currentTimeMillis())
+            val sims = store.simulacros()
+            val lineaJornada = "\nJornada de hoy: ${una.textoMinutos(minHoy)} de " +
+                "${una.textoMinutos(una.META_MINUTOS)} (racha: $racha día(s))."
+            val lineaSim = if (sims.isEmpty()) {
+                "\nAún sin simulacros: di «simulacro» para el examen completo de 48."
+            } else {
+                val u = sims.last()
+                "\nÚltimo simulacro (${u.fecha}): ${u.correctas}/48 correctas, " +
+                    "${u.blancos} blanco(s), ${u.puntaje} pts base."
+            }
             return "Tu avance con $dias días restantes:\n$porAsignatura\n" +
                 "Práctica total: $respondidas pregunta(s), $aciertos acierto(s). " +
-                "Refuerza primero: $peores. Dime «quiz» y empezamos por ahí."
+                "Refuerza primero: $peores.$lineaJornada$lineaSim\n" +
+                "Dime «quiz» y empezamos por ahí."
         }
 
         // 3) PLAN de hoy
@@ -2878,9 +2960,27 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 "te pregunto SOLO de eso."
         }
 
+        // 3-cuarto) MÉTODO: cómo estudiar cada bloque (M45-r15).
+        if (RE_ESTUDIO_METODO.containsMatchIn(bajo)) {
+            return "Método para cada bloque de ${una.BLOQUE_MIN} min " +
+                "(estudio ACTIVO, no releer como fantasma):\n" +
+                "1. 15 min: lee el tema y subraya lo que NO sabías.\n" +
+                "2. 10 min: cierra todo y explica el tema EN VOZ ALTA como " +
+                "si lo enseñaras.\n" +
+                "3. 20 min: «pregúntame de <curso>» — el banco te evalúa con " +
+                "explicación y anota el dominio.\n" +
+                "4. 5 min: vuelve a leer SOLO lo que fallaste.\n\n" +
+                "La jornada son ${una.BLOQUES_DIA} bloques con descansos de " +
+                "${una.DESCANSO_MIN} min (${una.textoMinutos(una.META_MINUTOS)} " +
+                "en total): descansos REALES, sin celular — el cerebro " +
+                "consolida en el descanso. «empecé a estudiar» arranca el " +
+                "cronómetro; «terminé» lo cierra."
+        }
+
         // 3-ter) QUIZ POR ASIGNATURA: «pregúntame de química» (M45-r14).
         val filtro = extraerAsignaturaEstudio(bajo)
         if (filtro != null) {
+            limpiarSimulacro()
             estudioFiltroAsignatura = if (filtro == "todo") null else filtro
             val nombreFiltro = estudioFiltroAsignatura
                 ?.let { f -> una.ASIGNATURAS.first { it.id == f }.nombre }
@@ -2897,8 +2997,110 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 textoPreguntaEstudio(primera)
         }
 
+        // 3-quinto) HISTORIAL de simulacros (M45-r15). Antes del «simulacro»
+        // simple: «mis simulacros» contiene la palabra y no debe arrancar uno.
+        if (RE_ESTUDIO_SIMULACROS_HIST.containsMatchIn(bajo)) {
+            val sims = store.simulacros()
+            if (sims.isEmpty()) {
+                return "Aún no hay simulacros guardados. Dime «simulacro» y " +
+                    "hacemos el primero: 48 preguntas con la regla real."
+            }
+            val lineas = sims.takeLast(10).mapIndexed { i, s ->
+                "${i + 1}. ${s.fecha}: ${s.correctas}/48 correctas, " +
+                    "${s.blancos} blanco(s), ${s.puntaje} pts base"
+            }.joinToString("\n")
+            val mejor = sims.maxByOrNull { it.puntaje }
+            return "Tus simulacros (del más viejo al más reciente):\n$lineas\n\n" +
+                "Mejor puntaje base: ${mejor?.puntaje ?: 0} de 480. El 3000 " +
+                "ponderado aplica factores por área: la base marca la tendencia."
+        }
+
+        // 3-sexto) SIMULACRO COMPLETO: 48 preguntas con la matriz real (r15).
+        if (RE_ESTUDIO_SIMULACRO.containsMatchIn(bajo)) {
+            val seleccion = banco.simulacro(una.diaDelAnio(System.currentTimeMillis()))
+            if (seleccion.isEmpty()) {
+                return "No pude armar el simulacro ahora. Dime «quiz» mientras lo reviso."
+            }
+            limpiarSimulacro()
+            estudioEvitadas.clear()
+            estudioAciertosSesion = 0
+            estudioTotalSesion = 0
+            simulacroIds.addAll(seleccion.map { it.id })
+            enSimulacro = true
+            val primera = seleccion[0]
+            estudioPreguntaActiva = primera
+            return "SIMULACRO COMPLETO: 48 preguntas de conocimientos con la " +
+                "matriz real (bio 6, qui 5, RM 6, RV 6, física 5, matemáticas 10, " +
+                "historia 4, geografía 3, cívica 3). Tiempo real sugerido: " +
+                "96 min (2 por pregunta). Correcta 10, BLANCO 2, error 0: " +
+                "si no sabes, responde «blanco».\n\n" +
+                textoPreguntaSimulacro(primera, 1, simulacroIds.size)
+        }
+
+        // 4-bis) CRONÓMETRO de bloques y horas declaradas (M45-r15).
+        // Solo sin pregunta activa: durante el quiz/simulacro mandan las letras.
+        if (RE_ESTUDIO_BLOQUE_FIN.containsMatchIn(bajo) && estudioPreguntaActiva == null) {
+            val hoyISO = una.fechaHoyISO(System.currentTimeMillis())
+            val anotado = store.cerrarBloque(System.currentTimeMillis(), hoyISO)
+            if (anotado == null) {
+                return "No había cronómetro corriendo. Si igual estudiaste, " +
+                    "dime «estudié N horas» y lo anoto a mano."
+            }
+            if (anotado == 0) {
+                return "Menos de un minuto: nada que anotar. El cronómetro " +
+                    "quedó libre para el próximo bloque."
+            }
+            val hoy = store.minutosDe(hoyISO)
+            val falta = (una.META_MINUTOS - hoy).coerceAtLeast(0)
+            val racha = una.rachaHoy(store.minutosPorDia(), System.currentTimeMillis())
+            val estado = if (falta > 0) {
+                "faltan ${una.textoMinutos(falta)} para la meta"
+            } else {
+                "META DEL DÍA CUMPLIDA"
+            }
+            return "Bloque cerrado: $anotado min. Hoy: ${una.textoMinutos(hoy)} de " +
+                "${una.textoMinutos(una.META_MINUTOS)} — $estado. Racha: $racha día(s)."
+        }
+        if (RE_ESTUDIO_BLOQUE_INI.containsMatchIn(bajo) && estudioPreguntaActiva == null) {
+            if (store.inicioBloque() > 0) {
+                return "Ya hay un bloque en marcha. Cuando acabes, dime " +
+                    "«terminé» y lo anoto; si se olvidó abierto toda la noche, " +
+                    "mejor dime «estudié N horas»."
+            }
+            store.marcarInicioBloque(System.currentTimeMillis())
+            return "Cronómetro en marcha. Meta del bloque: ${una.BLOQUE_MIN} min. " +
+                "La jornada completa son ${una.BLOQUES_DIA} bloques con descansos " +
+                "de ${una.DESCANSO_MIN} min (${una.textoMinutos(una.META_MINUTOS)}). " +
+                "Cuando acabes, dime «terminé» — si no me dices, no anoto nada: " +
+                "no invento tiempo."
+        }
+        val mh = RE_ESTUDIO_HORAS.find(bajo)
+        if (mh != null && estudioPreguntaActiva == null) {
+            val minutos = (
+                if (mh.groupValues[3].isNotEmpty()) {
+                    mh.groupValues[3].toInt()
+                } else {
+                    mh.groupValues[1].toInt() * 60 +
+                        (mh.groupValues[2].toIntOrNull() ?: 0)
+                }
+                ).coerceIn(1, 960)
+            val hoyISO = una.fechaHoyISO(System.currentTimeMillis())
+            val hoy = store.sumarMinutos(hoyISO, minutos)
+            val falta = (una.META_MINUTOS - hoy).coerceAtLeast(0)
+            val racha = una.rachaHoy(store.minutosPorDia(), System.currentTimeMillis())
+            val estado = if (falta > 0) {
+                "faltan ${una.textoMinutos(falta)}"
+            } else {
+                "META DEL DÍA CUMPLIDA"
+            }
+            return "Anotados ${una.textoMinutos(minutos)}. Hoy llevas " +
+                "${una.textoMinutos(hoy)} de ${una.textoMinutos(una.META_MINUTOS)} " +
+                "de la meta — $estado. Racha: $racha día(s)."
+        }
+
         // 4) EMPEZAR quiz
         if (RE_ESTUDIO_QUIZ.containsMatchIn(bajo)) {
+            limpiarSimulacro()
             estudioEvitadas.clear()
             estudioAciertosSesion = 0
             estudioTotalSesion = 0
@@ -2917,8 +3119,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             val lista = if (dias in 1..17) "\n\n" + una.CHECKLIST_INSCRIPCION else ""
             val plan = "\n\n" + planDeHoyEstudio(dias, store)
             val regla = "\n\n" + una.REGLA_BLANCOS +
-                "\n\n«quiz» para que te pregunte · «plan de estudio» para ver el " +
-                "plan · «cómo voy» para tu avance."
+                "\n\n«quiz» para practicar · «pregúntame de química» (o el curso) · " +
+                "«repasa lo difícil» · «simulacro» (48 reales) · «cómo estudiar» " +
+                "para el método · «empecé a estudiar» para el cronómetro · " +
+                "«cómo voy» para tu avance."
             return "$cuenta$lista$plan$regla"
         }
 
@@ -2941,6 +3145,86 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             .joinToString("\n")
         return "${p.enunciado}\n$opciones\n\nResponde con la letra (a–e) " +
             "—o «frenar quiz» si quieres parar."
+    }
+
+    /** M45-r15 — enunciado con el contador del simulacro y opción de blanco. */
+    private fun textoPreguntaSimulacro(
+        p: com.example.marionettassistant.domain.estudio.BancoPreguntas.Pregunta,
+        n: Int,
+        total: Int
+    ): String {
+        val letras = listOf("A", "B", "C", "D", "E")
+        val opciones = p.opciones.mapIndexed { i, o -> "${letras[i]}) $o" }
+            .joinToString("\n")
+        return "Simulacro $n/$total — ${p.enunciado}\n$opciones\n\n" +
+            "Letra (a–e) o «blanco» si no sabes (vale 2 puntos)."
+    }
+
+    /**
+     * M45-r15 — respuesta DENTRO del simulacro: letra, «blanco» o avance.
+     * Devuelve `null` si el mensaje no es una respuesta (cae al resto de
+     * comandos). Correcta anota dominio (+20), error lo baja (−40); el
+     * BLANCO no toca el dominio: no se intentó, no se penaliza el tema.
+     */
+    private fun respuestaSimulacroEstudio(
+        bajo: String,
+        activa: com.example.marionettassistant.domain.estudio.BancoPreguntas.Pregunta,
+        store: com.example.marionettassistant.data.local.EstudioUnaStore
+    ): String? {
+        val una = com.example.marionettassistant.domain.estudio.UnaAdmision
+        val banco = com.example.marionettassistant.domain.estudio.BancoPreguntas
+        val blanco = Regex(
+            "\\bblanco\\b|\\bpaso\\b|\\bno\\s+(?:lo\\s+)?se\\b"
+        ).containsMatchIn(bajo)
+        val letra = extraerAlternativaEstudio(bajo)
+        if (!blanco && letra == null) return null
+        val correcta = banco.letraDe(activa)
+        val veredicto: String
+        if (blanco) {
+            simulacroBlancos++
+            veredicto = "BLANCO (suma ${una.PTS_BLANCO} pts). La correcta era " +
+                "$correcta) " + activa.opciones[activa.correcta] + ". " +
+                activa.explicacion
+        } else {
+            val acierto = letra == correcta
+            if (acierto) {
+                simulacroCorrectas++
+                store.anotarRespuesta(activa.tema, true)
+                veredicto = "CORRECTA ($letra). ${activa.explicacion}"
+            } else {
+                simulacroErrores++
+                store.anotarRespuesta(activa.tema, false)
+                veredicto = "No: la correcta era $correcta) " +
+                    activa.opciones[activa.correcta] + ". ${activa.explicacion}"
+            }
+        }
+        simulacroIndice++
+        if (simulacroIndice >= simulacroIds.size) {
+            val total = simulacroIds.size
+            val c = simulacroCorrectas
+            val b = simulacroBlancos
+            val e = simulacroErrores
+            val pts = c * una.PTS_CORRECTA + b * una.PTS_BLANCO
+            store.anotarSimulacro(
+                una.fechaHoyISO(System.currentTimeMillis()), c, b, pts
+            )
+            limpiarSimulacro()
+            return "$veredicto\n\nFIN DEL SIMULACRO ($total preguntas): " +
+                "$c correctas · $b blanco(s) · $e error(es).\nPuntaje BASE con " +
+                "la regla real: $pts de ${total * una.PTS_CORRECTA} " +
+                "(correcta 10, blanco 2, error 0). El 3000 ponderado aplica " +
+                "factores por área: esta base te dice dónde estás.\n" +
+                "«mis simulacros» para el historial · «quiz» para reforzar lo débil."
+        }
+        val siguiente = banco.porId(simulacroIds[simulacroIndice])
+        if (siguiente == null) {
+            limpiarSimulacro()
+            return "$veredicto\n\nEl simulacro se cortó por un error interno " +
+                "del banco. «quiz» para seguir practicando."
+        }
+        estudioPreguntaActiva = siguiente
+        return "$veredicto\n\n" +
+            textoPreguntaSimulacro(siguiente, simulacroIndice + 1, simulacroIds.size)
     }
 
     private fun siguientePreguntaEstudio(
@@ -2992,15 +3276,27 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     ): String {
         val una = com.example.marionettassistant.domain.estudio.UnaAdmision
         if (dias <= 0) return una.fraseCuenta(dias, store.totales().second, store.totales().first)
-        val temas = una.planDelDia(dias, store.dominio())
-        val detalle = temas.mapIndexed { i, t ->
-            val nombreAsig = una.ASIGNATURAS.first { it.id == t.asignatura }.nombre
-            "${i + 1}. $nombreAsig — ${t.nombre}"
+        // M45-r15 — la jornada en BLOQUES cronometrados (meta: 5–6 h/día).
+        val bloques = una.planDeHoras(dias, store.dominio())
+        val detalle = bloques.map { b ->
+            val t = b.tema
+            val linea = if (t == null) {
+                "${b.numero}. (${b.minutos} min) repaso libre del tema más débil"
+            } else {
+                val nombreAsig = una.ASIGNATURAS.first { it.id == t.asignatura }.nombre
+                "${b.numero}. (${b.minutos} min) $nombreAsig — ${t.nombre}"
+            }
+            if (b.descanso > 0) "$linea  → descanso de ${b.descanso} min"
+            else "$linea  → fin de la jornada"
         }.joinToString("\n")
         val enfoque = if (dias <= 3) "REPASO de lo más débil" else "temas del día"
-        return "Plan de HOY ($enfoque, quedan $dias días):\n$detalle\n\n" +
-            "Cuando termines de leer cada tema, dime «quiz» y te pregunto " +
-            "de lo que estudiaste."
+        val hoyISO = una.fechaHoyISO(System.currentTimeMillis())
+        val minHoy = store.minutosDe(hoyISO)
+        return "Plan de HOY ($enfoque, quedan $dias días) — jornada de " +
+            "${una.textoMinutos(una.META_MINUTOS)} efectivas:\n$detalle\n\n" +
+            "Hoy ya llevas ${una.textoMinutos(minHoy)}. Método: «empecé a " +
+            "estudiar» al abrir cada bloque y «terminé» al cerrarlo; después " +
+            "de cada bloque dime «pregúntame de <curso>» y te evalúo."
     }
 
     /** M45-r14 — «baila» por chat: el avatar baila AHORA (P1.4). */

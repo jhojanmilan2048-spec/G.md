@@ -225,6 +225,85 @@ object UnaAdmision {
         return total
     }
 
+    // ── M45-r15: JORNADA REAL (el usuario estudia mínimo 5–6 h al día) ──
+
+    /** Duración de un bloque de estudio (50 min) y del descanso (10 min). */
+    const val BLOQUE_MIN = 50
+    const val DESCANSO_MIN = 10
+    /** Bloques por día: 6 × 50 = 300 min efectivos (5 h) ≈ 6 h con descansos. */
+    const val BLOQUES_DIA = 6
+    const val META_MINUTOS = BLOQUES_DIA * BLOQUE_MIN
+
+    /** Un bloque de la jornada (tema `null` = repaso libre del más débil). */
+    data class Bloque(val numero: Int, val tema: Tema?, val minutos: Int, val descanso: Int)
+
+    /**
+     * La jornada de HOY en bloques cronometrados: [BLOQUES_DIA] bloques de
+     * [BLOQUE_MIN] min con descansos de [DESCANSO_MIN] min entre ellos.
+     * Los temas salen del plan del día; si el plan trae menos de los que
+     * hacen falta, los bloques restantes van con el tema MÁS DÉBIL
+     * (repaso activo). Determinista.
+     */
+    fun planDeHoras(diasRestantes: Int, dominio: Map<String, Int>): List<Bloque> {
+        if (diasRestantes <= 0) return emptyList()
+        val temas = planDelDia(diasRestantes, dominio, BLOQUES_DIA)
+        val debil = ordenDebil(dominio).firstOrNull()
+        return (0 until BLOQUES_DIA).map { i ->
+            Bloque(
+                i + 1,
+                temas.getOrNull(i) ?: debil,
+                BLOQUE_MIN,
+                if (i == BLOQUES_DIA - 1) 0 else DESCANSO_MIN
+            )
+        }
+    }
+
+    /** «330» → «5 h 30 min»; «300» → «5 h»; «45» → «45 min». */
+    fun textoMinutos(min: Int): String = when {
+        min >= 60 && min % 60 == 0 -> "${min / 60} h"
+        min >= 60 -> "${min / 60} h ${min % 60} min"
+        else -> "$min min"
+    }
+
+    /** Fecha ISO (yyyy-MM-dd) de «ahora» en la zona del examen (Lima). */
+    fun fechaHoyISO(millis: Long): String = try {
+        Instant.ofEpochMilli(millis).atZone(ZoneId.of("America/Lima")).toLocalDate().toString()
+    } catch (_: Exception) {
+        ""
+    }
+
+    /** Día del año (1–366) en Lima: la llave determinista del simulacro. */
+    fun diaDelAnio(millis: Long): Int = try {
+        Instant.ofEpochMilli(millis).atZone(ZoneId.of("America/Lima")).toLocalDate().dayOfYear
+    } catch (_: Exception) {
+        1
+    }
+
+    /**
+     * Racha de días con la meta cumplida. Si HOY aún no llega a la meta,
+     * la racha cuenta desde AYER (el día sigue en curso, no se castiga).
+     */
+    fun racha(minutosPorDia: Map<String, Int>, hoy: LocalDate, meta: Int = META_MINUTOS): Int {
+        var r = 0
+        if ((minutosPorDia[hoy.toString()] ?: 0) >= meta) r++
+        var d = hoy.minusDays(1)
+        while ((minutosPorDia[d.toString()] ?: 0) >= meta) {
+            r++
+            d = d.minusDays(1)
+        }
+        return r
+    }
+
+    /** Racha hasta «ahora» (Lima) con la meta por defecto. */
+    fun rachaHoy(minutosPorDia: Map<String, Int>, hoyMillis: Long): Int = try {
+        racha(
+            minutosPorDia,
+            Instant.ofEpochMilli(hoyMillis).atZone(ZoneId.of("America/Lima")).toLocalDate()
+        )
+    } catch (_: Exception) {
+        0
+    }
+
     /** Mensaje de contexto para el panel/chat según los días que queden. */
     fun fraseCuenta(dias: Int, aciertos: Int, respondidas: Int): String = when {
         dias > 1 -> "Faltan $dias días para el examen (16 de enero). " +
