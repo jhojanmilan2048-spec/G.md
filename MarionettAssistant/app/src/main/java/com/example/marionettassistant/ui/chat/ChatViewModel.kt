@@ -2732,6 +2732,187 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             "$bonito: anotado como NUNCA. El aleatorio sale de lo que escuchas y eso NO entra; y si lo pides a la letra, te lo voy a negar."
     }
 
+    // ── M45-r13 · MODO ESTUDIO UNA 2027 ──────────────────────────────────
+    // Plan de admisión para el examen de la UNA Puno (16/01/2027,
+    // Medicina Humana): plan diario determinista, quiz del banco de
+    // preguntas y dominio por tema. Todo SIN modelo local ni internet.
+    private val RE_ESTUDIO_INICIO = Regex(
+        "(?:modo\\s+estudio|examen\\s+de\\s+admision|admision\\s+de\\s+la\\s+una|" +
+            "una\\s+puno|medicina\\s+humana|16\\s+de\\s+enero|preparar\\s+el\\s+examen|" +
+            "quiero\\s+estudiar|estudiar\\s+para|estudia\\s+conmigo|ayudame\\s+a\\s+estudiar)",
+        RegexOption.IGNORE_CASE
+    )
+    private val RE_ESTUDIO_PLAN = Regex(
+        "(?:plan\\s+de\\s+estudio|plan\\s+del\\s+examen|plan\\s+de\\s+hoy|" +
+            "que\\s+estudio\\s+hoy|que\\s+me\\s+toca\\s+estudiar|agenda\\s+de\\s+hoy|" +
+            "mi\\s+plan\\s+de\\s+estudio)",
+        RegexOption.IGNORE_CASE
+    )
+    private val RE_ESTUDIO_QUIZ = Regex(
+        "(?:\\bquiz\\b|preguntame|pruebame|simulacro\\s+corto|empezar\\s+a\\s+practicar|" +
+            "hazme\\s+preguntas)",
+        RegexOption.IGNORE_CASE
+    )
+    private val RE_ESTUDIO_PROGRESO = Regex(
+        "(?:como\\s+voy|mi\\s+progreso|mi\\s+avance)",
+        RegexOption.IGNORE_CASE
+    )
+    private val RE_ESTUDIO_FIN = Regex(
+        "(?:frenar\\s+quiz|para\\s+el\\s+quiz|terminar\\s+el\\s+quiz|salir\\s+del\\s+quiz|" +
+            "deja\\s+de\\s+preguntar|ya\\s+no\\s+me\\s+preguntes|basta\\s+de\\s+preguntas)",
+        RegexOption.IGNORE_CASE
+    )
+    private val ESTUDIO_RONDAS = 8
+
+    private var estudioPreguntaActiva:
+        com.example.marionettassistant.domain.estudio.BancoPreguntas.Pregunta? = null
+    private val estudioEvitadas = HashSet<String>()
+    private var estudioAciertosSesion = 0
+    private var estudioTotalSesion = 0
+    private val ESTUDIO_RONDAS = 8
+
+    private fun interpretarEstudio(texto: String): String? {
+        val bajo = java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase(java.util.Locale.ROOT).trim()
+        val store = com.example.marionettassistant.data.local.EstudioUnaStore(getApplication())
+        val una = com.example.marionettassistant.domain.estudio.UnaAdmision
+        val banco = com.example.marionettassistant.domain.estudio.BancoPreguntas
+        val dias = una.diasRestantes(System.currentTimeMillis())
+
+        // 1) RESPUESTA al quiz activo: «b», «la b», «respuesta es la b».
+        val activa = estudioPreguntaActiva
+        if (activa != null) {
+            if (RE_ESTUDIO_FIN.containsMatchIn(bajo)) {
+                val resumen = "Quiz frenado: $estudioAciertosSesion de " +
+                    "$estudioTotalSesion correctas. Lo que fallaste quedó con " +
+                    "dominio bajo y vuelve antes. Dime «quiz» cuando quieras otra ronda."
+                estudioPreguntaActiva = null
+                return resumen
+            }
+            val letra = extraerAlternativaEstudio(bajo) ?: return null
+            val correcta = banco.letraDe(activa)
+            val acierto = letra == correcta
+            store.anotarRespuesta(activa.tema, acierto)
+            estudioTotalSesion++
+            estudioEvitadas.add(activa.id)
+            if (acierto) estudioAciertosSesion++
+            val veredicto = if (acierto) {
+                "CORRECTA ($letra). ${activa.explicacion}"
+            } else {
+                "No: la correcta era $correcta) " +
+                    activa.opciones[activa.correcta] + ". ${activa.explicacion}"
+            }
+            val siguiente = siguientePreguntaEstudio(dias, store.dominio())
+            if (siguiente == null || estudioTotalSesion >= ESTUDIO_RONDAS) {
+                estudioPreguntaActiva = null
+                val marca = if (estudioTotalSesion > 0)
+                    "Marca de la sesión: $estudioAciertosSesion de $estudioTotalSesion."
+                else ""
+                return "$veredicto\n\nBasta por ahora. $marca " +
+                    "El dominio ya quedó anotado: dime «cómo voy» para ver tu " +
+                    "avance, o «quiz» mañana para otra ronda."
+            }
+            estudioPreguntaActiva = siguiente
+            return "$veredicto\n\n${textoPreguntaEstudio(siguiente)}"
+        }
+
+        // 2) PROGRESO: «¿cómo voy?»
+        if (RE_ESTUDIO_PROGRESO.containsMatchIn(bajo)) {
+            val (respondidas, aciertos) = store.totales()
+            val porAsignatura = una.ASIGNATURAS.joinToString("\n") { a ->
+                "- ${a.nombre}: ${store.dominioAsignatura(a.id)} % " +
+                    "(${a.preguntas} preguntas en el examen)"
+            }
+            val peores = una.ordenDebil(store.dominio()).take(3)
+                .joinToString("; ") { "${it.nombre} (0 %)" }
+            return "Tu avance con $dias días restantes:\n$porAsignatura\n" +
+                "Práctica total: $respondidas pregunta(s), $aciertos acierto(s). " +
+                "Refuerza primero: $peores. Dime «quiz» y empezamos por ahí."
+        }
+
+        // 3) PLAN de hoy
+        if (RE_ESTUDIO_PLAN.containsMatchIn(bajo)) {
+            return planDeHoyEstudio(dias, store)
+        }
+
+        // 4) EMPEZAR quiz
+        if (RE_ESTUDIO_QUIZ.containsMatchIn(bajo)) {
+            estudioEvitadas.clear()
+            estudioAciertosSesion = 0
+            estudioTotalSesion = 0
+            val primera = siguientePreguntaEstudio(dias, store.dominio())
+                ?: return "Todavía no hay nada que preguntarte: dime «plan de " +
+                    "estudio» primero y estudiemos los temas de hoy."
+            estudioPreguntaActiva = primera
+            return "Empezamos. $ESTUDIO_RONDAS rondas de lo más débil del plan " +
+                "de hoy (quedan $dias días).\n\n${textoPreguntaEstudio(primera)}"
+        }
+
+        // 5) ESTADO / bienvenida del modo estudio
+        if (RE_ESTUDIO_INICIO.containsMatchIn(bajo)) {
+            val (respondidas, aciertos) = store.totales()
+            val cuenta = una.fraseCuenta(dias, aciertos, respondidas)
+            val lista = if (dias in 1..17) "\n\n" + una.CHECKLIST_INSCRIPCION else ""
+            val plan = "\n\n" + planDeHoyEstudio(dias, store)
+            val regla = "\n\n" + una.REGLA_BLANCOS +
+                "\n\n«quiz» para que te pregunte · «plan de estudio» para ver el " +
+                "plan · «cómo voy» para tu avance."
+            return "$cuenta$lista$plan$regla"
+        }
+
+        return null
+    }
+
+    private fun extraerAlternativaEstudio(bajo: String): String? {
+        val limpio = bajo.trim().trimEnd('.', '!', '?', ',', ';')
+        val m = Regex(
+            "^(?:la\\s+)?(?:alternativa\\s+|respuesta\\s+(?:es\\s+(?:la\\s+)?)?)?([a-e])$"
+        ).find(limpio)
+        return m?.groupValues?.get(1)?.uppercase(java.util.Locale.ROOT)
+    }
+
+    private fun textoPreguntaEstudio(
+        p: com.example.marionettassistant.domain.estudio.BancoPreguntas.Pregunta
+    ): String {
+        val letras = listOf("A", "B", "C", "D", "E")
+        val opciones = p.opciones.mapIndexed { i, o -> "${letras[i]}) $o" }
+            .joinToString("\n")
+        return "${p.enunciado}\n$opciones\n\nResponde con la letra (a–e) " +
+            "—o «frenar quiz» si quieres parar."
+    }
+
+    private fun siguientePreguntaEstudio(
+        dias: Int,
+        dominio: Map<String, Int>
+    ): com.example.marionettassistant.domain.estudio.BancoPreguntas.Pregunta? {
+        val una = com.example.marionettassistant.domain.estudio.UnaAdmision
+        val banco = com.example.marionettassistant.domain.estudio.BancoPreguntas
+        val tema = una.siguienteTema(dias, dominio, estudioEvitadas)
+            ?: return null
+        val delTema = banco.delTema(tema.id).firstOrNull { it.id !in estudioEvitadas }
+        if (delTema != null) return delTema
+        // El tema agotó sus preguntas del banco: se salta y sigue.
+        estudioEvitadas.add(tema.id)
+        return siguientePreguntaEstudio(dias, dominio)
+    }
+
+    private fun planDeHoyEstudio(
+        dias: Int,
+        store: com.example.marionettassistant.data.local.EstudioUnaStore
+    ): String {
+        val una = com.example.marionettassistant.domain.estudio.UnaAdmision
+        if (dias <= 0) return una.fraseCuenta(dias, store.totales().second, store.totales().first)
+        val temas = una.planDelDia(dias, store.dominio())
+        val detalle = temas.mapIndexed { i, t ->
+            val nombreAsig = una.ASIGNATURAS.first { it.id == t.asignatura }.nombre
+            "${i + 1}. $nombreAsig — ${t.nombre}"
+        }.joinToString("\n")
+        val enfoque = if (dias <= 3) "REPASO de lo más débil" else "temas del día"
+        return "Plan de HOY ($enfoque, quedan $dias días):\n$detalle\n\n" +
+            "Cuando termines de leer cada tema, dime «quiz» y te pregunto " +
+            "de lo que estudiaste."
+    }
+
     /**
      * Si el mensaje es una orden de música, la ejecuta y devuelve la respuesta.
      * Si no lo es, devuelve `null` y el mensaje sigue su curso normal.
@@ -3038,6 +3219,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // M45-r2 — PERFIL MUSICAL: enseñar gustos/odios y consultas del
         // historial («odio el reguetón» NO es una orden de reproducción).
         interpretarPerfilMusical(original)?.let { return it }
+
+        // M45-r13 — ESTUDIO UNA 2027: plan de admisión, quiz y dominio
+        // («modo estudio», «plan de estudio», «quiz», «cómo voy»).
+        interpretarEstudio(original)?.let { return it }
 
         // v1.31 — La voz de Daniela: «instala tu voz», «usa tu voz nueva»,
         // «usa la voz del sistema», «prueba tu voz», «¿qué voz usas?».

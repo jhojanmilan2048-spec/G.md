@@ -852,6 +852,12 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
             ),
             getString(R.string.tools_cat_ia) to listOf(
                 Herramienta(getString(R.string.tools_local_ai)) { abrirControlModeloLocal() },
+                Herramienta(getString(R.string.tools_estudio_una)) {
+                    // M45-r13 — modo estudio UNA 2027: el plan de admisión
+                    // vive en el CHAT (sin modelo local): envía la orden y
+                    // Marionett responde con días, plan de hoy y quiz.
+                    viewModel.enviarMensaje("modo estudio UNA")
+                },
                 Herramienta(getString(R.string.tools_fast_vision)) { abrirControlVisionRapida() }
             ),
             getString(R.string.tools_cat_avatar) to listOf(

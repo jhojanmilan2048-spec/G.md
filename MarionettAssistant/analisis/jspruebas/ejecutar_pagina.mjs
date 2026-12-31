@@ -2499,6 +2499,27 @@ ok(!concGestoBlock.includes('Math.random') &&
         gradleSrc.includes('copyTo(archivoKeystore, overwrite = true)') &&
         !gradleSrc.includes('val keystorePredeterminado'),
         'M45-r12: keystore en el DIRECTORIO DEL USUARIO (una firma para todas las versiones) + migración del heredado');
+    // ── M45-r13 (01/01/2027): MODO ESTUDIO UNA 2027 — plan de admisión ──
+    const una = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/estudio/UnaAdmision.kt'), 'utf8');
+    const banco = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/estudio/BancoPreguntas.kt'), 'utf8');
+    ok(una.includes('LocalDate.of(2027, 1, 16)') && una.includes('PTS_BLANCO = 2') &&
+        una.includes('fun planDelDia') && una.includes('fun siguienteTema') &&
+        una.includes('CHECKLIST_INSCRIPCION') && una.includes('America/Lima') &&
+        !/Math\.random|\bRandom\b/.test(una),
+        'M45-r13: UNA 2027 — plan determinista con la regla REAL del examen (60/120min, blanco 2) y checklist oficial');
+    ok(existsSync(join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/EstudioUnaStore.kt')) &&
+        existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/EstudioUnaLogicaTest.kt')) &&
+        (banco.match(/^ {8}Pregunta\(/gm) || []).length === 48 &&
+        banco.includes('"bio-1"') && banco.includes('"civ-2"') && banco.includes('letraDe'),
+        'M45-r13: banco de 48 preguntas (5 alternativas + explicación) con store y test JVM');
+    ok(vm.includes('M45-r13') && vm.includes('interpretarEstudio') &&
+        vm.includes('RE_ESTUDIO_QUIZ') && vm.includes('interpretarEstudio(original)?.let { return it }'),
+        'M45-r13: el chat atiende estudio (plan/quiz/progreso) antes del modelo');
+    ok(html && chat.includes('tools_estudio_una') &&
+        chat.includes('enviarMensaje("modo estudio UNA")'),
+        'M45-r13: chip «Estudio UNA 2027» en Herramientas');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

@@ -27,6 +27,7 @@
     <string name="tools_documents">Documentos</string>
     <string name="tools_text_size">Tamaño del texto</string>
     <string name="tools_local_ai">Estado de la IA local</string>
+    <string name="tools_estudio_una">Estudio UNA 2027</string>
     <string name="chat_search_title">Buscar en esta conversación</string>
     <string name="chat_search_hint">Escribe una palabra o frase</string>
     <string name="chat_search_count">%1$d coincidencias</string>
