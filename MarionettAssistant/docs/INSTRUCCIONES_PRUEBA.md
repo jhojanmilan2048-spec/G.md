@@ -1175,3 +1175,30 @@ el teléfono: TUYAS.**
 
 Estado: **implementado y con batería559 ✓ — compilación y prueba en
 el teléfono: TUYAS.**
+
+## M45-r10 · El escáner de dispositivos inteligentes FUNCIONA (v1.64.101)
+
+1. Compila e instala **v1.64.101** (con la firma estable de r9 ya no
+   pide desinstalar).
+2. Batería: `node analisis/jspruebas/ejecutar_pagina.mjs` → **562 ok**
+   (3 guardianes nuevos de r10).
+3. **Escaneo con Wi-Fi de casa**: conecta el teléfono a tu Wi-Fi →
+   Herramientas → **Dispositivos** → botón de re-escanear. En ~6
+   segundos debe listar los equipos de tu red con NOMBRE y IP:
+   - Chromecast/Android TV → «detectado» con su IP;
+   - si tienes Home Assistant o un broker MQTT → fila
+     **«Compatible · listo para conectar»** con botón **«Usar»**
+     (precarga la URL → pulsa Conectar).
+   - TV/consola/router UPnP → fila con nombre humano y `host` visible.
+4. **Honestidad en datos móviles**: desconecta el Wi-Fi (solo datos) →
+   re-escanear → aviso claro «Sin Wi-Fi no hay red local que
+   escanear…» en el panel (antes: silencio).
+5. **Conexión real**: si tienes Home Assistant: «Usar» → Conectar →
+   el panel pasa de DEMO a tu casa de verdad (los controles ya no son
+   de mentira). Sin broker, el MODO DEMO sigue como opción manual.
+6. Si algo sale vacío, el panel AHORA dice el porqué (mDNS bloqueado
+   por el sistema, sin NsdManager, etc.) — mándame el aviso y lo
+   siguimos desde ahí.
+
+Estado: **implementado y con batería562 ✓ — compilación y prueba en
+el teléfono: TUYAS.**
