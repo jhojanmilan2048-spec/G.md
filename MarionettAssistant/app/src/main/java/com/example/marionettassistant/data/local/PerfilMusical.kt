@@ -143,6 +143,34 @@ object PerfilMusical {
         }
     }
 
+    /**
+     * M45-r14 — «olvida que odio/me gusta X»: quita la entrada que
+     * coincida con el pedido (tildes ignoradas, cruce por substring con
+     * mínimo de 3). Devuelve `true` si realmente se borró algo.
+     */
+    fun quitar(context: Context, pedido: String): Boolean = synchronized(bloqueo) {
+        try {
+            val arr = JsonListStore.leer(context, PREFS, CLAVE_GUSTOS)
+            var borrado = false
+            val lista = ArrayList<JSONObject>()
+            for (i in 0 until arr.length()) {
+                val o = arr.optJSONObject(i) ?: continue
+                val nombre = o.optString("nombre")
+                if (!borrado && Logica.coincideParaQuitar(nombre, pedido)) {
+                    borrado = true // solo la PRIMERA coincidencia
+                } else lista.add(o)
+            }
+            if (!borrado) return@synchronized false
+            val nuevo = JSONArray()
+            lista.forEach { nuevo.put(it) }
+            prefs(context).edit().putString(CLAVE_GUSTOS, nuevo.toString()).apply()
+            true
+        } catch (t: Throwable) {
+            Log.w(TAG, "No pude olvidar el gusto: ${t.message}")
+            false
+        }
+    }
+
     /** Todos los gustos y odios anotados, el más reciente primero. */
     fun gustos(context: Context): List<Gusto> {
         return try {
@@ -188,6 +216,21 @@ object PerfilMusical {
         /** Cruce bidireccional (el mínimo de 4 lo aplica cada llamador al campo
          *  grande — así un odio de 3 letras como «pop» sigue filtrando). */
         fun cruza(a: String, b: String): Boolean = a.contains(b) || b.contains(a)
+
+        /**
+         * M45-r14 — ¿el gusto guardado `nombreGusto` es el que el usuario
+         * pidió olvidar (`pedido`)? Sin tildes, bidireccional, mínimo 3.
+         * «Reguetón» coincide con «regueton» y con «regueton viejo».
+         */
+        fun coincideParaQuitar(nombreGusto: String, pedido: String): Boolean {
+            fun limpio(s: String): String =
+                java.text.Normalizer.normalize(s.trim(), java.text.Normalizer.Form.NFD)
+                    .replace(Regex("\\p{M}+"), "").lowercase(Locale.ROOT)
+            val g = limpio(nombreGusto)
+            val p = limpio(pedido)
+            if (g.length < 3 || p.length < 3) return false
+            return g == p || g.contains(p) || p.contains(g)
+        }
 
         fun odiadosDe(gustos: List<Gusto>): List<String> =
             gustos.filter { !it.like }.map { it.nombre.lowercase(Locale.ROOT) }

@@ -367,6 +367,184 @@ object BancoPreguntas {
             listOf("Ejecutivo, Legislativo y Judicial", "Presidente, Congreso y RENIEC", "Municipal, Regional y Nacional", "Fiscal, Policial y Militar", "Central, Andino y Amazónico"),
             0,
             "El Estado se divide en Ejecutivo, Legislativo y Judicial (independientes)."
+        ),
+        // ── M45-r14: +24 preguntas (banco 72) ───────────────────────────
+        // Biología
+        Pregunta(
+            "bio-9", "bio-genetica",
+            "La molécula que almacena la información genética de la célula es:",
+            listOf("El ARN mensajero", "La proteína", "El ADN", "La grasa", "La glucosa"),
+            2,
+            "El ADN contiene las instrucciones genéticas; el ARN es el mensajero."
+        ),
+        Pregunta(
+            "bio-10", "bio-transporte",
+            "Un glóbulo rojo colocado en agua DESTILADA:",
+            listOf("Sale agua y se arruga", "Entra agua y puede reventar", "No cambia", "Se divide", "Fabrica proteínas"),
+            1,
+            "El medio externo es hipotónico: el agua entra por ósmosis y la célula puede lisar."
+        ),
+        Pregunta(
+            "bio-11", "bio-cuerpo",
+            "El sistema que transporta OXÍGENO a las células del cuerpo es:",
+            listOf("El digestivo", "El respiratorio junto al circulatorio", "El óseo", "El excretor", "El endocrino"),
+            1,
+            "El respiratorio toma el O2 y el circulatorio (sangre) lo reparte a las células."
+        ),
+        // Química
+        Pregunta(
+            "qui-7", "qui-atomo",
+            "El número ATÓMICO de un elemento indica la cantidad de:",
+            listOf("Neutrones", "Protones", "Protones + neutrones", "Moléculas", "Valencias"),
+            1,
+            "Z = número de protones (identifica al elemento)."
+        ),
+        Pregunta(
+            "qui-8", "qui-mezclas",
+            "Un método para SEPARAR la sal del agua de una disolución es:",
+            listOf("Filtración", "Evaporación", "Imantación", "Tamizado", "Decantación del sal"),
+            1,
+            "La sal disuelta no se filtra: se evapora el agua y queda el soluto."
+        ),
+        Pregunta(
+            "qui-9", "qui-ph",
+            "Un jugo tiene pH ≈ 4 y un jabón pH ≈ 10. Entonces:",
+            listOf("Ambos son básicos", "El jugo es ácido y el jabón básico", "El jugo es básico y el jabón ácido", "Ambos son ácidos", "Ambos son neutros"),
+            1,
+            "pH 4 < 7 → ácido (jugo); pH 10 > 7 → básico (jabón)."
+        ),
+        // Razonamiento Matemático
+        Pregunta(
+            "rm-7", "rm-porcentaje",
+            "Un polo de S/80 tiene 25 % de descuento. El precio final es:",
+            listOf("S/50", "S/55", "S/60", "S/64", "S/70"),
+            2,
+            "25 % de 80 = 20; 80 − 20 = 60."
+        ),
+        Pregunta(
+            "rm-8", "rm-proporcion",
+            "Si 6 obreros construyen un muro en 10 días, 12 obreros del mismo rendimiento lo hacen en:",
+            listOf("4 días", "5 días", "6 días", "15 días", "20 días"),
+            1,
+            "Proporcionalidad INVERSA: doble de obreros → la mitad de días = 5."
+        ),
+        Pregunta(
+            "rm-9", "rm-secuencias",
+            "Al lanzar una moneda justa DOS veces, la probabilidad de DOS caras es:",
+            listOf("1/2", "1/3", "1/4", "2/3", "3/4"),
+            2,
+            "Casos: CC, CS, SC, SS → 1 favorable de 4 = 1/4."
+        ),
+        // Razonamiento Verbal
+        Pregunta(
+            "rv-7", "rv-sinonimo",
+            "Un sinónimo de INQUISIDOR (el que pregunta sin descanso) es:",
+            listOf("Discreto", "Indagador", "Silencioso", "Alegre", "Torpe"),
+            1,
+            "Inquisidor = que indaga e investiga con insistencia."
+        ),
+        Pregunta(
+            "rv-8", "rv-conector",
+            "«No estudió ___ llegó tarde al examen.» El conector que indica CAUSA es:",
+            listOf("porque", "aunque", "por lo tanto", "mientras", "aun así"),
+            0,
+            "«Porque» introduce la causa; las demás son concesivas, consecutivas o temporales."
+        ),
+        Pregunta(
+            "rv-9", "rv-coherencia",
+            "El ORDEN lógico es: (1) El agua hierve a los 100 °C. (2) Al hervir, libera burbujas de vapor. (3) El vapor sube y escapa de la olla.",
+            listOf("1, 2, 3", "2, 1, 3", "3, 2, 1", "2, 3, 1", "1, 3, 2"),
+            0,
+            "General (hierve) → proceso (burbujas) → resultado (escapa)."
+        ),
+        // Física
+        Pregunta(
+            "fis-6", "fis-newton",
+            "Si la fuerza NETA sobre un cuerpo es cero, el cuerpo:",
+            listOf("Siempre se detiene", "Mantiene reposo o velocidad constante", "Acelera siempre", "Cambia de dirección", "Pierde masa"),
+            1,
+            "Primera ley de Newton (inercia): sin fuerza neta, la velocidad no cambia."
+        ),
+        Pregunta(
+            "fis-7", "fis-mru",
+            "Un tren recorre 240 km en 3 horas con velocidad constante. Va a:",
+            listOf("60 km/h", "70 km/h", "80 km/h", "90 km/h", "120 km/h"),
+            2,
+            "v = d/t = 240/3 = 80 km/h."
+        ),
+        Pregunta(
+            "fis-8", "fis-energia",
+            "La energía de un cuerpo por estar EN MOVIMIENTO es la energía:",
+            listOf("Potencial", "Cinética", "Química", "Nuclear", "Elástica"),
+            1,
+            "Cinética = por movimiento; potencial = por posición o deformación."
+        ),
+        // Matemáticas
+        Pregunta(
+            "mat-9", "mat-ecuacion",
+            "Si 3x − 5 = x + 7, entonces x vale:",
+            listOf("2", "4", "6", "8", "12"),
+            2,
+            "3x − x = 7 + 5 → 2x = 12 → x = 6."
+        ),
+        Pregunta(
+            "mat-10", "mat-mcd",
+            "¿Cuántos números de 2 cifras son múltiplos de 9?",
+            listOf("9", "10", "11", "12", "18"),
+            1,
+            "De 18 a 99: 18, 27, …, 99 → (99 − 18)/9 + 1 = 10."
+        ),
+        Pregunta(
+            "mat-11", "mat-areas",
+            "Un cuadrado tiene área de 64 m². Su perímetro es:",
+            listOf("16 m", "24 m", "32 m", "36 m", "48 m"),
+            2,
+            "Lado = √64 = 8; perímetro = 4 × 8 = 32 m."
+        ),
+        Pregunta(
+            "mat-12", "mat-pitagoras",
+            "En un triángulo rectángulo la hipotenusa es 13 y un cateto 5. El otro cateto mide:",
+            listOf("8", "10", "12", "14", "18"),
+            2,
+            "Cateto = √(169 − 25) = √144 = 12."
+        ),
+        // Historia
+        Pregunta(
+            "his-5", "his-independencia",
+            "El imperio inca se llamaba:",
+            listOf("Virreinato del Perú", "Tahuantinsuyo", "Audiencia de Charcas", "Confederación Perú-Boliviana", "Altiplano"),
+            1,
+            "Tahuantinsuyo = «las cuatro regiones» del imperio inca."
+        ),
+        Pregunta(
+            "his-6", "his-republica",
+            "El virreinato del Perú terminó oficialmente en:",
+            listOf("1532", "1572", "1821", "1824", "1839"),
+            3,
+            "Terminó con la capitulación de Ayacucho (diciembre de 1824)."
+        ),
+        // Geografía
+        Pregunta(
+            "geo-4", "geo-relieve",
+            "El Perú limita al SUR con:",
+            listOf("Ecuador", "Colombia", "Bolivia", "Chile", "Brasil"),
+            3,
+            "Sur: Chile; sureste: Bolivia; norte: Ecuador y Colombia; este: Brasil."
+        ),
+        Pregunta(
+            "geo-5", "geo-hidro",
+            "El río MÁS CAUDALOSO que corre por el Perú es el:",
+            listOf("Rímac", "Amazonas", "Majes", "Santa", "Pilcomayo"),
+            1,
+            "El Amazonas (nace en Nareuda, Arequipa) es el más caudaloso del país y del mundo."
+        ),
+        // Cívica
+        Pregunta(
+            "civ-3", "civ-constitucion",
+            "Los símbolos de la patria peruana son la bandera, el escudo y:",
+            listOf("El cóndor", "El himno nacional", "La quena", "El sombrero", "La vicuña"),
+            1,
+            "Bandera, escudo e himno nacional son los tres símbolos oficiales."
         )
     )
 

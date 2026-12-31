@@ -76,4 +76,14 @@ class PerfilMusicalLogicaTest {
             PerfilMusical.Logica.elegirAleatorioDe(soloOdiadas, listOf("bad bunny"), 0)
         )
     }
+
+    @Test
+    fun `coincideParaQuitar ignora tildes y cruza por substring (r14)`() {
+        val c = PerfilMusical.Logica::coincideParaQuitar
+        assertTrue(c("Reguetón", "regueton"))
+        assertTrue(c("Reguetón", "reguetón viejo"))
+        assertTrue(c("Ado", "ado"))
+        assertFalse(c("pop", "po")) // mínimo 3 caracteres
+        assertFalse(c("Ado", "rock"))
+    }
 }

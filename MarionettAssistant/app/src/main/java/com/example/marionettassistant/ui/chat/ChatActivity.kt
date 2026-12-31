@@ -5909,6 +5909,8 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun ejecutarComandoUi(comando: ComandoUi) {
         when (comando) {
+            // M45-r14 — «baila» por chat: el avatar baila en el momento.
+            is ComandoUi.Bailar -> avatarController.bailar(comando.estilo)
             // A14.6 — «atrás»/toque se inyectan DETRÁS de Marionett.
             is ComandoUi.PonerSegundoPlano -> moveTaskToBack(true)
             is ComandoUi.AbrirCalendario -> {

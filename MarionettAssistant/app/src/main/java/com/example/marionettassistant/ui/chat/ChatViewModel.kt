@@ -2763,6 +2763,34 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         RegexOption.IGNORE_CASE
     )
     private val ESTUDIO_RONDAS = 8
+    // M45-r14 — quiz POR ASIGNATURA y repaso de lo débil.
+    private val RE_ESTUDIO_REPASA = Regex(
+        "(?:repas(?:a|ar|ame|emos)|lo\\s+dificil|lo\\s+que\\s+mas\\s+me\\s+cuesta|" +
+            "temas\\s+debiles|mis\\s+peores\\s+temas|que\\s+me\\s+falta\\s+reforzar)",
+        RegexOption.IGNORE_CASE
+    )
+    private val RE_ESTUDIO_ASIGNATURA = Regex(
+        "(?:pregunta(?:me|rme)?|pruebame|hazme\\s+preguntas|quiz)\\s+(?:de|sobre|del)\\s+" +
+            "(?:la\\s+|el\\s+|las\\s+|los\\s+)?" +
+            "(biolog\\w*|quimic\\w*|fisic\\w*|matematic\\w*|aritmetic\\w*|algebr\\w*|" +
+            "geometr\\w*|trigonometr\\w*|histori\\w*|geograf\\w*|civic\\w*|" +
+            "razonamiento\\s+matematic\\w*|razonamiento\\s+verbal|todo)",
+        RegexOption.IGNORE_CASE
+    )
+    /** Filtro de la sesión de quiz: id de asignatura o `null` (plan normal). */
+    private var estudioFiltroAsignatura: String? = null
+    // M45-r14 — «baila» por chat (P1.4 de la auditoría: los verbos existían
+    // en SeleccionDeClips y nunca llegaban al ViewModel).
+    private val RE_BAILA = Regex(
+        "(?:^|\\s)(?:baila\\b|bailar\\b|danza\\b|muevete\\b|ensename\\s+a\\s+bailar)",
+        RegexOption.IGNORE_CASE
+    )
+    // M45-r14 — «olvida que odio/me gusta X» (P1.5-6/7 de la auditoría).
+    private val RE_OLVIDAR_GUSTO = Regex(
+        "(?:olvid\\w+|borr\\w+|quit\\w+)\\s+(?:de\\s+tu\\s+(?:perfil|lista)\\s+)?" +
+            "(?:que\\s+)?(?:yo\\s+)?(?:me\\s+)?(?:gusta|odio|odias|detesto)",
+        RegexOption.IGNORE_CASE
+    )
 
     private var estudioPreguntaActiva:
         com.example.marionettassistant.domain.estudio.BancoPreguntas.Pregunta? = null
@@ -2834,6 +2862,41 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             return planDeHoyEstudio(dias, store)
         }
 
+        // 3-bis) REPASA: los temas más débiles con su dominio (M45-r14).
+        if (RE_ESTUDIO_REPASA.containsMatchIn(bajo)) {
+            val (respondidas, aciertos) = store.totales()
+            val peores = una.ordenDebil(store.dominio()).take(10)
+            val detalle = peores.mapIndexed { i, t ->
+                val nombreAsig = una.ASIGNATURAS.first { it.id == t.asignatura }.nombre
+                "${i + 1}. $nombreAsig — ${t.nombre} " +
+                    "(${store.dominioDe(t.id)} % dominado)"
+            }.joinToString("\n")
+            return "Lo que más te cuesta (de más débil a menos), " +
+                "con $dias días restantes:\n$detalle\n\n" +
+                "Práctica total: $respondidas pregunta(s), $aciertos acierto(s). " +
+                "Dime «pregúntame de biología» (o el curso que quieras) y " +
+                "te pregunto SOLO de eso."
+        }
+
+        // 3-ter) QUIZ POR ASIGNATURA: «pregúntame de química» (M45-r14).
+        val filtro = extraerAsignaturaEstudio(bajo)
+        if (filtro != null) {
+            estudioFiltroAsignatura = if (filtro == "todo") null else filtro
+            val nombreFiltro = estudioFiltroAsignatura
+                ?.let { f -> una.ASIGNATURAS.first { it.id == f }.nombre }
+            estudioEvitadas.clear()
+            estudioAciertosSesion = 0
+            estudioTotalSesion = 0
+            val primera = siguientePreguntaEstudio(dias, store.dominio())
+                ?: return "No tengo preguntas de $nombreFiltro todavía en el " +
+                    "banco. Prueba con otro curso o dime «quiz» para el plan normal."
+            val alcance = if (estudioFiltroAsignatura == null) "de todo el examen"
+            else "solo de $nombreFiltro"
+            estudioPreguntaActiva = primera
+            return "Entendido: $ESTUDIO_RONDAS rondas $alcance.\n\n" +
+                textoPreguntaEstudio(primera)
+        }
+
         // 4) EMPEZAR quiz
         if (RE_ESTUDIO_QUIZ.containsMatchIn(bajo)) {
             estudioEvitadas.clear()
@@ -2886,13 +2949,41 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
     ): com.example.marionettassistant.domain.estudio.BancoPreguntas.Pregunta? {
         val una = com.example.marionettassistant.domain.estudio.UnaAdmision
         val banco = com.example.marionettassistant.domain.estudio.BancoPreguntas
-        val tema = una.siguienteTema(dias, dominio, estudioEvitadas)
+        // Con filtro (M45-r14): solo los temas de ESA asignatura; sin filtro:
+        // el plan de hoy primero y luego el débil global.
+        val candidatas = if (estudioFiltroAsignatura != null) {
+            una.ordenDebil(dominio).filter { it.asignatura == estudioFiltroAsignatura }
+        } else {
+            una.planDelDia(dias, dominio) + una.ordenDebil(dominio)
+        }
+        val tema = candidatas.firstOrNull { it.id !in estudioEvitadas }
             ?: return null
         val delTema = banco.delTema(tema.id).firstOrNull { it.id !in estudioEvitadas }
         if (delTema != null) return delTema
         // El tema agotó sus preguntas del banco: se salta y sigue.
         estudioEvitadas.add(tema.id)
         return siguientePreguntaEstudio(dias, dominio)
+    }
+
+    /** M45-r14: «pregúntame de química» → "qui"; «de todo» → "todo". */
+    private fun extraerAsignaturaEstudio(bajo: String): String? {
+        val m = RE_ESTUDIO_ASIGNATURA.find(bajo) ?: return null
+        val palabra = m.groupValues[1].lowercase(java.util.Locale.ROOT)
+        return when {
+            palabra.startsWith("biolog") -> "bio"
+            palabra.startsWith("quimic") -> "qui"
+            palabra.startsWith("fisic") -> "fis"
+            palabra.startsWith("matematic") || palabra.startsWith("aritmetic") ||
+                palabra.startsWith("algebr") || palabra.startsWith("geometr") ||
+                palabra.startsWith("trigonometr") -> "mat"
+            palabra.startsWith("histori") -> "his"
+            palabra.startsWith("geograf") -> "geo"
+            palabra.startsWith("civic") -> "civ"
+            palabra.startsWith("razonamiento matematic") -> "rm"
+            palabra.startsWith("razonamiento verbal") -> "rv"
+            palabra.startsWith("todo") -> "todo"
+            else -> null
+        }
     }
 
     private fun planDeHoyEstudio(
@@ -2910,6 +3001,39 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         return "Plan de HOY ($enfoque, quedan $dias días):\n$detalle\n\n" +
             "Cuando termines de leer cada tema, dime «quiz» y te pregunto " +
             "de lo que estudiaste."
+    }
+
+    /** M45-r14 — «baila» por chat: el avatar baila AHORA (P1.4). */
+    private fun interpretarBailar(texto: String): String? {
+        val bajo = java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase(java.util.Locale.ROOT).trim()
+        if (!RE_BAILA.containsMatchIn(bajo)) return null
+        _comandoUi.value = ComandoUi.Bailar("groove")
+        return "¿Ahora me lo pides tú? Hmph… está bien, MÍRAME. " +
+            "Con la música sonando sigo el ritmo sola."
+    }
+
+    /** M45-r14 — «olvida que odio/me gusta X»: quita la enseñanza (P1.5-6/7). */
+    private fun interpretarOlvidarGusto(texto: String): String? {
+        val bajo = java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase(java.util.Locale.ROOT).trim()
+        if (!RE_OLVIDAR_GUSTO.containsMatchIn(bajo)) return null
+        val m = Regex(
+            "(?:olvid\\w+|borr\\w+|quit\\w+)\\s+(?:de\\s+tu\\s+(?:perfil|lista)\\s+)?" +
+                "(?:que\\s+)?(?:yo\\s+)?(?:me\\s+)?(?:gusta|odio|odias|detesto)\\s+" +
+                "(?:el\\s+|la\\s+|los\\s+|las\\s+|a\\s+)?([a-z0-9\\s]{3,40})"
+        ).find(bajo)
+            ?: return "¿Olvidar QUÉ? Dímelo claro: «olvida que odio el reguetón» o «olvida que me gusta Ado»."
+        val pedido = m.groupValues[1].trim().trimEnd('.', '!', '?', ',', ';').take(40)
+        val ok = com.example.marionettassistant.data.local.PerfilMusical
+            .quitar(getApplication(), pedido)
+        return if (ok) {
+            "Hecho: «$pedido» salió de tu perfil musical. El aleatorio vuelve " +
+                "a contar con él y ya no lo bloqueo."
+        } else {
+            "No tenía «$pedido» anotado. Dime «qué sabes de mi música» para " +
+                "ver lo que sí está."
+        }
     }
 
     /**
@@ -3215,6 +3339,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // se fija y QUEDA; va antes que música/archivos (no es orden de app).
         interpretarCorreccionNombre(original)?.let { return it }
 
+        // M45-r14 — OLVIDAR GUSTOS: «olvida que odio el reguetón» quita la
+        // enseñanza. Va ANTES del perfil para que no la vuelva a anotar
+        // (lección M45-r3: el verbo del perfil no debe atrapar este flujo).
+        interpretarOlvidarGusto(original)?.let { return it }
+
         // M45-r2 — PERFIL MUSICAL: enseñar gustos/odios y consultas del
         // historial («odio el reguetón» NO es una orden de reproducción).
         interpretarPerfilMusical(original)?.let { return it }
@@ -3239,6 +3368,10 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // Va antes que el resto porque una orden corta como «pausa» no debe
         // llegar nunca al modelo.
         interpretarOrdenDeMusica(original)?.let { return it }
+
+        // M45-r14 — BAILA POR CHAT: «baila» mueve el avatar AHORA. Va tras
+        // la música para que pausa/volumen sigan ganando (P1.4 auditoría).
+        interpretarBailar(original)?.let { return it }
 
         // Ordenador de archivos (1.29): «ordena mis archivos», «deshacer el
         // orden», «vacía la papelera». También antes del modelo: son acciones.
@@ -4060,6 +4193,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
 sealed class ComandoUi {
     data class AbrirCalendario(val descripcion: String)    : ComandoUi()
     data class AbrirApp(val packageName: String)           : ComandoUi()
+    /** M45-r14 — «baila» por chat: la Activity ordena bailar al avatar. */
+    data class Bailar(val estilo: String)                  : ComandoUi()
     /** A14.6 — pide a la Activity poner Marionett en segundo plano. */
     object PonerSegundoPlano                                : ComandoUi()
 }

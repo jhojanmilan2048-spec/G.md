@@ -87,7 +87,12 @@ class EstudioUnaLogicaTest {
 
     @Test
     fun `el banco cubre todas las asignaturas con 5 alternativas`() {
-        assertEquals(48, BancoPreguntas.TODAS.size)
+        assertEquals(72, BancoPreguntas.TODAS.size)
+        assertEquals(
+            "los ids deben ser únicos",
+            BancoPreguntas.TODAS.size,
+            BancoPreguntas.TODAS.map { it.id }.distinct().size
+        )
         for (p in BancoPreguntas.TODAS) {
             assertEquals("la pregunta ${p.id} debe tener 5 opciones", 5, p.opciones.size)
             assertTrue("la correcta de ${p.id} fuera de rango", p.correcta in 0..4)
@@ -98,6 +103,23 @@ class EstudioUnaLogicaTest {
         assertTrue(BancoPreguntas.delTema("bio-celula").size >= 2)
         assertTrue(BancoPreguntas.porId("qui-3") != null)
         assertEquals("C", BancoPreguntas.letraDe(BancoPreguntas.porId("qui-3")!!))
+    }
+
+    @Test
+    fun `la distribucion del banco respeta el peso Biomédicas (r14)`() {
+        fun cuenta(asignatura: String) = BancoPreguntas.TODAS
+            .map { UnaAdmision.TEMAS.first { t -> t.id == it.tema }.asignatura }
+            .count { it == asignatura }
+        // Banco 72: bio 11, qui 9, rm 9, rv 9, fis 8, mat 12, his 6, geo 5, civ 3.
+        assertEquals(11, cuenta("bio"))
+        assertEquals(9, cuenta("qui"))
+        assertEquals(9, cuenta("rm"))
+        assertEquals(9, cuenta("rv"))
+        assertEquals(8, cuenta("fis"))
+        assertEquals(12, cuenta("mat"))
+        assertEquals(6, cuenta("his"))
+        assertEquals(5, cuenta("geo"))
+        assertEquals(3, cuenta("civ"))
     }
 
     @Test

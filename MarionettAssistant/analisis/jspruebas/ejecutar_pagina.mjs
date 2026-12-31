@@ -2511,9 +2511,9 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M45-r13: UNA 2027 — plan determinista con la regla REAL del examen (60/120min, blanco 2) y checklist oficial');
     ok(existsSync(join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/EstudioUnaStore.kt')) &&
         existsSync(join(raiz, 'app/src/test/java/com/example/marionettassistant/EstudioUnaLogicaTest.kt')) &&
-        (banco.match(/^ {8}Pregunta\(/gm) || []).length === 48 &&
-        banco.includes('"bio-1"') && banco.includes('"civ-2"') && banco.includes('letraDe'),
-        'M45-r13: banco de 48 preguntas (5 alternativas + explicación) con store y test JVM');
+        (banco.match(/^ {8}Pregunta\(/gm) || []).length === 72 &&
+        banco.includes('"bio-1"') && banco.includes('"civ-3"') && banco.includes('letraDe'),
+        'M45-r13: banco de 72 preguntas (5 alternativas + explicación) con store y test JVM');
     ok(vm.includes('M45-r13') && vm.includes('interpretarEstudio') &&
         vm.includes('RE_ESTUDIO_QUIZ') && vm.includes('interpretarEstudio(original)?.let { return it }'),
         'M45-r13: el chat atiende estudio (plan/quiz/progreso) antes del modelo');
@@ -2524,6 +2524,27 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(html && chat.includes('tools_estudio_una') &&
         chat.includes('enviarMensaje("modo estudio UNA")'),
         'M45-r13: chip «Estudio UNA 2027» en Herramientas');
+    // ── M45-r14 (01/01/2027): «mejóralo todo» — quiz por asignatura,
+    //    repaso, baila por chat, olvidar gustos y CI con compilador real ──
+    const perfilSrc = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/PerfilMusical.kt'), 'utf8');
+    ok(vm.includes('extraerAsignaturaEstudio') && vm.includes('estudioFiltroAsignatura') &&
+        vm.includes('RE_ESTUDIO_REPASA') && vm.includes('RE_ESTUDIO_ASIGNATURA') &&
+        vm.includes('palabra.startsWith("biolog") -> "bio"'),
+        'M45-r14: quiz por asignatura («pregúntame de química») y «repasa» con dominio por tema');
+    ok(vm.includes('ComandoUi.Bailar') && vm.includes('interpretarBailar') &&
+        vm.includes('RE_BAILA') &&
+        chat.includes('avatarController.bailar(comando.estilo)'),
+        'M45-r14: «baila» por chat llega al avatar por el canal ComandoUi (P1.4)');
+    ok(vm.includes('RE_OLVIDAR_GUSTO') && vm.includes('interpretarOlvidarGusto') &&
+        perfilSrc.includes('fun quitar(context: Context, pedido: String): Boolean') &&
+        perfilSrc.includes('fun coincideParaQuitar') &&
+        vm.includes('interpretarOlvidarGusto(original)?.let { return it }'),
+        'M45-r14: «olvida que odio/me gusta X» quita la enseñanza del perfil (P1.5-6/7)');
+    ok(existsSync(join(raiz, 'analisis', 'ci', 'bateria.yml')) &&
+        readFileSync(join(raiz, 'analisis', 'ci', 'bateria.yml'), 'utf8')
+            .includes('testDebugUnitTest'),
+        'M45-r14: CI con compilador real (workflow listo; se activa en .github/workflows)');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

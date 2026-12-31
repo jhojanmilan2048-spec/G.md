@@ -1344,3 +1344,32 @@ ESTUDIO_RONDAS») eran un duplicado que dejé yo al corregir el `const`
 en la ronda anterior. Corregido: una sola declaración + guardián que
 evita duplicados. Baja el ZIP v1.64.107 y compila — el resto del modo
 estudio (plan, quiz, «cómo voy») no cambia.
+
+## M45-r14 · «Mejóralo todo» — quiz por asignatura, repaso, baila y olvidar (v1.64.108)
+
+Seis mejoras de alto valor. Qué probar después de compilar:
+
+1. **Quiz por asignatura**: escribe «pregúntame de química» (o biología,
+   física, matemática, historia, geografía, cívica, razonamiento verbal,
+   razonamiento matemático). Marionett te dice cuántas preguntas hay de
+   esa asignatura y arranca el quiz SOLO con ellas. «De todo» vuelve al
+   plan completo.
+2. **Repaso inteligente**: «repasa lo difícil» te muestra tus 10 temas
+   más débiles con el porcentaje de dominio y te pregunta por el peor.
+   (Necesita que ya hayas respondido quizzes: el dominio empieza en 0.)
+3. **Baila por chat**: escribe «baila» (o «bailar», «danza», «muévete»)
+   y el avatar 3D baila en el momento. Si le pides antes pausar la música
+   o bajar el volumen, eso sigue ganando.
+4. **Olvidar gustos**: si te equivocaste enseñándole un gusto, escribe
+   «olvida que odio el reguetón» o «olvida que me gusta Ado» y lo quita
+   de tu perfil musical (funciona sin tildes; «olvida que odio el
+   reggaeton» también). «Qué sabes de mi música» confirma que ya no está.
+5. **Banco ampliado 48→72 preguntas**: más preguntas por asignatura
+   (matemática 12, biología 11, química/RM/RV 9, física 8, historia 6,
+   geografía 5, cívica 3).
+6. **CI nuevo** (no lo ves en el teléfono, pero te protege): con cada
+   cambio, GitHub Actions compila el Kotlin con Gradle real y corre la
+   batería de guardianes. Si una versión mía rompiera la compilación
+   (como pasó en v1.64.106), el fallo se ve en la pestaña Actions ANTES
+   de que tú intentes compilar.
+
