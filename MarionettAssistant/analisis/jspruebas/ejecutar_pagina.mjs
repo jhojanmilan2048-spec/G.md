@@ -2491,6 +2491,14 @@ ok(!concGestoBlock.includes('Math.random') &&
         esc10r3.includes('puertosSondeados') && esc10r3.includes('sondearPuerto') &&
         esc10r3.includes('shutdownNow'),
         'M45-r11: sondeo directo de la subred — tercer brazo del escáner');
+    // ── M45-r12 (31/12): el keystore sale de la carpeta del proyecto ──
+    // (el usuario compila cada versión en una carpeta NUEVA: el keystore
+    // local se regeneraba = firma nueva = desinstalar en cada versión).
+    ok(gradleSrc.includes('user.home') && gradleSrc.includes('.marionett') &&
+        gradleSrc.includes('keystoreHeredadoDelProyecto') &&
+        gradleSrc.includes('copyTo(archivoKeystore, overwrite = true)') &&
+        !gradleSrc.includes('val keystorePredeterminado'),
+        'M45-r12: keystore en el DIRECTORIO DEL USUARIO (una firma para todas las versiones) + migración del heredado');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

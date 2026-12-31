@@ -20,8 +20,8 @@ android {
         applicationId = "com.example.marionettassistant"
         minSdk = 26
         targetSdk = 36
-        versionCode = 196
-        versionName = "1.64.104"
+        versionCode = 197
+        versionName = "1.64.105"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Clave de desarrollo desde local.properties; no es un secreto en el APK.
@@ -51,17 +51,25 @@ android {
         )
     }
 
-    // ── M45-r9 (N3): FIRMA ESTABLE ENTRE MÁQUINAS ────────────────────────
-    // Antes cada build firmaba con la clave debug de SU máquina: instalar una
-    // update por ZIP hecha en otra máquina fallaba («app no instalada») y
-    // tocaba desinstalar+instalar perdiendo datos. Ahora gradle CREA el
-    // keystore la primera vez con datos fijos (misma firma en cualquier
-    // máquina) y si falta el JDK keytool, el error es explícito.
+    // ── M45-r9 (N3) + M45-r12: FIRMA ESTABLE ─────────────────────────────
+    // r12 — LECCIÓN del «se desinstaló OTRA vez»: el keystore vivía DENTRO
+    // de la carpeta del proyecto, y el flujo real del usuario es un ZIP por
+    // versión en una carpeta NUEVA → cada carpeta nacía sin keystore →
+    // gradle generaba OTRA clave → firma distinta → Android exigía
+    // desinstalar en CADA versión. Ahora el keystore vive en el DIRECTORIO
+    // DEL USUARIO (%USERPROFILE%\.marionett\): TODAS las carpetas de
+    // versión comparten la MISMA firma para siempre. Si una compilación
+    // anterior dejó un keystore en el proyecto, se MIGRA (copia) al
+    // directorio del usuario para no cambiar la firma ya instalada.
     // Personalízalo con MARIONETT_STORE_FILE / MARIONETT_STORE_PASSWORD /
     // MARIONETT_KEY_ALIAS / MARIONETT_KEY_PASSWORD en local.properties.
-    val keystorePredeterminado = file("marionett.keystore")
+    val keystoreDelUsuario = File(
+        System.getProperty("user.home") ?: ".",
+        ".marionett" + File.separator + "marionett.keystore"
+    )
+    val keystoreHeredadoDelProyecto = File(projectDir, "marionett.keystore")
     val storeFileProp = localProperties.getProperty("MARIONETT_STORE_FILE")
-    val archivoKeystore = storeFileProp?.let { file(it) } ?: keystorePredeterminado
+    val archivoKeystore = storeFileProp?.let { file(it) } ?: keystoreDelUsuario
     // Nombres SIN colisión (r10-r2): storePassword/keyAlias/keyPassword son
     // propiedades del SigningConfig — un val local con el mismo nombre hace
     // que Kotlin resuelva la autoasignación contra el val LOCAL (no contra
@@ -75,30 +83,43 @@ android {
         outputs.file(archivoKeystore)
         onlyIf { !archivoKeystore.exists() }
         doLast {
-            val home = System.getProperty("java.home")
-                ?: throw GradleException("No hay java.home: no puedo crear el keystore.")
-            val bin = File(home, "bin")
-            val keytool = File(bin, "keytool.exe").takeIf { it.exists() } ?: File(bin, "keytool")
-            val comando = listOf(
-                keytool.absolutePath,
-                "-genkeypair", "-v",
-                "-keystore", archivoKeystore.absolutePath,
-                "-alias", aliasClave,
-                "-keyalg", "RSA", "-keysize", "2048", "-validity", "10950",
-                "-storepass", passStore,
-                "-keypass", passClave,
-                "-dname", "CN=Marionett Assistant, OU=Personal, O=Marionett, C=PE"
-            )
-            val proceso = ProcessBuilder(comando).redirectErrorStream(true).start()
-            val salida = proceso.inputStream.bufferedReader().readText()
-            if (proceso.waitFor() != 0) {
-                throw GradleException("No pude crear el keystore: $salida")
+            archivoKeystore.parentFile.mkdirs()
+            val heredado = keystoreHeredadoDelProyecto
+            if (heredado.isFile) {
+                // Firma ya usada en una compilación anterior de ESTA máquina:
+                // se conserva (mismo archivo → misma firma → update sin desinstalar).
+                heredado.copyTo(archivoKeystore, overwrite = true)
+                logger.lifecycle(
+                    "M45-r12: keystore MIGRADO desde ${heredado.absolutePath} → " +
+                        "${archivoKeystore.absolutePath} (misma firma: la update entra sin desinstalar)."
+                )
+            } else {
+                val javaHome = System.getProperty("java.home")
+                    ?: throw GradleException("No hay java.home: no puedo crear el keystore.")
+                val bin = File(javaHome, "bin")
+                val keytool = File(bin, "keytool.exe").takeIf { it.exists() } ?: File(bin, "keytool")
+                val comando = listOf(
+                    keytool.absolutePath,
+                    "-genkeypair", "-v",
+                    "-keystore", archivoKeystore.absolutePath,
+                    "-alias", aliasClave,
+                    "-keyalg", "RSA", "-keysize", "2048", "-validity", "10950",
+                    "-storepass", passStore,
+                    "-keypass", passClave,
+                    "-dname", "CN=Marionett Assistant, OU=Personal, O=Marionett, C=PE"
+                )
+                val proceso = ProcessBuilder(comando).redirectErrorStream(true).start()
+                val salida = proceso.inputStream.bufferedReader().readText()
+                if (proceso.waitFor() != 0) {
+                    throw GradleException("No pude crear el keystore: $salida")
+                }
+                logger.lifecycle(
+                    "M45-r12: keystore creado en ${archivoKeystore.absolutePath} — " +
+                        "esta carpeta del usuario sobrevive TODAS las versiones: de ahora " +
+                        "en adelante las updates entran SIN desinstalar. GUÁRDALO también " +
+                        "en un lugar seguro: sin él, una reinstalación desde cero exige desinstalar."
+                )
             }
-            logger.lifecycle(
-                "M45-r9: keystore creado en ${archivoKeystore.absolutePath} — " +
-                    "firma estable entre máquinas. GUÁRDALO: sin él, las updates " +
-                    "futuras exigen desinstalar."
-            )
         }
     }
     tasks.matching { it.name.startsWith("validateSigning") || it.name.startsWith("assemble") || it.name.startsWith("bundle") }
