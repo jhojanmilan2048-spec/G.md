@@ -1411,3 +1411,27 @@ te arma la jornada y te lleva la cuenta. Qué probar:
    (paso 6 de la r14) — la batería local no compila Kotlin; el workflow
    sí.
 
+## M45-r16 · Marionett consciente de sus acciones y con autonomía (v1.64.110)
+
+Marionett ya sabía quién era; ahora también sabe QUÉ HACE y decide sola
+qué conviene. Qué probar:
+
+1. **«¿Qué has hecho hoy?»** (o «¿qué acabas de hacer?») → te lista sus
+   acciones ejecutadas con hora real, desde su registro local. Si aún
+   no hizo nada, te lo dice SIN inventar.
+2. **«¿En qué estás?»** (o «¿cómo va tu misión?») → se narra sola: su
+   última acción, la misión (días para el examen, minutos de hoy contra
+   la meta de 5 h, racha) y lo que haría si fuera por ella.
+3. **«Propón algo»** (o «¿qué debería hacer?») → elige UNA sola acción,
+   la más urgente de verdad: inscripción presencial si estás en la
+   ventana del 4–12 de enero, el examen si es hoy, arrancar el bloque
+   si la tarde va sin estudiar, salvar la racha de noche, un simulacro
+   si lleva días sin rendir… y la propuesta queda en su registro.
+4. **Todo lo que ejecuta queda anotado**: música, archivos, manos,
+   estudio, baile, gustos olvidados, apps abiertas… «¿qué has hecho
+   hoy?» después de una sesión de estudio lo demuestra.
+5. **Iniciativa en los flujos**: al terminar un quiz o un simulacro te
+   dice cómo va la jornada (minutos contra la meta) sin que preguntes.
+6. Sigue sin fabular: si algo no lo ejecutó, no aparece en el registro;
+   si la sugerencia no tiene datos, dice qué le falta.
+
