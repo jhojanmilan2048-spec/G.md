@@ -1459,3 +1459,26 @@ La r16 la hacía responder; la r17 la hace tomar la palabra. Qué probar:
    administrativo, Marionett NO notifica — saber callarse también es
    autonomía.
 
+## M45-r18 · Modo en segundo plano: el estudio te acompaña fuera del chat (v1.64.112)
+
+Estudias en tus PDFs, apuntes o Anki, y Marionett sigue contando. Qué
+probar:
+
+1. **«Modo en segundo plano»** (o «estudia en segundo plano») → te va
+   con una notificación persistente en la barra: cronómetro en marcha,
+   minutos del bloque, meta del día y días al examen. Silenciosa: no
+   suena, no vibra.
+2. **Cambia de app tranquilo**: el cronómetro de la barra sigue
+   avanzando (es tiempo REAL, no depende de que el chat esté abierto).
+3. **Cierra el bloque desde la barra**: botón «Terminar bloque» →
+   anota los minutos REALES en tu jornada y te deja la confirmación
+   (hoy vs meta, racha). También puedes volver al chat y decir
+   «terminé» — la notificación se retira sola.
+4. **«Empecé a estudiar»** ahora SIEMPRE te acompaña con esa
+   notificación; repetir «modo en segundo plano» con el bloque en
+   marcha te dice cuánto llevas.
+5. La honestidad de siempre: si nadie cierra el bloque, nada se anota
+   — la notificación solo muestra el tiempo, no lo inventa.
+6. Si Android no te dio permiso de avisos a Marionett, la barra no
+   podrá mostrarla: dale permiso de notificaciones y listo.
+
