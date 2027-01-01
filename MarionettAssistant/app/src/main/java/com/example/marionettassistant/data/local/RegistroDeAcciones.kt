@@ -72,6 +72,10 @@ class RegistroDeAcciones(context: Context) {
         fun truncar(acciones: List<Accion>, n: Int): List<Accion> =
             acciones.take(n.coerceAtLeast(0))
 
+        /** Solo las acciones del tipo dado (p. ej. «propongo»). */
+        fun porTipo(acciones: List<Accion>, tipo: String): List<Accion> =
+            acciones.filter { it.tipo == tipo }
+
         /** Solo las acciones cuya fecha local (en [zona]) es [fechaISO]. */
         fun deHoy(acciones: List<Accion>, fechaISO: String): List<Accion> =
             acciones.filter { a ->

@@ -146,4 +146,85 @@ class AutonomiaLogicaTest {
     fun `el maximo del anillo es 50 (r16)`() {
         assertEquals(50, RegistroDeAcciones.Logica.MAX)
     }
+
+    @Test
+    fun `esUrgente marca lo urgente y calla lo que no (r17)`() {
+        val aut = Autonomia
+        // Urgentes: inscripción, víspera, tarde sin arrancar, racha de noche.
+        assertTrue(aut.esUrgente(base(dias = 9, ventana = true, hora = 10)))
+        assertTrue(aut.esUrgente(base(dias = 1, hora = 10)))
+        assertTrue(aut.esUrgente(base(dias = 14, minutos = 0, hora = 17)))
+        assertTrue(aut.esUrgente(base(dias = 14, minutos = 100, hora = 21)))
+        assertTrue(aut.esUrgente(base(dias = 3, hora = 10)))
+        // NO urgentes: meta cumplida de tarde, todo al día, examen lejano.
+        assertTrue(!aut.esUrgente(base(dias = 14, minutos = 300, hora = 17)))
+        assertTrue(!aut.esUrgente(base(dias = 14, minutos = 200, hora = 12)))
+        assertTrue(!aut.esUrgente(base(dias = 10, minutos = 310, hora = 21)))
+    }
+
+    @Test
+    fun `resumenSemana suma 7 dias y halla el mejor (r17)`() {
+        val hoy = java.time.LocalDate.of(2027, 1, 10) // domingo
+        val s = Autonomia.resumenSemana(
+            mapOf(
+                "2027-01-04" to 300, // lunes: meta cumplida
+                "2027-01-06" to 130, // miércoles
+                "2027-01-09" to 50   // sábado
+            ),
+            hoy,
+            300
+        )
+        assertEquals(480, s.totalMin)
+        assertEquals(1, s.diasCumplidos)
+        assertEquals(3, s.diasConEstudio)
+        assertEquals("lunes", s.mejorDia)
+        assertEquals(300, s.mejorMin)
+        assertEquals("domingo", Autonomia.nombreDia("2027-01-10"))
+        assertEquals("miércoles", Autonomia.nombreDia("2027-01-06"))
+    }
+
+    @Test
+    fun `textoSemana sin y con estudio (r17)`() {
+        val vacia = Autonomia.Semana(0, 0, 0, "", 0)
+        assertTrue(Autonomia.textoSemana(vacia, 300).contains("sin minutos"))
+        val s = Autonomia.Semana(480, 1, 3, "lunes", 300)
+        val texto = Autonomia.textoSemana(s, 300)
+        assertTrue(texto.contains("8 h"))
+        assertTrue(texto.contains("1 de 3"))
+        assertTrue(texto.contains("lunes"))
+    }
+
+    @Test
+    fun `porTipo filtra las propuestas (r17)`() {
+        val acciones = listOf(
+            Accion("propongo", "inscripción", 1L),
+            Accion("musica", "pausa", 2L),
+            Accion("propongo", "simulacro", 3L)
+        )
+        val props = RegistroDeAcciones.Logica.porTipo(acciones, "propongo")
+        assertEquals(2, props.size)
+        assertEquals("inscripción", props[0].detalle)
+        assertEquals(0, RegistroDeAcciones.Logica.porTipo(acciones, "noexiste").size)
+    }
+
+    @Test
+    fun `ventanaInscripcion solo del 4 al 12 de enero 2027 (r17)`() {
+        val aut = Autonomia
+        assertTrue(aut.ventanaInscripcion("2027-01-04"))
+        assertTrue(aut.ventanaInscripcion("2027-01-12"))
+        assertTrue(!aut.ventanaInscripcion("2027-01-13"))
+        assertTrue(!aut.ventanaInscripcion("2026-01-06"))
+        assertTrue(!aut.ventanaInscripcion("basura"))
+    }
+
+    @Test
+    fun `reflexion menciona su ultima propuesta (r17)`() {
+        val e = base(dias = 12, minutos = 150)
+            .copy(ultimaPropuesta = "la inscripción presencial cierra el 12")
+        val r = Autonomia.reflexion(e)
+        assertTrue(r.contains("última propuesta"))
+        assertTrue(r.contains("inscripción presencial cierra el 12"))
+        // Sin propuestas previas, la reflexión no la menciona.
+        assertTrue(!Autonomia.reflexion(base(dias = 12)).contains("última propuesta"))
+    }
 }

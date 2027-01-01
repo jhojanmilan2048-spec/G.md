@@ -2843,6 +2843,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             "que hago ahora|dime que hacer|recomienda(?:me)?(?: algo)?)$",
         RegexOption.IGNORE_CASE
     )
+    // M45-r17 — la bitácora de SUS propuestas y la semana de estudio.
+    private val RE_PROPUESAS = Regex(
+        "^(?:que )?(?:has propuesto|me has propuesto|propuestas has hecho|" +
+            "tus propuestas|que propones)$",
+        RegexOption.IGNORE_CASE
+    )
+    private val RE_SEMANA = Regex(
+        "^(?:como (?:fue|va|vio) mi semana|mi semana(?: de estudio)?|" +
+            "que tal mi semana|que tal la semana|resumen (?:de mi )?semana)$",
+        RegexOption.IGNORE_CASE
+    )
 
     private var estudioPreguntaActiva:
         com.example.marionettassistant.domain.estudio.BancoPreguntas.Pregunta? = null
@@ -3677,7 +3688,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         val esAcciones = RE_ACCIONES.matches(bajo)
         val esMision = RE_MISION.matches(bajo)
         val esProposito = RE_PROPON.matches(bajo)
-        if (!esAcciones && !esMision && !esProposito) return null
+        val esPropuestas = RE_PROPUESAS.matches(bajo)
+        val esSemana = RE_SEMANA.matches(bajo)
+        if (!esAcciones && !esMision && !esProposito && !esPropuestas && !esSemana) {
+            return null
+        }
         val una = com.example.marionettassistant.domain.estudio.UnaAdmision
         val store = com.example.marionettassistant.data.local.EstudioUnaStore(getApplication())
         val reg = com.example.marionettassistant.data.local.RegistroDeAcciones(getApplication())
@@ -3708,12 +3723,11 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             },
             ultimoAcciones = ultimo,
             fechaISO = hoyISO,
-            ventanaInscripcion = try {
-                val d = java.time.LocalDate.parse(hoyISO)
-                d.year == 2027 && d.monthValue == 1 && d.dayOfMonth in 4..12
-            } catch (_: Exception) {
-                false
-            }
+            ventanaInscripcion = com.example.marionettassistant.domain.vida.Autonomia
+                .ventanaInscripcion(hoyISO),
+            ultimaPropuesta = reg.ultimas(
+                com.example.marionettassistant.data.local.RegistroDeAcciones.Logica.MAX
+            ).firstOrNull { it.tipo == "propongo" }?.detalle
         )
         return when {
             esAcciones -> {
@@ -3733,8 +3747,55 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                         "${i + 1}. [$hhmm] ${a.tipo}: ${a.detalle}"
                     }.joinToString("\n")
                     "Lo que he hecho HOY (${hoy.size} acción/es):\n$detalle\n\n" +
-                        "El registro es local y con hora — esa es mi memoria de " +
-                        "acciones. «¿en qué estás?» te narra mi misión."
+                        "El registro es local y con hora. «¿en qué estás?» narra " +
+                        "mi misión · «¿qué has propuesto?» mi bitácora · " +
+                        "«¿cómo va mi semana?» tu ritmo."
+                }
+            }
+            esPropuestas -> {
+                val props = com.example.marionettassistant.data.local
+                    .RegistroDeAcciones.Logica.porTipo(
+                        reg.ultimas(
+                            com.example.marionettassistant.data.local
+                                .RegistroDeAcciones.Logica.MAX
+                        ),
+                        "propongo"
+                    )
+                if (props.isEmpty()) {
+                    "Aún no te he propuesto nada: dime «propón algo» y elijo " +
+                        "yo mismo lo más urgente — y lo anoto."
+                } else {
+                    val detalle = props.take(8).mapIndexed { i, a ->
+                        val hhmm = try {
+                            java.time.Instant.ofEpochMilli(a.ms)
+                                .atZone(java.time.ZoneId.of("America/Lima"))
+                                .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+                        } catch (_: Exception) {
+                            "??:??"
+                        }
+                        "${i + 1}. [$hhmm] ${a.detalle}"
+                    }.joinToString("\n")
+                    "Mis propuestas recientes (la más nueva primero):\n$detalle\n\n" +
+                        "«propón algo» para que decida de nuevo."
+                }
+            }
+            esSemana -> {
+                val semana = try {
+                    com.example.marionettassistant.domain.vida.Autonomia.resumenSemana(
+                        store.minutosPorDia(),
+                        java.time.LocalDate.parse(hoyISO),
+                        una.META_MINUTOS
+                    )
+                } catch (_: Exception) {
+                    null
+                }
+                if (semana == null) {
+                    "No pude mirar tu semana ahora; dime «cómo voy» para el avance por curso."
+                } else {
+                    com.example.marionettassistant.domain.vida.Autonomia
+                        .textoSemana(semana, una.META_MINUTOS) +
+                        " Racha actual: ${una.rachaHoy(store.minutosPorDia(), ahora)} día(s). " +
+                        "«propón algo» y decido yo con esto qué toca."
                 }
             }
             esMision -> com.example.marionettassistant.domain.vida.Autonomia.reflexion(estado)

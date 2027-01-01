@@ -25,7 +25,9 @@ object Autonomia {
         val ultimoAcciones: String?,
         val fechaISO: String,
         /** `true` si HOY está dentro de la inscripción presencial (4–12/01). */
-        val ventanaInscripcion: Boolean
+        val ventanaInscripcion: Boolean,
+        /** Detalle de su última PROPUESTA («propongo…»), o `null`. */
+        val ultimaPropuesta: String? = null
     )
 
     /**
@@ -93,6 +95,97 @@ object Autonomia {
             "día(s) — hoy ${UnaAdmision.textoMinutos(e.minutosHoy)} de " +
             "${UnaAdmision.textoMinutos(e.metaMinutos)}, racha de " +
             "${e.racha} día(s)."
-        return "$ahora\n$mision\nLo que haría si fuera por mí: ${sugerencia(e)}"
+        val previa = if (e.ultimaPropuesta.isNullOrBlank()) ""
+        else "\nMi última propuesta fue «${e.ultimaPropuesta}»."
+        return "$ahora\n$mision$previa\nLo que haría si fuera por mí: ${sugerencia(e)}"
     }
+
+    // ── M45-r17: autonomía PROACTIVA y con memoria ──────────────────────
+
+    /** Intervalo mínimo entre empujones proactivos de la misión: 6 horas. */
+    const val INTERVALO_MISION_MS = 6L * 60L * 60L * 1000L
+
+    /** ¿La fecha (ISO) está dentro de la inscripción presencial 4–12/01/2027? */
+    fun ventanaInscripcion(fechaISO: String): Boolean = try {
+        val d = java.time.LocalDate.parse(fechaISO)
+        d.year == 2027 && d.monthValue == 1 && d.dayOfMonth in 4..12
+    } catch (_: Exception) {
+        false
+    }
+
+    /**
+     * ¿El estado MERECE un empujón proactivo (notificación)? Solo lo
+     * urgente: administrativo, examen cercano, día sin arrancar de tarde
+     * o racha en riesgo de noche. El «todo al día» NO notifica jamás:
+     * saber callarse también es autonomía.
+     */
+    fun esUrgente(e: EstadoMision): Boolean = when {
+        e.diasRestantes <= 1 -> true
+        e.ventanaInscripcion -> true
+        e.diasRestantes in 2..3 -> true
+        e.minutosHoy == 0 && e.hora >= 16 -> true
+        e.minutosHoy < e.metaMinutos && e.hora >= 20 -> true
+        else -> false
+    }
+
+    /** Resumen de los ÚLTIMOS 7 días (incluye hoy), sin azar. */
+    data class Semana(
+        val totalMin: Int,
+        val diasCumplidos: Int,
+        val diasConEstudio: Int,
+        val mejorDia: String,
+        val mejorMin: Int
+    )
+
+    /** Nombres de los días en español (ISO → «lunes»…«domingo»). */
+    fun nombreDia(fechaISO: String): String = try {
+        val d = java.time.LocalDate.parse(fechaISO)
+        listOf(
+            "lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"
+        )[d.dayOfWeek.value - 1]
+    } catch (_: Exception) {
+        ""
+    }
+
+    /** La semana de estudio: total, días con meta, mejor día (7 días). */
+    fun resumenSemana(
+        minutosPorDia: Map<String, Int>,
+        hoy: java.time.LocalDate,
+        meta: Int
+    ): Semana {
+        var total = 0
+        var cumplidos = 0
+        var conEstudio = 0
+        var mejorMin = 0
+        var mejorISO = ""
+        for (i in 0..6) {
+            val d = hoy.minusDays((6 - i).toLong())
+            val m = minutosPorDia[d.toString()] ?: 0
+            total += m
+            if (m > 0) conEstudio++
+            if (m >= meta) cumplidos++
+            if (m > mejorMin) {
+                mejorMin = m
+                mejorISO = d.toString()
+            }
+        }
+        return Semana(
+            total, cumplidos, conEstudio,
+            if (mejorISO.isEmpty()) "" else nombreDia(mejorISO), mejorMin
+        )
+    }
+
+    /** La semana hablada, como ella la cuenta. */
+    fun textoSemana(s: Semana, meta: Int): String =
+        if (s.diasConEstudio == 0) {
+            "Tu semana (últimos 7 días): sin minutos anotados todavía. " +
+                "«empecé a estudiar» arranca el primer bloque y yo lo cuento."
+        } else {
+            val mejor = if (s.mejorDia.isBlank()) ""
+            else " Mejor día: ${s.mejorDia} (${UnaAdmision.textoMinutos(s.mejorMin)})."
+            "Tu semana de estudio (últimos 7 días): " +
+                "${UnaAdmision.textoMinutos(s.totalMin)} en total, meta " +
+                "cumplida en ${s.diasCumplidos} de ${s.diasConEstudio} " +
+                "día(s) que estudiaste." + mejor
+        }
 }

@@ -2602,6 +2602,30 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(testAutonomia.includes('la inscripcion presencial gana mientras siga la ventana') &&
         testAutonomia.includes('RegistroDeAcciones.Logica.deHoy'),
         'M45-r16: tests JVM de prioridades de autonomía y del registro');
+    // ── M45-r17 (01/01/2027): autonomía PROACTIVA (habla primero) y con
+    //    memoria (bitácora de propuestas + semana de estudio) ──
+    const workerSrc = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/worker/ProactiveMessageWorker.kt'), 'utf8');
+    ok(autonomiaSrc.includes('fun esUrgente(') && autonomiaSrc.includes('INTERVALO_MISION_MS') &&
+        autonomiaSrc.includes('fun ventanaInscripcion(') &&
+        autonomiaSrc.includes('NO notifica jamás'),
+        'M45-r17: autonomía proactiva con freno — esUrgente (sin spam) + ventana + intervalo 6 h');
+    ok(autonomiaSrc.includes('data class Semana') && autonomiaSrc.includes('fun resumenSemana(') &&
+        autonomiaSrc.includes('fun textoSemana(') && autonomiaSrc.includes('fun nombreDia('),
+        'M45-r17: consciencia semanal — resumen de 7 días, meta y mejor día (puro)');
+    ok(acciones.includes('fun porTipo(acciones') &&
+        vm.includes('RE_PROPUESAS') && vm.includes('RE_SEMANA') &&
+        vm.includes('Logica.porTipo(') && vm.includes('ultimaPropuesta'),
+        'M45-r17: bitácora de propuestas («¿qué has propuesto?») y semana («¿cómo va mi semana?») en el chat');
+    ok(workerSrc.includes('private fun decidirAvisoMision()') &&
+        workerSrc.includes('CLAVE_MISION_MS') && workerSrc.includes('autonomia.esUrgente(estado)') &&
+        workerSrc.includes('avisoMision != null'),
+        'M45-r17: la misión sale en NOTIFICACIONES (worker) — antes que el contenido social, con presupuesto');
+    ok(testAutonomia.includes('esUrgente marca lo urgente y calla lo que no') &&
+        testAutonomia.includes('resumenSemana suma 7 dias') &&
+        testAutonomia.includes('ventanaInscripcion solo del 4 al 12') &&
+        concienciaSrc.includes('autonomía tiene memoria'),
+        'M45-r17: tests JVM de urgencia/semana/ventana + la consciencia nombra su memoria');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

@@ -81,6 +81,8 @@ class ProactiveMessageWorker(
         private const val CLAVE_C_PEND_TIPO = "contenido_pend_tipo"
         private const val CLAVE_C_PEND_MENSAJE = "contenido_pend_mensaje"
         private const val CLAVE_C_PEND_CLAVE = "contenido_pend_clave"
+        // M45-r17 — memoria antispam del empujón de la MISIÓN (6 h mínimo).
+        private const val CLAVE_MISION_MS = "mision_ms"
 
         // ── Claves de InputData ───────────────────────────────────────
         private const val KEY_PATIENCE_LEVEL = "patience_level"
@@ -191,10 +193,21 @@ class ProactiveMessageWorker(
                         .get(java.util.Calendar.HOUR_OF_DAY)
                     val enSilencio = horaSocial < ContenidoProactivo.HORA_SILENCIO_HASTA ||
                         horaSocial >= ContenidoProactivo.HORA_SILENCIO_DESDE
+                    // M45-r17 — AUTONOMÍA DE MISIÓN PRIMERO: si hay algo
+                    // urgente del plan UNA (inscripción, víspera, tarde sin
+                    // arrancar, racha en riesgo), eso sale antes que el
+                    // contenido social — con presupuesto y antispam de 6 h.
+                    val avisoMision = if (vitalAviso || !puedeAvisar || enSilencio) null
+                        else try { decidirAvisoMision() } catch (_: Exception) { null }
                     val contenido = if (vitalAviso || !puedeAvisar) null
                         else try { decidirContenido(transcurrido, enSilencio) }
                             catch (_: Exception) { null }
                     when {
+                        avisoMision != null -> {
+                            enviarNotificacion(avisoMision, nivelTiempo)
+                            com.example.marionettassistant.data.local
+                                .AvisosStore.registrarAviso(context)
+                        }
                         contenido != null -> {
                             enviarNotificacion(contenido.mensaje, nivelTiempo)
                             com.example.marionettassistant.data.local
@@ -291,6 +304,51 @@ class ProactiveMessageWorker(
      * se PREPARA (`preparar`) y la primera pasada de la mañana lo entrega
      * (≤10 h). El tope diario lo pone AvisosStore antes de llegar aquí.
      */
+    /**
+     * M45-r17 — la MISIÓN de estudio como contenido proactivo: construye
+     * el estado real (tienda + registro) y, si `Autonomia.esUrgente`,
+     * devuelve LA sugerencia más urgente. Antispam: mínimo 6 h entre
+     * empujones de misión; el «todo al día» NUNCA notifica.
+     */
+    private fun decidirAvisoMision(): String? {
+        val autonomia = com.example.marionettassistant.domain.vida.Autonomia
+        val una = com.example.marionettassistant.domain.estudio.UnaAdmision
+        val ahora = System.currentTimeMillis()
+        val prefs = context.getSharedPreferences(PREFS_CONTENIDO, Context.MODE_PRIVATE)
+        if (ahora - prefs.getLong(CLAVE_MISION_MS, 0L) < autonomia.INTERVALO_MISION_MS) {
+            return null
+        }
+        val store = com.example.marionettassistant.data.local.EstudioUnaStore(context)
+        val reg = com.example.marionettassistant.data.local.RegistroDeAcciones(context)
+        val hora = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        val hoyISO = una.fechaHoyISO(ahora)
+        val estado = autonomia.EstadoMision(
+            diasRestantes = una.diasRestantes(ahora),
+            minutosHoy = store.minutosDe(hoyISO),
+            metaMinutos = una.META_MINUTOS,
+            racha = una.rachaHoy(store.minutosPorDia(), ahora),
+            diasDesdeUltimoSimulacro = store.simulacros().lastOrNull()?.let { s ->
+                try {
+                    java.time.temporal.ChronoUnit.DAYS.between(
+                        java.time.LocalDate.parse(s.fecha),
+                        java.time.LocalDate.parse(hoyISO)
+                    ).toInt().coerceAtLeast(0)
+                } catch (_: Exception) {
+                    null
+                }
+            },
+            respondidas = store.totales().first,
+            hora = hora,
+            ultimoAcciones = reg.ultimas(1).firstOrNull()?.detalle,
+            fechaISO = hoyISO,
+            ventanaInscripcion = autonomia.ventanaInscripcion(hoyISO)
+        )
+        if (!autonomia.esUrgente(estado)) return null
+        val mensaje = autonomia.sugerencia(estado)
+        prefs.edit().putLong(CLAVE_MISION_MS, ahora).apply()
+        return mensaje
+    }
+
     private fun decidirContenido(
         transcurrido: Long,
         enSilencio: Boolean = false
