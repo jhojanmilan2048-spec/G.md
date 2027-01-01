@@ -2854,6 +2854,12 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             "que tal mi semana|que tal la semana|resumen (?:de mi )?semana)$",
         RegexOption.IGNORE_CASE
     )
+    // M45-r18 — el estudio en SEGUNDO PLANO (barra de notificaciones).
+    private val RE_SEGUNDO_PLANO = Regex(
+        "(?:modo\\s+(?:en\\s+)?segundo\\s+plano|estudi(?:a|ar|ando)\\s+en\\s+" +
+            "segundo\\s+plano|segundo\\s+plano\\s+(?:de\\s+)?(?:estudio|cronometro))",
+        RegexOption.IGNORE_CASE
+    )
 
     private var estudioPreguntaActiva:
         com.example.marionettassistant.domain.estudio.BancoPreguntas.Pregunta? = null
@@ -3076,6 +3082,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         if (RE_ESTUDIO_BLOQUE_FIN.containsMatchIn(bajo) && estudioPreguntaActiva == null) {
             val hoyISO = una.fechaHoyISO(System.currentTimeMillis())
             val anotado = store.cerrarBloque(System.currentTimeMillis(), hoyISO)
+            // M45-r18 — el bloque se cerró: fuera la notificación del modo
+            // segundo plano (si estaba).
+            try {
+                com.example.marionettassistant.service.EstudioSegundoPlanoNotif
+                    .cancelar(getApplication())
+            } catch (_: Exception) {
+            }
             if (anotado == null) {
                 return "No había cronómetro corriendo. Si igual estudiaste, " +
                     "dime «estudié N horas» y lo anoto a mano."
@@ -3102,11 +3115,49 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                     "mejor dime «estudié N horas»."
             }
             store.marcarInicioBloque(System.currentTimeMillis())
-            return "Cronómetro en marcha. Meta del bloque: ${una.BLOQUE_MIN} min. " +
+            // M45-r18 — la notificación persistente acompaña el bloque.
+            try {
+                com.example.marionettassistant.service.EstudioSegundoPlanoNotif
+                    .mostrar(getApplication(), store.inicioBloque(), 0)
+            } catch (_: Exception) {
+            }
+            return "Cronómetro en marcha, y te acompaño en la barra de " +
+                "notificaciones: ahí sigo contando aunque uses otras apps " +
+                "(modo segundo plano). Meta del bloque: ${una.BLOQUE_MIN} min. " +
                 "La jornada completa son ${una.BLOQUES_DIA} bloques con descansos " +
                 "de ${una.DESCANSO_MIN} min (${una.textoMinutos(una.META_MINUTOS)}). " +
-                "Cuando acabes, dime «terminé» — si no me dices, no anoto nada: " +
-                "no invento tiempo."
+                "Cuando acabes, dime «terminé» — o el botón «Terminar bloque» — " +
+                "si no me dices, no anoto nada: no invento tiempo."
+        }
+
+        // 4-ter) MODO SEGUNDO PLANO (M45-r18): la barra cronometra el
+        // bloque mientras el usuario estudia en otras apps.
+        if (RE_SEGUNDO_PLANO.containsMatchIn(bajo) && estudioPreguntaActiva == null) {
+            if (store.inicioBloque() > 0) {
+                val transcurrido = (
+                    (System.currentTimeMillis() - store.inicioBloque()) / 60000L
+                    ).toInt().coerceAtLeast(0)
+                try {
+                    com.example.marionettassistant.service.EstudioSegundoPlanoNotif
+                        .mostrar(getApplication(), store.inicioBloque(), transcurrido)
+                } catch (_: Exception) {
+                }
+                return "El modo segundo plano ya está en marcha: en tu barra " +
+                    "estoy cronometrando el bloque (${una.textoMinutos(transcurridos)}). " +
+                    "El botón «Terminar bloque» cierra y anota; «terminé» aquí " +
+                    "hace lo mismo."
+            }
+            store.marcarInicioBloque(System.currentTimeMillis())
+            try {
+                com.example.marionettassistant.service.EstudioSegundoPlanoNotif
+                    .mostrar(getApplication(), store.inicioBloque(), 0)
+            } catch (_: Exception) {
+            }
+            registrarAccion("estudio", "activé el modo segundo plano")
+            return "Modo segundo plano ACTIVADO: en la barra de notificaciones " +
+                "me ves cronometrar el bloque mientras usas otras apps. El " +
+                "botón «Terminar bloque» cierra y anota los minutos REALES; " +
+                "«terminé» aquí hace lo mismo."
         }
         val mh = RE_ESTUDIO_HORAS.find(bajo)
         if (mh != null && estudioPreguntaActiva == null) {

@@ -2626,6 +2626,27 @@ ok(!concGestoBlock.includes('Math.random') &&
         testAutonomia.includes('ventanaInscripcion solo del 4 al 12') &&
         concienciaSrc.includes('autonomía tiene memoria'),
         'M45-r17: tests JVM de urgencia/semana/ventana + la consciencia nombra su memoria');
+    // ── M45-r18 (01/01/2027): el estudio en SEGUNDO PLANO ──
+    const planoSrc = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/vida/SegundoPlano.kt'), 'utf8');
+    const planoSvc = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/service/EstudioSegundoPlano.kt'), 'utf8');
+    const manifestSrc = readFileSync(join(raiz, 'app/src/main/AndroidManifest.xml'), 'utf8');
+    const planoTest = readFileSync(
+        join(raiz, 'app/src/test/java/com/example/marionettassistant/SegundoPlanoLogicaTest.kt'), 'utf8');
+    ok(planoSrc.includes('const val NOTIFICACION_ID = 1002') && planoSrc.includes('fun texto(') &&
+        planoSrc.includes('fun textoCierre(') && planoSrc.includes('ACCION_TERMINAR'),
+        'M45-r18: SegundoPlano puro — texto de la notificación y del cierre, sin choque con el worker');
+    ok(planoSvc.includes('setUsesChronometer(true)') && planoSvc.includes('setOngoing(true)') &&
+        planoSvc.includes('class EstudioSegundoPlanoReceiver') &&
+        planoSvc.includes('store.cerrarBloque(ahora'),
+        'M45-r18: notificación persistente con cronómetro + receiver «Terminar bloque» que ANOTA');
+    ok(manifestSrc.includes('EstudioSegundoPlanoReceiver') && vm.includes('RE_SEGUNDO_PLANO') &&
+        vm.includes('EstudioSegundoPlanoNotif') && vm.includes('cancelar(getApplication())'),
+        'M45-r18: «modo en segundo plano» por chat, cableado al cronómetro y al manifiesto');
+    ok(planoTest.includes('la notificacion del bloque dice minutos meta y examen') &&
+        planoTest.includes('ids de notificacion sin colision con el worker'),
+        'M45-r18: tests JVM del texto del modo segundo plano');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

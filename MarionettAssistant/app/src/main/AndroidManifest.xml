@@ -181,6 +181,10 @@
         </activity>
 
         <!-- Foreground Service de Marionett -->
+        <receiver
+            android:name=".service.EstudioSegundoPlanoReceiver"
+            android:exported="false" />
+
         <service
             android:name=".service.MarionettService"
             android:enabled="true"
