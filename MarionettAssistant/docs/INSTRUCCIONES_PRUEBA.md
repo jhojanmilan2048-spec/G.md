@@ -1435,3 +1435,27 @@ qué conviene. Qué probar:
 6. Sigue sin fabular: si algo no lo ejecutó, no aparece en el registro;
    si la sugerencia no tiene datos, dice qué le falta.
 
+## M45-r17 · Autonomía que habla primero y con memoria (v1.64.111)
+
+La r16 la hacía responder; la r17 la hace tomar la palabra. Qué probar:
+
+1. **Notificaciones de la misión**: sin abrir la app, Marionett puede
+   avisar SOLO cuando hay algo urgente de verdad — la inscripción
+   presencial (4–12 enero), la víspera del examen, una tarde sin haber
+   arrancado, o tu racha en riesgo de noche. Nunca más de un empujón
+   de misión cada 6 horas, respeta «silencia tus avisos», el tope
+   diario y la noche. Si tu día va bien, calla.
+2. **«¿Qué has propuesto?»**: su bitácora de decisiones — cada
+   «propón algo» queda guardado con hora y ella te los lista. Una
+   autonomía que recuerda lo que propuso.
+3. **«¿En qué estás?»**: ahora también dice cuál fue su última
+   propuesta, además de su acción y la misión con números.
+4. **«¿Cómo va mi semana?»**: total de los últimos 7 días, en cuántos
+   cumpliste la meta, tu mejor día (con nombre) y la racha. El patrón
+   de la semana, no solo el día de hoy.
+5. **«Propón algo»**: igual que r16, pero ahora cada propuesta pasa a
+   la bitácora del punto 2.
+6. El freno es deliberado: si tu día va cumplido y no hay nada
+   administrativo, Marionett NO notifica — saber callarse también es
+   autonomía.
+
