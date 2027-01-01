@@ -5907,13 +5907,30 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     // ─── Comandos de UI ───────────────────────────────────────────────
 
+    /** M45-r16 — las acciones de la Activity también entran al registro. */
+    private fun registrarAccion(tipo: String, detalle: String) {
+        try {
+            com.example.marionettassistant.data.local.RegistroDeAcciones(this)
+                .registrar(tipo, detalle)
+        } catch (_: Exception) {
+            // El registro jamás debe romper la Activity.
+        }
+    }
+
     private fun ejecutarComandoUi(comando: ComandoUi) {
         when (comando) {
             // M45-r14 — «baila» por chat: el avatar baila en el momento.
-            is ComandoUi.Bailar -> avatarController.bailar(comando.estilo)
+            is ComandoUi.Bailar -> {
+                registrarAccion("baile", "bailé (${comando.estilo})")
+                avatarController.bailar(comando.estilo)
+            }
             // A14.6 — «atrás»/toque se inyectan DETRÁS de Marionett.
-            is ComandoUi.PonerSegundoPlano -> moveTaskToBack(true)
+            is ComandoUi.PonerSegundoPlano -> {
+                registrarAccion("segundo plano", "me mandé a segundo plano")
+                moveTaskToBack(true)
+            }
             is ComandoUi.AbrirCalendario -> {
+                registrarAccion("calendario", "abrí tu calendario con un recordatorio")
                 try {
                     startActivity(
                         Intent(Intent.ACTION_INSERT)
@@ -5929,6 +5946,7 @@ class ChatActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
                 }
             }
             is ComandoUi.AbrirApp -> {
+                registrarAccion("abrir app", "abrí ${comando.packageName}")
                 try {
                     packageManager
                         .getLaunchIntentForPackage(comando.packageName)

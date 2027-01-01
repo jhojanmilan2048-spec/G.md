@@ -2826,6 +2826,23 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             "(?:estudie|repase|dedique)\\s+(\\d{1,3})\\s*min(?:utos?)?",
         RegexOption.IGNORE_CASE
     )
+    // M45-r16 — consciencia de sus acciones y autonomía (frases enteras,
+    // sobre el texto NORMALIZADO sin signos: conservadoras como las de A15).
+    private val RE_ACCIONES = Regex(
+        "^(?:que )?(?:acabas de hacer|hiciste(?: hoy)?|has hecho(?: hoy)?|" +
+            "has estado haciendo|acciones(?: de hoy| hoy)?|tu registro de acciones)$",
+        RegexOption.IGNORE_CASE
+    )
+    private val RE_MISION = Regex(
+        "^(?:en que estas|que estas haciendo(?: ahora)?|cual es tu mision|" +
+            "como va (?:tu )?mision|tu mision|hablame de tu mision)$",
+        RegexOption.IGNORE_CASE
+    )
+    private val RE_PROPON = Regex(
+        "^(?:propon(?:e|me)?(?: algo)?|que deberia hacer(?: ahora)?|" +
+            "que hago ahora|dime que hacer|recomienda(?:me)?(?: algo)?)$",
+        RegexOption.IGNORE_CASE
+    )
 
     private var estudioPreguntaActiva:
         com.example.marionettassistant.domain.estudio.BancoPreguntas.Pregunta? = null
@@ -2903,7 +2920,13 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 val marca = if (estudioTotalSesion > 0)
                     "Marca de la sesión: $estudioAciertosSesion de $estudioTotalSesion."
                 else ""
-                return "$veredicto\n\nBasta por ahora. $marca " +
+                val minHoy = store.minutosDe(una.fechaHoyISO(System.currentTimeMillis()))
+                val jornada = if (minHoy >= una.META_MINUTOS)
+                    "Meta del día cumplida (${una.textoMinutos(minHoy)})."
+                else
+                    "Hoy llevas ${una.textoMinutos(minHoy)} de " +
+                        "${una.textoMinutos(una.META_MINUTOS)} de la meta."
+                return "$veredicto\n\nBasta por ahora. $marca $jornada " +
                     "El dominio ya quedó anotado: dime «cómo voy» para ver tu " +
                     "avance, o «quiz» mañana para otra ronda."
             }
@@ -3209,11 +3232,17 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
                 una.fechaHoyISO(System.currentTimeMillis()), c, b, pts
             )
             limpiarSimulacro()
+            val minHoy = store.minutosDe(una.fechaHoyISO(System.currentTimeMillis()))
+            val jornada = if (minHoy >= una.META_MINUTOS)
+                "Meta del día cumplida (${una.textoMinutos(minHoy)})."
+            else
+                "Hoy llevas ${una.textoMinutos(minHoy)} de " +
+                    "${una.textoMinutos(una.META_MINUTOS)} de la meta."
             return "$veredicto\n\nFIN DEL SIMULACRO ($total preguntas): " +
                 "$c correctas · $b blanco(s) · $e error(es).\nPuntaje BASE con " +
                 "la regla real: $pts de ${total * una.PTS_CORRECTA} " +
                 "(correcta 10, blanco 2, error 0). El 3000 ponderado aplica " +
-                "factores por área: esta base te dice dónde estás.\n" +
+                "factores por área: esta base te dice dónde estás. $jornada\n" +
                 "«mis simulacros» para el historial · «quiz» para reforzar lo débil."
         }
         val siguiente = banco.porId(simulacroIds[simulacroIndice])
@@ -3623,93 +3652,194 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** M45-r16 — cada acción EJECUTADA entra al registro (su consciencia). */
+    private fun registrarAccion(tipo: String, detalle: String) {
+        try {
+            com.example.marionettassistant.data.local.RegistroDeAcciones(
+                getApplication()
+            ).registrar(tipo, detalle)
+        } catch (_: Exception) {
+            // El registro jamás debe romper el flujo del chat.
+        }
+    }
+
+    /**
+     * M45-r16 — CONSCIENCIA DE ACCIONES y AUTONOMÍA: «¿qué has hecho hoy?»
+     * se contesta del REGISTRO real; «¿en qué estás?» narra su misión con
+     * el estado medible; «propón algo» elige LA única acción más urgente
+     * y también queda anotada. Determinista, sin modelo.
+     */
+    private fun interpretarConcienciaAcciones(texto: String): String? {
+        val bajo = java.text.Normalizer.normalize(texto, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase(java.util.Locale.ROOT)
+            .replace(Regex("[¿?¡!.,;:]"), " ")
+            .replace(Regex("\\s+"), " ").trim()
+        val esAcciones = RE_ACCIONES.matches(bajo)
+        val esMision = RE_MISION.matches(bajo)
+        val esProposito = RE_PROPON.matches(bajo)
+        if (!esAcciones && !esMision && !esProposito) return null
+        val una = com.example.marionettassistant.domain.estudio.UnaAdmision
+        val store = com.example.marionettassistant.data.local.EstudioUnaStore(getApplication())
+        val reg = com.example.marionettassistant.data.local.RegistroDeAcciones(getApplication())
+        val ahora = System.currentTimeMillis()
+        val hoyISO = una.fechaHoyISO(ahora)
+        val ultimo = reg.ultimas(1).firstOrNull()?.detalle
+        val diasDesdeSim = store.simulacros().lastOrNull()?.let { s ->
+            try {
+                java.time.temporal.ChronoUnit.DAYS.between(
+                    java.time.LocalDate.parse(s.fecha), java.time.LocalDate.parse(hoyISO)
+                ).toInt().coerceAtLeast(0)
+            } catch (_: Exception) {
+                null
+            }
+        }
+        val estado = com.example.marionettassistant.domain.vida.Autonomia.EstadoMision(
+            diasRestantes = una.diasRestantes(ahora),
+            minutosHoy = store.minutosDe(hoyISO),
+            metaMinutos = una.META_MINUTOS,
+            racha = una.rachaHoy(store.minutosPorDia(), ahora),
+            diasDesdeUltimoSimulacro = diasDesdeSim,
+            respondidas = store.totales().first,
+            hora = try {
+                java.time.Instant.ofEpochMilli(ahora)
+                    .atZone(java.time.ZoneId.of("America/Lima")).hour
+            } catch (_: Exception) {
+                12
+            },
+            ultimoAcciones = ultimo,
+            fechaISO = hoyISO,
+            ventanaInscripcion = try {
+                val d = java.time.LocalDate.parse(hoyISO)
+                d.year == 2027 && d.monthValue == 1 && d.dayOfMonth in 4..12
+            } catch (_: Exception) {
+                false
+            }
+        )
+        return when {
+            esAcciones -> {
+                val hoy = reg.deHoy(hoyISO)
+                if (hoy.isEmpty()) {
+                    "Hoy no he ejecutado ninguna acción todavía — y no voy a " +
+                        "inventarlas. Lo que me pidas entra al registro con hora real."
+                } else {
+                    val detalle = hoy.takeLast(8).mapIndexed { i, a ->
+                        val hhmm = try {
+                            java.time.Instant.ofEpochMilli(a.ms)
+                                .atZone(java.time.ZoneId.of("America/Lima"))
+                                .format(java.time.format.DateTimeFormatter.ofPattern("HH:mm"))
+                        } catch (_: Exception) {
+                            "??:??"
+                        }
+                        "${i + 1}. [$hhmm] ${a.tipo}: ${a.detalle}"
+                    }.joinToString("\n")
+                    "Lo que he hecho HOY (${hoy.size} acción/es):\n$detalle\n\n" +
+                        "El registro es local y con hora — esa es mi memoria de " +
+                        "acciones. «¿en qué estás?» te narra mi misión."
+                }
+            }
+            esMision -> com.example.marionettassistant.domain.vida.Autonomia.reflexion(estado)
+            else -> {
+                val propuesta = com.example.marionettassistant.domain.vida.Autonomia
+                    .sugerencia(estado)
+                reg.registrar("propongo", propuesta, ahora)
+                propuesta
+            }
+        }
+    }
+
     private suspend fun procesarComandosRapidos(
         buscar: String,
         original: String
     ): String? {
         // G6 — MANOS GIGANTES: PRIMERO, mientras haya un plan esperando
         // («sí»/«no»/«deshacer» no deben caer en música, archivos, etc.).
-        manosGigantes(original)?.let { return it }
+        manosGigantes(original)?.also { registrarAccion("manos", it) }?.let { return it }
 
         // M45-r1 — NOMBRE DEL USUARIO: «no me llamo Jhojan, me llama Milan»
         // se fija y QUEDA; va antes que música/archivos (no es orden de app).
-        interpretarCorreccionNombre(original)?.let { return it }
+        interpretarCorreccionNombre(original)?.also { registrarAccion("identidad", it) }?.let { return it }
+
+        // M45-r16 — CONSCIENCIA DE ACCIONES: «¿qué has hecho hoy?», «¿en
+        // qué estás?», «propón algo» — se contestan del REGISTRO real de
+        // acciones y del estado de la misión, sin modelo.
+        interpretarConcienciaAcciones(original)?.let { return it }
 
         // M45-r14 — OLVIDAR GUSTOS: «olvida que odio el reguetón» quita la
         // enseñanza. Va ANTES del perfil para que no la vuelva a anotar
         // (lección M45-r3: el verbo del perfil no debe atrapar este flujo).
-        interpretarOlvidarGusto(original)?.let { return it }
+        interpretarOlvidarGusto(original)?.also { registrarAccion("olvide gusto", it) }?.let { return it }
 
         // M45-r2 — PERFIL MUSICAL: enseñar gustos/odios y consultas del
         // historial («odio el reguetón» NO es una orden de reproducción).
-        interpretarPerfilMusical(original)?.let { return it }
+        interpretarPerfilMusical(original)?.also { registrarAccion("perfil musical", it) }?.let { return it }
 
         // M45-r13 — ESTUDIO UNA 2027: plan de admisión, quiz y dominio
         // («modo estudio», «plan de estudio», «quiz», «cómo voy»).
-        interpretarEstudio(original)?.let { return it }
+        interpretarEstudio(original)?.also { registrarAccion("estudio", it) }?.let { return it }
 
         // v1.31 — La voz de Daniela: «instala tu voz», «usa tu voz nueva»,
         // «usa la voz del sistema», «prueba tu voz», «¿qué voz usas?».
-        interpretarOrdenVozDaniela(original)?.let { return it }
+        interpretarOrdenVozDaniela(original)?.also { registrarAccion("mi voz", it) }?.let { return it }
 
         // M20 — avisos: «silencia tus avisos», «máximo2 avisos»,
         // «¿cuántos avisos me queda?» — antes que G4 para que «nunca me
         // avises» no se convierta en una regla de entrenamiento.
-        interpretarOrdenDeAvisos(original)?.let { return it }
+        interpretarOrdenDeAvisos(original)?.also { registrarAccion("avisos", it) }?.let { return it }
 
         // M23 — MODO ENSAYO: «modo ensayo del aumento» / «ya está» (debrief).
-        interpretarEnsayo(original)?.let { return it }
+        interpretarEnsayo(original)?.also { registrarAccion("ensayo", it) }?.let { return it }
 
         // Música: controla la app que esté sonando (Spotify, Pulsar o cualquier otra).
         // Va antes que el resto porque una orden corta como «pausa» no debe
         // llegar nunca al modelo.
-        interpretarOrdenDeMusica(original)?.let { return it }
+        interpretarOrdenDeMusica(original)?.also { registrarAccion("musica", it) }?.let { return it }
 
         // M45-r14 — BAILA POR CHAT: «baila» mueve el avatar AHORA. Va tras
         // la música para que pausa/volumen sigan ganando (P1.4 auditoría).
-        interpretarBailar(original)?.let { return it }
+        interpretarBailar(original)?.also { registrarAccion("baile", it) }?.let { return it }
 
         // Ordenador de archivos (1.29): «ordena mis archivos», «deshacer el
         // orden», «vacía la papelera». También antes del modelo: son acciones.
-        interpretarOrdenDeArchivos(original)?.let { return it }
+        interpretarOrdenDeArchivos(original)?.also { registrarAccion("archivos", it) }?.let { return it }
 
         // G5 — OJOS LOCALES: «mira mi pantalla…» → captura + Gemma en el
         // teléfono (si la sesión no corre, se pide que la active).
-        mirarPantallaLocal(original)?.let { return it }
+        mirarPantallaLocal(original)?.also { registrarAccion("ojos", it) }?.let { return it }
 
         // G4 — ENTRENAMIENTO EN VIVO: «cuando te diga X, haz Y», «nunca
         // hagas Z», «olvida la regla…». ANTES del gimnasio para que
         // «siempre haz20 flexiones» se guarde como regla (el gimnasio solo
         // debe entrar en «haz20 flexiones» suelto, sin «siempre»).
-        aplicarReglaDeEntrenamiento(original)?.let { return it }
+        aplicarReglaDeEntrenamiento(original)?.also { registrarAccion("regla", it) }?.let { return it }
 
         // G9 — FECHAS QUE IMPORTAN: «el cumpleaños de mamá es el 12 de
         // marzo», «nuestro aniversario es el 1 de junio» — alta/baja/consulta
         // sin modelo; la memoria anual es de RitualesStore.
-        aplicarFechaImportante(original)?.let { return it }
+        aplicarFechaImportante(original)?.also { registrarAccion("fecha", it) }?.let { return it }
 
         // G13 — RITUALES SEMANALES: «cada viernes brindis» — alta/consulta
         // sin modelo; la alarma semanal vive en LocalActionRoutine.
-        aplicarRitualSemanal(original)?.let { return it }
+        aplicarRitualSemanal(original)?.also { registrarAccion("ritual", it) }?.let { return it }
 
         // M18-bis — DISPOSITIVOS + COMPARTIR POR VOZ: «enciende la luz del
         // salón» / «comparte los planos» — sin modelo; el estado vive en
         // DispositivosEspejo (espejo del panel de dispositivos) y la acción va al HTML.
-        interpretarDispositivos(original)?.let { return it }
-        interpretarCompartir(original)?.let { return it }
+        interpretarDispositivos(original)?.also { registrarAccion("dispositivos", it) }?.let { return it }
+        interpretarCompartir(original)?.also { registrarAccion("compartir", it) }?.let { return it }
 
         // M2/M3 — gimnasio: diario y XP con cifras VERIFICADAS y sin modelo.
-        interpretarEntrenamiento(original)?.let { return it }
+        interpretarEntrenamiento(original)?.also { registrarAccion("gimnasio", it) }?.let { return it }
 
         // M4 — habilidades: listar, diario de identidad, composiciones.
-        interpretarHabilidades(original)?.let { return it }
+        interpretarHabilidades(original)?.also { registrarAccion("habilidades", it) }?.let { return it }
 
         // M5 — SU CUERPO: primera misión (conocer/usar/caminar/inventar).
-        interpretarCuerpo(original)?.let { return it }
+        interpretarCuerpo(original)?.also { registrarAccion("cuerpo", it) }?.let { return it }
 
         // M5 — objetos de SU cuarto por voz (el toque va directo al motor).
         com.example.marionettassistant.domain.cuerpo.OrdenDeObjetos
             .interpretar(original)?.let { o ->
+                registrarAccion("objetos", "${o.accion} ${o.objeto}")
                 return "De acuerdo: ${o.accion} ${o.objeto}."
             }
 
@@ -3724,7 +3854,8 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         // conservadora (ManosPolicy); si no es orden de manos devuelve null.
         try {
             com.example.marionettassistant.manos.ManosShizuku
-                .atender(getApplication(), original)?.let { return it }
+                .atender(getApplication(), original)
+                ?.also { registrarAccion("manos", it) }?.let { return it }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

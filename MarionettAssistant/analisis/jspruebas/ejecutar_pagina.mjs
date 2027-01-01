@@ -739,7 +739,7 @@ ok(policyG13.includes('RITUAL_HORA_DEFECTO = 19') &&
 ok(policyG13.includes('fun esConsultaRituales') &&
     policyG13.includes('fun diaRitual(daysMask: Int): String?'),
     'G13: consulta «¿qué rituales tienes?» + nombre del día');
-ok(vm.includes('aplicarRitualSemanal(original)?.let { return it }'),
+ok(vm.includes('aplicarRitualSemanal(original)'),
     'G13: cableado en el pipeline de voz de la VM (tras G9)');
 ok(vm.includes('LocalActionScheduler.scheduleRoutine(app, routine)') &&
     vm.includes('LocalActionPrefs.hasRoutineCapacity') &&
@@ -942,12 +942,12 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M18-bis:4 regalos — planos, captura, archivos, mensaje');
     ok(!policy.includes('Math.random') && !policy.includes('UUID.randomUUID'),
         'M18-bis: la policy sigue pura — sin azar en todo el archivo');
-    ok(vm.includes('interpretarDispositivos(original)?.let { return it }') &&
-        vm.includes('interpretarCompartir(original)?.let { return it }'),
+    ok(vm.includes('interpretarDispositivos(original)') &&
+        vm.includes('interpretarCompartir(original)'),
         'M18-bis: cableado en el pipeline de voz de la VM (sin modelo)');
-    ok(vm.indexOf('aplicarRitualSemanal(original)?.let { return it }') > 0 &&
-        vm.indexOf('aplicarRitualSemanal(original)?.let { return it }') <
-        vm.indexOf('interpretarDispositivos(original)?.let { return it }'),
+    ok(vm.indexOf('aplicarRitualSemanal(original)') > 0 &&
+        vm.indexOf('aplicarRitualSemanal(original)') <
+        vm.indexOf('interpretarDispositivos(original)'),
         'M18-bis: entra DESPUÉS de G13 (no pisa los rituales)');
     ok(vm.includes('var onDispositivoVoz') && vm.includes('var onCompartirVoz') &&
         vm.includes('No conozco «') && vm.includes('DispositivosEspejo'),
@@ -2290,7 +2290,7 @@ ok(!concGestoBlock.includes('Math.random') &&
         'M45-r2: el watcher apunta lo que suena (sondeo y a demanda)');
     ok(perfil.includes('10 * 60_000L'),
         'M45-r2: dedup de10 minutos — el sondeo no infla el conteo');
-    ok(vm.includes('interpretarPerfilMusical(original)?.let { return it }') &&
+    ok(vm.includes('interpretarPerfilMusical(original)') &&
         vm.indexOf('interpretarPerfilMusical(original)') <
             vm.indexOf('interpretarOrdenDeMusica(original)'),
         'M45-r2: el perfil musical se procesa ANTES que las órdenes de música');
@@ -2515,7 +2515,7 @@ ok(!concGestoBlock.includes('Math.random') &&
         banco.includes('"bio-1"') && banco.includes('"civ-4"') && banco.includes('letraDe'),
         'M45-r13: banco de 90 preguntas (5 alternativas + explicación) con store y test JVM');
     ok(vm.includes('M45-r13') && vm.includes('interpretarEstudio') &&
-        vm.includes('RE_ESTUDIO_QUIZ') && vm.includes('interpretarEstudio(original)?.let { return it }'),
+        vm.includes('RE_ESTUDIO_QUIZ') && vm.includes('interpretarEstudio(original)'),
         'M45-r13: el chat atiende estudio (plan/quiz/progreso) antes del modelo');
     ok((vm.match(/private val ESTUDIO_RONDAS/g) || []).length === 1 &&
         !vm.includes('const val ESTUDIO_RONDAS') &&
@@ -2539,7 +2539,7 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(vm.includes('RE_OLVIDAR_GUSTO') && vm.includes('interpretarOlvidarGusto') &&
         perfilSrc.includes('fun quitar(context: Context, pedido: String): Boolean') &&
         perfilSrc.includes('fun coincideParaQuitar') &&
-        vm.includes('interpretarOlvidarGusto(original)?.let { return it }'),
+        vm.includes('interpretarOlvidarGusto(original)'),
         'M45-r14: «olvida que odio/me gusta X» quita la enseñanza del perfil (P1.5-6/7)');
     ok(existsSync(join(raiz, 'analisis', 'ci', 'bateria.yml')) &&
         readFileSync(join(raiz, 'analisis', 'ci', 'bateria.yml'), 'utf8')
@@ -2576,6 +2576,32 @@ ok(!concGestoBlock.includes('Math.random') &&
         testEstudio.includes('fun `el simulacro replica la matriz real de 48 conocimientos (r15)`') &&
         testEstudio.includes('90, BancoPreguntas.TODAS.size'),
         'M45-r15: tests JVM de jornada, simulacro, racha y banco 90');
+    // ── M45-r16 (01/01/2027): consciencia de sus acciones y autonomía ──
+    const concienciaSrc = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/core/personality/Consciencia.kt'), 'utf8');
+    const autonomiaSrc = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/domain/vida/Autonomia.kt'), 'utf8');
+    const testAutonomia = readFileSync(
+        join(raiz, 'app/src/test/java/com/example/marionettassistant/AutonomiaLogicaTest.kt'), 'utf8');
+    const acciones = readFileSync(
+        join(raiz, 'app/src/main/java/com/example/marionettassistant/data/local/RegistroDeAcciones.kt'), 'utf8');
+    ok(acciones.includes('fun registrar(tipo: String, detalle: String') &&
+        acciones.includes('object Logica') && acciones.includes('const val MAX = 50') &&
+        acciones.includes('fun deHoy(acciones'),
+        'M45-r16: registro de acciones (anillo 50, hoy por zona, lógica pura)');
+    ok(autonomiaSrc.includes('data class EstadoMision') && autonomiaSrc.includes('fun sugerencia(') &&
+        autonomiaSrc.includes('fun reflexion(') && autonomiaSrc.includes('ventanaInscripcion'),
+        'M45-r16: autonomía pura — la sugerencia MÁS urgente y su auto-narración');
+    ok(vm.includes('RE_ACCIONES') && vm.includes('RE_MISION') && vm.includes('RE_PROPON') &&
+        vm.includes('interpretarConcienciaAcciones') &&
+        (vm.match(/\.also \{ registrarAccion\(/g) || []).length >= 18 &&
+        chat.includes('registrarAccion("baile"'),
+        'M45-r16: «¿qué has hecho hoy?»/«¿en qué estás?»/«propón algo» + 20 puntos de registro');
+    ok(concienciaSrc.includes('sé lo que HAGO') && concienciaSrc.includes('mi registro con hora real'),
+        'M45-r16: la consciencia NOMBRA su registro de acciones (nada fabular)');
+    ok(testAutonomia.includes('la inscripcion presencial gana mientras siga la ventana') &&
+        testAutonomia.includes('RegistroDeAcciones.Logica.deHoy'),
+        'M45-r16: tests JVM de prioridades de autonomía y del registro');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);
