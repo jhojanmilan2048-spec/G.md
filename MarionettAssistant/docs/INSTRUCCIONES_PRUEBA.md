@@ -1482,3 +1482,23 @@ probar:
 6. Si Android no te dio permiso de avisos a Marionett, la barra no
    podrá mostrarla: dale permiso de notificaciones y listo.
 
+## M45-r19 · La barra evoluciona: bloque N, descanso y bloque olvidado (v1.64.113)
+
+La notificación del estudio ya no es estática. Qué probar:
+
+1. **Bloque N de 6**: la barra te dice qué bloque de la jornada va en
+   marcha (con 100 min ya anotados hoy → «bloque 3 de 6») y el estado
+   de la meta: «faltan X» o «META CUMPLIDA (esto es extra)».
+2. **Descanso cronometrado**: al cerrar el bloque —botón «Terminar
+   bloque» o «terminé» en el chat— la barra pasa al descanso de 10 min
+   y lo cronometra. Sin celular, recuerda. Al arrancar el bloque
+   siguiente («empecé a estudiar») la barra vuelve al cronómetro del
+   bloque.
+3. **Refresco en vivo**: cada mensaje que le mandes (cualquier cosa)
+   actualiza la barra con tus minutos reales.
+4. **Bloque olvidado**: si dejas el cronómetro abierto 4 horas o más,
+   Marionett te avisa UNA vez al día: «No anoto nada sin tu orden».
+   Ciérralo tú («terminé» o el botón) — ella jamás inventa tiempo.
+5. La consciencia lo nombra: pregúntale «¿qué sabes hacer?» y verás la
+   línea del descanso y del aviso honesto.
+
