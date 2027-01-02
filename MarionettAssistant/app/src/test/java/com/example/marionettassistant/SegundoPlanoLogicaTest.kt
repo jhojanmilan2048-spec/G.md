@@ -11,11 +11,40 @@ class SegundoPlanoLogicaTest {
 
     @Test
     fun `la notificacion del bloque dice minutos meta y examen (r18)`() {
-        val t = SegundoPlano.texto(25, 300, 9)
+        // M45-r19: ahora con bloque N de 6 y estado de la meta.
+        val t = SegundoPlano.texto(25, 100, 300, 9, 6)
         assertTrue("minutos del bloque", t.contains("25 min"))
-        assertTrue("meta del día", t.contains("Meta del día"))
+        assertTrue("bloque N de la jornada", t.contains("bloque 3 de 6"))
+        assertTrue("meta con faltante", t.contains("faltan 200 min"))
         assertTrue("cuenta del examen", t.contains("examen en 9 día"))
         assertTrue("título claro", SegundoPlano.titulo().contains("bloque"))
+    }
+
+    @Test
+    fun `la barra sabe cuando la meta esta cumplida y es extra (r19)`() {
+        val extra = SegundoPlano.texto(30, 350, 300, 9, 6)
+        assertTrue(extra.contains("META CUMPLIDA"))
+        assertTrue(extra.contains("esto es extra"))
+        // 350 min = 7 bloques de 50 → el último de la jornada es el 6.
+        assertTrue(extra.contains("bloque 6 de 6"))
+    }
+
+    @Test
+    fun `el descanso se anuncia sin celular y con el arranque (r19)`() {
+        val d = SegundoPlano.textoDescanso()
+        assertTrue(d.contains("Descanso de 10 min"))
+        assertTrue(d.contains("SIN celular"))
+        assertTrue(d.contains("empecé a estudiar"))
+        assertTrue(SegundoPlano.tituloDescanso().contains("descanso"))
+    }
+
+    @Test
+    fun `bloqueActual deduce el numero honestamente (r19)`() {
+        assertEquals(1, SegundoPlano.bloqueActual(0, 6))
+        assertEquals(1, SegundoPlano.bloqueActual(49, 6))
+        assertEquals(2, SegundoPlano.bloqueActual(50, 6))
+        assertEquals(3, SegundoPlano.bloqueActual(100, 6))
+        assertEquals(6, SegundoPlano.bloqueActual(350, 6))
     }
 
     @Test

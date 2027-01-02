@@ -23,11 +23,39 @@ object SegundoPlano {
     /** Título de la notificación del bloque en marcha. */
     fun titulo(): String = "Marionett · bloque de estudio en marcha"
 
-    /** Línea de estado: minutos del bloque, meta del día y cuenta del examen. */
-    fun texto(minTranscurridos: Int, minMeta: Int, diasRestantes: Int): String =
-        "Llevas ${UnaAdmision.textoMinutos(minTranscurridos)} de este bloque. " +
-            "Meta del día: ${UnaAdmision.textoMinutos(minMeta)}. " +
+    /** Título de la notificación del descanso entre bloques. */
+    fun tituloDescanso(): String = "Marionett · descanso (10 min)"
+
+    /**
+     * M45-r19 — qué bloque de la jornada va en marcha: con los minutos ya
+     * anotados hoy se deduce honestamente (50 min por bloque cerrado).
+     * 100 min anotados → va el 3.º; con la meta de 300, el 6.º es el último.
+     */
+    fun bloqueActual(minHoy: Int, bloquesDia: Int): Int =
+        (minHoy / UnaAdmision.BLOQUE_MIN).coerceIn(0, bloquesDia - 1) + 1
+
+    /** Línea de estado: bloque N, minutos, META del día y cuenta del examen. */
+    fun texto(
+        minTranscurridos: Int,
+        minHoy: Int,
+        minMeta: Int,
+        diasRestantes: Int,
+        bloquesDia: Int
+    ): String {
+        val estado = if (minHoy >= minMeta) "META CUMPLIDA (esto es extra)"
+        else "faltan ${UnaAdmision.textoMinutos((minMeta - minHoy).coerceAtLeast(0))}"
+        return "Llevas ${UnaAdmision.textoMinutos(minTranscurridos)} de este " +
+            "bloque (bloque ${bloqueActual(minHoy, bloquesDia)} de $bloquesDia). " +
+            "Meta del día: ${UnaAdmision.textoMinutos(minHoy)} de " +
+            "${UnaAdmision.textoMinutos(minMeta)} — $estado. " +
             "Examen en $diasRestantes día(s)."
+    }
+
+    /** La notificación del DESCANSO tras cerrar un bloque (r19). */
+    fun textoDescanso(): String =
+        "Descanso de ${UnaAdmision.DESCANSO_MIN} min: levántate, estira, SIN " +
+            "celular — el cerebro consolida en el descanso. Al volver, " +
+            "«empecé a estudiar» arranca el bloque siguiente."
 
     /** Confirmación al cerrar el bloque (desde la notificación o el chat). */
     fun textoCierre(minAnotados: Int, minHoy: Int, minMeta: Int, racha: Int): String {

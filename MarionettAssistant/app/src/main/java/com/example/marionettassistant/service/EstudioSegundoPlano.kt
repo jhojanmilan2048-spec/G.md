@@ -53,10 +53,17 @@ object EstudioSegundoPlanoNotif {
                 .setAction(SegundoPlano.ACCION_TERMINAR),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        // M45-r19 — el estado se calcula AQUÍ (una sola fuente): minutos
+        // anotados hoy (para el bloque N y la meta) y días al examen.
+        val store = com.example.marionettassistant.data.local.EstudioUnaStore(context)
+        val ahora = System.currentTimeMillis()
+        val minHoy = store.minutosDe(UnaAdmision.fechaHoyISO(ahora))
         val texto = SegundoPlano.texto(
             minTranscurridos,
+            minHoy,
             UnaAdmision.META_MINUTOS,
-            UnaAdmision.diasRestantes(System.currentTimeMillis())
+            UnaAdmision.diasRestantes(ahora),
+            UnaAdmision.BLOQUES_DIA
         )
         val n = NotificationCompat.Builder(context, SegundoPlano.CANAL_ID)
             .setSmallIcon(R.drawable.ic_proactive_marionett)
@@ -76,6 +83,34 @@ object EstudioSegundoPlanoNotif {
     fun cancelar(context: Context) {
         (context.getSystemService(Context.NOTIFICATION_SERVICE)
             as? NotificationManager)?.cancel(SegundoPlano.NOTIFICACION_ID)
+    }
+
+    /**
+     * M45-r19 — la barra pasa del bloque al DESCANSO (mismo id: la barra
+     * siempre muestra la fase actual). Descartable a mano; al arrancar el
+     * bloque siguiente la reemplaza [mostrar].
+     */
+    fun mostrarDescanso(context: Context) {
+        val nm = context.getSystemService(Context.NOTIFICATION_SERVICE)
+            as? NotificationManager ?: return
+        canal(nm)
+        val abrir = PendingIntent.getActivity(
+            context, 2,
+            Intent(context, ChatActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val texto = SegundoPlano.textoDescanso()
+        val n = NotificationCompat.Builder(context, SegundoPlano.CANAL_ID)
+            .setSmallIcon(R.drawable.ic_proactive_marionett)
+            .setContentTitle(SegundoPlano.tituloDescanso())
+            .setContentText(texto)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(texto))
+            .setWhen(System.currentTimeMillis())
+            .setUsesChronometer(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(abrir)
+            .build()
+        nm.notify(SegundoPlano.NOTIFICACION_ID, n)
     }
 }
 
@@ -102,6 +137,8 @@ class EstudioSegundoPlanoReceiver : BroadcastReceiver() {
                 context,
                 SegundoPlano.textoCierre(anotado, minHoy, una.META_MINUTOS, racha)
             )
+            // M45-r19 — la barra pasa al descanso cronometrado.
+            EstudioSegundoPlanoNotif.mostrarDescanso(context)
         }
     }
 

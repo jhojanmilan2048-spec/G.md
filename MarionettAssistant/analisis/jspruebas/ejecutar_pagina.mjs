@@ -2647,6 +2647,26 @@ ok(!concGestoBlock.includes('Math.random') &&
     ok(planoTest.includes('la notificacion del bloque dice minutos meta y examen') &&
         planoTest.includes('ids de notificacion sin colision con el worker'),
         'M45-r18: tests JVM del texto del modo segundo plano');
+    // ── M45-r19 (01/01/2027): la barra evoluciona — bloque N, descanso
+    //    cronometrado, refresco en vivo y aviso de bloque olvidado ──
+    ok(planoSrc.includes('fun textoDescanso(') && planoSrc.includes('fun bloqueActual(') &&
+        planoSrc.includes('META CUMPLIDA') && planoSrc.includes('tituloDescanso'),
+        'M45-r19: barra viva — bloque N de 6, estado de la meta y descanso cronometrado (puro)');
+    ok(planoSvc.includes('fun mostrarDescanso(') &&
+        planoSvc.includes('EstudioSegundoPlanoNotif.mostrarDescanso(context)') &&
+        vm.includes('.mostrarDescanso(getApplication())') &&
+        vm.includes('M45-r19 — la barra del modo segundo plano se REFRESCA'),
+        'M45-r19: «terminé» deja el descanso en la barra y la barra se refresca con cada mensaje');
+    ok(workerSrc.includes('private fun avisarBloqueOlvidado()') &&
+        workerSrc.includes('CLAVE_OLVIDO_DIA') &&
+        workerSrc.includes('No anoto nada sin tu orden'),
+        'M45-r19: bloque olvidado ≥4 h → aviso honesto UNA vez al día, sin anotar');
+    ok(planoTest.includes('la barra sabe cuando la meta esta cumplida') &&
+        planoTest.includes('bloqueActual deduce el numero honestamente') &&
+        planoTest.includes('el descanso se anuncia sin celular'),
+        'M45-r19: tests JVM de bloque N, meta cumplida y descanso');
+    ok(concienciaSrc.includes('el descanso de 10 min también lo cronometro'),
+        'M45-r19: la consciencia nombra el descanso y el aviso de bloque olvidado');
 })();
 
 console.log(fallos === 0 ? '\nDocumento y ganchos: todo correcto' : `\n${fallos} fallo(s)`);

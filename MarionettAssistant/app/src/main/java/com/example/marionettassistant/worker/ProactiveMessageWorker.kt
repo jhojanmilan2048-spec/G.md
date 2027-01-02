@@ -83,6 +83,8 @@ class ProactiveMessageWorker(
         private const val CLAVE_C_PEND_CLAVE = "contenido_pend_clave"
         // M45-r17 — memoria antispam del empujón de la MISIÓN (6 h mínimo).
         private const val CLAVE_MISION_MS = "mision_ms"
+        // M45-r19 — el aviso de BLOQUE OLVIDADO es máximo UNO por día.
+        private const val CLAVE_OLVIDO_DIA = "bloque_olvido_dia"
 
         // ── Claves de InputData ───────────────────────────────────────
         private const val KEY_PATIENCE_LEVEL = "patience_level"
@@ -148,6 +150,14 @@ class ProactiveMessageWorker(
                 } catch (_: Exception) {
                     // La vida no debe tumbar al worker de paciencia.
                     false
+                }
+
+                // M45-r19 — BLOQUE OLVIDADO: si el cronómetro del estudio
+                // lleva ≥4 h abierto, avisar UNA vez al día y SIN anotar
+                // nada (honestidad: el tiempo lo cierra el usuario).
+                try {
+                    avisarBloqueOlvidado()
+                } catch (_: Exception) {
                 }
 
                 val database        = AppDatabase.getDatabase(context)
@@ -310,6 +320,46 @@ class ProactiveMessageWorker(
      * devuelve LA sugerencia más urgente. Antispam: mínimo 6 h entre
      * empujones de misión; el «todo al día» NUNCA notifica.
      */
+    /**
+     * M45-r19 — el cronómetro del bloque quedó abierto ≥4 h (se olvidó
+     * cerrarlo): aviso honesto UNA vez al día. NO cierra ni anota nada:
+     * el tiempo lo cierra el usuario («terminé» o el botón de la barra).
+     */
+    private fun avisarBloqueOlvidado(): Boolean {
+        val store = com.example.marionettassistant.data.local.EstudioUnaStore(context)
+        val inicio = store.inicioBloque()
+        if (inicio <= 0L) return false
+        val ahora = System.currentTimeMillis()
+        val horas = ((ahora - inicio) / 3_600_000L).toInt()
+        if (horas < 4) return false
+        if (!com.example.marionettassistant.data.local.AvisosStore.puedeAvisar(context)) {
+            return false
+        }
+        val prefs = context.getSharedPreferences(PREFS_CONTENIDO, Context.MODE_PRIVATE)
+        val diaHoy = java.time.LocalDate.now().toEpochDay().toInt()
+        if (prefs.getInt(CLAVE_OLVIDO_DIA, -1) == diaHoy) return false
+        prefs.edit().putInt(CLAVE_OLVIDO_DIA, diaHoy).apply()
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = inicio }
+        val horaInicio = String.format(
+            java.util.Locale.US, "%02d:%02d",
+            cal.get(java.util.Calendar.HOUR_OF_DAY),
+            cal.get(java.util.Calendar.MINUTE)
+        )
+        enviarNotificacion(
+            "Dejaste el cronómetro del bloque abierto desde las $horaInicio " +
+                "($horas h). No anoto nada sin tu orden: «terminé» aquí o el " +
+                "botón «Terminar bloque» de la barra.",
+            PatienceLevel.PATIENT
+        )
+        com.example.marionettassistant.data.local.AvisosStore.registrarAviso(context)
+        try {
+            com.example.marionettassistant.data.local.RegistroDeAcciones(context)
+                .registrar("estudio", "avisé del cronómetro olvidado ($horas h)")
+        } catch (_: Exception) {
+        }
+        return true
+    }
+
     private fun decidirAvisoMision(): String? {
         val autonomia = com.example.marionettassistant.domain.vida.Autonomia
         val una = com.example.marionettassistant.domain.estudio.UnaAdmision

@@ -3105,8 +3105,15 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
             } else {
                 "META DEL DÍA CUMPLIDA"
             }
+            // M45-r19 — la barra pasa al descanso cronometrado (10 min).
+            try {
+                com.example.marionettassistant.service.EstudioSegundoPlanoNotif
+                    .mostrarDescanso(getApplication())
+            } catch (_: Exception) {
+            }
             return "Bloque cerrado: $anotado min. Hoy: ${una.textoMinutos(hoy)} de " +
-                "${una.textoMinutos(una.META_MINUTOS)} — $estado. Racha: $racha día(s)."
+                "${una.textoMinutos(una.META_MINUTOS)} — $estado. Racha: $racha día(s). " +
+                "Tómate el descanso: la barra te lo cronometra 10 min, sin celular."
         }
         if (RE_ESTUDIO_BLOQUE_INI.containsMatchIn(bajo) && estudioPreguntaActiva == null) {
             if (store.inicioBloque() > 0) {
@@ -3863,6 +3870,24 @@ class ChatViewModel(application: Application) : AndroidViewModel(application) {
         buscar: String,
         original: String
     ): String? {
+        // M45-r19 — la barra del modo segundo plano se REFRESCA con cada
+        // mensaje: minutos reales, bloque N de la jornada y estado de la
+        // meta (solo si hay un bloque en marcha; jamás rompe el flujo).
+        try {
+            val storeBG = com.example.marionettassistant.data.local
+                .EstudioUnaStore(getApplication())
+            val iniBG = storeBG.inicioBloque()
+            if (iniBG > 0) {
+                com.example.marionettassistant.service.EstudioSegundoPlanoNotif
+                    .mostrar(
+                        getApplication(), iniBG,
+                        ((System.currentTimeMillis() - iniBG) / 60000L)
+                            .toInt().coerceAtLeast(0)
+                    )
+            }
+        } catch (_: Exception) {
+        }
+
         // G6 — MANOS GIGANTES: PRIMERO, mientras haya un plan esperando
         // («sí»/«no»/«deshacer» no deben caer en música, archivos, etc.).
         manosGigantes(original)?.also { registrarAccion("manos", it) }?.let { return it }
